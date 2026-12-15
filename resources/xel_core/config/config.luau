@@ -93,7 +93,10 @@ Config = {
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
 	pad = { inventory = "rb+down", interact = "right" },
 
-	blips = { enabled = true, max = 12 }, -- the nearest places shown on the map (the game takes 20 at most)
+	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "dot",
+	-- a plain point; or "race", the game's race flag with a ring on the ground. The platform
+	-- gives scripts no other icon yet.
+	blips = { enabled = true, max = 12, style = "dot" },
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }

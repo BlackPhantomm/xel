@@ -81,7 +81,7 @@ set_interval(2000, function()
 	local marks, ids = {}, {}
 	for i = 1, math.min(#list, blips and blips.max or 0, 20) do
 		local p = list[i].place
-		marks[i] = { x = p.x, y = p.y, z = p.z, kind = "start", label = p.label:sub(1, utf8.offset(p.label, 33) and utf8.offset(p.label, 33) - 1 or -1) }
+		marks[i] = { x = p.x, y = p.y, z = p.z, kind = blips.style == "race" and "start" or "after", label = p.label:sub(1, utf8.offset(p.label, 33) and utf8.offset(p.label, 33) - 1 or -1) }
 		ids[i] = p.id .. p.label
 	end
 	table.sort(ids)

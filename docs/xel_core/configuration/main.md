@@ -118,6 +118,7 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `blips.enabled` | boolean | `true` | Places are marked on the map |
+| `blips.style` | string | `"dot"` | `"dot"`: a plain point. `"race"`: the game's race flag, with a ring on the ground. sixm gives scripts no other icon yet |
 | `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
 
 ## Characters

@@ -62,7 +62,7 @@ local Defaults = {
 	},
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
 	pad = { inventory = "rb+down", interact = "right" },
-	blips = { enabled = true, max = 12 },
+	blips = { enabled = true, max = 12, style = "dot" },
 	saveSeconds = 60,
 }
 
