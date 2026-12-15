@@ -4,3 +4,5 @@ node_modules/
 .vscode/
 *.log
 store.json
+docs/.vitepress/dist/
+docs/.vitepress/cache/

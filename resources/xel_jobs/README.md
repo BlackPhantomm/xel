@@ -35,9 +35,10 @@ Settings are given with the number it answers: `/place set <number> job police`.
 
 ## What handcuffs do, and don't
 
-`cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it. Here it
-stops the person from using the police and ambulance commands and the armoury. **It does not stop them
-from walking, driving, fighting or using items**: this resource has no way to do that. Other scripts can
+`cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it. The core
+then keeps them out of their pockets (no using, giving or moving items), out of every place (banks, shops,
+garages) and from handing over cash; here they can't use the police and ambulance commands. **It does not
+stop them from walking, driving or fighting**: the platform gives no way to do that yet. Other scripts can
 read it and act on it:
 
 ```lua

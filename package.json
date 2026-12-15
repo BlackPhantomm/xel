@@ -1,0 +1,16 @@
+{
+  "name": "xel-framework",
+  "private": true,
+  "description": "The documentation site of XEL. The framework itself needs none of this.",
+  "license": "LGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "docs:check": "node tools/check-docs.mjs"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

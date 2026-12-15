@@ -18,14 +18,14 @@ local function toggle(player)
 end
 
 if Config.duty.command then
-	XEL.registerCommand("duty", { help = say("helpDuty"), playersOnly = true }, function(ctx)
+	XEL.registerCommand("duty", { help = function() return say("helpDuty") end, playersOnly = true }, function(ctx)
 		toggle(ctx.player)
 	end)
 end
 
 XEL.registerPlaceType("duty", {
-	label = say("duty"),
-	prompt = say("dutyPrompt"),
+	label = function() return say("duty") end,
+	prompt = function() return say("dutyPrompt") end,
 	radius = 2,
 	fields = { job = "only for people with this job" }, -- the core sees to it
 }, toggle)

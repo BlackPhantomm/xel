@@ -1,0 +1,110 @@
+# Testing
+
+Nothing is faked but the game. The tests start a real sixm server in a temporary folder, with XEL on it, and
+players join it over the network and send what their games would.
+
+| Test | What it covers | Needs |
+|---|---|---|
+| `tests/core.test.mjs` | The core: characters, money, items, weapons, going down, restarts, and a server killed in the middle of trades | A server and the test player |
+| `tests/attacks.test.mjs` | Every way in that was once found open: things had twice, rights kept too long, a server killed at any instant with a look at what is on the disk | The same, and Node.js with SQLite inside: 22.13 or later, or 24 |
+| `tests/evening.test.mjs` | Every resource together, as on an evening of play: an admin builds the map, people buy, work, get hurt, and one sends rubbish | The same |
+| `tests/client.test.mjs` | The core's client scripts, with a stand-in for the game | The `luau` program |
+| `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
+| `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
+
+All need [Node.js](https://nodejs.org): 24, or 22.13 and later.
+
+## Setting up
+
+You need [Rust](https://rustup.rs), Git, and the version of sixm that the test player is written for. It is the
+`rev` in `tests/client/Cargo.toml`.
+
+```text
+git clone https://github.com/traidy2222/sixm
+cd sixm
+git checkout <the rev>
+cargo build --release --locked -p sixm-server
+```
+
+Then the test player, in this repository:
+
+```text
+cd tests/client
+cargo build --release --locked
+```
+
+The test player links sixm's network library, which is under the GPL. So that one tool is GPL-3.0-or-later. XEL
+itself neither contains nor needs it.
+
+## Running
+
+Say where the server program and its resources are:
+
+| Variable | What to put in it |
+|---|---|
+| `SIXM_SERVER` | The program: `sixm/target/release/sixm-server` (with `.exe` on Windows) |
+| `SIXM_RESOURCES` | The folder `sixm/apps/sixm-server/resources` |
+| `TESTCLIENT` | Only if the test player is somewhere else than `tests/client/target/release/` |
+| `LUAU` | The `luau` program, for `client.test.mjs` |
+| `LUAU_COMPILE` | The `luau-compile` program, for `check-docs.mjs` |
+| `VERBOSE` | `1`: shows everything the server writes |
+
+The two Luau programs come from [Luau's releases](https://github.com/luau-lang/luau/releases).
+
+```text
+node tests/core.test.mjs
+node tests/core.test.mjs money
+node tests/attacks.test.mjs
+LUAU=path/to/luau node tests/client.test.mjs
+VERBOSE=1 node tests/evening.test.mjs
+```
+
+A word after the file runs only the tests with that word in their name. Later tests of a file build on what
+earlier ones did, so a single one may not run alone: run the file to the end before you believe a failure.
+
+Each file prints one line per test, and ends with an error code if one failed. Nothing is left behind: the server
+runs in a temporary folder, on a free port, for this PC only.
+
+## Writing one
+
+`tests/harness.mjs` has two classes. `Server` copies resources, changes settings, starts, stops or kills the
+server, and runs console commands. `Player` connects, moves, types commands, answers menus and forms.
+
+```js
+import { Server, test, finish, until } from './harness.mjs';
+
+const s = await new Server({ ours: ['xel_core'], config: 'Config.start.money.cash = 100' }).start();
+await s.line(/XEL .* ready/);
+
+await test('a new character has the starting money', async () => {
+  const ann = await s.join('ann');
+  await ann.hello();
+  await ann.create('Ann', 'Moss');
+  await until('100 in cash', () => ann.data.money.cash === 100);
+});
+
+await s.remove();
+finish();
+```
+
+- Wait for what should happen with `until`, not with a fixed pause.
+- Test the refusal as well as the success: what happens with a wrong amount, from too far, twice at once, when
+  they leave in the middle.
+- End a file with a look at `s.errors()`: a test that passes with an error in the log hasn't passed.
+- A hole that is closed gets a test in `attacks.test.mjs`: one that worked before the fix.
+
+## What isn't tested
+
+The game itself. How the page looks over it, weapons in hand, a car that appears, getting up again: try those in
+the game, and say in your pull request that you did, or that you couldn't.
+
+## The documentation
+
+```text
+npm ci
+npm run docs:dev
+```
+
+shows the site on your PC while you write. `npm run docs:build` makes it, and fails on a dead link.
+`node tools/check-docs.mjs` fails when a function, an event, a reason, a command, a setting or a type of place is
+missing from the pages.

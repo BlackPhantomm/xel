@@ -55,7 +55,7 @@ local function set_cuffs(officer, target, on: boolean)
 end
 
 XEL.registerCommand("cuff", {
-	help = say("helpCuff"),
+	help = function() return say("helpCuff") end,
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)
@@ -63,7 +63,7 @@ XEL.registerCommand("cuff", {
 end)
 
 XEL.registerCommand("uncuff", {
-	help = say("helpUncuff"),
+	help = function() return say("helpUncuff") end,
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)
@@ -75,7 +75,7 @@ end)
 ---------------------------------------------------------------------------
 
 XEL.registerCommand("search", {
-	help = say("helpSearch"),
+	help = function() return say("helpSearch") end,
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)
@@ -117,7 +117,7 @@ local function collect(society: string, target, amount: number, text: string)
 end
 
 XEL.registerCommand("fine", {
-	help = say("helpFine"),
+	help = function() return say("helpFine") end,
 	playersOnly = true,
 	args = {
 		{ name = "player", type = "player" },
@@ -177,7 +177,7 @@ local function licence_list(): string
 end
 
 XEL.registerCommand("licence", {
-	help = say("helpLicence"),
+	help = function() return say("helpLicence") end,
 	playersOnly = true,
 	args = {
 		{ name = "action", type = "string", help = "give or remove" },

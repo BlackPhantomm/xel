@@ -1,7 +1,8 @@
 -- English. To add a language, copy this file, change the two letters below, add it
 -- to `server_scripts` in resource.toml and set Config.locale. A text you leave out
 -- falls back to English. {words in braces} are filled in: keep them.
--- The "ui." ones are the interface's (the list is in ui/main.js).
+-- The "ui." ones are the interface's (the list is in ui/main.js). A `names` table gives
+-- items, jobs and grades their names in your language: see fr.luau.
 
 Locales = Locales or {}
 
@@ -63,6 +64,8 @@ Locales.en = {
 	["error.invalid_place"] = "That isn't a valid place.",
 	["error.in_config"] = "That one is in config/places.luau: change it there.",
 	["error.not_out"] = "That vehicle isn't out.",
+	["error.invalid_radius"] = "That radius isn't valid: 0.5 to 50 metres.",
+	["error.cuffed"] = "Not with your hands cuffed.",
 	["error.busy"] = "Try again in a moment.",
 	["error.database"] = "The server can't reach its database. Try again in a moment.",
 	["error.failed"] = "Something went wrong. The server's log says what.",

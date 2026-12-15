@@ -89,4 +89,10 @@ if (kept.length) {
   console.log('\nYou changed these, so yours stay. Compare each with the .new file beside it:');
   for (const key of kept) console.log('  ' + key);
 }
-console.log('\nStart the server (or type `refresh`, then `restart xel_core` in its console).');
+const way = join(target, 'waypoint/server.luau');
+if (existsSync(way) && /travel="all"|player="all"/.test(readFileSync(way, 'utf8'))) {
+  console.log('\nThe platform\'s `waypoint` resource lets EVERY player teleport with /tp. For roleplay, open');
+  console.log('resources/waypoint/server.luau and set: local access = {travel="admin", share="off", player="admin"}');
+}
+console.log('\nNow start the server. If it is running, type in its console: refresh, then');
+console.log('  ' + names.map(n => 'ensure ' + n).join('\n  '));

@@ -2,7 +2,7 @@
 -- This file is only in `server_scripts`: players never receive it.
 
 Config = {
-	locale = "en", -- which table of Config.text below
+	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	price = 2, -- of one flyer
 	reach = 5, -- metres
 }

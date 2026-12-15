@@ -2,7 +2,13 @@
 -- game, so the core decides: every movement is one call that happens whole or not at all.
 
 local english = Config.text.en
-local mine = Config.text[Config.locale] or english
+-- The server's language, unless this config names another. Known once the core has
+-- answered, so it is looked up each time.
+local mine = setmetatable({}, {
+	__index = function(_, key)
+		return (Config.text[XEL.language(Config.locale)] or english)[key]
+	end,
+})
 
 -- A line of Config.text, English where the translation lacks it.
 local function say(key: string, values): string
@@ -185,10 +191,10 @@ local function open(player, place, atm: boolean)
 	end
 end
 
-XEL.registerPlaceType("bank", { label = say("bank"), prompt = say("bankPrompt"), radius = 2 }, function(player, place)
+XEL.registerPlaceType("bank", { label = function() return say("bank") end, prompt = function() return say("bankPrompt") end, radius = 2 }, function(player, place)
 	open(player, place, false)
 end)
 
-XEL.registerPlaceType("atm", { label = say("atm"), prompt = say("atmPrompt"), radius = 1.5 }, function(player, place)
+XEL.registerPlaceType("atm", { label = function() return say("atm") end, prompt = function() return say("atmPrompt") end, radius = 1.5 }, function(player, place)
 	open(player, place, true)
 end)

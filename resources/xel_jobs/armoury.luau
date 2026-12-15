@@ -82,8 +82,8 @@ local function open(player, place)
 end
 
 XEL.registerPlaceType("armoury", {
-	label = say("armoury"),
-	prompt = say("armouryPrompt"),
+	label = function() return say("armoury") end,
+	prompt = function() return say("armouryPrompt") end,
 	radius = 2,
 	fields = {
 		job = "only people with this job see it",

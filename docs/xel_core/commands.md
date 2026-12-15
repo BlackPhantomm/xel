@@ -1,0 +1,429 @@
+# Commands
+
+Type them in the chat with a slash in front: `/whoami`. In the server's console, type them without it:
+`setgroup 1 owner`.
+
+- `<...>` is needed, `[...]` can be left out.
+- **`<player>`** is the number shown next to a name in the player list, an identifier (8 letters and digits),
+  or the start of the character's first name if only one person matches. `me` is yourself. One word only: for
+  Ann Moss, type `Ann`.
+- `/help <command>` says how to type one.
+
+**Who may** names a [staff group](configuration/groups.md) of the default setup: that group and the ones above
+it. You can change it. The server's own admins (`admin add` in the console) and the console itself may use
+everything.
+
+| | |
+|---|---|
+| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/char`](#char) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
+| Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
+| Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn) |
+| The framework | [`/xel`](#xel), [`/saveall`](#saveall) |
+| Company, from `xel_society` | [`/company`](../addons/xel_society.md#company) |
+| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/call911`](../addons/xel_jobs.md#call911) |
+
+## Everyone
+
+### /whoami
+
+```text
+/whoami
+```
+
+Your name, identifier, job and money.
+
+### /givecash
+
+```text
+/givecash <player> <amount>
+```
+
+Hands cash to someone next to you, within `money.giveDistance` (5 metres).
+
+**Example:** `/givecash 12 50`
+
+### /logout
+
+```text
+/logout
+```
+
+Back to your list of characters. Not while you are down.
+
+### /char
+
+```text
+/char [action] [details]
+```
+
+Choosing a character from the chat, for games that can't show the interface.
+
+**Arguments**
+
+- `action`: nothing: lists your characters. A number: plays that one. `new`: makes one
+- `details`: with `new`: first name, last name, date of birth as year-month-day, then `m` or `f`
+
+**Example:** `/char new Ann Moss 1994-03-14 f`
+
+## Staff: people
+
+These, and the ones that follow, work on people who are connected and playing a character.
+
+### /playerinfo
+
+```text
+/playerinfo <player>
+```
+
+Name, identifier, group, job, gang and money.
+
+**Who may:** helper
+
+**Example:** `/playerinfo 12`
+
+### /revive
+
+```text
+/revive [player]
+```
+
+Brings someone back; yourself if you name nobody. Someone who isn't down is healed.
+
+**Who may:** helper
+
+**Example:** `/revive 12`
+
+### /heal
+
+```text
+/heal [player]
+```
+
+Full health, no hunger, no thirst. Not for someone who is down.
+
+**Who may:** helper
+
+**Example:** `/heal 12`
+
+### /tpto
+
+```text
+/tpto <player>
+```
+
+Takes you to them.
+
+**Who may:** helper
+
+**Example:** `/tpto 12`
+
+### /tphere
+
+```text
+/tphere <player>
+```
+
+Brings them to you.
+
+**Who may:** mod
+
+**Example:** `/tphere 12`
+
+### /broadcast
+
+```text
+/broadcast <text>
+```
+
+A notice on everyone's screen.
+
+**Who may:** mod
+
+**Example:** `/broadcast Restart in ten minutes`
+
+### /setgroup
+
+```text
+/setgroup <player> <group>
+```
+
+Gives a staff group. Never one above your own, and not to someone above you or to an admin of the server.
+
+**Arguments**
+
+- `group`: a name from [`config/permissions.luau`](configuration/groups.md): `user`, `helper`, `mod`, `admin` or `owner`
+
+**Who may:** admin
+
+**Example:** `/setgroup 12 mod`
+
+### /setjob
+
+```text
+/setjob <player> <job> [grade]
+```
+
+Gives a job.
+
+**Arguments**
+
+- `job`: a name from [`config/jobs.luau`](configuration/jobs.md)
+- `grade`: counted from 0, which is also the one used when you leave it out
+
+**Who may:** admin
+
+**Example:** `/setjob 12 police 2`
+
+### /setgang
+
+```text
+/setgang <player> <gang> [grade]
+```
+
+Puts someone in a gang.
+
+**Arguments**
+
+- `gang`: a name from [`config/gangs.luau`](configuration/gangs.md). `none` takes them out
+- `grade`: counted from 0
+
+**Who may:** admin
+
+**Example:** `/setgang 12 causeway 1`
+
+## Staff: money and items
+
+### /addmoney
+
+```text
+/addmoney <player> <account> <amount>
+```
+
+Gives money.
+
+**Arguments**
+
+- `account`: `cash`, `bank` or `dirty`
+
+**Who may:** admin
+
+**Example:** `/addmoney 12 bank 1000`
+
+### /removemoney
+
+```text
+/removemoney <player> <account> <amount>
+```
+
+Takes money. Refused when they have less.
+
+**Arguments**
+
+- `account`: `cash`, `bank` or `dirty`
+
+**Who may:** admin
+
+**Example:** `/removemoney 12 cash 50`
+
+### /setmoney
+
+```text
+/setmoney <player> <account> <amount>
+```
+
+Sets an account to an amount, 0 included.
+
+**Arguments**
+
+- `account`: `cash`, `bank` or `dirty`
+
+**Who may:** admin
+
+**Example:** `/setmoney 12 dirty 0`
+
+### /giveitem
+
+```text
+/giveitem <player> <item> [count]
+```
+
+Gives items, if they fit.
+
+**Arguments**
+
+- `item`: a name from [`config/items.luau`](configuration/items.md)
+- `count`: 1 if you leave it out
+
+**Who may:** admin
+
+**Example:** `/giveitem 12 water 3`
+
+### /removeitem
+
+```text
+/removeitem <player> <item> [count]
+```
+
+Takes items. Refused when they have fewer.
+
+**Who may:** admin
+
+**Example:** `/removeitem 12 pistol`
+
+### /clearinventory
+
+```text
+/clearinventory <player>
+```
+
+Empties their pockets. There is no way back.
+
+**Who may:** admin
+
+**Example:** `/clearinventory 12`
+
+### /openinv
+
+```text
+/openinv <player>
+```
+
+Opens their pockets beside yours. You can move things both ways, while you are within 8 metres of them.
+
+**Who may:** mod
+
+**Example:** `/openinv 12`
+
+## Staff: vehicles
+
+### /vehicleinfo
+
+```text
+/vehicleinfo [plate]
+```
+
+The papers of a plate, or of the vehicle you sit in: number, owner, where it is.
+
+**Who may:** mod
+
+**Example:** `/vehicleinfo KTR 482`
+
+### /impound
+
+```text
+/impound [number]
+```
+
+Impounds a vehicle by its number, or the one you sit in.
+
+**Who may:** mod
+
+**Example:** `/impound 7`
+
+### /givevehicle
+
+```text
+/givevehicle <player> <model> [label]
+```
+
+A vehicle in their name, waiting in the garage called `central`. If no garage has that name, they can take it out at any.
+
+**Arguments**
+
+- `model`: the hash of a model, in hex. There is a list in `resources/xel_shops/vehicles.luau`
+- `label`: its name
+
+**Who may:** admin
+
+**Example:** `/givevehicle 12 3d45e1e69ec09232 Family car`
+
+### /deletevehicle
+
+```text
+/deletevehicle <number>
+```
+
+Takes a vehicle from its owner for good. The number is in `/vehicleinfo`.
+
+**Who may:** admin
+
+**Example:** `/deletevehicle 7`
+
+## Staff: the map
+
+### /place
+
+```text
+/place add <type> <name> [label]
+/place set <number> <setting> [value]
+/place list [type]
+/place goto <number>
+/place remove <number>
+```
+
+Puts banks, garages, shops and the rest on the map. [Places](places.md) explains it, with every type and
+setting. `/place` alone shows the types that exist. `list` shows 40 at most: give a type to see the others.
+
+**Who may:** admin
+
+**Example:** `/place add bank central Central bank`
+
+### /coords
+
+```text
+/coords
+```
+
+Where you stand, ready to paste in a config file.
+
+**Who may:** admin
+
+### /setspawn
+
+```text
+/setspawn
+```
+
+New characters start where you stand.
+
+**Who may:** admin
+
+## The framework
+
+### /xel
+
+```text
+/xel
+```
+
+How many play, whether the database is saving, how many changes wait, which types of places exist.
+
+**Who may:** admin
+
+### /saveall
+
+```text
+/saveall
+```
+
+Saves every character now. Not needed in daily use.
+
+**Who may:** admin
+
+## Names already taken
+
+When two resources have a command of the same name, only one of them gets it:
+
+1. A command of a script in the player's game goes before one of the server.
+2. On the server, the first resource in alphabetical order has it. The platform's resources (`car`, `chat`,
+   `moderation`, ...) come before `xel_...`, so **the platform's names win**.
+
+No command of XEL has the name of a stock command today. If you add one, avoid the
+[platform's names](https://github.com/traidy2222/sixm/blob/main/docs/players/commands.md): `tp`, `goto`,
+`bring`, `kick`, `ban`, `me`, `car`, `time` and so on. In the server's console, its own words (`players`,
+`stop`, `restart`, `remove`, `time`, ...) go before any resource.
+
+`/goto`, `/bring`, `/kick`, `/ban` and `/announce` belong to the platform's `moderation` resource. They work for
+the server's own admins, not for XEL's staff groups.

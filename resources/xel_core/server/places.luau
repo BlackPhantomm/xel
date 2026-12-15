@@ -28,6 +28,11 @@ local function public(p)
 	}
 end
 
+local function radius_of(p, t): number
+	local own = tonumber(p.data.radius)
+	return own and math.clamp(own, 0.5, 50) or t.radius
+end
+
 -- What players' games need: nothing a script keeps in `data` but who may use it.
 local function for_clients()
 	local list = {}
@@ -42,7 +47,7 @@ local function for_clients()
 				x = p.x,
 				y = p.y,
 				z = p.z,
-				radius = p.data.radius or t.radius,
+				radius = radius_of(p, t),
 				blip = t.blip,
 				job = p.data.job,
 				gang = p.data.gang,
@@ -157,6 +162,12 @@ function Places.setData(id: any, key: string, value: any)
 	if id < 0 then
 		return nil, "in_config"
 	end
+	if key == "radius" and value ~= nil then
+		value = tonumber(value)
+		if not value or value < 0.5 or value > 50 then
+			return nil, "invalid_radius"
+		end
+	end
 	p.data[key] = value
 	Core.db.touch("place:" .. id, function()
 		return "UPDATE xel_places SET data = ? WHERE id = ?", { next(p.data) == nil and "{}" or json.encode(p.data), id }
@@ -225,10 +236,13 @@ net.on("xel:place:use", function(source, id)
 		return
 	end
 	local t = Places.types[p.type]
+	if s.character.metadata.cuffed then
+		return Core.tell(source, "error.cuffed", nil, "error")
+	end
 	if not t or t.hidden or s.character.metadata.isDead or not XEL.cooldown(source, "place", 0.7) then
 		return
 	end
-	local reach = (p.data.radius or t.radius) + 3 -- the position is a moment old
+	local reach = radius_of(p, t) + 3 -- the position is a moment old
 	if XEL.distance(p, who.pos) > reach then
 		return Core.tell(source, "error.too_far", nil, "error")
 	end

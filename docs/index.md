@@ -1,0 +1,44 @@
+# XEL
+
+XEL is a roleplay framework for servers of [sixm](https://github.com/traidy2222/sixm), a multiplayer mod
+scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
+object, `XEL`, to build on. It does on sixm what ESX and QBCore do on FiveM.
+
+![An inventory, with a stash beside it](images/inventory.png)
+
+## Where to start
+
+| You want to | Read |
+|---|---|
+| Open a server | [Installation](getting-started/installation.md), then [Places](xel_core/places.md) |
+| Change a setting | [Main settings](xel_core/configuration/main.md) |
+| Run a server day to day | [Commands](xel_core/commands.md), [Backups and updates](getting-started/updating.md) |
+| Write a script | [Writing a script](getting-started/scripting.md) |
+| Look up a function | [Server functions](xel_core/server/functions.md), [Player object](xel_core/server/player.md) |
+| Bring something over from FiveM | [Coming from ESX or QBCore](from-fivem.md) |
+| Lire en français | [Documentation en français](fr/index.md) |
+
+## What is in it
+
+| Resource | What it does |
+|---|---|
+| [`xel_core`](xel_core/overview.md) | Characters, money, jobs, gangs, staff groups, items, vehicles, hunger and thirst, going down, the interface |
+| [`xel_banking`](addons/xel_banking.md) | Banks and cash machines |
+| [`xel_garage`](addons/xel_garage.md) | Garages and the impound |
+| [`xel_shops`](addons/xel_shops.md) | Shops and dealerships |
+| [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
+| [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |
+| [`xel_template`](addons/xel_template.md) | An example to start your own script from |
+
+Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.
+
+## Status
+
+Version 0.1.0, for build 192 of sixm. It is tested on a real sixm server with scripted players, who join over
+the network, trade, work, get hurt and leave in the middle of it. **It has not been tested in the real game
+yet.** What needs the game (how the interface looks over it, weapons in hand, getting up after a fall, cars
+appearing) may need fixing.
+
+What the platform itself can't do yet is in [Limits](limits.md).
+
+XEL is not affiliated with sixm, nor with the makers of the game.

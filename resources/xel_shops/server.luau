@@ -3,7 +3,13 @@
 -- gives the items in one step.
 
 local english = Config.text.en
-local mine = Config.text[Config.locale] or english
+-- The server's language, unless this config names another. Known once the core has
+-- answered, so it is looked up each time.
+local mine = setmetatable({}, {
+	__index = function(_, key)
+		return (Config.text[XEL.language(Config.locale)] or english)[key]
+	end,
+})
 
 -- What dealership.luau needs too.
 Shop = {}
@@ -159,8 +165,8 @@ table.sort(names)
 
 -- `fields`: the settings /place tells admins about when they put one down.
 XEL.registerPlaceType("shop", {
-	label = say("shop"),
-	prompt = say("shopPrompt"),
+	label = function() return say("shop") end,
+	prompt = function() return say("shopPrompt") end,
 	radius = 2,
 	fields = { stock = "what it sells: " .. table.concat(names, ", ") },
 }, open)

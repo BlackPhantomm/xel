@@ -16,7 +16,7 @@ local PLAYER = function()
 		money = { cash = 10, bank = 20, dirty = 0 }, metadata = { hunger = 80.4, thirst = 50 }, items = {},
 	}
 end
-local INIT = { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z" }, theme = {}, death = true, blips = { enabled = true, max = 3 } }
+local INIT = { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" }, pad = { inventory = "rb+down", interact = "right" }, theme = {}, death = true, blips = { enabled = true, max = 3 } }
 
 LOAD()
 emit("resource_started", "xel_core")
@@ -141,9 +141,27 @@ case("progress bars end by themselves, without taking the mouse", function()
 	eq(HOST.last("xel:ui:result")[1], "p") eq(HOST.last("xel:ui:result")[2], true)
 end)
 
+case("a progress bar is stopped with a key, if it may be", function()
+	HOST.server("xel:ui:progress", "q", { label = "Searching", ms = 3000, cancel = true })
+	HOST.wait(0.5)
+	HOST.press("x")
+	eq(HOST.last("xel:ui:result")[1], "q") eq(HOST.last("xel:ui:result")[2], false)
+	HOST.server("xel:ui:progress", "r", { label = "Cuffing", ms = 1000, cancel = false })
+	HOST.wait(0.3)
+	HOST.press("x")
+	eq(HOST.last("xel:ui:result")[1], "q", "stopped one that can't be")
+	HOST.wait(1)
+	eq(HOST.last("xel:ui:result")[1], "r") eq(HOST.last("xel:ui:result")[2], true)
+end)
+
+case("the HUD follows the player's own safe zone", function()
+	HOST.server("xel:client:update", "metadata", { hunger = 80.2, thirst = 50, hudZone = 0.4 })
+	eq(HOST.shown("init").safeZone, 0.4)
+end)
+
 case("inventory: key, messages, close", function()
-	HOST.press("f2")
-	eq(HOST.count("xel:inv:open"), 1)
+	HOST.pad = "rb+down" HOST.frame() HOST.pad = nil
+	eq(HOST.count("xel:inv:open"), 1, "with the controller")
 	HOST.server("xel:client:inventory", { open = true, player = { items = {} }, nearby = {} })
 	eq(HOST.focus, true)
 	HOST.press("f2")

@@ -1,0 +1,25 @@
+/* The default theme, with a rose accent. */
+:root {
+  --vp-c-brand-1: #e8668f;
+  --vp-c-brand-2: #d9517d;
+  --vp-c-brand-3: #e8668f;
+  --vp-c-brand-soft: rgb(232 102 143 / 14%);
+}
+
+.dark {
+  --vp-c-brand-1: #ff9dbb;
+  --vp-c-brand-2: #ffb3ca;
+  --vp-c-brand-3: #ff9dbb;
+  --vp-c-brand-soft: rgb(255 157 187 / 16%);
+}
+
+/* The rose is too pale to read in small text on white: links in a page are darker. */
+html:not(.dark) .vp-doc a,
+html:not(.dark) .vp-doc a > code {
+  color: #b83260;
+}
+
+/* A table whose first row has no titles: GitHub needs the row, the site can hide it. */
+.vp-doc thead:not(:has(th:not(:empty))) {
+  display: none;
+}

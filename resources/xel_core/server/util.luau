@@ -25,6 +25,13 @@ function L(key: string, vars): string
 	return text
 end
 
+-- The name something of the config has in the server's language, if the language has
+-- one for that very text; else as it is written there.
+function Core.name(text: any)
+	local mine = Locales[Config.locale]
+	return text ~= nil and mine and mine.names and mine.names[text] or text
+end
+
 function Core.copy(value)
 	if type(value) ~= "table" then
 		return value

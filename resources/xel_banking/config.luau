@@ -1,7 +1,7 @@
 -- Settings of xel_banking. `restart xel_banking` after a change.
 
 Config = {
-	locale = "en", -- which table of Config.text below: "en" or "fr"
+	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	reach = 5, -- metres: someone who walks further away from the counter is done
 	atmLimit = 2000, -- most per deposit or withdrawal at a cash machine (0: no limit)
 	transferMax = 1000000, -- most per transfer (0: no limit)

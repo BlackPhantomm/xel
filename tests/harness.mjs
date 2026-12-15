@@ -49,6 +49,7 @@ export class Server {
   async start() {
     this.lines.length = 0;
     this.process = spawn(serverExe, ['--who', 'home', '--no-open-port', '--no-ambient', '--bind', '127.0.0.1:0'], { cwd: this.dir, stdio: ['pipe', 'pipe', 'pipe'] });
+    this.process.stdin.on('error', () => {}); // an order to a server that was just killed
     const read = stream => createInterface({ input: stream }).on('line', l => {
       this.lines.push(l);
       if (process.env.VERBOSE) console.log('   |', l);
@@ -112,6 +113,7 @@ export class Player {
     this.events = [];
     const keyFile = join(server.dir, (key || name) + '.key');
     this.process = spawn(clientExe, [server.address, name, keyFile], { stdio: ['pipe', 'pipe', 'inherit'] });
+    this.process.stdin.on('error', () => {});
     this.connected = new Promise((yes, no) => {
       createInterface({ input: this.process.stdout }).on('line', l => {
         const e = JSON.parse(l);

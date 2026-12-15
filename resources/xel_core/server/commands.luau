@@ -50,6 +50,9 @@ XEL.registerCommand("givecash", {
 	if a.player == ctx.player then
 		return ctx.reply(L("error.same_person"))
 	end
+	if ctx.player.metadata.cuffed then
+		return ctx.reply(L("error.cuffed"))
+	end
 	if ctx.player.metadata.isDead or not XEL.cooldown(ctx.source, "givecash", 1) then
 		return
 	end
@@ -69,6 +72,14 @@ XEL.registerCommand("logout", { help = "Back to your characters", playersOnly = 
 		return ctx.reply(L("error.is_down"))
 	end
 	Core.sessionsApi.logout(ctx.source)
+end)
+
+XEL.registerCommand("hudzone", {
+	help = "Moves the HUD in from the edges, to match your game's own safe zone setting",
+	playersOnly = true,
+	args = { { name = "percent", type = "int", min = 0, max = 100 } },
+}, function(ctx, a)
+	ctx.player:setMeta("hudZone", a.percent / 100)
 end)
 
 -- For games without the page (no WebView2, or Linux without it): the same choices in chat.

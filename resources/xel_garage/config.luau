@@ -1,7 +1,7 @@
 -- Settings of xel_garage. `restart xel_garage` after a change.
 
 Config = {
-	locale = "en", -- which table of Config.text below: "en" or "fr"
+	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	reach = 10, -- metres: someone who goes further away from the place is done
 	anyGarage = false, -- true: every garage gives every stored vehicle
 	accounts = { "cash", "bank" }, -- what the impound takes, in the order shown

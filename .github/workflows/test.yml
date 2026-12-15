@@ -31,10 +31,14 @@ jobs:
           exit $status
       - name: SDK copies are up to date
         run: node tools/sdk.mjs --check
+      - name: Defaults follow the config
+        run: node tools/defaults.mjs --check
       - name: Client scripts
         run: node tests/client.test.mjs
       - name: Documentation
         run: node tools/check-docs.mjs
+      - name: Documentation site
+        run: npm ci && npm run docs:build
 
   # The core on a real sixm server, built from the commit the test player uses.
   server:

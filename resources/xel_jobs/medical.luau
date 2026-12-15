@@ -92,7 +92,7 @@ local function rescue(medic, patient)
 end
 
 XEL.registerCommand("rescue", {
-	help = say("helpRescue"),
+	help = function() return say("helpRescue") end,
 	playersOnly = true,
 	args = { { name = "player", type = "player", optional = true } },
 }, function(ctx, args)
@@ -100,7 +100,7 @@ XEL.registerCommand("rescue", {
 end)
 
 XEL.registerCommand("treat", {
-	help = say("helpTreat"),
+	help = function() return say("helpTreat") end,
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)

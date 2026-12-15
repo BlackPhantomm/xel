@@ -55,6 +55,7 @@ input = {
 	typed = function() local t = HOST.typed HOST.typed = "" return t end,
 	pressed = function(k) return HOST.keys[k] == true end,
 	down = function(k) return HOST.held_keys ~= nil and HOST.held_keys[k] == true end,
+	pad_pressed = function(k) return HOST.pad == k end,
 	action_pressed = function(k) return HOST.actions[k] == true end,
 	overlay_busy = function() return HOST.busy == true end,
 }

@@ -181,6 +181,9 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await until('ann in handcuffs', () => ann.data.metadata.cuffed === true);
   ann.inventory = null; ann.emit('xel:inv:open'); await sleep(400);
   if (ann.inventory) throw new Error('reaches into her pockets in handcuffs');
+  const tied = ann.events.length;
+  ann.say(`/givecash ${cop.id} 5`);
+  await ann.told(/hands cuffed/, tied);
   cop.say(`/search ${ann.id}`);
   await progress(cop, 4100);
   await until('her pockets', () => cop.inventory?.other?.items.some(i => i.name === 'phone'));

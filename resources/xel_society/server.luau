@@ -3,7 +3,13 @@
 -- everything is asked again right before anything changes.
 
 local english = Config.text.en
-local mine = Config.text[Config.locale] or english
+-- The server's language, unless this config names another. Known once the core has
+-- answered, so it is looked up each time.
+local mine = setmetatable({}, {
+	__index = function(_, key)
+		return (Config.text[XEL.language(Config.locale)] or english)[key]
+	end,
+})
 
 -- A line of Config.text, English where the translation lacks it.
 local function say(key: string, values): string
@@ -314,8 +320,8 @@ local function open(player, office)
 end
 
 XEL.registerPlaceType("office", {
-	label = say("office"),
-	prompt = say("officePrompt"),
+	label = function() return say("office") end,
+	prompt = function() return say("officePrompt") end,
 	radius = 2,
 	fields = { job = "whose office it is (else any boss's, for their own company)" },
 }, function(player, place)
@@ -323,7 +329,7 @@ XEL.registerPlaceType("office", {
 end)
 
 if Config.command then
-	XEL.registerCommand(Config.command, { help = say("commandHelp"), playersOnly = true }, function(ctx)
+	XEL.registerCommand(Config.command, { help = function() return say("commandHelp") end, playersOnly = true }, function(ctx)
 		open(ctx.player, { job = ctx.player.job.name })
 	end)
 end

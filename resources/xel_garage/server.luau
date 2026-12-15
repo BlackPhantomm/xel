@@ -4,7 +4,13 @@
 
 local record = player -- the platform's player(id): below, `player` is a character
 local english = Config.text.en
-local mine = Config.text[Config.locale] or english
+-- The server's language, unless this config names another. Known once the core has
+-- answered, so it is looked up each time.
+local mine = setmetatable({}, {
+	__index = function(_, key)
+		return (Config.text[XEL.language(Config.locale)] or english)[key]
+	end,
+})
 
 -- A line of Config.text, English where the translation lacks it.
 local function say(key: string, values): string
@@ -372,7 +378,7 @@ local ACCESS = { job = "only for people with this job", grade = "with job: from 
 
 XEL.registerPlaceType(
 	"garage",
-	{ label = say("garage"), prompt = say("garagePrompt"), radius = 4, fields = ACCESS },
+	{ label = function() return say("garage") end, prompt = function() return say("garagePrompt") end, radius = 4, fields = ACCESS },
 	function(player, place)
 		open_garage(player, place, true)
 	end
@@ -380,7 +386,7 @@ XEL.registerPlaceType(
 
 XEL.registerPlaceType(
 	"dealerdelivery",
-	{ label = say("dealerdelivery"), prompt = say("deliveryPrompt"), radius = 3, fields = ACCESS },
+	{ label = function() return say("dealerdelivery") end, prompt = function() return say("deliveryPrompt") end, radius = 3, fields = ACCESS },
 	function(player, place)
 		open_garage(player, place, false)
 	end
@@ -388,13 +394,13 @@ XEL.registerPlaceType(
 
 XEL.registerPlaceType(
 	"impound",
-	{ label = say("impound"), prompt = say("impoundPrompt"), radius = 3, fields = ACCESS },
+	{ label = function() return say("impound") end, prompt = function() return say("impoundPrompt") end, radius = 3, fields = ACCESS },
 	open_impound
 )
 
 -- Nothing to press here: a point this file looks up.
 XEL.registerPlaceType("vehiclespawn", {
-	label = say("vehiclespawn"),
+	label = function() return say("vehiclespawn") end,
 	hidden = true,
 	fields = { heading = "the way vehicles face, in degrees: 0 north, 90 west" },
 }, function() end)

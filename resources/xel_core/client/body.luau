@@ -82,7 +82,7 @@ net.on("xel:client:death", function(d)
 end)
 
 on("tick", function()
-	if respawn_at and now() >= respawn_at and Page.settings and input.pressed(Page.settings.keys.interact) then
+	if respawn_at and now() >= respawn_at and Page.pressed("interact") then
 		respawn_at = now() + 5 -- asked; again in a moment if nothing came of it
 		net.emit("xel:respawn")
 	end

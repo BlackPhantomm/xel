@@ -4,7 +4,13 @@ Jobs = {}
 
 local record = player -- the platform's player(id): elsewhere `player` is a character
 local english = Config.text.en
-local mine = Config.text[Config.locale] or english
+-- The server's language, unless this config names another. Known once the core has
+-- answered, so it is looked up each time.
+local mine = setmetatable({}, {
+	__index = function(_, key)
+		return (Config.text[XEL.language(Config.locale)] or english)[key]
+	end,
+})
 
 -- A line of Config.text, English where the translation lacks it.
 local function say(key: string, values): string

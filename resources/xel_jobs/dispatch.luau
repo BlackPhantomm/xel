@@ -27,7 +27,7 @@ end)
 
 -- For anyone, and above all for someone who is down.
 XEL.registerCommand(Config.dispatch.command, {
-	help = say("helpCall"),
+	help = function() return say("helpCall") end,
 	playersOnly = true,
 	args = { { name = "text", type = "text" } },
 }, function(ctx, args)

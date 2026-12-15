@@ -427,6 +427,38 @@ function Inventory.give(...)
 	return Core.db.atomic(give, ...)
 end
 
+-- By name, from whichever slots have it, each with its own metadata.
+function Inventory.transfer(from, to, name: any, count: any)
+	local n = good_count(count)
+	if not n then
+		return nil, "invalid_amount"
+	end
+	if type(name) ~= "string" or Inventory.count(from, name) < n then
+		return nil, "not_enough_items"
+	end
+	local list, left = {}, n
+	for slot = 1, from.slots do
+		local item = from.items[slot]
+		if item and item.name == name and left > 0 then
+			local part = math.min(left, item.count)
+			table.insert(list, { name = name, count = part, metadata = item.metadata, slot = slot })
+			left -= part
+		end
+	end
+	if left > 0 then
+		return nil, "not_enough_items"
+	end
+	return Core.db.atomic(function()
+		return Inventory.addAll(to, list, function()
+			for _, part in list do
+				take(from, part.slot, part.count)
+			end
+			changed(from)
+			return true
+		end)
+	end)
+end
+
 function Inventory.setMetadata(inv, slot, metadata)
 	local item = type(slot) == "number" and inv.items[slot]
 	if not item then

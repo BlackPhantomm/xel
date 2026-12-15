@@ -110,8 +110,8 @@ for _, category in Config.vehicles do
 end
 
 XEL.registerPlaceType("dealership", {
-	label = say("dealership"),
-	prompt = say("dealershipPrompt"),
+	label = function() return say("dealership") end,
+	prompt = function() return say("dealershipPrompt") end,
 	radius = 3,
 	fields = {
 		category = "to sell only one: " .. table.concat(ids, ", "),

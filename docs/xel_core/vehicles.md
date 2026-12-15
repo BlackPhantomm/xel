@@ -1,0 +1,334 @@
+# Vehicles
+
+XEL keeps the papers of every vehicle someone owns: whose it is, its plate, where it is. The game's own
+cars, those of the street, have no papers.
+
+[`xel_garage`](../addons/xel_garage.md) and [`xel_shops`](../addons/xel_shops.md) are built on this page. You
+need it only to write something of your own.
+
+## How it works
+
+A vehicle is in one of three states:
+
+| `state` | |
+|---|---|
+| `stored` | In a garage, under the garage's name |
+| `out` | In the world |
+| `impound` | In the impound, with a fee |
+
+- One vehicle at a time for each person. When they take another one out, the one before goes back to its garage
+  by itself, if it is empty.
+- Whoever took a vehicle out answers for it. When they leave the server, it goes where
+  [`vehicles.onLeave`](configuration/main.md#vehicles) says, once nobody is in it any more.
+- After a restart of the server or of `xel_core`, nothing is out.
+- Plates are in the papers only. The game doesn't show them on the car.
+
+## Papers
+
+What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, object}`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | number | Its number, for the functions below |
+| `plate` | string | Its plate |
+| `citizenid` | string | Its owner |
+| `model` | string | The model's hash, in hex |
+| `label` | string | Its name |
+| `garage` | string | The name of the garage it waits in, or last waited in |
+| `state` | string | See above |
+| `fee` | number | What the impound asks |
+| `note` | string | Why it is in the impound |
+| `object` | number | While it is out: its number in the shared world |
+
+A player's own vehicles, and new ones: [`player:getVehicles`](server/player.md#getvehicles),
+[`player:giveVehicle`](server/player.md#givevehicle), [`player:buyVehicle`](server/player.md#buyvehicle).
+
+## Functions
+
+### vehicles.get
+
+```luau
+XEL.vehicles.get(id: number): (Vehicle?, string?)
+```
+
+Waits. The papers of a vehicle.
+
+**Parameters**
+
+- `id`: `number`. Its number
+
+**Returns**
+
+- The papers, or `nil` and a reason
+
+**Reasons:** `not_found`
+
+**Example**
+
+```lua
+XEL.registerCommand("vehicle", {
+	permission = "command.vehicle",
+	args = { { name = "number", type = "int", min = 1 } },
+}, function(ctx, args)
+	local vehicle = XEL.vehicles.get(args.number)
+	ctx.reply(vehicle and vehicle.label .. ": " .. vehicle.state or "No such vehicle.")
+end)
+```
+
+### vehicles.byPlate
+
+```luau
+XEL.vehicles.byPlate(plate: string): (Vehicle?, string?)
+```
+
+Waits. The papers of a plate.
+
+**Parameters**
+
+- `plate`: `string`. Capitals don't matter
+
+**Returns**
+
+- The papers, or `nil` and a reason
+
+**Reasons:** `not_found`
+
+**Example**
+
+```lua
+XEL.registerCommand("whose", {
+	permission = "command.whose",
+	args = { { name = "plate", type = "text" } },
+}, function(ctx, args)
+	local vehicle = XEL.vehicles.byPlate(args.plate)
+	local owner = vehicle and XEL.getCharacter(vehicle.citizenid)
+	ctx.reply(owner and owner.fullname or "Nobody's.")
+end)
+```
+
+### vehicles.takeOut
+
+```luau
+XEL.vehicles.takeOut(player: Player, id: number, options: TakeOutOptions?): (Vehicle?, string?)
+```
+
+Waits. Brings a stored vehicle out near a player.
+
+It doesn't check that the vehicle is theirs: you do.
+
+**Parameters**
+
+- `player`: `Player`. Who gets it
+- `id`: `number`. Its number
+- `options`: `table?`. `at`: a point `{x, y, z}` within 150 metres of the player. Without it, the vehicle
+  appears in front of them. `heading`: with `at`, the way it faces, in degrees (0 north, 90 west)
+
+**Returns**
+
+- The papers, with `object`, or `nil` and a reason
+
+**Reasons:** `already_out`, `impounded`, `too_many_out`, `no_space`, `not_found`, `offline`
+
+`too_many_out`: somebody sits in the vehicle this player took out before. An empty one is put away by itself.
+
+**Example**
+
+```lua
+XEL.registerCommand("mycar", { playersOnly = true }, function(ctx)
+	local mine = ctx.player:getVehicles()
+	if not mine or not mine[1] then
+		return ctx.reply("You have no vehicle.")
+	end
+	local car, reason = XEL.vehicles.takeOut(ctx.player, mine[1].id)
+	ctx.reply(car and car.label .. " is here." or "No: " .. reason)
+end)
+```
+
+### vehicles.store
+
+```luau
+XEL.vehicles.store(player: Player, garage: string, id: number?): (Vehicle?, string?)
+```
+
+Waits. Puts away the vehicle a player drives. It doesn't check that the vehicle is theirs.
+
+**Parameters**
+
+- `player`: `Player`. Who is at the wheel
+- `garage`: `string`. The name of the garage
+- `id`: `number?`. Only if it is this vehicle. Give it when you looked at the vehicle before: they may have
+  changed cars since
+
+**Returns**
+
+- The papers, or `nil` and a reason
+
+**Reasons:** `not_in_vehicle`, `not_owned`, `not_driver`
+
+`not_owned`: that car has no papers, or isn't the one you gave the number of.
+
+**Example**
+
+```lua
+XEL.registerPlaceType("carpark", { label = "Car park", prompt = "Leave your car" }, function(player, place)
+	local car, reason = XEL.vehicles.store(player, place.name)
+	player:notify(car and car.label .. " is parked." or "No: " .. reason)
+end)
+```
+
+### vehicles.recall
+
+```luau
+XEL.vehicles.recall(id: number, garage: string?): (Vehicle?, string?)
+```
+
+Waits. Brings in one that is out, wherever it stands, even with people in it.
+
+**Parameters**
+
+- `id`: `number`. Its number
+- `garage`: `string?`. The garage it goes to. Without it, the last one
+
+**Returns**
+
+- The papers, or `nil` and a reason
+
+**Reasons:** `not_out`, `not_found`
+
+**Example**
+
+```lua
+XEL.registerCommand("towall", { permission = "command.towall" }, function(ctx)
+	for _, player in XEL.getPlayers() do
+		for _, vehicle in player:getVehicles() or {} do
+			if vehicle.state == "out" then
+				XEL.vehicles.recall(vehicle.id)
+			end
+		end
+	end
+end)
+```
+
+### vehicles.impound
+
+```luau
+XEL.vehicles.impound(id: number, fee: number?, reason: string?): (Vehicle?, string?)
+```
+
+Waits. To the impound, whether it was out or stored.
+
+**Parameters**
+
+- `id`: `number`. Its number
+- `fee`: `number?`. What getting it back costs. Without it, `vehicles.impoundFee`
+- `reason`: `string?`. Shown to the owner
+
+**Returns**
+
+- The papers, or `nil` and a reason
+
+**Reasons:** `not_found`
+
+**Example**
+
+```lua
+XEL.on("vehicleLeft", function(player, vehicle)
+	if player:isNear({ x = 0, y = 0, z = 10 }, 15) then
+		XEL.vehicles.impound(vehicle.id, 200, "Parked in front of the fire station")
+	end
+end)
+```
+
+### vehicles.release
+
+```luau
+XEL.vehicles.release(id: number, garage: string?): (Vehicle?, string?)
+```
+
+Waits. Out of the impound, stored in a garage. It takes no money: charge first.
+
+**Parameters**
+
+- `id`: `number`. Its number
+- `garage`: `string?`. The garage it goes to. Without it, the last one
+
+**Returns**
+
+- The papers, or `nil` and a reason
+
+**Reasons:** `not_impounded`, `not_found`
+
+**Example**
+
+```lua
+XEL.registerCommand("forgive", {
+	permission = "command.forgive",
+	args = { { name = "number", type = "int", min = 1 } },
+}, function(ctx, args)
+	local car, reason = XEL.vehicles.release(args.number)
+	ctx.reply(car and "It waits at " .. car.garage or "No: " .. reason)
+end)
+```
+
+### vehicles.transfer
+
+```luau
+XEL.vehicles.transfer(id: number, to: Player | string): (Vehicle?, string?)
+```
+
+Waits. Gives it to another character.
+
+**Parameters**
+
+- `id`: `number`. Its number
+- `to`: `Player or string`. A player object, or an identifier
+
+**Returns**
+
+- The papers, or `nil` and a reason
+
+**Reasons:** `not_found`
+
+**Example**
+
+```lua
+XEL.registerCommand("givecar", {
+	playersOnly = true,
+	args = { { name = "player", type = "player" }, { name = "plate", type = "text" } },
+}, function(ctx, args)
+	local car = XEL.vehicles.byPlate(args.plate)
+	if not car or car.citizenid ~= ctx.player.citizenid then
+		return ctx.reply("That isn't yours.")
+	end
+	XEL.vehicles.transfer(car.id, args.player)
+end)
+```
+
+### vehicles.delete
+
+```luau
+XEL.vehicles.delete(id: number): (true?, string?)
+```
+
+Waits. Gone for good, from the world too.
+
+**Parameters**
+
+- `id`: `number`. Its number
+
+**Returns**
+
+- `true`, or `nil` and a reason
+
+**Reasons:** `not_found`
+
+**Example**
+
+```lua
+XEL.registerCommand("scrapcar", {
+	permission = "command.deletevehicle",
+	args = { { name = "number", type = "int", min = 1 } },
+}, function(ctx, args)
+	ctx.reply(XEL.vehicles.delete(args.number) and "Crushed." or "No such vehicle.")
+end)
+```

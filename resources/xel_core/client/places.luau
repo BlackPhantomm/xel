@@ -54,7 +54,7 @@ set_interval(200, function()
 end)
 
 on("tick", function()
-	if near and input.pressed(Page.settings.keys.interact) then
+	if near and Page.pressed("interact") then
 		net.emit("xel:place:use", near.id)
 	end
 end)

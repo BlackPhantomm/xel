@@ -1,0 +1,49 @@
+# Items
+
+The file `resources/xel_core/config/items.luau`. `Config.items` is the list of items, by name: letters,
+digits, `-` and `_`. A script can add one with [`XEL.registerItem`](../server/functions.md#registeritem), in
+the same shape.
+
+```lua
+Config.items.lemonade = { label = "Lemonade", weight = 400, description = "Cold.", use = { thirst = 30 } }
+```
+
+Put lines like these at the end of the file, or write the same thing inside the list.
+
+## Settings
+
+| In an item | Type | Without it | What it does |
+|---|---|---|---|
+| `label` | string | needed | What players read |
+| `weight` | number | 0 | Grams, for one |
+| `description` | string | | A line in the inventory |
+| `stack` | boolean | `true` | `false`: one per slot, for things with their own history |
+| `use` | table | | What happens when a player uses it. Without it, nothing, unless a script handles it |
+
+| In `use` | Type | What it does |
+|---|---|---|
+| `hunger`, `thirst` | number | Added to that need, which goes from 0 to 100 |
+| `health` | boolean | `true`: full health |
+| `weapon` | string | Puts a weapon in hand: a name from [`config/weapons.luau`](weapons.md) |
+| `keep` | boolean | `true`: it isn't used up |
+
+An item used that way is gone, unless `keep` is `true`. For anything else, write a script:
+[`XEL.registerUsableItem`](../server/functions.md#registerusableitem).
+
+## The default items
+
+| | |
+|---|---|
+| Food and drink | `bread`, `sandwich`, `burger`, `orange`, `water`, `cola`, `coffee` |
+| Care | `medkit` (full health for anyone), `bandage` and `defib` (for the ambulance) |
+| Police | `handcuffs` |
+| In hand | `pistol`, `rifle`, `bat`, `golfclub`, `sledgehammer`, `machete`, `knife`, `crowbar`, `molotov`, `stickybomb`, `grenade`, `flashbang`, `flashlight`, `binoculars`, `fishingrod` |
+| For your scripts: nothing happens yet when they are used | `phone`, `idcard`, `lighter`, `radio`, `lockpick`, `rope`, `repairkit`, `evidencebag`, `fish`, `scrap`, `weed`, `coke`, `goldwatch` |
+
+A weapon that doesn't stack gets a serial number of its own.
+
+## Removing an item
+
+People who have some keep them. They show by their name, can't be used, and work again if you put the item back.
+
+The picture of an item is chosen from its name. There is no setting for it.

@@ -40,7 +40,7 @@ local function grades(list, with_salary: boolean)
 		out[i] = {
 			level = i - 1,
 			name = type(g.name) == "string" and g.name or g.label:lower(),
-			label = g.label,
+			label = Core.name(g.label),
 			isBoss = g.isBoss == true,
 			salary = with_salary and (XEL.int(g.salary, 0) or 0) or nil,
 		}
@@ -55,7 +55,7 @@ function Registry.job(name: string, def)
 	end
 	shared.jobs[name] = {
 		name = name,
-		label = def.label,
+		label = Core.name(def.label),
 		type = def.type,
 		society = def.society == true,
 		defaultDuty = def.defaultDuty == true,
@@ -72,7 +72,7 @@ function Registry.gang(name: string, def)
 	if not name_ok(name) or not list or type(def.label) ~= "string" then
 		return nil, "a gang needs a plain name, a label and a list of grades"
 	end
-	shared.gangs[name] = { name = name, label = def.label, grades = list }
+	shared.gangs[name] = { name = name, label = Core.name(def.label), grades = list }
 	tell("gangs")
 	Core.characters.reconsider("gang", name)
 	return true
@@ -97,9 +97,9 @@ function Registry.item(name: string, def)
 	Registry.uses[name] = use
 	shared.items[name] = {
 		name = name,
-		label = def.label,
+		label = Core.name(def.label),
 		weight = weight,
-		description = def.description,
+		description = Core.name(def.description),
 		stack = def.stack ~= false,
 		usable = use ~= nil or (old ~= nil and old.usable) or false,
 		weapon = use and use.weapon or nil,

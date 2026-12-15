@@ -41,12 +41,18 @@ local function hud_from(p)
 	}
 end
 
-XEL.on("playerLoaded", function(p)
+local zone = 0
+local function follow()
+	local p = XEL.player
+	local wanted = tonumber(p.metadata.hudZone) or 0
+	if wanted ~= zone and Page.settings then
+		zone = wanted
+		Page.init()
+	end
 	Page.hud(hud_from(p))
-end)
-XEL.on("playerUpdated", function()
-	Page.hud(hud_from(XEL.player))
-end)
+end
+XEL.on("playerLoaded", follow)
+XEL.on("playerUpdated", follow)
 XEL.on("playerUnloaded", function()
 	Page.hud({ visible = false })
 end)
@@ -61,12 +67,13 @@ end)
 -- Held down: everything the HUD has, for a look.
 on("tick", function()
 	if Page.settings then
-		Page.hud({ peek = XEL.player ~= nil and input.down(Page.settings.keys.hud) })
+		local key = Page.settings.keys.hud
+		Page.hud({ peek = XEL.player ~= nil and key ~= nil and key ~= "" and input.down(key) })
 	end
 end)
 
 on("tick", function()
-	if XEL.player and Page.settings and not Body.down and input.pressed(Page.settings.keys.inventory) and not Page.isOpen() then
+	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen() then
 		net.emit("xel:inv:open")
 	end
 end)

@@ -1,0 +1,230 @@
+# Main settings
+
+The file `resources/xel_core/config/config.luau`. Open it with any text editor, change what you want, save,
+then type `restart xel_core` in the server's console. Players go on as the character they were; the other
+resources don't need a restart.
+
+**How to write in it.** Text goes between quotes: `"Corner shop"`. Numbers have no quotes and no spaces:
+`15000`. `true` is yes, `false` is no, `nil` means "nothing". Every line inside `{ }` ends with a comma. What
+follows `--` is a note for you. If you make a mistake, the resource doesn't start and the console names the
+file and the line.
+
+Players' games receive what their screen has to show. The rest of this file stays on the server.
+
+| | |
+|---|---|
+| General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips) |
+| Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
+| Money | [`money`](#money), [`paycheck`](#paycheck) |
+| Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
+
+## General
+
+### locale
+
+Type: string. Default: `"en"`.
+
+The language of the core and the interface: `"en"`, `"fr"`, or one you add. The other resources have their own
+setting: see [Languages](languages.md).
+
+### currency
+
+Type: string. Default: `"$"`.
+
+The sign put in front of amounts.
+
+### debug
+
+Type: boolean. Default: `false`.
+
+`true` writes more lines in the console.
+
+### saveSeconds
+
+Type: number. Default: `60`. Never less than 10.
+
+How often the place where players stand is saved. Money and items don't wait for it:
+[they are saved at once](../database.md#what-is-saved-and-when).
+
+## Interface
+
+### theme
+
+The look of the interface. In the file these lines start with `--`, so they do nothing: take the two dashes off a line
+to use it. What you leave out keeps the built-in look. A value that isn't valid is ignored.
+
+| Setting | Type | What it does |
+|---|---|---|
+| `theme.accent` | string | The main colour: what is selected, the main button. `#` and six digits, such as `"#d9822b"` |
+| `theme.surface` | string | The background of windows. With a light one, the text turns dark by itself |
+| `theme.text` | string | The colour of text. Replaced when it can't be read on the background |
+| `theme.radius` | number | How round the corners are, 0 to 40 |
+| `theme.glass` | number | How solid the windows are, from 0 (clear) to 1 |
+| `theme.font` | string | A font for the other texts, which players must have on their PC, such as `"Segoe UI"` |
+| `theme.displayFont` | string | A font file for numbers and prompts, such as `"fonts/mine.woff2"` |
+| `theme.name` | string | The server's name, shown when choosing a character. Up to 60 characters |
+| `theme.logo` | string | A picture shown there too: png, jpg, webp, gif or svg |
+
+A logo or a font goes in `xel_core/ui/`. Add its path to `files` in `xel_core/resource.toml` (`"ui/logo.png"`), and
+write it here without the `ui/`.
+
+```lua
+Config = {
+	-- ...
+	theme = {
+		accent = "#d9822b",
+		name = "Harbour Roleplay",
+		logo = "logo.png",
+	},
+}
+```
+
+### hud
+
+Type: string. Default: `"auto"`.
+
+When money, job, hunger and thirst are on screen. They carry on the game's own display, which also shows things only
+when they change.
+
+| Value | |
+|---|---|
+| `"auto"` | Each shows when it changes or runs low. All of them while the key `keys.hud` is held |
+| `"always"` | All the time |
+| `"off"` | Never |
+
+### keys
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `keys.inventory` | string | `"f2"` | Opens the inventory |
+| `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
+| `keys.hud` | string | `"z"` | While held: shows money, job, hunger and thirst |
+
+Keyboard keys: a letter, a digit, `f1` to `f12`, `tab`, `space`, `insert`, `home` and so on. The
+[platform's list](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md#input) has them all.
+Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Escape.
+
+### blips
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `blips.enabled` | boolean | `true` | Places are marked on the map |
+| `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
+
+## Characters
+
+### start
+
+What a new character begins with.
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `start.money` | table | 500 cash, 2,500 bank, 0 dirty | Their money |
+| `start.items` | list | 2 water, 2 bread, 1 phone | What is in their pockets. An `idcard` in this list is filled in with their name, date of birth and identifier |
+| `start.job` | table | `unemployed`, grade 0 | Their job. Also the one people play with while theirs doesn't exist |
+
+Money and items are given for as many characters as `characters.slots` allows, deleted ones included. So nobody gets
+rich by deleting and starting again.
+
+```lua
+Config = {
+	-- ...
+	start = {
+		money = { cash = 200, bank = 1500, dirty = 0 },
+		items = { { name = "idcard", count = 1 }, { name = "water", count = 1 } },
+		job = { name = "unemployed", grade = 0 },
+	},
+}
+```
+
+### characters
+
+Choosing and making a character.
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `characters.slots` | number | `3` | Characters per player, 20 at most |
+| `characters.canDelete` | boolean | `true` | Players may delete their own. It is hidden, not erased: [it can be brought back](../database.md#the-tables) |
+| `characters.isolate` | boolean | `true` | Someone who is choosing is alone in a world of their own, so nobody sees them |
+| `characters.minAge`, `characters.maxAge` | number | `18`, `90` | Ages allowed |
+| `characters.spawn` | table | `nil` | Where characters without a saved position start: `{ x = 0, y = 0, z = 0 }` |
+
+[`/setspawn`](../commands.md#setspawn) in game does the same as `characters.spawn`, and wins over it. With
+neither, they stay where the game puts them.
+
+### needs
+
+Hunger and thirst.
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `needs.enabled` | boolean | `true` | `false`: no hunger, no thirst |
+| `needs.hungerMinutes` | number | `100` | Minutes of play from full to empty |
+| `needs.thirstMinutes` | number | `70` | The same for thirst |
+| `needs.deadly` | boolean | `false` | `true`: after 5 minutes at zero, they collapse |
+
+Players are warned below 20, and reminded at zero.
+
+### death
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `death.enabled` | boolean | `true` | Someone who dies stays down until somebody helps, or until they give up. `false`: the game's own respawn. Then there is nobody to rescue, no bill, and no call to the ambulance |
+| `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes sixm gets people up by itself |
+| `death.fee` | number | `500` | What that costs. If they have less, all they have. Getting up without help in any other way costs the same: only a rescue, `/revive` or a script's revive is free |
+| `death.account` | string | `"bank"` | Where it is taken |
+| `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets. Being rescued doesn't |
+| `death.rejoinDead` | boolean | `true` | Someone who leaves while down comes back down, and the wait starts again. `false`: they come back on their feet |
+
+They wake up at the nearest [`hospital`](../places.md#hospital) place. Without one, where they lie.
+
+## Money
+
+### money
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `money.max` | number | `1000000000000` | The most an account can hold |
+| `money.keepDays` | number | `60` | Days the list of money movements is kept. `0`: for ever |
+| `money.giveDistance` | number | `5` | Metres, to hand over cash or items |
+
+### paycheck
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `paycheck.minutes` | number | `15` | Minutes of play between two salaries. `0`: no salaries |
+| `paycheck.account` | string | `"bank"` | Where salaries go |
+| `paycheck.fromSociety` | boolean | `false` | `true`: jobs with a shared account pay from it. When it is empty, the player is told that there is no salary |
+
+The salary goes to whoever is on duty when the time is up, and to jobs with
+[`offDutyPay`](jobs.md#settings) in any case. The amounts are in [jobs](jobs.md).
+
+## Things
+
+### inventory
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `inventory.slots` | number | `30` | Slots of a character's pockets, and of a stash that doesn't say |
+| `inventory.maxWeight` | number | `30000` | Grams they can carry |
+
+If you lower them, nothing is lost. Someone over the weight limit keeps what they have and can't add to it.
+Things in slots that no longer exist are kept too, but players don't see them any more.
+
+### vehicles
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `vehicles.plate` | string | `"AAA 000"` | The shape of plates: each `A` becomes a letter, each `0` a digit. Keep it to 8 characters |
+| `vehicles.onLeave` | string | `"garage"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it: `"garage"` or `"impound"`. A restart of the server counts too |
+| `vehicles.impoundFee` | number | `500` | What the impound asks, unless a script says otherwise |
+
+Each person can have one vehicle out at a time. That is the platform's rule, not a setting.
+
+### weapons
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and no script can take one back: this is what makes weapon items worth something |
+| `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |

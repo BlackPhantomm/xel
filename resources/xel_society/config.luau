@@ -1,7 +1,7 @@
 -- Settings of xel_society. `restart xel_society` after a change.
 
 Config = {
-	locale = "en", -- which table of Config.text below: "en" or "fr"
+	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	command = "company", -- opens the menu from anywhere; nil: only in an office
 	reach = 5, -- metres: someone who walks further away from the office is done
 	hireDistance = 5, -- metres: how close someone has to be to get an offer

@@ -2,7 +2,7 @@
 -- What dealerships sell is in vehicles.luau (models from Kerosene's list, MIT licence).
 
 Config = {
-	locale = "en", -- which table of Config.text below: "en" or "fr"
+	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	reach = 5, -- metres: someone who walks further away from the shop is done
 	accounts = { "cash", "bank" }, -- how one may pay, in the order shown
 	maxCount = 20, -- most of one item in one purchase, unless the item says otherwise
@@ -85,11 +85,9 @@ Config.text = {
 		slowDown = "One moment.",
 		shopReason = "{shop}: {count} x {item}",
 		vehicleReason = "Vehicle: {label}",
-		refundReason = "Vehicle refund: {label}",
 		shareReason = "Sale: {label}",
 		boughtVehicle = "The {label} is yours. It waits at: {garage}",
 		noGarage = "There is no garage to deliver to yet. Tell the staff.",
-		refunded = "You got your money back.",
 		-- Names of what is in Config.stock and vehicles.luau, and of the licences.
 		stock = { general = "General store", hardware = "Hardware store", clinic = "Clinic supplies", guns = "Gun shop" },
 		categories = {
@@ -136,11 +134,9 @@ Config.text = {
 		slowDown = "Un instant.",
 		shopReason = "{shop} : {count} x {item}",
 		vehicleReason = "Véhicule : {label}",
-		refundReason = "Remboursement véhicule : {label}",
 		shareReason = "Vente : {label}",
 		boughtVehicle = "Le véhicule {label} est à vous. Il attend ici : {garage}",
 		noGarage = "Aucun garage où livrer pour l'instant. Prévenez l'équipe.",
-		refunded = "Votre argent vous a été rendu.",
 		stock = { general = "Épicerie", hardware = "Quincaillerie", clinic = "Fournitures médicales", guns = "Armurerie" },
 		categories = {
 			sedans = "Coupés et berlines",

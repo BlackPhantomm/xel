@@ -18,7 +18,7 @@ Config.groups = {
 	{
 		name = "admin",
 		label = "Admin",
-		permissions = { "command.*", "place.*" },
+		permissions = { "command.*" },
 	},
 	{ name = "owner", label = "Owner", permissions = { "*" } },
 }

@@ -173,6 +173,14 @@ net.on("xel:ui:close", function(id)
 end)
 net.on("xel:ui:notify", Page.notify)
 
+-- A bar that fills takes no mouse, so stopping it is a key.
+on("tick", function()
+	local id = asking.progress
+	if id and state.progress and state.progress.cancel and Page.pressed("cancel") then
+		answer("progress", id, false)
+	end
+end)
+
 -- Anything open on the player's screen goes (they went down, they left).
 function Page.dismiss()
 	for kind, id in table.clone(asking) do
@@ -251,9 +259,34 @@ if has_page then
 	end)
 end
 
+-- Sent again when the player moves their HUD (/hudzone).
+function Page.init()
+	local m = Page.settings
+	Page.show("init", {
+		locale = m.locale,
+		currency = m.currency,
+		keys = m.keys,
+		theme = m.theme,
+		hudMode = m.hudMode,
+		hudShift = m.hudShift,
+		safeZone = XEL.player and tonumber(XEL.player.metadata.hudZone) or 0,
+	})
+end
+
+-- One of our own keys went down, on the keyboard or the controller.
+function Page.pressed(name: string): boolean
+	local m = Page.settings
+	if not m then
+		return false
+	end
+	local pad = m.pad and m.pad[name]
+	return (m.keys[name] ~= nil and input.pressed(m.keys[name]))
+		or (pad ~= nil and pad ~= "" and type(input.pad_pressed) == "function" and input.pad_pressed(pad))
+end
+
 net.on("xel:client:init", function(message)
 	Page.settings = message
-	Page.show("init", { locale = message.locale, currency = message.currency, keys = message.keys, theme = message.theme, hudMode = message.hudMode })
+	Page.init()
 	if has_page then
 		SetNuiPersistent(true) -- loads it now and keeps it
 	end

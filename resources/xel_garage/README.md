@@ -44,6 +44,6 @@ at the nearest garage without a `job`.
 | `towFee` | Price for fetching a vehicle that is out; `nil` turns it off |
 | `pause` | Seconds between two vehicles for one player |
 
-How many vehicles someone may have out at once is `Config.vehicles.maxOut` in `xel_core`.
+Each person has one vehicle out at a time: taking another out sends the empty one home.
 
 No commands.

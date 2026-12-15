@@ -156,6 +156,25 @@ function XEL.trim(s: string): string
 	return s:match("^%s*$") and "" or (s:match("^%s*(.*%S)"))
 end
 
+-- The server's language, as xel_core's config says: "en", "fr". A resource's own
+-- config may name another.
+function XEL.language(own: string?): string
+	return own or XEL.shared.config.locale or "en"
+end
+
+-- What a description says now: a field may be a function, so that it can use the
+-- server's language, which is only known once the core has answered.
+local function settled(def)
+	if type(def) ~= "table" then
+		return def
+	end
+	local out = {}
+	for k, v in def do
+		out[k] = if type(v) == "function" then v() else v
+	end
+	return out
+end
+
 -- A whole number within bounds, or nil. For anything a player typed or sent.
 function XEL.int(value: any, min: number?, max: number?): number?
 	local n = tonumber(value)
@@ -514,6 +533,10 @@ end
 function Player:removeItem(name: string, count: number?, slot: number?, cb)
 	return call("item.remove", self.citizenid, name, count or 1, slot, cb)
 end
+-- Hands items to someone, all or nothing. Distance is yours to check.
+function Player:giveItem(to, name: string, count: number?, cb)
+	return call("item.transfer", self.citizenid, type(to) == "table" and to.citizenid or to, name, count or 1, cb)
+end
 function Player:canCarry(name: string, count: number?, cb)
 	return call("item.canCarry", self.citizenid, name, count or 1, cb)
 end
@@ -620,8 +643,45 @@ end
 -- Waits for the choice: returns its value (or its place in the list) and the item;
 -- nil when they close it, or after def.timeout seconds (15 minutes unless given).
 -- An item with onSelect has it called first.
+local PAGE = 60
+
+-- The rows from `first`, with a way to the rest: a page's message has a limit.
+local function page_of(def, first: number)
+	local n = #def.items
+	local items = {}
+	if first > 1 then
+		table.insert(items, { label = `{math.max(1, first - PAGE)}-{first - 1} / {n}`, icon = "left", page = math.max(1, first - PAGE) })
+	end
+	for i = first, math.min(n, first + PAGE - 1) do
+		local item = table.clone(def.items[i])
+		item.value = if item.value ~= nil then item.value else i
+		table.insert(items, item)
+	end
+	if first + PAGE <= n then
+		table.insert(items, { label = `{first + PAGE}-{math.min(n, first + 2 * PAGE - 1)} / {n}`, icon = "right", page = first + PAGE })
+	end
+	return { title = def.title, subtitle = def.subtitle, timeout = def.timeout, items = items }
+end
+
 function Player:menu(def, cb)
 	if not self.source then
+		return nil
+	end
+	if #def.items > PAGE + 2 then
+		if cb then
+			XEL.thread(function()
+				cb(self:menu(def))
+			end)
+			return
+		end
+		local first = 1
+		while self.source do
+			local value, item = self:menu(page_of(def, first))
+			if not item or not item.page then
+				return value, item
+			end
+			first = item.page
+		end
 		return nil
 	end
 	local shown = {}
@@ -672,6 +732,9 @@ local function check_form(fields, values)
 		local v = values[f.name]
 		local kind = f.type or "text"
 		if kind == "check" then
+			if f.required and v ~= true then
+				return nil
+			end
 			out[f.name] = v == true
 		elseif v == nil or v == "" then
 			if f.required then
@@ -766,11 +829,12 @@ end
 local registrations = {}
 
 local function enroll(r)
+	local args = { n = r.args.n, r.args[1], settled(r.args[2]) }
 	send(r.method, function(_, reason)
 		if reason then
 			report(`{r.method} {tostring(r.args[1])}: {tostring(reason)}`)
 		end
-	end, nil, r.args)
+	end, nil, args)
 end
 
 local function register(method: string, ...)
@@ -782,6 +846,8 @@ local function register(method: string, ...)
 end
 
 -- XEL.registerItem("lockpick", {label="Lockpick", weight=120, description="..."})
+-- Here and below, a text may also be a function that returns it: called once the
+-- server's language is known (XEL.language()).
 function XEL.registerItem(name: string, def)
 	register("registry.item", name, def)
 end
@@ -941,7 +1007,7 @@ function XEL.registerCommand(name: string, def, fn)
 	local usage = table.concat(parts, " ")
 	local limited = def.permission ~= nil or def.group ~= nil
 
-	register_command(name, function(source, words, raw)
+	local function run(source, words, raw)
 		local ctx = context(source)
 		local who = ctx.player
 		if source ~= 0 then
@@ -991,7 +1057,16 @@ function XEL.registerCommand(name: string, def, fn)
 			end
 		end
 		XEL.thread(fn, ctx, out, raw)
-	end, { help = def.help or "", usage = usage, details = details })
+	end
+
+	local function declare()
+		local help = settled({ help = def.help }).help
+		register_command(name, run, { help = help or "", usage = usage, details = details })
+	end
+	declare()
+	if type(def.help) == "function" and not XEL.isReady then
+		XEL.on("ready", declare)
+	end
 end
 
 ---------------------------------------------------------------------------

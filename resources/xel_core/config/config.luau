@@ -12,7 +12,8 @@ Config = {
 		-- surface = "#30142a", text = "#ffffff", radius = 26,
 		-- glass = 0.72, -- how solid the panels are, from 0 to 1
 		-- name = "My server", logo = "logo.png", -- shown when choosing a character
-		-- displayFont = "fonts/mine.woff2", -- numbers and prompts
+		-- style = "game", -- "game": the game's own tiles. "glass": rounded smoked glass
+		-- displayFont = "fonts/mine.woff2", -- the numbers of the money
 		-- A file you add goes in ui/ and in `files` of resource.toml.
 	},
 
@@ -20,6 +21,7 @@ Config = {
 	-- thirst under its bars. "auto": each shows when it changes or runs low, and all of
 	-- them while the key below is held. "always": all the time. "off": never.
 	hud = "auto",
+	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
 	-- What a new character starts with.
 	start = {
@@ -85,7 +87,10 @@ Config = {
 		blockUnknown = false, -- also cancel weapons this server has no item for
 	},
 
-	keys = { inventory = "f2", interact = "e", hud = "z" },
+	keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" },
+	-- The same on a controller, or "" for none: a, b, x, y, up, down, left, right, lb, rb,
+	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
+	pad = { inventory = "rb+down", interact = "right" },
 
 	blips = { enabled = true, max = 12 }, -- the nearest places shown on the map (the game takes 20 at most)
 

@@ -85,6 +85,22 @@ Methods["item.canCarry"] = with_character(function(_, c, name, count)
 	return Core.inventory.canCarry(c.inventory, name, count)
 end)
 
+Methods["item.transfer"] = function(_, giver, taker, name, count)
+	local a, why = Core.characters.acquire(giver)
+	if not a then
+		return nil, why
+	end
+	local b
+	b, why = Core.characters.acquire(taker)
+	if not b then
+		return nil, why
+	end
+	if a == b then
+		return nil, "same_person"
+	end
+	return Core.inventory.transfer(a.inventory, b.inventory, name, count)
+end
+
 -- An inventory by id: "player:<citizen id>" or a stash's own name.
 local function any_inventory(id: any)
 	if type(id) ~= "string" or #id < 1 or #id > 80 then

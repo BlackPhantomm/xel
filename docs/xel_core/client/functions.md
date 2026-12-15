@@ -1,0 +1,156 @@
+# Client functions
+
+What `XEL` gives to a script that runs in a player's game.
+
+**The player can change anything that runs here.** Use this side for what only the game can do: keys,
+sounds, drawing, showing. Never let it decide about money, items or rights. It asks, the server answers.
+
+Most scripts need no client script at all: menus, forms, places, commands and messages all work from the
+server.
+
+| | |
+|---|---|
+| The character | [`XEL.player`](#xelplayer), [`isLoaded`](#isloaded) |
+| The server | [`callback`](#callback) |
+| Messages | [`notify`](#notify) |
+| Events | [`on`](#on) |
+| On both sides | [`thread`, `wait`, `await`, `money`, `comma`, `distance`, `int`, `trim`](../shared/functions.md), [`XEL.shared`](../shared/data.md) |
+
+## XEL.player
+
+The character this player is playing, or `nil` before it is loaded. The fields are those of the
+[player object](../server/player.md#fields), but there are no functions: this is for showing things. It is
+kept up to date.
+
+```lua
+register_command("wallet", function()
+	if XEL.player then
+		XEL.notify("Cash: " .. XEL.money(XEL.player.money.cash))
+	end
+end, { help = "What you carry" })
+```
+
+## Functions
+
+### isLoaded
+
+```luau
+XEL.isLoaded(): boolean
+```
+
+Whether a character is loaded.
+
+**Returns**
+
+- `true` or `false`
+
+**Example**
+
+```lua
+on("tick", function()
+	if XEL.isLoaded() and input.pressed("k") then
+		XEL.notify(XEL.player.fullname)
+	end
+end)
+```
+
+### callback
+
+```luau
+XEL.callback(name: string, ...: any): ...any
+```
+
+Waits. Asks a question that your resource's server side answers with
+[`XEL.registerCallback`](../server/functions.md#registercallback).
+
+It must run inside `XEL.thread` or an event of `XEL.on`. To do without, pass a function last: it gets the
+answer.
+
+**Parameters**
+
+- `name`: `string`. The question. `"other_resource/name"` to ask another resource
+- `...`: `any`. What to send with it
+
+**Returns**
+
+- What the server's function returned
+- Or `nil` and one of the reasons below
+
+| Reason | Meaning |
+|---|---|
+| `unknown callback` | The server side has no callback of that name |
+| `not loaded` | This player has not chosen a character yet |
+| `failed` | The callback stopped on an error. The server's console says which |
+| `timeout` | No answer within 15 seconds, or that resource isn't running |
+
+A callback that opens a menu on the server can easily take more than 15 seconds. For that, send an event
+and answer with another one.
+
+**Example**
+
+```lua
+register_command("waterprice", function()
+	XEL.thread(function()
+		local price, reason = XEL.callback("price", "water")
+		XEL.notify(price and XEL.money(price) or "No answer: " .. tostring(reason))
+	end)
+end)
+```
+
+### notify
+
+```luau
+XEL.notify(text: string, ms: number?)
+```
+
+A short message drawn by the platform. It looks different from the messages the server sends with
+`player:notify`, which go through XEL's interface.
+
+**Parameters**
+
+- `text`: `string`. What they read
+- `ms`: `number?`. How long it stays (4000)
+
+**Example**
+
+```lua
+XEL.notify("Press K to whistle.", 8000)
+```
+
+### on
+
+```luau
+XEL.on(name: string, fn: (...) -> ()): () -> ()
+```
+
+Calls your function at each [event](events.md). You can wait inside.
+
+**Parameters**
+
+- `name`: `string`. The event
+- `fn`: `function`. Gets the event's arguments
+
+**Returns**
+
+- A function that stops it
+
+**Example**
+
+```lua
+XEL.on("playerLoaded", function(data)
+	XEL.notify("Welcome, " .. data.firstname .. ".")
+end)
+```
+
+## The platform's functions
+
+`ui`, `input`, `map`, `teleport`, `skin`, `anim`, `net`, `on`, `set_timeout` and the rest are
+[sixm's own](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md). They work next to
+XEL. A few things to know:
+
+- The game has 20 map marks for all resources together. XEL uses up to `blips.max` of them.
+- XEL keeps players down after a death. To bring someone back, use
+  [`player:revive`](../server/player.md#revive) on the server rather than `health.revive` here.
+- XEL has two keys: one opens the inventory, one uses a place. They are in `XEL.shared.config.keys`: look
+  there before you take a key for yourself.
+- Your resource can have its own page (`ui_page`), one per resource. It can't add anything to XEL's page.

@@ -4,7 +4,7 @@
 -- type = "law" has them too. `grade` is always the lowest grade allowed, from 0.
 
 Config = {
-	locale = "en", -- which table of Config.text below: "en" or "fr"
+	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	reach = 3, -- metres between two people for anything one does to the other
 
 	duty = {

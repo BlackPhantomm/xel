@@ -69,8 +69,8 @@ local function list_characters(s)
 		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.job, c.job_grade, c.last_played,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'cash') AS cash,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'bank') AS bank
-			FROM xel_characters c WHERE c.user_id = ? AND c.deleted_at IS NULL ORDER BY c.id LIMIT 20]],
-		{ s.user.id }
+			FROM xel_characters c WHERE c.user_id = ? AND c.deleted_at IS NULL ORDER BY c.id LIMIT ?]],
+		{ s.user.id, math.max(20, Config.characters.slots) }
 	)
 	if not rows then
 		return nil, why
@@ -104,8 +104,10 @@ local function send_init(source: number, s)
 		locale = Core.pageText(),
 		currency = Config.currency,
 		keys = Config.keys,
+		pad = Config.pad,
 		theme = Config.theme,
 		hudMode = Config.hud,
+		hudShift = Config.hudShift,
 		death = Config.death.enabled,
 		blips = Config.blips,
 	})
@@ -140,7 +142,7 @@ local function show_characters(source: number, s)
 	for sex, models_of in Config.models do
 		models[sex] = {}
 		for i, m in models_of do
-			models[sex][i] = { id = m.id, label = m.label }
+			models[sex][i] = { id = m.id, label = Core.name(m.label) }
 		end
 	end
 	net.emit(source, "xel:client:characters", {

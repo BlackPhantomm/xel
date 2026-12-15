@@ -303,4 +303,56 @@ await test('the server is killed in mid-trade: no money appears or vanishes', as
   } finally { await t.remove(); }
 });
 
+await test('one setting puts the whole server in French', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_banking', 'xel_jobs'], config: 'Config.locale = "fr"', files: { 'xel_core/config/items.luau': t => t.replace('label = "Bread"', 'label = "Baguette"') } }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const p = await t.join('zoe');
+    await p.hello();
+    if (p.characters.models.m[0].label !== 'Décontracté') throw new Error(p.characters.models.m[0].label);
+    await p.create('Zoé', 'Dale');
+    await t.run(`setgroup ${p.id} admin`, /group admin/);
+    p.emit('xel:inv:open');
+    const items = await until('the inventory', () => p.inventory?.player.items);
+    const names = items.map(i => i.label).sort().join(',');
+    if (names !== 'Baguette,Eau,Téléphone') throw new Error(names);
+    if (p.data.job.label !== 'Sans emploi') throw new Error(p.data.job.label);
+    p.say('/place add bank central');
+    await until('the place', () => p.places?.length === 1);
+    if (p.places[0].label !== 'Banque' || !/compte/i.test(p.places[0].prompt)) throw new Error(JSON.stringify(p.places[0]));
+    await sleep(750);
+    p.emit('xel:place:use', p.places[0].id);
+    await p.choose('Dépos|Déposer|Verser');
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test('a config from before a setting existed still works', async () => {
+  const t = await new Server({ ours: ['xel_core'], config: 'Config.keys = { interact = "e" }\nConfig.hud, Config.pad, Config.death = nil, nil, nil' }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const p = await t.join('old');
+    const from = p.events.length;
+    await p.hello();
+    const init = p.events.slice(from).find(e => e.name === 'xel:client:init').args[0];
+    if (init.keys.inventory !== 'f2' || init.keys.interact !== 'e' || init.hudMode !== 'auto' || init.death !== true || init.pad.interact !== 'right') throw new Error(JSON.stringify({ ...init, locale: 0 }));
+  } finally { await t.remove(); }
+});
+
+await test('a place\'s radius has to make sense', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_banking'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place add bank central');
+    await until('the bank', () => a.places?.length === 1);
+    const from = a.events.length;
+    a.say(`/place set ${a.places[0].id} radius big`);
+    await a.told(/radius isn't valid/, from);
+  } finally { await t.remove(); }
+});
+
 finish();
