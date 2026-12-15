@@ -11,7 +11,7 @@ local last_id = 0
 
 local function label_of(p): string
 	local t = Places.types[p.type]
-	return p.label or (t and t.label) or p.name
+	return p.label ~= "" and p.label or (t and t.label) or p.name
 end
 
 local function public(p)
@@ -98,7 +98,7 @@ function Places.load(): boolean
 				id = static,
 				type = p.type,
 				name = p.name or tostring(-static),
-				label = p.label or false, -- the type's own, once a resource has registered it
+				label = p.label or "", -- the type's own name, in the server's language
 				x = at.x,
 				y = at.y,
 				z = at.z,
@@ -140,7 +140,8 @@ function Places.add(def: any)
 		end
 	end
 	local data = type(def.data) == "table" and def.data or {}
-	local label = Core.cleanText(def.label, 1, 60) or (Places.types[def.type] or { label = name }).label
+	-- Without one it goes by its type, in whatever language the server has then.
+	local label = Core.cleanText(def.label, 1, 60) or ""
 	local heading = tonumber(def.heading) or 0
 	last_id += 1
 	local id = last_id
