@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig, type DefaultTheme } from 'vitepress'
 
 // The address of the repository: it adds a GitHub link at the top and
@@ -102,7 +104,28 @@ const sidebar: DefaultTheme.SidebarItem[] = [
   },
 ]
 
+// For AI assistants: llms.txt lists the pages, llms-full.txt is all of them in one file.
+function forAssistants(out: string) {
+  const site = 'https://xel-framework.github.io/xel'
+  const docs = join(out, '../..')
+  const pages: { text: string, link: string }[] = []
+  const walk = (items: DefaultTheme.SidebarItem[]) => items.forEach((i) => {
+    if (i.link) pages.push({ text: i.text ?? '', link: i.link })
+    if (i.items) walk(i.items)
+  })
+  walk(sidebar)
+  const file = (link: string) => join(docs, link.endsWith('/') ? `${link}index.md` : `${link}.md`)
+  const agents = readFileSync(join(docs, '../AGENTS.md'), 'utf8')
+  writeFileSync(join(out, 'llms.txt'), [
+    '# XEL', '', '> A roleplay framework for sixm servers, scripted in Luau. Not FiveM: ESX and QBCore code does not run here.', '',
+    `- [Everything in one file](${site}/llms-full.txt): start with its first part, the guide for coding agents`,
+    ...pages.map(({ text, link }) => `- [${text}](${site}${link})`), '',
+  ].join('\n'))
+  writeFileSync(join(out, 'llms-full.txt'), [agents, ...pages.map(({ link }) => readFileSync(file(link), 'utf8'))].join('\n\n---\n\n'))
+}
+
 export default defineConfig({
+  buildEnd: (site) => forAssistants(site.outDir),
   title: 'XEL',
   description: 'A roleplay framework for sixm servers',
   lang: 'en',

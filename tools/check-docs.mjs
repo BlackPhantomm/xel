@@ -58,6 +58,14 @@ const functionsIn = code => [
   ...[...code.matchAll(/^function Player:(\w+)\(/gm)].map(m => `player:${m[1]}`),
 ];
 const reference = pages.filter(p => p.startsWith('docs/xel_core/'));
+// What AGENTS.md tells an assistant to call has to exist.
+{
+  const known = new Set(Object.values(sides).flatMap(functionsIn));
+  const fields = new Set(['source', 'player']);
+  for (const m of text['AGENTS.md'].matchAll(/\b(player:|XEL\.)((?:society\.|vehicles\.)?\w+)(?=\()/g)) {
+    if (!known.has(m[1] + m[2]) && !fields.has(m[2])) problem(`AGENTS.md names ${m[1] + m[2]}, which isn't in the SDK`);
+  }
+}
 const signatures = list => new Set(list.flatMap(p => blocks(p, 'luau')).flatMap(b => [...b.code.matchAll(/^(XEL\.[\w.]+|player:\w+)\(/gm)].map(m => m[1])));
 const places = {
   shared: ['docs/xel_core/shared/functions.md'],

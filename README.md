@@ -99,6 +99,9 @@ end)
 
 The [scripting guide](docs/getting-started/scripting.md) builds a fishing job step by step.
 
+**Writing it with an AI?** Give it [AGENTS.md](AGENTS.md): how a script is built here, every function, and what people
+coming from FiveM get wrong.
+
 ## Resources
 
 | | |
