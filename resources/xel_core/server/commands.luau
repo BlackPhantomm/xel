@@ -200,10 +200,14 @@ end)
 
 staff("givevehicle", "Give a vehicle, parked in a garage", {
 	PLAYER,
-	{ name = "model", type = "string", help = "the model's hash in hex" },
+	{ name = "model", type = "string", help = "a name such as tulip, or a hash" },
 	{ name = "label", type = "text", optional = true },
 }, function(ctx, a)
 	local v, why = Core.vehicles.create(character(a.player), a.model, { label = a.label })
+	if why == "unknown_model" then
+		local close = Core.vehicles.like(a.model)
+		return ctx.reply(L(#close > 0 and "vehicle.close" or "vehicle.unknown", { name = a.model:sub(1, 40), list = table.concat(close, ", ") }))
+	end
 	answer(ctx, v, why, v and `{a.player.fullname} owns {v.label}, plate {v.plate} (number {v.id}), garage {v.garage}`)
 end)
 
@@ -228,6 +232,19 @@ staff("impound", "Impound the vehicle you are in, or a number", { { name = "numb
 	end
 	local ok, why = Core.vehicles.impound(id, nil, "staff")
 	answer(ctx, ok, why, `vehicle {id} impounded`)
+end)
+
+staff("dv", "Take away the car you sit in, or the empty one next to you", {}, function(ctx)
+	if ctx.isConsole then
+		return
+	end
+	local gone, why = Core.vehicles.takeAway(ctx.source)
+	if not gone then
+		return ctx.reply(L("error." .. tostring(why)))
+	end
+	local text = gone.label and L("dv.garage", { label = gone.label, garage = gone.garage }) or L("dv.gone")
+	ctx.reply(gone.occupied and text .. " " .. L("dv.getOut") or text)
+	log(ctx, gone.label and `{gone.label} sent back to the garage {gone.garage}` or "a car was taken away")
 end)
 
 staff("deletevehicle", "Take a vehicle from its owner for good", { { name = "number", type = "int", min = 1 } }, function(ctx, a)

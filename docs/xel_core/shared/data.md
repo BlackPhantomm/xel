@@ -48,7 +48,8 @@ Staff groups by name: `{name, label, level, permissions}`. `level` counts from 1
 | `currency` | The sign in front of amounts |
 | `locale` | The language of the core, such as `"en"` |
 | `accounts` | `{"cash", "bank", "dirty"}` |
-| `keys` | `{inventory, interact}`: the keys in use |
+| `keys` | `{inventory, interact, hud, cancel}`: the keys in use |
+| `theme` | The owner's [theme](../configuration/main.md#theme), for a page of yours to follow |
 
 ## Other fields of XEL
 

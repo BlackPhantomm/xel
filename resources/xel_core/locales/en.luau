@@ -21,6 +21,12 @@ Locales.en = {
 	["salary.paid"] = "Salary from {job}: {amount}.",
 	["salary.unpaid"] = "{job} can't pay your salary.",
 
+	["vehicle.unknown"] = "No vehicle is called \"{name}\". The names are in config/vehicles.luau.",
+	["vehicle.close"] = "No vehicle is called \"{name}\". Close to it: {list}.",
+	["dv.garage"] = "{label} is back in its garage ({garage}).",
+	["dv.gone"] = "The car is taken away.",
+	["dv.getOut"] = "It goes when everyone is out.",
+
 	["death.fee"] = "The hospital charged you {amount}.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 
@@ -40,7 +46,7 @@ Locales.en = {
 	["error.unknown_gang"] = "No such gang.",
 	["error.unknown_grade"] = "That grade doesn't exist there.",
 	["error.unknown_group"] = "No such group.",
-	["error.unknown_model"] = "That isn't a model's hash.",
+	["error.unknown_model"] = "That is neither the name nor the hash of a vehicle.",
 	["error.unknown_society"] = "No such company account.",
 	["error.unknown_weapon"] = "That weapon can't be used.",
 	["error.weapons_off"] = "Weapons are switched off on this server.",
@@ -67,6 +73,7 @@ Locales.en = {
 	["error.invalid_radius"] = "That radius isn't valid: 0.5 to 50 metres.",
 	["error.cuffed"] = "Not with your hands cuffed.",
 	["error.occupied"] = "Somebody is in it.",
+	["error.no_car"] = "No car here. Sit in it, or stand next to an empty one that has papers.",
 	["error.busy"] = "Try again in a moment.",
 	["error.database"] = "The server can't reach its database. Try again in a moment.",
 	["error.failed"] = "Something went wrong. The server's log says what.",

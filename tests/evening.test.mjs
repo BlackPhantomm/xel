@@ -2,11 +2,16 @@
 // together, people buy, sell, work, get hurt. `node tests/evening.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-const ALL = ['xel_core', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_template'];
+const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_template'];
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }',
-  files: { 'xel_template/resource.toml': t => t.replace('autostart = false', 'autostart = true') },
+  stocks: ['weapons'], // xel_chat takes the place of the platform's chat
+  files: {
+    'xel_template/resource.toml': t => t.replace('autostart = false', 'autostart = true'),
+    // A car nobody has papers for, as other scripts make them.
+    'xel_template/server.luau': t => t + '\nregister_command("freecar", function(src) spawn_car(src, "3d45e1e69ec09232", { handoff = true }) end)\n',
+  },
 }).start();
 let ann, bob, cop, doc;
 const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10] };
@@ -164,6 +169,46 @@ await test('a car parked at the garage is stored on foot; driving off cancels it
   await sleep(3500);
 });
 
+await test('/dv: the car next to you, the one you sit in, one without papers', async () => {
+  let mark = bob.events.length;
+  bob.say('/dv');
+  await bob.told(/not allowed/, mark);
+  await s.run(`setgroup ${bob.id} mod`, /group mod/);
+  mark = bob.events.length;
+  bob.say('/dv');
+  await bob.told(/No car here/, mark);
+  const out = async () => {
+    await use(bob, 'garage');
+    await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
+    return until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  };
+  let car = await out();
+  mark = bob.events.length;
+  bob.say('/dv');
+  await bob.told(/back in its garage \(central\)/, mark);
+  await until('it to be gone', () => !bob.objects.has(car.id));
+  await sleep(3500);
+  car = await out();
+  bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
+  await sleep(400);
+  mark = bob.events.length;
+  bob.say('/dv');
+  await bob.told(/back in its garage .* It goes when everyone is out/, mark);
+  bob.order({ do: 'seat', object: 0 });
+  await sleep(400);
+  bob.say('/freecar');
+  car = await until('a car without papers', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
+  await sleep(400);
+  mark = bob.events.length;
+  bob.say('/dv');
+  await bob.told(/The car is taken away/, mark);
+  await until('it to be gone', () => !bob.objects.has(car.id));
+  bob.order({ do: 'seat', object: 0 });
+  await s.run(`setgroup ${bob.id} user`, /group user/);
+  await sleep(3500);
+});
+
 await test('a car left somewhere is fetched by the impound, for money', async () => {
   await use(bob, 'garage');
   await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
@@ -258,6 +303,71 @@ await test('someone goes down: the call, the rescue', async () => {
   await until('bob up', () => bob.data.metadata.isDead === false);
 });
 
+await test('chat: those around hear you, by your character\'s name; the others don\'t', async () => {
+  const heard = (p, from, kind, text) => p.events.slice(from).find(e => e.name === 'chat:add' && e.args[0].kind === kind && text.test(e.args[0].text))?.args[0];
+  const hears = (p, from, kind, text) => until(`${p.name} to hear ${text}`, () => heard(p, from, kind, text));
+  ann.move([500, 0, 10]); bob.move([505, 0, 10]); doc.move([600, 0, 10]);
+  await sleep(300);
+  const from = { ann: ann.events.length, bob: bob.events.length, doc: doc.events.length };
+  ann.emit('xel_chat:say', '  Nice evening.  ');
+  const line = await hears(bob, from.bob, 'near', /^Nice evening\.$/);
+  if (line.author !== 'Ann Moss') throw new Error(JSON.stringify(line));
+  await hears(ann, from.ann, 'near', /Nice/);
+  await sleep(650);
+  ann.say('/me looks at the sea');
+  await hears(bob, from.bob, 'me', /looks at the sea/);
+  await sleep(650);
+  ann.say('/do The sea is calm');
+  await hears(bob, from.bob, 'do', /calm/);
+  await sleep(650);
+  if (heard(doc, from.doc, 'near', /./) || heard(doc, from.doc, 'me', /./) || heard(doc, from.doc, 'do', /./)) throw new Error('heard 100 metres away');
+  ann.say('/ooc back in five');
+  const far = await hears(doc, from.doc, 'say', /back in five/);
+  if (far.tag?.text !== 'Admin') throw new Error('tag: ' + JSON.stringify(far.tag));
+  await sleep(650);
+  ann.say(`/w ${doc.id} come over`);
+  if ((await hears(doc, from.doc, 'whisper', /come over/)).author !== 'Ann Moss') throw new Error('who');
+  if (heard(bob, from.bob, 'whisper', /./)) throw new Error('bob heard the whisper');
+  doc.say('/r on my way');
+  await hears(ann, from.ann, 'whisper', /on my way/);
+  await s.run('say Restart in ten minutes', /\[say\] console/);
+  await hears(doc, from.doc, 'server', /ten minutes/);
+  const mark = bob.events.length;
+  bob.emit('xel_chat:say', 'a'.repeat(5000));
+  await bob.told(/too long/, mark);
+  for (const junk of [null, 5, {}, [], '', '   ', '\u0000']) bob.emit('xel_chat:say', junk);
+});
+
+await test('chat: people are offered only the commands they may use', async () => {
+  const offered = async p => {
+    const from = p.events.length;
+    await sleep(1100);
+    p.emit('xel_chat:hello');
+    return (await p.next('chat:suggestions', () => true, 4000, from)).args[0].map(c => c.name);
+  };
+  const a = await offered(ann), b = await offered(bob);
+  for (const name of ['setjob', 'dv', 'place', 'givecash', 'me', 'ooc']) if (!a.includes(name)) throw new Error(`ann isn't offered /${name}`);
+  for (const name of ['setjob', 'dv', 'place', 'say', 'addmoney']) if (b.includes(name)) throw new Error(`bob is offered /${name}`);
+  if (!b.includes('givecash') || !b.includes('me')) throw new Error('bob: ' + b);
+  const from = bob.events.length;
+  await s.run(`setgroup ${bob.id} mod`, /group mod/);
+  await bob.next('chat:suggestions', l => l[0].some(c => c.name === 'dv') && !l[0].some(c => c.name === 'setjob'), 4000, from);
+  await s.run(`setgroup ${bob.id} user`, /group user/);
+});
+
+await test('chat: story mode and free roam are kept apart', async () => {
+  let at = s.lines.length;
+  bob.emit('sixm:mode', true);
+  await s.line(new RegExp(`#${bob.id} is in zone 1$`), 4000, at);
+  bob.emit('sixm:scene', true);
+  await s.line(new RegExp(`#${bob.id} is in zone ${1000 + bob.id}$`), 4000, at);
+  bob.emit('sixm:scene', false);
+  await sleep(300);
+  at = s.lines.length;
+  bob.emit('sixm:mode', false);
+  await s.line(new RegExp(`#${bob.id} is in zone 0$`), 4000, at);
+});
+
 await test('the template works as it stands, callback included', async () => {
   await go(bob, 'stand');
   await use(bob, 'flyerstand');
@@ -288,7 +398,7 @@ await test('a player who sends rubbish breaks nothing', async () => {
   const eve = await s.join('eve', at.bank);
   await eve.hello();
   await eve.create('Eve', 'Moss');
-  const names = ['xel:inv:move', 'xel:inv:use', 'xel:inv:give', 'xel:inv:destroy', 'xel:place:use', 'xel:ui:result', 'xel:char:select', 'xel:char:create', 'xel:char:delete', 'xel:respawn', 'xel:spawned', 'xel:hello:player', 'xel:client:hello', 'xel:cb:xel_template', 'xel:cb:xel_core', 'xel:cb:xel_jobs'];
+  const names = ['xel:inv:move', 'xel:inv:use', 'xel:inv:give', 'xel:inv:destroy', 'xel:place:use', 'xel:ui:result', 'xel:char:select', 'xel:char:create', 'xel:char:delete', 'xel:respawn', 'xel:spawned', 'xel:hello:player', 'xel:client:hello', 'xel:cb:xel_template', 'xel:cb:xel_core', 'xel:cb:xel_jobs', 'xel_chat:say', 'xel_chat:hello', 'sixm:mode', 'sixm:scene'];
   const junk = [null, -1, 1.5, 1e300, '', 'x'.repeat(5000), {}, [], [[[]]], { slot: 1 }, true, '\u0000', -0];
   let n = 0;
   for (const name of names) for (let i = 0; i < junk.length; i++) {

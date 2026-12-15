@@ -26,7 +26,7 @@ open a terminal and type:
 node tools/install.mjs C:\my-server
 ```
 
-It copies the `xel_...` resources into your server and switches off three of sixm's own that fight with a
+It copies the `xel_...` resources into your server and switches off four of sixm's own that fight with a
 roleplay server ([which and why](#sixms-own-resources)). It also works for updates: files you changed are
 never written over.
 
@@ -37,10 +37,10 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society` and `xel_jobs` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society` and `xel_jobs` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
-2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car` and `peds`, and add this line
+2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line
    at the end of each:
 
 ```toml
@@ -54,7 +54,7 @@ autostart = false
 | `save` | **Off** | It puts players and their looks back by itself, and fights with XEL over it |
 | `car` | **Off** | `/car` gives anyone a free car |
 | `peds` | **Off** | `F3` gives anyone cars and other looks |
-| `chat` | Keep, moved down | Commands are typed and answered in it. It opens where hunger and thirst are: the installer lowers it under them. By hand: in `resources/chat/ui/chat.css`, change `top:6vh` to `top:19vh` |
+| `chat` | **Off** | [`xel_chat`](../addons/xel_chat.md) takes its place: speech by distance, characters' names, no click before typing. If you don't use `xel_chat`, keep this one: commands need a chat |
 | `weapons` | Keep | Weapon items don't work without it. By default only admins can take weapons from it directly |
 | `moderation`, `roster`, `voice`, `world` | Keep | Kicks and bans, the player list, voice, time and weather |
 | `waypoint` | Keep, but change it | It lets **everyone** teleport with `/tp`. In `resources/waypoint/server.luau`, in the line that starts with `local access`, change each `"all"` to `"admin"` |

@@ -1,0 +1,182 @@
+/* ------------------------------------------------------------------ theme
+
+   The same names and values as resources/xel_core/ui/main.css, for what a chat needs. `init.theme`
+   replaces them at run time. */
+
+:root {
+  --accent: #f29cbd;
+  --surface: #2a2b42;   /* announcements and suggestions */
+  --text: #ffffff;
+  --glass: .72;
+  --radius: 0;          /* px at 1080 lines */
+  --font: "Barlow Condensed", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+
+  --ink: #2b2d52;       /* the thin outline that keeps text readable on a bright street */
+  --me: #f0adc9;
+  --do: #94c8f5;
+  --whisper: #c8aaf6;
+  --system: #cdccd4;
+
+  --on-accent: #23232c; /* worked out by chat.js */
+
+  --u: calc(100vh / 1080);
+  --safe: 0px;          /* init.safeZone */
+
+  --backing: rgb(18 16 26 / .6);
+  --bar: color-mix(in srgb, var(--surface) 90%, transparent);
+  --corner: calc(var(--u) * var(--radius));
+  --paper: rgb(248 246 246 / .95);
+  --dark: #23232c;
+}
+
+:root[data-style="glass"] {
+  --accent: #ff93b2;
+  --surface: #30142a;
+  --radius: 26;
+  --corner: calc(var(--u) * var(--radius) * .42);
+  --backing: color-mix(in srgb, var(--surface) calc(var(--glass) * 90%), transparent);
+  --bar: linear-gradient(155deg, color-mix(in srgb, var(--accent) 22%, transparent), rgb(255 255 255 / .03) 45%),
+    color-mix(in srgb, var(--surface) calc(var(--glass) * 112%), transparent);
+  --rim: inset 0 var(--u) 0 rgb(255 255 255 / .35), inset 0 0 0 calc(var(--u) * 1.5) color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-600.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-600-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/barlow-condensed-700.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/barlow-condensed-700-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* ------------------------------------------------------------------ layout */
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: transparent; pointer-events: none; user-select: none; }
+
+/* Under the hunger and thirst bars, and never down to the notifications over the mini-map. */
+#chat {
+  position: fixed;
+  left: calc(var(--u) * 33 + var(--safe));
+  top: calc(var(--u) * 196 + var(--safe));
+  width: calc(var(--u) * 470);
+  max-height: calc(var(--u) * 584 - 2 * var(--safe));
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+  font: 600 calc(var(--u) * 21)/1.2 var(--font);
+  overflow-wrap: anywhere;
+}
+
+#log { position: relative; flex: 0 1 auto; min-height: 0; overflow: hidden; }
+#log[data-above] { mask-image: linear-gradient(transparent, #000 calc(var(--u) * 28)); }
+#log[data-below] { border-bottom: calc(var(--u) * 2) solid rgb(255 255 255 / .75); }
+
+/* ------------------------------------------------------------------ lines */
+
+/* A line folds up as it goes, so the ones under it glide instead of jumping. */
+.line { display: grid; grid-template-rows: 1fr; transition: opacity .35s, grid-template-rows .3s .1s; animation: come .14s; }
+.line[data-gone] { grid-template-rows: 0fr; opacity: 0; }
+.fold { min-height: 0; overflow: hidden; }
+@keyframes come { from { opacity: 0; } }
+
+.line p {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: calc(var(--u) * 3);
+  padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 4);
+  background: var(--backing);
+  border-radius: var(--corner);
+  white-space: pre-wrap;
+  text-shadow:
+    var(--u) 0 0 var(--ink), calc(var(--u) * -1) 0 0 var(--ink), 0 var(--u) 0 var(--ink), 0 calc(var(--u) * -1) 0 var(--ink),
+    0 var(--u) calc(var(--u) * 3) rgb(0 0 0 / .5);
+}
+b { font-weight: 700; }
+.name { margin-inline-end: .1em; }
+small { font-size: .84em; opacity: .85; }
+
+.tag, .mark {
+  display: inline-block;
+  margin-inline-end: calc(var(--u) * 7);
+  padding: 0 calc(var(--u) * 7) 0 calc(var(--u) * 10);
+  background: #29272d;
+  clip-path: polygon(calc(var(--u) * 5) 0, 100% 0, 100% 100%, 0 100%);
+  color: #fff;
+  font-size: .81em;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.3;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+[data-style="glass"] :is(.tag, .mark) { padding: 0 calc(var(--u) * 8); border-radius: calc(var(--u) * 6); clip-path: none; }
+
+.line[data-kind="say"] p { color: rgb(255 255 255 / .78); }
+.line[data-kind="say"] .mark { background: rgb(255 255 255 / .2); color: #fff; }
+.line:is([data-kind="me"], [data-kind="do"]) p { font-style: italic; }
+.line[data-kind="me"] p { color: var(--me); }
+.line[data-kind="do"] p { color: var(--do); }
+.line[data-kind="whisper"] p { color: var(--whisper); }
+.line[data-kind="system"] p { color: var(--system); }
+
+.line[data-kind="server"] p {
+  width: 100%;
+  padding-block: calc(var(--u) * 7) calc(var(--u) * 8);
+  background: var(--bar);
+  box-shadow: var(--rim, none);
+  color: var(--text);
+  font-size: 1.05em;
+  font-weight: 700;
+  text-shadow: none;
+}
+.line[data-kind="server"] .mark { background: var(--accent); color: var(--on-accent); }
+
+/* ------------------------------------------------------------------ the line being typed, and suggestions */
+
+#entry {
+  position: relative;
+  flex: none;
+  height: calc(var(--u) * 42);
+  margin-top: calc(var(--u) * 4);
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: var(--corner);
+  color: var(--dark);
+  font-size: 1.05em;
+  line-height: calc(var(--u) * 42);
+}
+#typed { position: absolute; left: calc(var(--u) * 12); top: 0; width: max-content; white-space: pre; }
+#caret {
+  display: inline-block;
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 24);
+  margin: 0 calc(var(--u) * -1);
+  background: currentColor;
+  vertical-align: calc(var(--u) * -5);
+  animation: blink 1.1s ease-in-out infinite;
+}
+@keyframes blink { 0%, 45% { opacity: 1; } 60%, 85% { opacity: .1; } 100% { opacity: 1; } }
+#placeholder {
+  position: absolute;
+  inset: 0 calc(var(--u) * 12) 0 calc(var(--u) * 18);
+  overflow: hidden;
+  color: #6f6e78;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#suggest { flex: none; margin-top: calc(var(--u) * 3); overflow: hidden; border-radius: var(--corner); }
+.row { padding: calc(var(--u) * 4) calc(var(--u) * 12) calc(var(--u) * 5); background: var(--bar); color: var(--text); line-height: 1.15; }
+.row > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row span { opacity: .72; }
+.row[data-cur] { background: var(--paper); color: var(--dark); }
+
+[data-style="glass"] #entry { background: var(--bar); box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--accent); color: var(--text); }
+[data-style="glass"] #placeholder { color: color-mix(in srgb, var(--text) 66%, transparent); }
+[data-style="glass"] #suggest { box-shadow: var(--rim); }
+[data-style="glass"] .row[data-cur] { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 60%, white), var(--accent)); color: var(--on-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

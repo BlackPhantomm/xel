@@ -9,6 +9,7 @@ server_scripts = [
     "config/items.luau",
     "config/weapons.luau",
     "config/models.luau",
+    "config/vehicles.luau",
     "config/places.luau",
     "locales/en.luau",
     "locales/fr.luau",

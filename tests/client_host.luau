@@ -37,7 +37,14 @@ function set_interval(ms, fn)
 	return timer_id
 end
 function clear_timer(id) timers[id] = nil end
-function register_command() end
+HOST.commands, HOST.executed = {}, {}
+function register_command(name, fn, options) HOST.commands[name] = { name = name, fn = fn, help = options.help, usage = options.usage, details = options.details or {} } end
+function execute(line) table.insert(HOST.executed, line) end
+function commands()
+	local list = {}
+	for _, c in HOST.commands do table.insert(list, c) end
+	return list
+end
 
 function me() return { id = 7, name = "Ann" } end
 function player(id) return id == 7 and { id = 7, name = "Ann", pos = HOST.pos, heading = 0 } or nil end

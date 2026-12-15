@@ -964,6 +964,18 @@ function XEL.findPlayer(text: string)
 	return found
 end
 
+-- What each command of this resource asks for, told to every resource: a chat offers
+-- people only the commands they may use (xel_chat does).
+local asks = {}
+local function announce(name: string)
+	emit("xel:command", name, asks[name].permission or false, asks[name].group or false)
+end
+on("xel:commands", function()
+	for name in asks do
+		announce(name)
+	end
+end)
+
 -- What a command gets as its first argument.
 local function context(source: number)
 	local c = { source = source, player = online[source], isConsole = source == 0 }
@@ -1064,6 +1076,8 @@ function XEL.registerCommand(name: string, def, fn)
 		register_command(name, run, { help = help or "", usage = usage, details = details })
 	end
 	declare()
+	asks[name] = { permission = def.permission, group = def.group }
+	announce(name)
 	if type(def.help) == "function" and not XEL.isReady then
 		XEL.on("ready", declare)
 	end

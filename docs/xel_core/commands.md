@@ -18,9 +18,10 @@ everything.
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/hudzone`](#hudzone), [`/char`](#char) |
 | Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
-| Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
+| Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn) |
 | The framework | [`/xel`](#xel), [`/saveall`](#saveall) |
+| Speech, from `xel_chat` | [`/me`](../addons/xel_chat.md#me), [`/do`](../addons/xel_chat.md#do), [`/ooc`](../addons/xel_chat.md#ooc), [`/w`](../addons/xel_chat.md#w), [`/r`](../addons/xel_chat.md#r), [`/players`](../addons/xel_chat.md#players), [`/say`](../addons/xel_chat.md#say), [`/help`](../addons/xel_chat.md#help), [`/clear`](../addons/xel_chat.md#clear) |
 | Company, from `xel_society` | [`/company`](../addons/xel_society.md#company) |
 | Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/call911`](../addons/xel_jobs.md#call911) |
 
@@ -345,12 +346,23 @@ A vehicle in their name, waiting in the garage called `central`. If no garage ha
 
 **Arguments**
 
-- `model`: the hash of a model, in hex. There is a list in `resources/xel_shops/vehicles.luau`
-- `label`: its name
+- `model`: a name of the [list](configuration/vehicles.md), such as `tulip`, or the hash of a model in hex
+- `label`: what it is called in menus. Without it, the name in the list
 
 **Who may:** admin
 
-**Example:** `/givevehicle 12 3d45e1e69ec09232 Family car`
+**Example:** `/givevehicle 12 thrax`, or `/givevehicle 12 tulip Family car`
+
+### /dv
+
+```text
+/dv
+```
+
+Takes away the car you sit in, or the nearest empty one within 10 metres. One with papers isn't lost: it goes back to
+its garage. A car without papers is found only from the inside. With people in it, it disappears when they get out.
+
+**Who may:** mod
 
 ### /deletevehicle
 
@@ -433,9 +445,10 @@ When two resources have a command of the same name, only one of them gets it:
 2. On the server, the first resource in alphabetical order has it. The platform's resources (`car`, `chat`,
    `moderation`, ...) come before `xel_...`, so **the platform's names win**.
 
-No command of XEL has the name of a stock command today. If you add one, avoid the
+The commands of `xel_chat` replace those of sixm's `chat`, and `/dv` the one of its `car`: both are switched off. No
+other command of XEL has the name of a stock command today. If you add one, avoid the
 [platform's names](https://github.com/traidy2222/sixm/blob/main/docs/players/commands.md): `tp`, `goto`,
-`bring`, `kick`, `ban`, `me`, `car`, `time` and so on. In the server's console, its own words (`players`,
+`bring`, `kick`, `ban`, `time` and so on. In the server's console, its own words (`players`,
 `stop`, `restart`, `remove`, `time`, ...) go before any resource.
 
 `/goto`, `/bring`, `/kick`, `/ban` and `/announce` belong to the platform's `moderation` resource. They work for

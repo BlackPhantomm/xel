@@ -70,7 +70,7 @@ end)
 
 | Reason | Meaning |
 |---|---|
-| `unknown_model` | The model isn't a hash in hex (1 to 16 digits) |
+| `unknown_model` | Neither a name of `config/vehicles.luau` nor a hash in hex (1 to 16 digits) |
 | `invalid_plate` | A plate is 2 to 8 letters, digits or spaces |
 | `plate_taken` | Another vehicle has that plate |
 | `already_out` | It is out already |
@@ -84,6 +84,7 @@ end)
 | `not_owned` | That vehicle has no papers, or isn't the one that was asked for |
 | `not_driver` | They are a passenger |
 | `occupied` | Somebody sits in that vehicle |
+| `no_car` | `/dv` found no car to take away |
 | `too_far` | The vehicle stands more than 30 metres away |
 
 ## Places

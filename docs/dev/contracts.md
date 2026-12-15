@@ -63,6 +63,13 @@ metadata = { hunger, thirst, isDead, ... },
 items = { [itemName] = count }
 ```
 
+## Commands
+
+| Event, between server resources | Arguments | |
+|---|---|---|
+| `xel:command` | `name, permission or false, group or false` | The SDK says it for each command it registers |
+| `xel:commands` | | Asks every resource to say them again. `xel_chat` does when it starts |
+
 ## 5. Interface requests (any server resource to the xel_core client)
 
 The SDK wraps these: `player:menu`, `player:input`, `player:confirm`, `player:notify`, `player:progress`.

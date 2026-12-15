@@ -172,5 +172,6 @@ function Registry.load()
 		locale = Config.locale,
 		accounts = { "cash", "bank", "dirty" },
 		keys = Config.keys,
+		theme = Config.theme, -- for other resources' pages to look the same
 	}
 end

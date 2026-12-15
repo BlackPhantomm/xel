@@ -907,7 +907,7 @@ later.
 
 **Parameters**
 
-- `model`: `string`. The model's hash, in hex
+- `model`: `string`. A name of the [list](../configuration/vehicles.md), such as `"tulip"`, or the model's hash in hex
 - `options`: `table?`. `label` (`"Vehicle"` without it), `garage` (`"central"`), `plate` (2 to 8 letters,
   digits or spaces; one at random without it)
 
@@ -939,7 +939,7 @@ Waits. As `giveVehicle`, and the money leaves in the same step: they get the pap
 
 **Parameters**
 
-- `model`: `string`. The model's hash, in hex
+- `model`: `string`. A name of the [list](../configuration/vehicles.md), such as `"tulip"`, or the model's hash in hex
 - `price`: `number`. A whole number from 0
 - `account`: `string`. `"cash"`, `"bank"` or `"dirty"`
 - `options`: `table?`. As above

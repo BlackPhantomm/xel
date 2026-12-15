@@ -26,7 +26,7 @@ Config.groups = {
 |---|---|
 | `user` | Nothing. Every new player has the first group of the list |
 | `helper` | `/playerinfo`, `/revive`, `/heal`, `/tpto` |
-| `mod` | `/tphere`, `/broadcast`, `/openinv`, `/vehicleinfo`, `/impound` |
+| `mod` | `/tphere`, `/broadcast`, `/openinv`, `/vehicleinfo`, `/impound`, `/dv` |
 | `admin` | `"command.*"`: every staff command |
 | `owner` | `"*"`: everything |
 

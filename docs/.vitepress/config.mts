@@ -34,6 +34,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Items', link: '/xel_core/configuration/items' },
           { text: 'Weapons', link: '/xel_core/configuration/weapons' },
           { text: 'Looks', link: '/xel_core/configuration/looks' },
+          { text: 'Vehicle names', link: '/xel_core/configuration/vehicles' },
           { text: 'Languages', link: '/xel_core/configuration/languages' },
         ],
       },
@@ -74,6 +75,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Add-on resources',
     items: [
+      { text: 'xel_chat', link: '/addons/xel_chat' },
       { text: 'xel_banking', link: '/addons/xel_banking' },
       { text: 'xel_garage', link: '/addons/xel_garage' },
       { text: 'xel_shops', link: '/addons/xel_shops' },

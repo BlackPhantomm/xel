@@ -3,9 +3,9 @@
 //
 // - Files you changed are never written over: the new version is put beside yours
 //   as `<file>.new`, and the list is printed at the end.
-// - The platform's own resources that fight with a roleplay server (save, car, peds)
-//   are switched off (`autostart = false`), and its chat moves down under the bars of
-//   the HUD, unless you say --keep-stock.
+// - The platform's own resources that fight with a roleplay server (save, car, peds),
+//   and its chat, which xel_chat replaces, are switched off (`autostart = false`),
+//   unless you say --keep-stock.
 // - --template also copies xel_template, the example for script authors.
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -25,6 +25,7 @@ const STOCK_OFF = {
   save: 'it puts players and their looks back itself, against XEL',
   car: '/car gives anyone a free car',
   peds: 'F3 gives anyone cars and looks',
+  chat: 'xel_chat takes its place',
 };
 
 const hash = data => createHash('sha256').update(data).digest('hex');
@@ -82,23 +83,9 @@ if (!args.includes('--keep-stock')) {
   }
 }
 
-// The platform's chat box is where the game has its bars and XEL has hunger and thirst.
-let moved = false;
-const css = join(target, 'chat/ui/chat.css');
-if (!args.includes('--keep-stock') && existsSync(css)) {
-  const text = readFileSync(css, 'utf8');
-  const lower = text.replace('#chat{position:fixed;top:6vh;', '#chat{position:fixed;top:19vh;');
-  if (lower !== text) {
-    writeFileSync(css, lower);
-    moved = true;
-  }
-}
-
 console.log(`XEL ${version} in ${target}: ${added} files added, ${updated} updated.`);
 for (const name of off) console.log(`Switched off ${name}: ${STOCK_OFF[name]}.`);
-if (moved) console.log('Moved the chat down, under the bars of the HUD (resources/chat/ui/chat.css).');
 if (!existsSync(join(target, 'weapons'))) console.log('The `weapons` resource of the platform is missing: weapon items won\'t work without it.');
-if (!existsSync(join(target, 'chat'))) console.log('The `chat` resource of the platform is missing: commands answer through it.');
 if (kept.length) {
   console.log('\nYou changed these, so yours stay. Compare each with the .new file beside it:');
   for (const key of kept) console.log('  ' + key);
@@ -109,6 +96,6 @@ if (existsSync(way) && /travel="all"|player="all"/.test(readFileSync(way, 'utf8'
   console.log('resources/waypoint/server.luau and set: local access = {travel="admin", share="off", player="admin"}');
 }
 console.log('\nNow start the server. If it is running, type in its console: refresh, then');
-if (moved) console.log('  restart chat');
+for (const name of off) console.log('  stop ' + name);
 console.log('  ' + names.map(n => 'ensure ' + n).join('\n  '));
 console.log('To load a new version of one that runs: restart xel_core (in the server\'s own window, not in the game).');

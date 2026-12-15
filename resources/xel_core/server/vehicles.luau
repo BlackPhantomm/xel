@@ -132,15 +132,49 @@ function Vehicles.list(citizenid: string)
 	return list
 end
 
-local function good_model(model: any): string?
-	if type(model) ~= "string" or #model > 18 then
+-- "Coquette 4", "coquette_4" and "coquette4" are one name.
+local function plain(name: string): string
+	return (name:lower():gsub("[^%w]", ""))
+end
+
+local named = {} -- plain name -> {model, label}
+for name, entry in Config.vehicleModels or {} do
+	if type(entry) == "table" and type(entry.model) == "string" then
+		named[plain(name)] = entry
+	else
+		print(`config/vehicles.luau: "{name}" needs a model and a label`)
+	end
+end
+
+-- A model by its name in config/vehicles.luau or by its hash: the hash, and the name's
+-- label. Nil when it is neither.
+local function good_model(model: any): (string?, string?)
+	if type(model) ~= "string" or #model > 40 then
 		return nil
 	end
-	model = model:lower():gsub("^0x", "")
-	if #model < 1 or #model > 16 or not model:match("^%x+$") or model:match("^0+$") then
+	local entry = named[plain(model)]
+	local label = entry and entry.label
+	local hex = (entry and entry.model or model):lower():gsub("^0x", "")
+	if #hex < 1 or #hex > 16 or not hex:match("^%x+$") or hex:match("^0+$") then
 		return nil
 	end
-	return model
+	return hex, label
+end
+
+-- Up to five names like this one: those that begin so, then those that have it inside.
+function Vehicles.like(text: string)
+	local wanted = plain(text:sub(1, 40))
+	local first, second = {}, {}
+	for name in named do
+		local at = wanted ~= "" and name:find(wanted, 1, true)
+		if at then
+			table.insert(at == 1 and first or second, name)
+		end
+	end
+	table.sort(first)
+	table.sort(second)
+	table.move(second, 1, #second, #first + 1, first)
+	return table.move(first, 1, math.min(5, #first), 1, {})
 end
 
 -- Waits. A plate nobody has, held until it is written; nil and why.
@@ -166,7 +200,7 @@ end
 -- is a purchase: the money and the papers are saved together, or neither is.
 function Vehicles.create(c, model: any, options: any, price: number?, account: any, source: string?)
 	options = type(options) == "table" and options or {}
-	local hex = good_model(model)
+	local hex, name = good_model(model)
 	if not hex then
 		return nil, "unknown_model"
 	end
@@ -174,7 +208,7 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 	if options.plate and not (wanted and wanted:match("^[%w ]+$")) then
 		return nil, "invalid_plate"
 	end
-	local label = Core.cleanText(options.label, 1, 40) or "Vehicle"
+	local label = Core.cleanText(options.label, 1, 40) or name or "Vehicle"
 	local plate, why = free_plate(wanted and wanted:upper())
 	if not plate then
 		return nil, why
@@ -291,6 +325,38 @@ end
 function Vehicles.of(source: number)
 	local p = player(source)
 	return p and type(p.car) == "table" and out[p.car.object] or nil
+end
+
+-- For the staff: takes away the car they sit in, or the nearest empty one with papers
+-- within 10 metres. One with papers goes back to its garage. {label?, garage?, occupied?}.
+function Vehicles.takeAway(source: number)
+	local p = player(source)
+	if not p then
+		return nil, "offline"
+	end
+	if type(p.car) == "table" then
+		local v = out[p.car.object]
+		if v then
+			bring_in(v, "stored", 0)
+			return { label = v.label, garage = v.garage, occupied = true }
+		end
+		if not remove_object(p.car.object) then
+			return nil, "no_car"
+		end
+		return { occupied = true }
+	end
+	local best, least = nil, 10
+	for _, v in known do
+		local d = XEL.distance(v.position, p.pos)
+		if d <= least and not occupied(v) then
+			best, least = v, d
+		end
+	end
+	if not best then
+		return nil, "no_car"
+	end
+	bring_in(best, "stored", 0)
+	return { label = best.label, garage = best.garage }
 end
 
 -- Puts away the vehicle a player drives, as soon as everyone is out of it: until then

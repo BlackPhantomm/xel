@@ -17,6 +17,12 @@ Locales.fr = {
 	["salary.paid"] = "Salaire ({job}) : {amount}.",
 	["salary.unpaid"] = "{job} ne peut pas payer votre salaire.",
 
+	["vehicle.unknown"] = "Aucun véhicule ne s'appelle « {name} ». Les noms sont dans config/vehicles.luau.",
+	["vehicle.close"] = "Aucun véhicule ne s'appelle « {name} ». Ça ressemble à : {list}.",
+	["dv.garage"] = "{label} est de retour au garage ({garage}).",
+	["dv.gone"] = "La voiture est enlevée.",
+	["dv.getOut"] = "Elle disparaît quand tout le monde est descendu.",
+
 	["death.fee"] = "L'hôpital vous a facturé {amount}.",
 	["weapon.blocked"] = "Cette arme n'est pas dans vos poches : elle ne fait rien ici.",
 
@@ -36,7 +42,7 @@ Locales.fr = {
 	["error.unknown_gang"] = "Gang inconnu.",
 	["error.unknown_grade"] = "Ce grade n'existe pas ici.",
 	["error.unknown_group"] = "Groupe inconnu.",
-	["error.unknown_model"] = "Ce n'est pas le code d'un modèle.",
+	["error.unknown_model"] = "Ce n'est ni le nom ni le code d'un véhicule.",
 	["error.unknown_society"] = "Compte d'entreprise inconnu.",
 	["error.unknown_weapon"] = "Cette arme n'est pas utilisable.",
 	["error.weapons_off"] = "Les armes sont désactivées sur ce serveur.",
@@ -63,6 +69,7 @@ Locales.fr = {
 	["error.invalid_radius"] = "Ce rayon n'est pas valable : de 0,5 à 50 mètres.",
 	["error.cuffed"] = "Pas avec les menottes.",
 	["error.occupied"] = "Il y a quelqu'un dedans.",
+	["error.no_car"] = "Pas de voiture ici. Montez dedans, ou approchez-vous d'une voiture vide qui a des papiers.",
 	["error.busy"] = "Réessayez dans un instant.",
 	["error.database"] = "Le serveur n'arrive pas à joindre sa base de données. Réessayez dans un instant.",
 	["error.failed"] = "Quelque chose a échoué. Le journal du serveur dit quoi.",
