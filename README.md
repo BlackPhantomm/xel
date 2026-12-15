@@ -40,7 +40,7 @@ Players have it in English or French, with one setting.
 The interface speaks the game's own language. The HUD carries on the one that is already there: it shows what changes
 or runs low, then leaves. The inventory keeps your character in view.
 
-<img src="docs/images/pockets.jpg" alt="In the game: the pockets on the left, with water, bread, a phone and a pistol, and the character still in view" width="100%">
+<img src="docs/images/inventory.jpg" alt="Pockets on the left, the trunk of a car on the right, and the character between them" width="100%">
 
 <table>
 <tr>
@@ -56,8 +56,8 @@ or runs low, then leaves. The inventory keeps your character in view.
 Colours, name and logo are yours to set, and there is a second style in smoked glass. See
 [theme](docs/xel_core/configuration/main.md#theme).
 
-<sub>Taken while playing, two of them in French. Only the characters and the shop are the real interface with sample data,
-over a capture of the game.</sub>
+<sub>The three with a car were taken while playing, two of them in French. The inventory, the characters and the shop are
+the real interface with sample data, over captures of the game.</sub>
 
 ## Install
 
