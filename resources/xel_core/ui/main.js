@@ -169,7 +169,8 @@ const UI = (() => {
     try { return make(t('locale_code')); } catch { return make('en-US'); }
   }
   const count = (n) => format((code) => new Intl.NumberFormat(code, { maximumFractionDigits: 2 }).format(n));
-  const money = (n) => (n < 0 ? '-' : '') + currency + count(Math.abs(Math.round(n)));
+  // Written as the game writes it in every language, and as XEL.money does on the server: $334,580.
+  const money = (n) => (n < 0 ? '-' : '') + currency + new Intl.NumberFormat('en-US').format(Math.abs(Math.round(n)));
   const weight = (grams) => (Math.abs(grams) < 1000
     ? t('unit_g', { n: count(Math.round(grams)) })
     : t('unit_kg', { n: count(Math.round(grams / 10) / 100) }));
@@ -608,7 +609,6 @@ const UI = (() => {
   }
 
   // The narrow space some languages put between thousands disappears in squeezed digits: use a full one.
-  const digits = (n) => money(n).replaceAll('\u202f', '\u00a0');
 
   function drawHud() {
     hud.hidden = !state.visible || hudMode === 'off';
@@ -617,12 +617,12 @@ const UI = (() => {
     const on = (key, yes) => rows[key].el.toggleAttribute('data-on', !!yes);
     for (const key of Object.keys(PURSES)) {
       const value = number(state[key]);
-      rows[key].words.textContent = digits(value);
+      rows[key].words.textContent = money(value);
       on(key, state[key] !== undefined && (timers[key] || (all && (key !== 'dirty' || value > 0 || peek))));
       const sum = timers[key] ? sums[key] : 0;
       on(`${key}Diff`, sum);
       if (sum) {
-        rows[`${key}Diff`].words.textContent = (sum > 0 ? '+' : '') + digits(sum);
+        rows[`${key}Diff`].words.textContent = (sum > 0 ? '+' : '') + money(sum);
         rows[`${key}Diff`].el.dataset.sign = sum > 0 ? 'up' : 'down';
       }
     }
