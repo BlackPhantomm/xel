@@ -608,7 +608,6 @@ const UI = (() => {
       ...Object.keys(PURSES).flatMap((key) => [rows[key].el, rows[`${key}Diff`].el]), rows.job.el, rows.id.el));
   }
 
-  // The narrow space some languages put between thousands disappears in squeezed digits: use a full one.
 
   function drawHud() {
     hud.hidden = !state.visible || hudMode === 'off';
