@@ -17,6 +17,29 @@ function Society.load(): boolean
 	return true
 end
 
+-- What bosses see of it on their HUD, and only they.
+function Society.show(source: number, s)
+	local job = s and s.character and s.character.job
+	if not job then
+		return
+	end
+	local def = Core.shared.jobs[job.name]
+	local mine = def ~= nil and def.society == true and job.grade.isBoss == true
+	net.emit(source, "xel:client:society", mine and (balances[job.name] or 0) or nil)
+end
+
+local function show_bosses(name: string)
+	for source, s in Core.sessions do
+		if s.character and s.character.job.name == name and s.character.job.grade.isBoss then
+			Society.show(source, s)
+		end
+	end
+end
+
+on("xel:jobChanged", function(source)
+	Society.show(source, Core.sessions[source])
+end)
+
 local function name_ok(name: any): boolean
 	return type(name) == "string" and #name <= 40 and name:match("^[%w_-]+$") ~= nil
 end
@@ -24,6 +47,7 @@ end
 local function put(name: string, delta: number, reason: any, source: string)
 	local balance = (balances[name] or 0) + delta
 	balances[name] = balance
+	show_bosses(name)
 	Core.db.atomic(function()
 		Core.db.touch("society:" .. name, function()
 			return "INSERT INTO xel_societies(name, balance) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET balance = excluded.balance",

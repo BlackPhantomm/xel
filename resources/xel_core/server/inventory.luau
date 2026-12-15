@@ -101,6 +101,7 @@ function Inventory.public(inv)
 			weight = (def and def.weight or 0) * item.count,
 			description = def and def.description or nil,
 			usable = def ~= nil and def.usable,
+			drawn = def ~= nil and def.weapon ~= nil and Core.weapons.drawn(inv.owner, def.weapon) or nil,
 			metadata = item.metadata,
 		})
 	end
@@ -117,9 +118,62 @@ function Inventory.public(inv)
 	}
 end
 
+-- Tells a player what came into their pockets and what left them, all that happened at
+-- once in one go. `inv.told`: what they know of; nil while they aren't playing.
+local function tell(inv)
+	if inv.telling or not inv.told then
+		return
+	end
+	inv.telling = true
+	set_timeout(60, function()
+		inv.telling = nil
+		local source, before = inv.owner and inv.owner.source, inv.told
+		if not source or not before then
+			return
+		end
+		local after = Inventory.totals(inv)
+		inv.told = after
+		local news = {}
+		local function look(name: string)
+			local by = (after[name] or 0) - (before[name] or 0)
+			if by ~= 0 then
+				local def = definition(name)
+				table.insert(news, { name = name, label = def and def.label or name, by = by })
+			end
+		end
+		for name in after do
+			look(name)
+		end
+		for name in before do
+			if not after[name] then
+				look(name)
+			end
+		end
+		if #news > 0 then
+			table.sort(news, function(a, b)
+				return a.label < b.label
+			end)
+			net.emit(source, "xel:client:items", news)
+		end
+	end)
+end
+
+-- From here on, changes are news to them.
+function Inventory.watch(inv)
+	inv.told = Inventory.totals(inv)
+end
+
+-- Shows it again to whoever is looking, when only its look changed.
+function Inventory.refresh(inv)
+	for source in inv.viewers do
+		Inventory.show(source)
+	end
+end
+
 -- Saves it and tells whoever is looking.
 local function changed(inv)
 	inv.usedAt = now()
+	tell(inv)
 	if not inv.frozen then
 		Core.db.touch("inventory:" .. inv.id, function()
 			return "INSERT INTO xel_inventories(id, items, updated_at) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET items = excluded.items, updated_at = excluded.updated_at",

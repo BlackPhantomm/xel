@@ -166,6 +166,7 @@ table.sort(names)
 -- `fields`: the settings /place tells admins about when they put one down.
 XEL.registerPlaceType("shop", {
 	label = function() return say("shop") end,
+	icon = "blip_store_convenience",
 	prompt = function() return say("shopPrompt") end,
 	radius = 2,
 	fields = { stock = "what it sells: " .. table.concat(names, ", ") },

@@ -24,6 +24,8 @@ const DEFAULT_STRINGS = {
   "hud_cash": "Cash",
   "hud_bank": "Bank",
   "hud_dirty": "Marked cash",
+  "hud_society": "Company money",
+  "inventory_drawn": "Out",
   "hud_off_duty": "Off duty",
   "hud_id": "ID {id}",
   "hud_hunger": "Hunger",
@@ -384,6 +386,8 @@ const UI = (() => {
 
   function giveBack() {
     const active = document.activeElement;
+    // The right field, in a page that hasn't got the keyboard: ask for it once more.
+    if (front && active && active !== document.body && !document.hasFocus()) { window.focus(); return; }
     if (!front || (active && active !== document.body)) return;
     const now = performance.now();
     returned = returned.filter((at) => now - at < 1000);
@@ -508,6 +512,35 @@ const UI = (() => {
     window.addEventListener(type, () => setInput('mouse'), { capture: true, passive: true });
   }
 
+  // Keys the Luau side read for us. Only when the page has no keyboard of its own: else they come twice.
+  const HANDED = { left: 'left', right: 'right', up: 'up', down: 'down', home: 'home', end: 'end', delete: 'delete', tab: 'down' };
+  function write(el, put, back) {
+    let [from, to] = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
+    if (back && from === to) from = Math.max(0, from - 1);
+    if (put && el.maxLength >= 0 && el.value.length - (to - from) + put.length > el.maxLength) return;
+    el.setRangeText(put, from, to, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  handlers.typed = (message) => {
+    if (document.hasFocus() || !front) return;
+    const field = () => [document.activeElement, wanted].find((el) => isTyping(el) && front?.el.contains(el) && isUsable(el));
+    setInput('keys');
+    for (const c of text(message.text)) {
+      const el = field();
+      if (c === '\r' || c === '\n') act('accept');
+      else if (c === '\x1b') act('back');
+      else if (c === '\b') { if (el) write(el, '', true); }
+      else if (c >= ' ' && el) write(el, c, false);
+    }
+    for (const key of list(message.keys)) {
+      const el = field();
+      if (el && ['left', 'right', 'home', 'end'].includes(key) && !el.onAct) {
+        const at = { left: el.selectionStart - 1, right: el.selectionEnd + 1, home: 0, end: el.value.length }[key];
+        el.setSelectionRange(Math.max(0, at), Math.max(0, at));
+      } else if (Object.hasOwn(HANDED, key)) act(HANDED[key]);
+    }
+  };
+
   function fromPad(action, source) {
     if (source !== 'keyboard') setInput('pad');
     act(action);
@@ -516,7 +549,8 @@ const UI = (() => {
   // ---------------------------------------------------------------- one choice out of a few
 
   // Two looks for the same job: side by side when everything fits, otherwise one value with arrows
-  // that opens into a list. Left and right change it, Enter opens the list.
+  // that opens into a list. Left and right change it, space opens the list.
+  // Enter is for the form around it: there, space, the arrows and the mouse change the value.
   function choice({ options, value, label, onchange }) {
     const all = list(options);
     let index = all.findIndex((o) => o.value === value);
@@ -577,7 +611,7 @@ const UI = (() => {
       if (rows.hidden) {
         if (action === 'left') turn(-1);
         else if (action === 'right') turn(1);
-        else if (action === 'accept' || action === 'secondary') open(true);
+        else if (action === 'secondary' || (action === 'accept' && document.documentElement.dataset.input === 'pad')) open(true);
         else return false;
         return true;
       }
@@ -602,7 +636,7 @@ const UI = (() => {
   const SHOW = 6000;
   const SHOW_NEED = 4000;
   const LOW = 25;
-  const PURSES = { bank: 'bank', cash: 'wallet', dirty: 'cash' };
+  const PURSES = { bank: 'bank', cash: 'wallet', dirty: 'cash', society: 'work' };
   const NEEDS = { hunger: 'food', thirst: 'drop' };
   const JOBS = [
     [/medic|ambul|doctor|m[ée]dec|nurse|hospital/i, 'medkit'],
@@ -649,6 +683,7 @@ const UI = (() => {
       rows[`${key}Diff`] = line(key, picture, h('b', { class: 'money outlined' }), 'diff');
     }
     rows.job = line('job', 'work', h('span', { class: 'caps outlined' }));
+    rows.gang = line('gang', '', h('span', { class: 'caps outlined' }));
     rows.id = line('id', '', h('span', { class: 'caps outlined' }));
     for (const [key, picture] of Object.entries(NEEDS)) {
       const fill = h('i');
@@ -657,7 +692,7 @@ const UI = (() => {
       rows[key] = { el, fill };
     }
     hud.replaceChildren(rows.hunger.el, rows.thirst.el, h('div', { id: 'lines' },
-      ...Object.keys(PURSES).flatMap((key) => [rows[key].el, rows[`${key}Diff`].el]), rows.job.el, rows.id.el));
+      ...Object.keys(PURSES).flatMap((key) => [rows[key].el, rows[`${key}Diff`].el]), rows.job.el, rows.gang.el, rows.id.el));
   }
 
 
@@ -669,7 +704,7 @@ const UI = (() => {
     for (const key of Object.keys(PURSES)) {
       const value = number(state[key]);
       rows[key].words.textContent = money(value);
-      on(key, state[key] !== undefined && (timers[key] || (all && (key !== 'dirty' || value > 0 || peek))));
+      on(key, typeof state[key] === 'number' && (timers[key] || (all && (key !== 'dirty' || value > 0 || peek))));
       const sum = timers[key] ? sums[key] : 0;
       on(`${key}Diff`, sum);
       if (sum) {
@@ -684,6 +719,9 @@ const UI = (() => {
     rows.job.round.querySelector('.mark').setAttribute('d', ICONS[picture]);
     rows.job.el.toggleAttribute('data-off', off);
     on('job', job && (all || timers.job));
+    const gang = text(state.gang);
+    rows.gang.words.textContent = gang;
+    on('gang', gang && (all || timers.job));
     rows.id.words.textContent = t('hud_id', { id: text(state.id) });
     on('id', peek && state.id !== undefined);
     for (const key of Object.keys(NEEDS)) {
@@ -711,11 +749,11 @@ const UI = (() => {
     const before = state.visible ? { ...state } : {};
     for (const [key, value] of Object.entries(message)) if (key !== 'action') state[key] = value;
     for (const key of Object.keys(PURSES)) {
-      const by = before[key] === undefined ? 0 : Math.round(number(state[key]) - number(before[key]));
+      const by = typeof before[key] !== 'number' || typeof state[key] !== 'number' ? 0 : Math.round(number(state[key]) - number(before[key]));
       if (by) { sums[key] = (sums[key] ?? 0) + by; reveal(key, SHOW); }
     }
     const changed = (key) => before[key] !== undefined && text(before[key]) !== text(state[key]);
-    if (changed('job') || changed('onDuty')) reveal('job', SHOW);
+    if (changed('job') || changed('onDuty') || changed('gang')) reveal('job', SHOW);
     for (const key of Object.keys(NEEDS)) if (number(state[key]) > number(before[key], Infinity)) reveal(key, SHOW_NEED);
     drawHud();
   };
@@ -770,6 +808,35 @@ const UI = (() => {
   }
 
   handlers.notify = notify;
+
+  // What came into the pockets and what left them: a tile each, for a moment. The same thing again
+  // within that moment counts on the tile that is there.
+  const news = document.getElementById('news');
+  const tiles = new Map(); // name and sign -> {el, by, count, timer}
+  handlers.items = (message) => {
+    for (const item of list(message.list)) {
+      const by = Math.trunc(number(item.by));
+      if (!by) continue;
+      const key = `${text(item.name)}${by > 0 ? '+' : '-'}`;
+      let tile = tiles.get(key);
+      if (!tile) {
+        tile = { by: 0, sum: h('b', { class: 'by' }) };
+        tile.el = h('div', { class: 'got', 'data-sign': by > 0 ? 'up' : 'down' },
+          picture(text(item.name)), tile.sum, h('span', { class: 'name' }, text(item.label) || text(item.name)));
+        tiles.set(key, tile);
+        news.append(tile.el);
+        while (news.children.length > 6) news.firstChild.remove();
+      }
+      tile.by += by;
+      tile.sum.textContent = `${tile.by > 0 ? '+' : '−'}${Math.abs(tile.by)}`;
+      clearTimeout(tile.timer);
+      tile.timer = setTimeout(() => {
+        tiles.delete(key);
+        tile.el.dataset.leaving = '';
+        setTimeout(() => tile.el.remove(), 200);
+      }, 3200);
+    }
+  };
 
   // ---------------------------------------------------------------- prompt
 

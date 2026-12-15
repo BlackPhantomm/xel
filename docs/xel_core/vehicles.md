@@ -22,7 +22,7 @@ A vehicle is in one of three states:
   [`vehicles.onLeave`](configuration/main.md#vehicles) says, once nobody is in it any more.
 - After a restart of the server or of `xel_core`, nothing is out.
 - The game never takes a car from under somebody. One that is removed with people in it stays, for them alone, until
-  they get out. That is why [`store`](#vehiclesstore) waits for them.
+  they get out. That is why [`store`](#vehiclesstore) puts them down beside it.
 - Plates are in the papers only. The game doesn't show them on the car.
 
 ## Papers
@@ -156,7 +156,7 @@ XEL.vehicles.store(player: Player, garage: string, id: number?): (Vehicle?, stri
 
 Waits. Puts away a vehicle. It doesn't check that the vehicle is theirs.
 
-- **At the wheel**: it goes once everyone is out of it, and [`vehicleStored`](server/events.md#vehiclestored) fires
+- **At the wheel**: everyone in it is put down beside it, it goes once it is empty, and [`vehicleStored`](server/events.md#vehiclestored) fires
   then. Until that moment the papers say `out`, with `parking`. Driving 40 metres away, or two minutes, cancels it.
 - **On foot**, with its number: an empty one within 30 metres goes at once.
 
@@ -180,7 +180,7 @@ Waits. Puts away a vehicle. It doesn't check that the vehicle is theirs.
 ```lua
 XEL.registerPlaceType("carpark", { label = "Car park", prompt = "Leave your car" }, function(player, place)
 	local car, reason = XEL.vehicles.store(player, place.name)
-	player:notify(car and "Get out: " .. car.label .. " will be parked." or "No: " .. reason)
+	player:notify(car and car.label .. " is being parked." or "No: " .. reason)
 end)
 
 XEL.on("vehicleStored", function(player, vehicle)

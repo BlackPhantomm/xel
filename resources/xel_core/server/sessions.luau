@@ -88,6 +88,7 @@ local function list_characters(s)
 			cash = tonumber(row.cash) or 0,
 			bank = tonumber(row.bank) or 0,
 			lastPlayed = row.last_played,
+			model = row.model,
 		}
 	end
 	return out
@@ -142,7 +143,7 @@ local function show_characters(source: number, s)
 	for sex, models_of in Config.models do
 		models[sex] = {}
 		for i, m in models_of do
-			models[sex][i] = { id = m.id, label = Core.name(m.label) }
+			models[sex][i] = { id = m.id, label = Core.name(m.label), model = m.model }
 		end
 	end
 	net.emit(source, "xel:client:characters", {
@@ -239,6 +240,8 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 	local data = Core.characters.mirror(c)
 	emit("xel:playerLoaded", source, data)
 	net.emit(source, "xel:client:load", data, Core.shared)
+	Core.society.show(source, s)
+	Core.inventory.watch(c.inventory)
 	net.emit(source, "xel:client:characters", { open = false })
 	if Config.characters.isolate then
 		set_zone(source, 0)
@@ -259,8 +262,9 @@ end
 -- Their game has put the character where it belongs: its place counts from now.
 net.on("xel:spawned", function(source)
 	local s = Core.sessions[source]
-	if s and s.character then
+	if s and s.character and not s.settled then
 		s.settled = true
+		Core.weapons.restore(source, s)
 	end
 end)
 
@@ -312,6 +316,8 @@ local function person_name(text: any): string?
 	return name
 end
 
+local naming = {} -- names being given right now
+
 local function create(source: number, form: any)
 	local s = Core.sessions[source]
 	if not s or s.stage ~= "choosing" or type(form) ~= "table" or not XEL.cooldown(source, "create", 1) then
@@ -346,6 +352,28 @@ local function create(source: number, form: any)
 	end
 	s.stage = "loading"
 	XEL.thread(function()
+		if Config.characters.uniqueNames then
+			-- Two who ask for the same name at the same moment: the first one has it.
+			local key = (first .. " " .. last):lower()
+			if naming[key] then
+				s.stage = "choosing"
+				return refuse(source, "error.person_taken")
+			end
+			naming[key] = true
+			local taken, why = Core.characters.nameTaken(first, last)
+			local here = alive(source, s) and s.stage == "loading"
+			if taken or why or not here then
+				naming[key] = nil
+				if here then
+					s.stage = "choosing"
+					refuse(source, why and "error.database" or "error.person_taken")
+				end
+				return
+			end
+			set_timeout(10000, function()
+				naming[key] = nil -- in the database by then, and found there
+			end)
+		end
 		local citizenid, why = Core.characters.create(s.user, s.info.name, {
 			firstname = first,
 			lastname = last,
@@ -411,9 +439,9 @@ function Sessions.release(source: number, s, reason: string)
 	Core.characters.save(c)
 	emit("xel:playerUnloaded", source, Core.characters.mirror(c), reason)
 	c.source, c.usedAt = nil, now()
-	c.inventory.viewers = {}
+	c.inventory.viewers, c.inventory.told = {}, nil
 	s.character, s.settled = nil, false
-	Core.vehicles.holderLeft(c.citizenid)
+	Core.vehicles.holderLeft(c.citizenid, source)
 end
 
 -- Back to the list of characters.

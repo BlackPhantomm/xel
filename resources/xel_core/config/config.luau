@@ -34,6 +34,7 @@ Config = {
 	characters = {
 		slots = 3, -- characters per player
 		canDelete = true, -- players may delete their own (kept in the database, hidden)
+		uniqueNames = true, -- no two characters with the same first and last name
 		isolate = true, -- nobody sees a player who is still choosing
 		minAge = 18,
 		maxAge = 90,
@@ -93,10 +94,10 @@ Config = {
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "dot",
-	-- a plain point; or "race", the game's race flag with a ring on the ground. The platform
-	-- gives scripts no other icon yet.
-	blips = { enabled = true, max = 12, style = "dot" },
+	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
+	-- the game's own icon for each kind of place (a plain point until sixm lets scripts choose
+	-- one); "dot", always a plain point; or "race", the race flag with a ring on the ground.
+	blips = { enabled = true, max = 12, style = "icon" },
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }

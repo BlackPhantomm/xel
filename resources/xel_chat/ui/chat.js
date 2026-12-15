@@ -6,6 +6,7 @@
 const DEFAULT_STRINGS = {
   "placeholder_chat": "Say something to those nearby",
   "placeholder_command": "Type a command",
+  "paste_again": "once more to paste",
   "ooc": "OOC",
   "whisper_from": "From {name}",
   "whisper_to": "To {name}",
@@ -223,6 +224,14 @@ const KINDS = ['near', 'say', 'me', 'do', 'whisper', 'system', 'server'];
     },
     typing: type,
     suggest: showSuggestions,
+    // The keyboard is ours for a moment, so that the browser takes the next Ctrl+V (a held one comes by itself).
+    paste(message) {
+      box.hidden = message.on !== true;
+      if (box.hidden) { box.blur(); return; }
+      box.value = '';
+      for (const ms of [0, 30, 100, 250]) setTimeout(() => { if (!box.hidden) { window.focus(); box.focus({ preventScroll: true }); } }, ms);
+      showSuggestions({ items: [{ name: 'Ctrl+V', usage: t('paste_again') }] });
+    },
     scroll(message) {
       if (!open) return;
       back += Math.round(number(message.by, 0));
@@ -234,6 +243,16 @@ const KINDS = ['near', 'say', 'me', 'do', 'whisper', 'system', 'server'];
       place();
     },
   };
+
+  const box = document.getElementById('paste');
+  const give = (words) => {
+    if (box.hidden) return;
+    box.hidden = true;
+    fetch('/pasted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: String(words ?? '').slice(0, 1000) }) }).catch(() => {});
+  };
+  box.addEventListener('paste', (e) => { e.preventDefault(); give(e.clipboardData?.getData('text/plain')); });
+  box.addEventListener('input', () => give(box.value)); // they went on typing instead
+  box.addEventListener('keydown', (e) => { if (['Escape', 'Enter', 'Backspace'].includes(e.key)) { e.preventDefault(); give(''); } });
 
   function prompt() { placeholder.textContent = t(command ? 'placeholder_command' : 'placeholder_chat'); }
 

@@ -12,6 +12,9 @@ Config = {
 		-- Part of each sale that goes to a job's shared account, in percent (0: none).
 		share = 10,
 		society = "dealer",
+		-- true: the vehicle stands there once it is paid, for its owner to drive away. Where:
+		-- a `vehiclespawn` place with the dealership's name, else in front of them.
+		handOver = true,
 	},
 }
 
@@ -86,6 +89,7 @@ Config.text = {
 		shopReason = "{shop}: {count} x {item}",
 		vehicleReason = "Vehicle: {label}",
 		shareReason = "Sale: {label}",
+		boughtHere = "The {label} is yours. Drive it to a garage when you are done with it.",
 		boughtVehicle = "The {label} is yours. It waits at: {garage}",
 		noGarage = "There is no garage to deliver to yet. Tell the staff.",
 		-- Names of what is in Config.stock and vehicles.luau, and of the licences.
@@ -135,6 +139,7 @@ Config.text = {
 		shopReason = "{shop} : {count} x {item}",
 		vehicleReason = "Véhicule : {label}",
 		shareReason = "Vente : {label}",
+		boughtHere = "Le véhicule {label} est à vous. Rentrez-le au garage quand vous avez fini.",
 		boughtVehicle = "Le véhicule {label} est à vous. Il attend ici : {garage}",
 		noGarage = "Aucun garage où livrer pour l'instant. Prévenez l'équipe.",
 		stock = { general = "Épicerie", hardware = "Quincaillerie", clinic = "Fournitures médicales", guns = "Armurerie" },

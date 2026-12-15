@@ -3,10 +3,11 @@
 local say = Jobs.say
 
 -- To everyone on duty in those jobs, each with their own distance. How many heard.
+-- Someone who goes down isn't told about themselves; someone who calls while on duty is.
 local function alert(kinds, about, key: string, values): number
 	local heard = 0
 	for _, p in XEL.getPlayers() do
-		if p ~= about and p.job.onDuty and table.find(kinds, p.job.type) then
+		if (p ~= about or key == "call") and p.job.onDuty and table.find(kinds, p.job.type) then
 			values.where = Jobs.where(p, about)
 			local text = say(key, values)
 			p:notify(text, "warning", Config.dispatch.ms)

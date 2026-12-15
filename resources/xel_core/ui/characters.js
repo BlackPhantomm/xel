@@ -28,12 +28,14 @@
         if (action === 'accept') { confirmPick(); return true; }
         if (action === 'delete') { askDelete(); return true; }
       }
-      if (view === 'create' && action === 'accept' && el?.matches('input')) { create(); return true; }
+      if (view === 'create' && action === 'accept' && el && !el.matches('button')) { create(); return true; } // a field, or a list
       return false;
     },
     focus: land,
   });
 
+  // The player's own body shows it, in the free middle of the screen.
+  const preview = (model) => { if (text(model)) UI.post('characterLook', { model: text(model) }); };
   const person = () => data.list[current];
   const room = () => data.list.length < data.max;
 
@@ -117,6 +119,7 @@
   function choose(index) {
     if (index === current || view !== 'pick' || busy) return;
     current = index;
+    preview(person()?.model);
     error = '';
     for (const row of panel.querySelectorAll('.row')) row.setAttribute('aria-pressed', String(Number(row.dataset.index) === current));
     drawBelow();
@@ -213,12 +216,14 @@
     })));
 
     const look = h('div', { class: 'field wide' });
+    const show = () => preview(data.models[values.sex].find((m) => m.id === values.model)?.model);
     const dress = () => {
       const models = data.models[values.sex].map((m) => ({ value: m.id, label: text(m.label) || text(m.id) }));
       values.model = models[0]?.value;
+      show();
       look.hidden = models.length < 2;
       look.replaceChildren(h('span', { class: 'label' }, t('character_look')),
-        UI.choice({ options: models, value: values.model, label: t('character_look'), onchange: (id) => { values.model = id; } }).el);
+        UI.choice({ options: models, value: values.model, label: t('character_look'), onchange: (id) => { values.model = id; show(); } }).el);
     };
     const sex = UI.choice({
       options: ['m', 'f'].map((value) => ({ value, label: t(`sex_${value}`) })),

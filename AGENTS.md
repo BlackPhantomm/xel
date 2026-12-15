@@ -170,7 +170,7 @@ Body
   player:revive(position?)   player:heal()   player:teleport({x, y, z})
 Registering
   XEL.registerItem(name, {label, weight, description?, stack?})      XEL.registerUsableItem(name, fn(player, item))
-  XEL.registerPlaceType(type, {label, prompt, radius?, blip?, hidden?, fields?}, fn(player, place))
+  XEL.registerPlaceType(type, {label, prompt, radius?, icon?, blip?, hidden?, fields?}, fn(player, place))
   XEL.registerCommand(name, {help, permission?, group?, playersOnly?, args?}, fn(ctx, args))
       args: {name, type, optional?, min?, max?}   type: player, int, number, string, text
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
@@ -194,8 +194,8 @@ Small on purpose: `XEL.player` (the same fields, read only), `XEL.callback(name,
 
 ### What can't be done yet
 
-Read [limits](docs/limits.md) before you promise something. The usual ones: no exports between resources, no own icon on
-the map, no clothes by script, no plate text on cars, no locked doors, no ammunition, no people or objects made to
+Read [limits](docs/limits.md) before you promise something. The usual ones: no exports between resources, no choice of icon
+on the map (give `icon` anyway: it shows once sixm allows it), no clothes by script, no plate text on cars, no locked doors, no ammunition, no people or objects made to
 appear, weapons can't be taken out of a hand.
 
 ### Check your work
@@ -229,6 +229,7 @@ Before a pull request, all of these pass:
 ```text
 node tools/sdk.mjs                copies sdk/xel.luau to the other resources
 node tools/defaults.mjs           after a change to config/config.luau
+node tools/names.mjs              after a change to config/vehicles.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program
 node tests/core.test.mjs          needs SIXM_SERVER and SIXM_RESOURCES, as do the two below

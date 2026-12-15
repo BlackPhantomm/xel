@@ -205,6 +205,15 @@ function Characters.load(): boolean
 	return true
 end
 
+-- Waits. Whether someone already goes by that name. A deleted character frees theirs.
+function Characters.nameTaken(first: string, last: string)
+	local n, why = Core.db.scalar(
+		"SELECT count(*) FROM xel_characters WHERE deleted_at IS NULL AND lower(firstname) = lower(?) AND lower(lastname) = lower(?)",
+		{ first, last }
+	)
+	return n ~= nil and n > 0, why
+end
+
 -- Waits. A new character for a user {id, staff}; the citizen id, or nil and why.
 -- The character, their money and their things are one save.
 function Characters.create(user, name: string, who)

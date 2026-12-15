@@ -83,6 +83,17 @@ Choosing a character from the chat, for games that can't show the interface.
 
 ## Staff: people
 
+### /admin
+
+```text
+/admin
+```
+
+A menu for the staff: players (go to them, bring, heal, give, jobs, groups), vehicles, places, an announcement. Each
+line does what the command of its name does, and shows only to those who may use that command.
+
+**Who may:** helper
+
 These, and the ones that follow, work on people who are connected and playing a character.
 
 ### /playerinfo
@@ -108,6 +119,16 @@ Brings someone back; yourself if you name nobody. Someone who isn't down is heal
 **Who may:** helper
 
 **Example:** `/revive 12`
+
+### /kill
+
+```text
+/kill [player]
+```
+
+Puts someone down, or you: to try what happens then.
+
+**Who may:** admin
 
 ### /heal
 
@@ -304,7 +325,7 @@ Empties their pockets. There is no way back.
 /openinv <player>
 ```
 
-Opens their pockets beside yours. You can move things both ways, while you are within 8 metres of them.
+Opens their pockets beside yours. You can move things both ways, while you are within 8 metres of them. With `me`, your own.
 
 **Who may:** mod
 
@@ -353,16 +374,37 @@ A vehicle in their name, waiting in the garage called `central`. If no garage ha
 
 **Example:** `/givevehicle 12 thrax`, or `/givevehicle 12 tulip Family car`
 
+### /car
+
+```text
+/car <model>
+```
+
+Brings any vehicle of the game in front of you: car, boat, plane or helicopter. It has no papers, and goes when you ask for
+another, leave, or type `/dv`. You have one at a time, your own included: yours goes back to its garage first.
+
+**Arguments**
+
+- `model`: a name of the [list](configuration/vehicles.md), such as `thrax` or `maverick`, or a hash
+
+**Who may:** admin
+
+**Example:** `/car maverick`
+
 ### /dv
 
 ```text
-/dv
+/dv [radius]
 ```
 
-Takes away the car you sit in, or the nearest empty one within 10 metres. One with papers isn't lost: it goes back to
-its garage. A car without papers is found only from the inside. With people in it, it disappears when they get out.
+Takes away the vehicle you sit in, or the nearest one within 10 metres. With a radius in metres, all of them around you.
+People inside are put down first. One with papers isn't lost: it goes back to its garage.
+
+It finds the vehicles of players and scripts. The game's own traffic isn't the server's to take.
 
 **Who may:** mod
+
+**Example:** `/dv 10`
 
 ### /deletevehicle
 
@@ -389,7 +431,12 @@ Takes a vehicle from its owner for good. The number is in `/vehicleinfo`.
 ```
 
 Puts banks, garages, shops and the rest on the map. [Places](places.md) explains it, with every type and
-setting. `/place` alone shows the types that exist. `list` shows 40 at most: give a type to see the others.
+setting.
+
+**`/place` alone opens a menu** that does all of it without typing: a new place where you stand, with its settings in a
+form, and the list of those that exist, the nearest first, to go there, change, move or remove.
+
+`/place help` shows the types that exist. `list` shows 40 at most: give a type to see the others.
 
 **Who may:** admin
 
@@ -445,7 +492,7 @@ When two resources have a command of the same name, only one of them gets it:
 2. On the server, the first resource in alphabetical order has it. The platform's resources (`car`, `chat`,
    `moderation`, ...) come before `xel_...`, so **the platform's names win**.
 
-The commands of `xel_chat` replace those of sixm's `chat`, and `/dv` the one of its `car`: both are switched off. No
+The commands of `xel_chat` replace those of sixm's `chat`, and `/car` and `/dv` those of its `car`: both are switched off. No
 other command of XEL has the name of a stock command today. If you add one, avoid the
 [platform's names](https://github.com/traidy2222/sixm/blob/main/docs/players/commands.md): `tp`, `goto`,
 `bring`, `kick`, `ban`, `time` and so on. In the server's console, its own words (`players`,

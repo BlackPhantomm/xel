@@ -123,21 +123,36 @@ await test('dealership to garage: buy, take out, drive, store', async () => {
   await bob.choose('bank');
   await bob.told(/is yours/);
   if (bob.data.money.bank !== bank - price) throw new Error('charged ' + (bank - bob.data.money.bank));
-  await go(bob, 'garage');
-  await use(bob, 'garage');
-  await bob.choose(label.replace(/[^\w ]/g, '.'));
+  // Handed over on the spot.
   const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  await go(bob, 'garage');
+  bob.stays = true;
   bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
   bob.order({ do: 'object', id: car.id });
   bob.car = label;
   await sleep(3500); // the garage takes one thing at a time
   const mark = bob.events.length;
   await use(bob, 'garage');
-  await bob.told(/Get out/, mark);
+  await bob.told(/is being put away/, mark);
   await sleep(1500);
   if (!bob.objects.has(car.id)) throw new Error('taken from under the driver');
+  bob.stays = false;
   bob.order({ do: 'seat', object: 0 });
   await until('the car to be gone', () => !bob.objects.has(car.id), 4000);
+  await bob.told(/is stored/, mark);
+  await sleep(3500);
+});
+
+await test('the driver who stores a car is put down, and the car goes at once', async () => {
+  await use(bob, 'garage');
+  await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
+  const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
+  bob.order({ do: 'object', id: car.id });
+  await sleep(3500);
+  const mark = bob.events.length;
+  await use(bob, 'garage');
+  await until('the car to be gone', () => !bob.objects.has(car.id), 3000);
   await bob.told(/is stored/, mark);
   await sleep(3500);
 });
@@ -146,12 +161,13 @@ await test('a car parked at the garage is stored on foot; driving off cancels it
   await use(bob, 'garage');
   await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
   const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  bob.stays = true;
   bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
   bob.order({ do: 'object', id: car.id });
   await sleep(3500);
   let mark = bob.events.length;
   await use(bob, 'garage');
-  await bob.told(/Get out/, mark);
+  await bob.told(/is being put away/, mark);
   bob.move([at.garage[0] + 60, 0, 10]); // off again instead
   bob.order({ do: 'object', id: car.id });
   await sleep(2500);
@@ -160,6 +176,7 @@ await test('a car parked at the garage is stored on foot; driving off cancels it
   await sleep(1500);
   bob.order({ do: 'seat', object: 0 });
   await sleep(2500);
+  bob.stays = false;
   if (!bob.objects.has(car.id)) throw new Error('stored though they had driven off');
   mark = bob.events.length;
   await use(bob, 'garage');
@@ -193,8 +210,8 @@ await test('/dv: the car next to you, the one you sit in, one without papers', a
   await sleep(400);
   mark = bob.events.length;
   bob.say('/dv');
-  await bob.told(/back in its garage .* It goes when everyone is out/, mark);
-  bob.order({ do: 'seat', object: 0 });
+  await bob.told(/back in its garage/, mark);
+  await until('it to be gone, with someone in it', () => !bob.objects.has(car.id));
   await sleep(400);
   bob.say('/freecar');
   car = await until('a car without papers', () => [...bob.objects.values()].find(o => o.owner === bob.id));
@@ -207,6 +224,92 @@ await test('/dv: the car next to you, the one you sit in, one without papers', a
   bob.order({ do: 'seat', object: 0 });
   await s.run(`setgroup ${bob.id} user`, /group user/);
   await sleep(3500);
+});
+
+await test('/car, /dv with a radius, /kill, /openinv me', async () => {
+  let mark = ann.events.length;
+  ann.say('/car thrxa'); await ann.told(/No vehicle is called/, mark);
+  ann.say('/car maverick');
+  let car = await until('the helicopter', () => [...ann.objects.values()].find(o => o.owner === ann.id));
+  await ann.told(/Maverick brought here/, mark);
+  await sleep(3500);
+  ann.say('/car thrax');
+  const next = await until('the next one', () => [...ann.objects.values()].find(o => o.owner === ann.id && o.id !== car.id));
+  await until('the first to be gone', () => !ann.objects.has(car.id));
+  mark = ann.events.length;
+  ann.say('/dv 50'); await ann.told(/vehicles taken away/, mark);
+  await until('both to be gone', () => !ann.objects.has(next.id));
+  mark = ann.events.length;
+  ann.say('/dv 50'); await ann.told(/No car here/, mark);
+  ann.say('/kill'); await ann.next('xel:body:kill', () => true, 4000, mark);
+  ann.say('/openinv me'); await until('their own pockets', () => ann.inventory?.player && !ann.inventory.other);
+  ann.emit('xel:inv:close');
+});
+
+await test('/admin: a menu that does what the commands do, for those who may', async () => {
+  let mark = bob.events.length;
+  bob.say('/admin'); await bob.told(/not allowed/, mark);
+  mark = ann.events.length;
+  ann.say('/admin');
+  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Give an item'); await ann.choose('^Lockpick'); await ann.fill({ n: 2 });
+  await until('two lockpicks', () => bob.data.items.lockpick === 2);
+  const news = await bob.next('xel:client:items', l => l[0].some(i => i.name === 'lockpick' && i.by === 2 && i.label), 4000, 0);
+  if (!news) throw new Error('not told');
+  for (let i = 0; i < 3; i++) await close(ann);
+});
+
+await test('/place: a menu to put down, change, move and remove', async () => {
+  ann.say('/place');
+  await ann.choose('^New place here'); await ann.choose('^Cash machine');
+  const form = await ann.fill({ name: 'corner', label: 'Corner machine', job: 'police', radius: '3' });
+  if (!form.def.fields.some(f => f.name === 'job' && f.options.length > 3)) throw new Error('no jobs to choose');
+  const place = await until('the machine', () => ann.places.find(p => p.label === 'Corner machine'));
+  if (place.radius !== 3 || place.job !== 'police') throw new Error(JSON.stringify(place));
+  await ann.choose('^Corner machine'); await ann.choose('^Change its settings');
+  await ann.fill({ label: 'Pier machine', job: '', radius: '' });
+  await until('the change', () => ann.places.some(p => p.id === place.id && p.label === 'Pier machine' && !p.job && p.radius !== 3));
+  ann.move([ann.at[0] + 5, ann.at[1], ann.at[2]]); await sleep(400);
+  await ann.choose('^Move it here');
+  await until('the move', () => ann.places.some(p => p.id === place.id && Math.abs(p.x - ann.at[0]) < 0.5));
+  await ann.choose('^Remove it'); await ann.fill({});
+  await until('it to be gone', () => !ann.places.some(p => p.id === place.id));
+  await close(ann);
+  ann.move([ann.at[0] - 5, ann.at[1], ann.at[2]]);
+});
+
+await test('a boss sees the company money, and a call to 911 reaches its caller on duty', async () => {
+  let mark = bob.events.length;
+  await s.run(`setjob ${bob.id} police 4`, /police/);
+  await bob.next('xel:client:society', l => typeof l[0] === 'number', 4000, mark);
+  if (!bob.data.job.onDuty) { bob.say('/duty'); await until('duty', () => bob.data.job.onDuty); }
+  mark = bob.events.length;
+  bob.say('/call911 smoke on the pier'); await bob.told(/smoke on the pier/, mark); await bob.told(/call went out/, mark);
+  mark = bob.events.length;
+  await s.run(`setjob ${bob.id} unemployed`, /unemployed/);
+  await bob.next('xel:client:society', l => typeof l[0] !== 'number', 4000, mark);
+});
+
+await test('two characters never have the same name; weapons and needs are there again after coming back', async () => {
+  const carl = await s.join('carl', at.bank);
+  await carl.hello();
+  carl.emit('xel:char:create', { firstname: 'bob', lastname: 'MOSS', dob: '1990-05-17', sex: 'm', nationality: 'American', model: 'casual' });
+  await carl.next('xel:client:charactersError', l => /already has that name/.test(l[0]), 4000, 0);
+  await sleep(1100);
+  await carl.create('Carl', 'Moss');
+  await s.run(`giveitem ${carl.id} pistol`, /pistol/);
+  await s.run(`addmoney ${carl.id} cash 1`, /cash/);
+  carl.emit('xel:inv:open');
+  const gun = await until('the pistol', () => carl.inventory?.player.items.find(i => i.name === 'pistol'));
+  if (gun.drawn) throw new Error('out already');
+  carl.emit('xel:inv:use', gun.slot);
+  await until('it to be out', () => carl.inventory?.player.items.find(i => i.name === 'pistol')?.drawn);
+  carl.say('/logout');
+  await until('the list', () => carl.characters && !carl.data);
+  const mark = carl.events.length;
+  await carl.select();
+  await carl.next('weapons:apply', () => true, 9000, mark);
+  if (typeof carl.data.metadata.hunger !== 'number') throw new Error('no hunger kept');
+  await carl.leave();
 });
 
 await test('a car left somewhere is fetched by the impound, for money', async () => {

@@ -40,7 +40,18 @@ local function buy(player, place, vehicle, account: string)
 		return player:notify(Shop.why(reason), "error")
 	end
 
-	player:notify(say("boughtVehicle", { label = vehicle.label, garage = `{garage.label} ({garage.name})` }), "success", 8000)
+	local here = false
+	if Config.dealership.handOver and player.source then
+		local spot
+		for _, p in XEL.getPlaces("vehiclespawn") or {} do
+			if p.name == place.name then
+				spot = p
+			end
+		end
+		-- No room, or another one of theirs in use: then it waits in the garage.
+		here = XEL.vehicles.takeOut(player, bought.id, spot and { at = spot, heading = tonumber(spot.data.heading) or spot.heading } or nil) ~= nil
+	end
+	player:notify(here and say("boughtHere", { label = vehicle.label }) or say("boughtVehicle", { label = vehicle.label, garage = `{garage.label} ({garage.name})` }), "success", 8000)
 	local cut = math.floor(vehicle.price * Config.dealership.share / 100)
 	if cut > 0 then
 		local ok
@@ -112,6 +123,7 @@ end
 XEL.registerPlaceType("dealership", {
 	label = function() return say("dealership") end,
 	prompt = function() return say("dealershipPrompt") end,
+	icon = "blip_car",
 	radius = 3,
 	fields = {
 		category = "to sell only one: " .. table.concat(ids, ", "),

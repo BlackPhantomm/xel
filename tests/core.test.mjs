@@ -19,7 +19,7 @@ await test('a new player sees an empty character list, alone in their own world'
   ann = await s.join('ann');
   await ann.hello();
   if (ann.characters.max !== 3 || Object.keys(ann.characters.list).length) throw new Error(JSON.stringify(ann.characters));
-  if (!ann.characters.models.m.length || ann.characters.models.m[0].model) throw new Error('models');
+  if (!ann.characters.models.m.length || !/^[0-9a-f]+$/.test(ann.characters.models.m[0].model)) throw new Error('models');
 });
 
 await test('refuses impossible characters', async () => {
@@ -177,8 +177,11 @@ await test('places: put down in game, used within reach only', async () => {
   ann.say('/place add bank central Central bank');
   await ann.told(/No resource uses the type/, from);
   from = ann.events.length;
-  ann.say('/place');
+  ann.say('/place help');
   await ann.told(/Types:/, from);
+  ann.say('/place');
+  const menu = await until('the menu of places', () => ann.ui.kind === 'menu' && ann.ui);
+  ann.emit('xel:ui:result', menu.id, false); ann.ui = {};
   ann.say('/setspawn');
   await ann.told(/new characters start here/, from);
 });

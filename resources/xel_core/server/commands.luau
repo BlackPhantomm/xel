@@ -4,7 +4,11 @@ local PLAYER = { name = "player", type = "player" }
 local AMOUNT = { name = "amount", type = "int", min = 1 }
 local ACCOUNT = { name = "account", type = "string", help = "cash, bank or dirty" }
 
+-- What each staff command does, for the menus (admin.luau): name -> fn(ctx, args).
+Core.staff = {}
+
 local function staff(name: string, help: string, args, fn)
+	Core.staff[name] = fn
 	XEL.registerCommand(name, { help = help, permission = "command." .. name, args = args }, function(ctx, a)
 		if not Core.ready then
 			return ctx.reply("The database isn't ready yet.")
@@ -191,12 +195,18 @@ staff("clearinventory", "Empty someone's pockets", { PLAYER }, function(ctx, a)
 end)
 
 staff("openinv", "Look into someone's pockets", { PLAYER }, function(ctx, a)
-	if ctx.isConsole or a.player == ctx.player then
-		return
+	if ctx.isConsole then
+		return ctx.reply("Only in the game: it opens on your screen.")
 	end
-	local ok, why = Core.inventory.open(ctx.source, character(a.player).inventory)
+	-- Your own are simply your inventory.
+	local ok, why = Core.inventory.open(ctx.source, a.player ~= ctx.player and character(a.player).inventory or nil)
 	answer(ctx, ok, why, `opened the pockets of {a.player.fullname}`)
 end)
+
+local function unknown_model(name: string): string
+	local close = Core.vehicles.like(name)
+	return L(#close > 0 and "vehicle.close" or "vehicle.unknown", { name = name:sub(1, 40), list = table.concat(close, ", ") })
+end
 
 staff("givevehicle", "Give a vehicle, parked in a garage", {
 	PLAYER,
@@ -205,8 +215,7 @@ staff("givevehicle", "Give a vehicle, parked in a garage", {
 }, function(ctx, a)
 	local v, why = Core.vehicles.create(character(a.player), a.model, { label = a.label })
 	if why == "unknown_model" then
-		local close = Core.vehicles.like(a.model)
-		return ctx.reply(L(#close > 0 and "vehicle.close" or "vehicle.unknown", { name = a.model:sub(1, 40), list = table.concat(close, ", ") }))
+		return ctx.reply(unknown_model(a.model))
 	end
 	answer(ctx, v, why, v and `{a.player.fullname} owns {v.label}, plate {v.plate} (number {v.id}), garage {v.garage}`)
 end)
@@ -234,17 +243,35 @@ staff("impound", "Impound the vehicle you are in, or a number", { { name = "numb
 	answer(ctx, ok, why, `vehicle {id} impounded`)
 end)
 
-staff("dv", "Take away the car you sit in, or the empty one next to you", {}, function(ctx)
+staff("car", "Bring any vehicle of the game here: car, boat, plane, helicopter", {
+	{ name = "model", type = "string", help = "a name such as thrax or maverick, or a hash" },
+}, function(ctx, a)
 	if ctx.isConsole then
 		return
 	end
-	local gone, why = Core.vehicles.takeAway(ctx.source)
-	if not gone then
-		return ctx.reply(L("error." .. tostring(why)))
+	local v, why = Core.vehicles.spawn(ctx.source, a.model)
+	if why == "unknown_model" then
+		return ctx.reply(unknown_model(a.model))
 	end
-	local text = gone.label and L("dv.garage", { label = gone.label, garage = gone.garage }) or L("dv.gone")
-	ctx.reply(gone.occupied and text .. " " .. L("dv.getOut") or text)
-	log(ctx, gone.label and `{gone.label} sent back to the garage {gone.garage}` or "a car was taken away")
+	answer(ctx, v, why, v and `{v.label} brought here`)
+end)
+
+staff("dv", "Take cars away: yours or the nearest one, or all of them around you", {
+	{ name = "radius", type = "int", min = 1, max = 500, optional = true, help = "metres" },
+}, function(ctx, a)
+	if ctx.isConsole then
+		return
+	end
+	local count, last = Core.vehicles.takeAway(ctx.source, a.radius)
+	if not count then
+		return ctx.reply(L("error." .. tostring(last)))
+	end
+	if a.radius then
+		ctx.reply(L("dv.many", { count = count }))
+	else
+		ctx.reply(last and L("dv.garage", last) or L("dv.gone"))
+	end
+	log(ctx, `{count} vehicle(s) taken away`)
 end)
 
 staff("deletevehicle", "Take a vehicle from its owner for good", { { name = "number", type = "int", min = 1 } }, function(ctx, a)
@@ -261,6 +288,14 @@ staff("revive", "Bring someone back", { { name = "player", type = "player", opti
 	if p then
 		local ok, why = Core.life.revive(p.source)
 		answer(ctx, ok, why, `{p.fullname} revived`)
+	end
+end)
+
+staff("kill", "Put someone down, to try what happens then", { { name = "player", type = "player", optional = true } }, function(ctx, a)
+	local p = a.player or ctx.player
+	if p then
+		net.emit(p.source, "xel:body:kill")
+		answer(ctx, true, nil, `{p.fullname} put down`)
 	end
 end)
 
@@ -329,6 +364,7 @@ local function list_types(): string
 end
 
 local place_help = {
+	"/place alone, in the game: a menu for all of this",
 	"/place add <type> <name> [label]: a place where you stand",
 	"/place set <number> <setting> <value>: e.g. job police, radius 3, stock general (no value: removes it)",
 	"/place list [type], /place remove <number>, /place goto <number>",
@@ -346,6 +382,9 @@ XEL.registerCommand("place", {
 }, function(ctx, a)
 	if not Core.ready then
 		return
+	end
+	if not a.action and ctx.player then
+		return Core.admin.places(ctx.player)
 	end
 	if a.action == "add" and a.what and a.name then
 		if not Core.places.types[a.what] then
@@ -404,6 +443,16 @@ end)
 ---------------------------------------------------------------------------
 -- The server's owner
 ---------------------------------------------------------------------------
+
+XEL.registerCommand("admin", {
+	help = "The staff's menu",
+	permission = "command.admin",
+	playersOnly = true,
+}, function(ctx)
+	if Core.ready then
+		Core.admin.open(ctx.player)
+	end
+end)
 
 staff("saveall", "Save every character now", {}, function(ctx)
 	answer(ctx, true, nil, `{Core.life.saveAll()} characters being saved`)

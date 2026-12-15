@@ -118,6 +118,7 @@ name nobody else uses.
 | `label` | string | The name on the map, for places that have none of their own |
 | `prompt` | string | What the player reads next to the key |
 | `radius` | number | Metres, 0.5 to 50. 2 unless you say otherwise |
+| `icon` | string | The game's own [icon](map-icons.md) on the map. One place can have another: `/place set <number> icon <name>` |
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
 | `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down |

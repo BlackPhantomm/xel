@@ -59,6 +59,7 @@
     h('span', { class: 'name' }, text(item.label) || text(item.name)),
     ...(n > 1 ? [h('span', { class: 'count' }, UI.count(n))] : [])];
   // An item in the hand: under the pointer, or over the slot it would go to.
+  const badge = (item) => (item.drawn ? h('span', { class: 'drawn' }, t('inventory_drawn')) : null);
   const lifted = (item, n) => h('span', { class: 'tile lifted', 'data-kind': itemKind(item) }, contents(item, n));
 
   function drawTray(side) {
@@ -78,10 +79,10 @@
     tray.slots.forEach((button, i) => {
       const item = itemAt(side, i + 1);
       const left = item && carry?.side === side && carry.slot === i + 1 ? item.count - carry.count : item?.count;
-      const key = item ? `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}` : '';
+      const key = item ? `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}|${item.drawn}` : '';
       if (tray.drawn[i] === key) return;
       tray.drawn[i] = key;
-      button.replaceChildren(...(item ? contents(item, left) : []));
+      button.replaceChildren(...(item ? [...contents(item, left), badge(item)].filter(Boolean) : []));
       button.classList.toggle('empty', !item);
       if (item) button.dataset.kind = itemKind(item);
       else delete button.dataset.kind;
@@ -120,13 +121,18 @@
   }
   document.fonts.addEventListener('loadingdone', () => { if (layer.open) fitNames(true); });
 
+  let hand = null; // {el, key}: made once for what is carried, then moved from slot to slot
   function drawMarks() {
+    const key = carry ? `${carry.side}|${carry.slot}|${carry.count}` : '';
+    if (hand?.key !== key) {
+      hand?.el.remove();
+      hand = carry ? { key, el: lifted(itemAt(carry.side, carry.slot), carry.count) } : null;
+    }
     for (const side of Object.keys(trays)) {
       trays[side].slots.forEach((button, i) => {
         const here = at.side === side && at.slot === i + 1;
-        button.toggleAttribute('data-cur', here);
-        button.querySelector('.lifted')?.remove();
-        if (here && carry) button.append(lifted(itemAt(carry.side, carry.slot), carry.count));
+        if (button.hasAttribute('data-cur') !== here) button.toggleAttribute('data-cur', here);
+        if (here && hand && hand.el.parentNode !== button) button.append(hand.el);
       });
     }
   }
@@ -285,7 +291,7 @@
     if (!pending) error = '';
     panel = '';
     drawMarks();
-    drawDetails();
+    if (!carry) drawDetails(); // what is carried stays the same wherever it goes
   }
 
   function focusSlot() {

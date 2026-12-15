@@ -60,7 +60,21 @@ on("tick", function()
 end)
 
 -- The game takes 20 marks from all resources together: the nearest ones go in.
-local shown = ""
+-- style "icon": each kind of place has the game's own icon, where the platform lets
+-- scripts choose one (it doesn't yet on build 192: a plain point then).
+local shown, icons = "", true
+
+local function mark(p, style: string)
+	local cut = utf8.offset(p.label, 33)
+	local m = { x = p.x, y = p.y, z = p.z, kind = "after", label = p.label:sub(1, cut and cut - 1 or -1) }
+	if style == "race" then
+		m.kind = "start"
+	elseif style == "icon" and icons then
+		m.kind, m.icon = "place", p.icon
+	end
+	return m
+end
+
 set_interval(2000, function()
 	if type(map) ~= "table" or type(map.marks) ~= "function" or not Page.settings then
 		return
@@ -81,14 +95,16 @@ set_interval(2000, function()
 	local marks, ids = {}, {}
 	for i = 1, math.min(#list, blips and blips.max or 0, 20) do
 		local p = list[i].place
-		marks[i] = { x = p.x, y = p.y, z = p.z, kind = blips.style == "race" and "start" or "after", label = p.label:sub(1, utf8.offset(p.label, 33) and utf8.offset(p.label, 33) - 1 or -1) }
+		marks[i] = mark(p, blips.style)
 		ids[i] = p.id .. p.label
 	end
 	table.sort(ids)
 	local key = table.concat(ids, "|")
 	if key ~= shown or Places.redraw then
 		shown, Places.redraw = key, false
-		map.marks(marks)
+		if not pcall(map.marks, marks) and icons then
+			icons, Places.redraw = false, true
+		end
 	end
 end)
 

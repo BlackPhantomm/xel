@@ -120,7 +120,7 @@
   const dialogLayer = UI.layer(root, 40, {
     key(action, el) {
       if (action === 'back') { closeDialog(); return true; }
-      if (action === 'accept' && el?.matches('input')) { submit(); return true; }
+      if (action === 'accept' && el && !el.matches('button')) { submit(); return true; } // a field, or a list
       return false;
     },
     focus: () => UI.focus(form?.fields[0]?.stop ?? root.querySelector('.button')),

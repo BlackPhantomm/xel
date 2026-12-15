@@ -118,7 +118,7 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `blips.enabled` | boolean | `true` | Places are marked on the map |
-| `blips.style` | string | `"dot"` | `"dot"`: a plain point. `"race"`: the game's race flag, with a ring on the ground. sixm gives scripts no other icon yet |
+| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../map-icons.md) for each kind of place, and a plain point while sixm doesn't let scripts choose one (build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
 | `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
 
 ## Characters
@@ -155,6 +155,7 @@ Choosing and making a character.
 |---|---|---|---|
 | `characters.slots` | number | `3` | Characters per player, 20 at most |
 | `characters.canDelete` | boolean | `true` | Players may delete their own. It is hidden, not erased: [it can be brought back](../database.md#the-tables) |
+| `characters.uniqueNames` | boolean | `true` | Nobody can take a first and last name someone else has. A deleted character frees theirs |
 | `characters.isolate` | boolean | `true` | Someone who is choosing is alone in a world of their own, so nobody sees them |
 | `characters.minAge`, `characters.maxAge` | number | `18`, `90` | Ages allowed |
 | `characters.spawn` | table | `nil` | Where characters without a saved position start: `{ x = 0, y = 0, z = 0 }` |

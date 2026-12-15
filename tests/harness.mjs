@@ -147,6 +147,8 @@ export class Player {
     else if (e.name === 'xel:ui:dialog') this.ui = { kind: 'dialog', id: a, def: b };
     else if (e.name === 'xel:client:places') this.places = Array.isArray(a) ? a : [];
     else if (e.name === 'xel:client:spawn') this.emit('xel:spawned');
+    // What a game does; `stays` is one that doesn't.
+    else if (e.name === 'xel:body:getOut' && !this.stays) this.order({ do: 'seat', object: 0 });
   }
   // An event that came after this call (or after `from`).
   next(name, check = () => true, ms = 8000, from = this.events.length) {

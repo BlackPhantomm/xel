@@ -268,6 +268,19 @@ local function occupied(v): boolean
 	return false
 end
 
+-- The platform only takes a car away once it is empty: whoever sits in it is put
+-- down beside it.
+local function empty(object): boolean
+	local any = false
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object == object then
+			any = true
+			net.emit(p.id, "xel:body:getOut")
+		end
+	end
+	return any
+end
+
 -- Waits. Brings a stored vehicle out near a player.
 function Vehicles.takeOut(source: number, id: any, options: any)
 	local s = Core.sessions[source]
@@ -327,40 +340,106 @@ function Vehicles.of(source: number)
 	return p and type(p.car) == "table" and out[p.car.object] or nil
 end
 
--- For the staff: takes away the car they sit in, or the nearest empty one with papers
--- within 10 metres. One with papers goes back to its garage. {label?, garage?, occupied?}.
-function Vehicles.takeAway(source: number)
-	local p = player(source)
-	if not p then
+-- Cars without papers that staff asked for (/car): object -> {source, position}.
+local loose = {}
+
+-- Waits. Any vehicle of the game, for someone of the staff: no papers, gone when they
+-- leave or ask for another.
+function Vehicles.spawn(source: number, model: any)
+	local s = Core.sessions[source]
+	local hash, label = good_model(model)
+	if not hash then
+		return nil, "unknown_model"
+	end
+	if not s or not s.character then
 		return nil, "offline"
 	end
-	if type(p.car) == "table" then
-		local v = out[p.car.object]
-		if v then
-			bring_in(v, "stored", 0)
-			return { label = v.label, garage = v.garage, occupied = true }
-		end
-		if not remove_object(p.car.object) then
-			return nil, "no_car"
-		end
-		return { occupied = true }
-	end
-	local best, least = nil, 10
+	-- The platform keeps one such car for each player, and takes the empty one before it.
+	local before
 	for _, v in known do
-		local d = XEL.distance(v.position, p.pos)
-		if d <= least and not occupied(v) then
-			best, least = v, d
+		if v.holder == s.character.citizenid then
+			if occupied(v) then
+				return nil, "too_many_out"
+			end
+			before = v
 		end
 	end
-	if not best then
-		return nil, "no_car"
+	local object = spawn_car(source, hash, { handoff = true })
+	if not object then
+		return nil, "no_space"
 	end
-	bring_in(best, "stored", 0)
-	return { label = best.label, garage = best.garage }
+	if before then
+		bring_in(before, "stored", 0)
+	end
+	for other, l in loose do
+		if l.source == source then
+			loose[other] = nil
+		end
+	end
+	local p = player(source)
+	loose[object] = { source = source, position = p and Core.point(p.pos) }
+	return { label = label or hash, model = hash }
 end
 
--- Puts away the vehicle a player drives, as soon as everyone is out of it: until then
--- its papers say `parking`. Or, for someone on foot, the empty one `id` standing near
+-- For the staff: takes cars away, with or without someone in them. Without a radius,
+-- the one they sit in or the nearest within 10 metres; with one, all of them. Those with
+-- papers go back to their garage. How many went, and the last one's {label, garage}.
+-- The game's own traffic isn't the server's to take.
+function Vehicles.takeAway(source: number, radius: number?)
+	local me = player(source)
+	if not me or not me.pos then
+		return nil, "offline"
+	end
+	local found = {} -- object -> distance
+	for object, v in out do
+		found[object] = XEL.distance(v.position, me.pos)
+	end
+	for object, l in loose do
+		found[object] = XEL.distance(l.position, me.pos)
+	end
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object and p.pos and p.zone == me.zone then
+			found[p.car.object] = XEL.distance(p.pos, me.pos)
+		end
+	end
+	local gone = {}
+	if radius then
+		for object, d in found do
+			if d <= radius then
+				table.insert(gone, object)
+			end
+		end
+	elseif type(me.car) == "table" then
+		gone[1] = me.car.object
+	else
+		local least = 10
+		for object, d in found do
+			if d <= least then
+				gone[1], least = object, d
+			end
+		end
+	end
+	local count, last = 0, nil
+	for _, object in gone do
+		local v = out[object]
+		empty(object)
+		if v then
+			bring_in(v, "stored", 0)
+			last = { label = v.label, garage = v.garage }
+			count += 1
+		elseif remove_object(object) then
+			count += 1
+		end
+		loose[object] = nil
+	end
+	if count == 0 then
+		return nil, "no_car"
+	end
+	return count, last
+end
+
+-- Puts away the vehicle a player drives. Everyone in it is put down beside it, and it
+-- goes as soon as it is empty: until then its papers say `parking`. Or, for someone on foot, the empty one `id` standing near
 -- them, at once. With an id, never another one.
 function Vehicles.store(source: number, garage: any, id: any)
 	local p = player(source)
@@ -395,6 +474,7 @@ function Vehicles.store(source: number, garage: any, id: any)
 		at = Core.point(p.pos),
 		till = now() + 120,
 	}
+	empty(v.object)
 	return public(v)
 end
 
@@ -466,6 +546,8 @@ function Vehicles.watch()
 			local v = out[p.car.object]
 			if v and p.pos then
 				v.position = Core.point(p.pos) or v.position
+			elseif loose[p.car.object] and p.pos then
+				loose[p.car.object].position = Core.point(p.pos) or loose[p.car.object].position
 			end
 		end
 		local s = Core.sessions[p.id]
@@ -498,7 +580,13 @@ end
 
 -- Whoever took it out has gone. The platform leaves a car to those still in it and
 -- takes an empty one away; the papers follow once nobody is in it.
-function Vehicles.holderLeft(citizenid: string)
+function Vehicles.holderLeft(citizenid: string, source: number?)
+	for object, l in loose do
+		if l.source == source then
+			loose[object] = nil
+			remove_object(object)
+		end
+	end
 	local left = now()
 	local function settle()
 		local waiting = false

@@ -122,6 +122,16 @@ net.on("xel:body:teleport", function(at)
 	end
 end)
 
+-- The car they sit in is being taken away: the platform puts whoever moves by script
+-- down on foot, and leaves the car where it is.
+net.on("xel:body:getOut", function()
+	local self = me()
+	local p = self and player(self.id)
+	if teleport and p and p.pos then
+		teleport.to(p.pos.x + 2.5, p.pos.y, p.pos.z + 0.3)
+	end
+end)
+
 XEL.on("playerUnloaded", function()
 	Body.down, Body.placed, respawn_at = false, false, nil
 	hold(false)

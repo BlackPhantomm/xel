@@ -9,6 +9,8 @@ Page = {
 local state = {} -- action -> the last message, for those that stay on screen
 local hud = { visible = false }
 local modal = {} -- which of the screens that take the mouse are open
+local TYPES = { characters = true, dialog = true } -- those of them with text fields
+local typing, fresh = false, false
 local has_page = type(SendNUIMessage) == "function"
 
 local function send(message)
@@ -17,22 +19,60 @@ local function send(message)
 	end
 end
 
+-- A page can have the screen and still not get the keyboard: on build 192 it only does
+-- the first time. So while a screen with text fields is open, this side reads the keys
+-- too and hands them over; the page uses them when it has none of its own.
+local function set_typing(on_: boolean)
+	if typing ~= on_ then
+		typing, fresh = on_, on_
+		input.capture(on_)
+		input.text(on_)
+	end
+end
+
 local function focus()
 	if not has_page then
 		return
 	end
 	local want = Page.works and next(modal) ~= nil
-	if want == IsNuiFocused() then
-		return
+	local types = false
+	for action in modal do
+		types = types or TYPES[action] == true
 	end
-	if want then
-		if type(input.overlay_busy) == "function" and input.overlay_busy() then
+	if want ~= IsNuiFocused() then
+		set_typing(false)
+		if want and type(input.overlay_busy) == "function" and input.overlay_busy() then
 			return -- the console or a menu of the platform is open: later
 		end
-		SetNuiFocusKeepInput(false)
+		if want then
+			SetNuiFocusKeepInput(types)
+		end
+		SetNuiFocus(want, want)
+	elseif want and types ~= typing then
+		SetNuiFocusKeepInput(types)
 	end
-	SetNuiFocus(want, want)
+	set_typing(want and types)
 end
+
+local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
+on("tick", function()
+	if not typing then
+		return
+	end
+	local text, pressed = input.typed(), {}
+	if fresh then
+		fresh = false -- the key that opened the screen
+		return
+	end
+	for _, key in HANDED do
+		if input.pressed(key) then
+			table.insert(pressed, key)
+		end
+	end
+	if text ~= "" or #pressed > 0 then
+		send({ action = "typed", text = text, keys = pressed })
+	end
+end)
 
 -- A screen that stays: shown now and after a reload.
 function Page.show(action: string, message, takes_mouse: boolean?)
@@ -64,6 +104,19 @@ function Page.notify(n)
 		ui.notify(n.text, n.ms)
 	end
 end
+
+-- What came into the pockets and what left them: {{name, label, by}}.
+net.on("xel:client:items", function(news)
+	if type(news) ~= "table" then
+		return
+	end
+	if Page.works then
+		return send({ action = "items", list = news })
+	end
+	for _, n in news do
+		ui.notify(`{n.by > 0 and "+" or ""}{n.by} {n.label}`, 3000)
+	end
+end)
 
 -- Only what changed goes to the page.
 function Page.hud(changes)
@@ -217,6 +270,21 @@ if has_page then
 	route("characterCreate", function(d)
 		net.emit("xel:char:create", d)
 	end)
+	-- The look someone is choosing, or the character they point at: shown on them at once.
+	local look, looking = nil, false
+	route("characterLook", function(d)
+		look = type(d.model) == "string" and #d.model <= 16 and d.model:match("^%x+$") and d.model:lower() or nil
+		if not look or looking or not skin then
+			return
+		end
+		looking = true
+		set_timeout(350, function() -- the last one, when they go through the list
+			looking = false
+			if look and modal.characters and skin.current() ~= string.rep("0", 16 - #look) .. look then
+				skin.set(look)
+			end
+		end)
+	end)
 	route("characterDelete", function(d)
 		net.emit("xel:char:delete", d.citizenid)
 	end)
@@ -335,6 +403,7 @@ end)
 set_interval(700, focus)
 
 on("resource_stopping", function()
+	set_typing(false)
 	if has_page then
 		SetNuiFocus(false, false)
 	end

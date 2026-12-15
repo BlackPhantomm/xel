@@ -53,6 +53,10 @@ local function follow()
 end
 XEL.on("playerLoaded", follow)
 XEL.on("playerUpdated", follow)
+-- A boss sees what their company has; false: nothing to show.
+net.on("xel:client:society", function(balance)
+	Page.hud({ society = type(balance) == "number" and balance or false })
+end)
 XEL.on("playerUnloaded", function()
 	Page.hud({ visible = false })
 end)

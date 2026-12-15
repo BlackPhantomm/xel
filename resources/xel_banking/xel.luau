@@ -8,7 +8,7 @@
 --
 -- XEL framework, LGPL-3.0-or-later. Documentation: docs/ in the repository.
 
-local VERSION = "0.1.0"
+local VERSION = "0.2.0"
 local CORE = "xel_core"
 
 XEL = {

@@ -224,22 +224,49 @@ local function complete()
 	end
 end
 
+-- A key that is held down goes again by itself, as everywhere else: after a moment, then
+-- fast, and several at once when a frame took long.
+local DELAY, EVERY = 0.4, 0.035
+local again = {} -- key -> when it is due next
+
+local function struck(key: string): number
+	if input.pressed(key) then
+		again[key] = now() + DELAY
+		return 1
+	end
+	local due = again[key]
+	if not due or not input.down(key) then
+		again[key] = nil
+		return 0
+	end
+	local n = 0
+	while due <= now() and n < 10 do
+		due += EVERY
+		n += 1
+	end
+	again[key] = math.max(due, now())
+	return n
+end
+
 -- Moving in the line, and in the lists. True when something changed.
 local function moved(): boolean
 	local before = caret
-	if input.pressed("left") then
-		caret = math.max(0, caret - 1)
-	elseif input.pressed("right") then
-		caret = math.min(#letters, caret + 1)
-	elseif input.pressed("home") then
+	local left, right, delete = struck("left"), struck("right"), struck("delete")
+	if left + right > 0 then
+		caret = math.clamp(caret - left + right, 0, #letters)
+	elseif delete > 0 then
+		for _ = 1, math.min(delete, #letters - caret) do
+			table.remove(letters, caret + 1)
+		end
+		return true
+	end
+	if caret ~= before then
+		return true
+	end
+	if input.pressed("home") then
 		caret = 0
 	elseif input.pressed("end") then
 		caret = #letters
-	elseif input.pressed("delete") then
-		if caret < #letters then
-			table.remove(letters, caret + 1)
-			return true
-		end
 	elseif input.pressed("tab") then
 		complete()
 		return true
@@ -279,7 +306,42 @@ local function type_in(code: number): boolean
 	return true
 end
 
+-- Pasting. Only a page may read the clipboard, and only while it has the keyboard: it gets
+-- it for a moment, and gives back what the keys brought.
+local pasting = nil -- till when
+
+local function stop_pasting()
+	if pasting then
+		pasting = nil
+		SetNuiFocus(false, false)
+		send({ action = "paste", on = false })
+	end
+end
+
+local function start_pasting()
+	if not works or pasting or type(SetNuiFocus) ~= "function" then
+		return
+	end
+	pasting = now() + 4
+	SetNuiFocusKeepInput(true)
+	SetNuiFocus(true, false)
+	send({ action = "paste", on = true })
+end
+
+local function insert(text: string)
+	for _, code in utf8.codes(text) do
+		if code >= 32 and code ~= 127 and #letters < MOST then
+			caret += 1
+			table.insert(letters, caret, utf8.char(code))
+		end
+	end
+	picked, recall, draft = 1, nil, nil
+end
+
 on("tick", function()
+	if pasting and (not opened or now() > pasting) then
+		stop_pasting()
+	end
 	if not opened then
 		if settings == nil and now() < 10 then
 			return -- without its look for now; without it for good if the core is in trouble
@@ -307,6 +369,9 @@ on("tick", function()
 		return submit()
 	elseif input.pressed("escape") then
 		return close()
+	end
+	if input.down("ctrl") and input.pressed("v") then
+		start_pasting()
 	end
 	if input.pressed("pageup") then
 		send({ action = "scroll", by = 5 })
@@ -446,6 +511,15 @@ net.on("xel_chat:init", function(message)
 end)
 
 if type(SendNUIMessage) == "function" then
+	RegisterNUICallback("pasted", function(data, cb)
+		cb({ ok = true })
+		stop_pasting()
+		local text = type(data) == "table" and data.text
+		if opened and type(text) == "string" and utf8.len(text) then
+			insert((text:gsub("%s+", " ")))
+			redraw()
+		end
+	end)
 	RegisterNUICallback("ready", function(_, cb)
 		cb({ ok = true })
 		works, given_up = true, false

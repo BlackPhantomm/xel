@@ -36,6 +36,8 @@ jobs:
         run: node tools/sdk.mjs --check
       - name: Defaults follow the config
         run: node tools/defaults.mjs --check
+      - name: The table of vehicles is up to date
+        run: node tools/names.mjs --check
       - name: Client scripts
         run: node tests/client.test.mjs
       - name: Documentation

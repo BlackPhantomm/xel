@@ -20,6 +20,7 @@ local function public(p)
 		type = p.type,
 		name = p.name,
 		label = label_of(p),
+		ownLabel = p.label, -- "": it goes by its type
 		x = p.x,
 		y = p.y,
 		z = p.z,
@@ -49,6 +50,7 @@ local function for_clients()
 				z = p.z,
 				radius = radius_of(p, t),
 				blip = t.blip,
+				icon = type(p.data.icon) == "string" and p.data.icon or t.icon,
 				job = p.data.job,
 				gang = p.data.gang,
 			})
@@ -121,6 +123,7 @@ function Places.register(type_: any, def: any)
 		prompt = def.prompt or def.label or type_,
 		radius = math.clamp(tonumber(def.radius) or 2, 0.5, 50),
 		blip = def.blip ~= false,
+		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
 	}
@@ -155,6 +158,37 @@ function Places.add(def: any)
 	return public(p)
 end
 
+local function save(p)
+	Core.db.touch("place:" .. p.id, function()
+		return "UPDATE xel_places SET label = ?, x = ?, y = ?, z = ?, heading = ?, data = ? WHERE id = ?",
+			{ p.label, p.x, p.y, p.z, p.heading, next(p.data) == nil and "{}" or json.encode(p.data), p.id }
+	end)
+	tell_all()
+end
+
+-- Puts it somewhere else, or gives it another label ("" goes back to its type's own).
+function Places.change(id: any, at: any, label: any)
+	local p = all[id]
+	if not p then
+		return nil, "not_found"
+	end
+	if id < 0 then
+		return nil, "in_config"
+	end
+	if at ~= nil then
+		local to = Core.point(at)
+		if not to then
+			return nil, "invalid_place"
+		end
+		p.x, p.y, p.z = to.x, to.y, to.z
+	end
+	if label ~= nil then
+		p.label = Core.cleanText(label, 1, 60) or ""
+	end
+	save(p)
+	return true
+end
+
 function Places.setData(id: any, key: string, value: any)
 	local p = all[id]
 	if not p then
@@ -170,10 +204,7 @@ function Places.setData(id: any, key: string, value: any)
 		end
 	end
 	p.data[key] = value
-	Core.db.touch("place:" .. id, function()
-		return "UPDATE xel_places SET data = ? WHERE id = ?", { next(p.data) == nil and "{}" or json.encode(p.data), id }
-	end)
-	tell_all()
+	save(p)
 	return true
 end
 

@@ -12,6 +12,7 @@ can change them in its settings.
 | `Tab` | Completes the command that is lit |
 | `Up`, `Down` | In a half-typed command: choose in the list. Else: what you sent before |
 | `Left`, `Right`, `Home`, `End`, `Delete` | Move and correct in the line |
+| `Ctrl+V` | Pastes. A second press may be needed: the page gets the keyboard at the first one |
 | `Page up`, `Page down`, the wheel | Older and newer lines |
 
 People are offered only the commands they may use.

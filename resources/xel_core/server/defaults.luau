@@ -18,6 +18,7 @@ local Defaults = {
 	characters = {
 		slots = 3,
 		canDelete = true,
+		uniqueNames = true,
 		isolate = true,
 		minAge = 18,
 		maxAge = 90,
@@ -62,7 +63,7 @@ local Defaults = {
 	},
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
 	pad = { inventory = "rb+down", interact = "right" },
-	blips = { enabled = true, max = 12, style = "dot" },
+	blips = { enabled = true, max = 12, style = "icon" },
 	saveSeconds = 60,
 }
 

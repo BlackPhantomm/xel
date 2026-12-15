@@ -117,13 +117,13 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 0.1.0, for **build 192** of sixm. It is young: expect changes before 1.0.
+Version 0.2.0, for **build 192** of sixm. It is young: expect changes before 1.0.
 
 - Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave and send
   rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.
-- Played in the game itself since 15 December 2026. Making a character, the HUD, the inventory, the bank, salaries,
-  the garage, owned cars and restarting the framework while playing work. Death, weapons in hand, controllers and the
-  new chat are still to be tried.
+- Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
+  cars, the chat, police, and restarting the framework while playing. Controllers, and servers with many real
+  players, are still to be tried.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)

@@ -33,7 +33,7 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 
 ## Status
 
-Version 0.1.0, for build 192 of sixm. It is tested on a real sixm server with scripted players, who join over
+Version 0.2.0, for build 192 of sixm. It is tested on a real sixm server with scripted players, who join over
 the network, trade, work, get hurt and leave in the middle of it. **It has not been tested in the real game
 yet.** What needs the game (how the interface looks over it, weapons in hand, getting up after a fall, cars
 appearing) may need fixing.

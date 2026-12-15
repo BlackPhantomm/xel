@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0
+
+What the first evening in the game asked for.
+
+- **Menus for the staff:** `/admin`, and `/place` alone to put down, change, move and remove places without typing.
+- **Vehicles:** `/car` brings any vehicle of the game; `/dv 10` clears all around you; storing or removing one puts the people
+  in it down instead of waiting for them; a vehicle bought at a dealership is handed over on the spot.
+- **Characters:** the look you choose is shown on your character at once; no two have the same name; Enter confirms the form;
+  typing works on every opening.
+- **Inventory:** what comes in and goes out shows at the bottom of the screen; weapons you had taken out are there again after
+  coming back, and marked in your pockets.
+- **HUD:** bosses see the company's money; your gang is under your job.
+- **Chat:** held arrow keys go on by themselves, and Ctrl+V pastes.
+- **Map:** the game's own icons, by name, for when sixm lets scripts choose them.
+- `/kill`, `/openinv me`, and a call to 911 also reaches its caller when they are on duty.
+
 ## 0.1.0
 
 The first version. For build 192 of sixm. Tested on a real sixm server with scripted players, and played in the game
