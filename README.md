@@ -1,7 +1,5 @@
 # XEL
 
-[Français](README.fr.md)
-
 XEL is a roleplay framework for servers of [sixm](https://github.com/traidy2222/sixm), a multiplayer mod scripted
 in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one object, `XEL`,
 to build on: what ESX and QBCore are on FiveM.
@@ -19,7 +17,7 @@ to build on: what ESX and QBCore are on FiveM.
 - **No coordinates to look for**: banks, shops and garages are put down in game, where you stand, with `/place`.
 - **Menus and forms from the server**, so most scripts need no HTML and no client side.
 - **Nothing lost, nothing doubled**: payments are whole or don't happen, even if the server is killed in the middle.
-- English and French.
+- Players can have it in English or French, with one setting.
 
 ## Install
 

@@ -8,7 +8,7 @@ const repository = 'https://github.com/xel-framework/xel'
 const slugify = (text: string) =>
   text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
 
-const english: DefaultTheme.SidebarItem[] = [
+const sidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Getting started',
     items: [
@@ -99,95 +99,22 @@ const english: DefaultTheme.SidebarItem[] = [
   },
 ]
 
-const french: DefaultTheme.SidebarItem[] = [
-  {
-    text: 'Pour commencer',
-    items: [
-      { text: 'Présentation', link: '/fr/' },
-      { text: 'Installation', link: '/fr/installation' },
-      { text: 'Configuration', link: '/fr/configuration' },
-      { text: 'Commandes', link: '/fr/commands' },
-      { text: 'Lieux', link: '/fr/places' },
-    ],
-  },
-  {
-    text: 'En anglais',
-    items: [
-      { text: 'Sauvegardes et mises à jour', link: '/getting-started/updating' },
-      { text: 'Écrire un script', link: '/getting-started/scripting' },
-      { text: 'Fonctions du serveur', link: '/xel_core/server/functions' },
-      { text: "L'objet joueur", link: '/xel_core/server/player' },
-      { text: 'Interface', link: '/xel_core/interface' },
-      { text: 'Venir d\'ESX ou de QBCore', link: '/from-fivem' },
-      { text: 'Limites de la plateforme', link: '/limits' },
-    ],
-  },
-]
-
 export default defineConfig({
   title: 'XEL',
   description: 'A roleplay framework for sixm servers',
+  lang: 'en',
   base: process.env.DOCS_BASE || '/', // "/name-of-the-repository/" on GitHub Pages
   markdown: { anchor: { slugify } },
   themeConfig: {
-    search: {
-      provider: 'local',
-      options: {
-        locales: {
-          fr: {
-            translations: {
-              button: { buttonText: 'Rechercher', buttonAriaLabel: 'Rechercher' },
-              modal: {
-                displayDetails: 'Afficher les détails',
-                resetButtonTitle: 'Effacer',
-                backButtonTitle: 'Fermer',
-                noResultsText: 'Aucun résultat pour',
-                footer: { selectText: 'ouvrir', navigateText: 'naviguer', closeText: 'fermer' },
-              },
-            },
-          },
-        },
-      },
-    },
+    nav: [
+      { text: 'Installation', link: '/getting-started/installation' },
+      { text: 'Functions', link: '/xel_core/server/functions' },
+      { text: 'Commands', link: '/xel_core/commands' },
+    ],
+    sidebar,
+    outline: { level: [2, 3], label: 'On this page' },
+    search: { provider: 'local' },
     socialLinks: repository ? [{ icon: 'github', link: repository }] : [],
     editLink: repository ? { pattern: `${repository}/edit/main/docs/:path`, text: 'Edit this page' } : undefined,
-    i18nRouting: false, // only a few pages exist in French: changing language leads to its first page
-  },
-  locales: {
-    root: {
-      label: 'English',
-      lang: 'en',
-      themeConfig: {
-        nav: [
-          { text: 'Installation', link: '/getting-started/installation' },
-          { text: 'Functions', link: '/xel_core/server/functions' },
-          { text: 'Commands', link: '/xel_core/commands' },
-        ],
-        sidebar: english,
-        outline: { level: [2, 3], label: 'On this page' },
-      },
-    },
-    fr: {
-      label: 'Français',
-      lang: 'fr',
-      link: '/fr/',
-      description: 'Un framework roleplay pour les serveurs sixm',
-      themeConfig: {
-        nav: [
-          { text: 'Installation', link: '/fr/installation' },
-          { text: 'Configuration', link: '/fr/configuration' },
-          { text: 'Commandes', link: '/fr/commands' },
-        ],
-        sidebar: french,
-        outline: { level: [2, 3], label: 'Sur cette page' },
-        docFooter: { prev: 'Page précédente', next: 'Page suivante' },
-        darkModeSwitchLabel: 'Apparence',
-        lightModeSwitchTitle: 'Passer en clair',
-        darkModeSwitchTitle: 'Passer en sombre',
-        sidebarMenuLabel: 'Menu',
-        returnToTopLabel: 'Haut de page',
-        langMenuLabel: 'Changer de langue',
-      },
-    },
   },
 })

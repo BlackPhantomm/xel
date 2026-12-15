@@ -16,7 +16,6 @@ object, `XEL`, to build on. It does on sixm what ESX and QBCore do on FiveM.
 | Write a script | [Writing a script](getting-started/scripting.md) |
 | Look up a function | [Server functions](xel_core/server/functions.md), [Player object](xel_core/server/player.md) |
 | Bring something over from FiveM | [Coming from ESX or QBCore](from-fivem.md) |
-| Lire en français | [Documentation en français](fr/index.md) |
 
 ## What is in it
 

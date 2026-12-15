@@ -175,13 +175,11 @@ const configs = [
     ['config.luau', 'vehicles.luau'].filter(f => existsSync(join(root, 'resources', r, f)))
       .map(f => [`resources/${r}/${f}`, [`docs/addons/${r}.md`]])),
 ];
-const french = 'docs/fr/configuration.md';
 for (const [file, where] of configs) {
   const keys = [...new Set([...paths(settings(read(file))), ...(MORE[file] ?? [])])];
   if (!keys.length) problem(`tools/check-docs.mjs: can't read ${file}`);
   for (const key of keys) {
     if (!where.some(p => text[p] !== undefined && mentions(p, key))) problem(`the setting ${key} of ${file} isn't in ${where.length === 1 ? where[0] : 'docs/xel_core/configuration/'}`);
-    if (!mentions(french, key)) problem(`the setting ${key} of ${file} isn't in ${french}`);
   }
 }
 
@@ -201,12 +199,10 @@ for (const [file, luau] of scripts) {
   for (const m of luau.matchAll(/\b(?:XEL\.registerCommand|register_command|staff)\((?:"(\w+)"|Config\.([\w.]+))/g)) {
     const command = m[1] ?? m[2].split('.').reduce((v, k) => v?.[k], config)?.replaceAll('"', '');
     if (!titles(own).includes('/' + command)) problem(`the command /${command} has no heading in ${own}`);
-    if (!new RegExp('`/' + command + '\\b').test(text['docs/fr/commands.md'])) problem(`the command /${command} isn't in docs/fr/commands.md`);
   }
   for (const m of luau.matchAll(/\b(?:XEL\.registerPlaceType|Core\.places\.register)\(\s*"(\w+)"/g)) {
-    for (const page of resource === 'xel_template' ? [own] : ['docs/xel_core/places.md', 'docs/fr/places.md']) {
-      if (!new RegExp('^\\| \\[?`' + m[1] + '`', 'm').test(text[page]) && !text[page].includes('`' + m[1] + '`')) problem(`the type of place ${m[1]} isn't in ${page}`);
-    }
+    const page = resource === 'xel_template' ? own : 'docs/xel_core/places.md';
+    if (!new RegExp('^\\| \\[?`' + m[1] + '`', 'm').test(text[page]) && !text[page].includes('`' + m[1] + '`')) problem(`the type of place ${m[1]} isn't in ${page}`);
   }
 }
 
