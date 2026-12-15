@@ -21,24 +21,26 @@
     const items = list(message.items);
     const keep = shown && shown.id === message.id ? shown.cursor : -1;
     shown = { id: message.id, items, cursor: -1, busy: false };
-    const pictures = items.some((item) => Object.hasOwn(ICONS, text(item.icon)));
+    const drawn = (item) => Object.hasOwn(ICONS, text(item.icon)) || Object.hasOwn(ART, text(item.icon));
+    const pictures = items.some(drawn);
     shown.rows = items.map((item, i) => h('div', {
       class: 'row', role: 'option', id: `menu-${i}`, 'aria-disabled': String(item.disabled === true),
       onmousemove: () => moveTo(i),
       onclick: () => { if (isOpen(i)) { moveTo(i); choose(); } },
     },
-      pictures ? h('span', { class: 'picture' }, Object.hasOwn(ICONS, text(item.icon)) ? icon(text(item.icon)) : null) : null,
+      pictures ? h('span', { class: 'picture' }, drawn(item) ? UI.picture(text(item.icon)) : null) : null,
       h('span', { class: 'words' }, h('span', { class: 'name' }, text(item.label)),
         text(item.description) ? h('span', { class: 'about' }, text(item.description)) : null),
       text(item.right) ? h('span', { class: 'right' }, text(item.right)) : null));
     shown.place = h('span', { class: 'place' });
     shown.error = h('p', { class: 'error', role: 'alert', hidden: true });
-    menu.replaceChildren(...[
+    menu.replaceChildren(
       h('header', {}, h('h1', { id: 'menu-title' }, text(message.title)), text(message.subtitle) ? h('p', {}, text(message.subtitle)) : null),
       h('div', { class: 'rows', role: 'listbox', tabindex: 0, 'aria-labelledby': 'menu-title' },
         items.length ? shown.rows : h('p', { class: 'say' }, t('menu_empty'))),
       shown.error,
-      h('footer', {}, UI.hint('accept', t('menu_select')), UI.hint('back', t('menu_close')), shown.place)]);
+      h('footer', {}, UI.hint('accept', t('menu_select')), 
+        h('button', { tabindex: -1, onclick: closeMenu }, UI.cap('back'), icon('cross'), t('menu_close')), shown.place));
     menuLayer.show();
     if (document.activeElement !== menu.querySelector('.rows') && UI.isFront(menuLayer)) UI.focus(menu.querySelector('.rows'));
     moveTo(isOpen(keep) ? keep : items.findIndex((_, i) => isOpen(i)));
@@ -132,14 +134,14 @@
     const fields = list(message.fields).map(buildField);
     const words = (value, key) => text(value) || t(key);
     form = { id: message.id, fields, busy: false, error: h('p', { class: 'error', role: 'alert', hidden: true }) };
-    root.replaceChildren(h('div', { class: 'sheet' },
+    root.replaceChildren(h('div', { class: 'sheet frame' }, h('div', { class: 'body' },
       h('h1', { id: 'dialog-title' }, text(message.title)),
       text(message.text) ? h('p', { class: 'text' }, text(message.text)) : null,
       fields.map((f) => f.el),
-      form.error,
-      h('div', { class: 'buttons' },
-        h('button', { class: 'button primary', onclick: submit }, words(message.confirm, fields.length ? 'dialog_confirm' : 'dialog_yes')),
-        h('button', { class: 'button', onclick: closeDialog }, words(message.cancel, fields.length ? 'dialog_cancel' : 'dialog_no')))));
+      form.error),
+    h('div', { class: 'acts' }, h('div', { class: 'buttons' },
+      h('button', { class: 'button primary', onclick: submit }, UI.cap('accept'), words(message.confirm, fields.length ? 'dialog_confirm' : 'dialog_yes')),
+      h('button', { class: 'button', onclick: closeDialog }, UI.cap('back'), words(message.cancel, fields.length ? 'dialog_cancel' : 'dialog_no'))))));
     const already = dialogLayer.open;
     dialogLayer.show();
     if (already && UI.isFront(dialogLayer)) dialogLayer.land();

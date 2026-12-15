@@ -8,11 +8,12 @@ Config = {
 
 	-- The look of the interface. Take the two dashes off a line to change it.
 	theme = {
-		-- accent = "#ff93b2", -- the chosen thing, the main button
-		-- surface = "#30142a", text = "#ffffff", radius = 26,
-		-- glass = 0.72, -- how solid the panels are, from 0 to 1
-		-- name = "My server", logo = "logo.png", -- shown when choosing a character
 		-- style = "game", -- "game": the game's own tiles. "glass": rounded smoked glass
+		-- accent = "#ff93b2", -- the chosen thing, the main button
+		-- surface = "#30142a", text = "#ffffff", -- the panels, and what is written on them
+		-- glass = 0.72, -- how solid the panels are, from 0 to 1
+		-- radius = 26, -- round corners, with the style "glass"
+		-- name = "My server", logo = "logo.png", -- shown when choosing a character
 		-- displayFont = "fonts/mine.woff2", -- the numbers of the money
 		-- A file you add goes in ui/ and in `files` of resource.toml.
 	},

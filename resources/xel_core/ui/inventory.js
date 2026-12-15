@@ -1,5 +1,5 @@
-// The inventory: one window with the details of the chosen item, your slots and, when something is
-// open, its slots beside them.
+// The inventory: your slots on the left, the open container's on the right, and between them the
+// character, with a card at the bottom for the chosen item and what can be done with it.
 // The page never changes a slot by itself: it asks, and draws the `inventory` message that comes back.
 'use strict';
 
@@ -38,14 +38,14 @@
       slots: [],
       drawn: [],
     };
-    tray.gauge = h('div', { class: 'gauge', 'aria-hidden': 'true' }, tray.fill);
-    tray.el = h('section', { class: 'tray', 'data-side': side },
+    tray.gauge = h('div', { class: 'track', 'aria-hidden': 'true' }, tray.fill);
+    tray.el = h('section', { class: 'tray panel', 'data-side': side },
       h('header', {}, tray.title, tray.used, tray.gauge), tray.grid);
     return tray;
   }
 
   function buildSlot(side, slot) {
-    const button = h('button', { class: 'slot', 'data-side': side, 'data-slot': slot });
+    const button = h('button', { class: 'tile empty', 'data-side': side, 'data-slot': slot });
     button.addEventListener('focus', () => pick(side, slot));
     button.addEventListener('click', (e) => onSlotClick(e, side, slot));
     button.addEventListener('dblclick', () => { if (side === 'player') use(); });
@@ -54,10 +54,12 @@
     return button;
   }
 
-  const tag = (item, n) => h('span', { class: 'tag' },
-    icon(itemIcon(item.name)),
-    n > 1 ? h('b', {}, UI.count(n)) : null,
-    h('span', { class: 'name' }, text(item.label) || text(item.name)));
+  const contents = (item, n) => [
+    UI.picture(text(item.name)),
+    h('span', { class: 'name' }, text(item.label) || text(item.name)),
+    ...(n > 1 ? [h('span', { class: 'count' }, UI.count(n))] : [])];
+  // An item in the hand: under the pointer, or over the slot it would go to.
+  const lifted = (item, n) => h('span', { class: 'tile lifted', 'data-kind': itemKind(item) }, contents(item, n));
 
   function drawTray(side) {
     const tray = trays[side];
@@ -65,87 +67,138 @@
     tray.title.textContent = text(box.label) || t('inventory_title');
     tray.used.textContent = t('inventory_weight', { used: UI.weight(box.weight), max: UI.weight(box.maxWeight) });
     const load = box.maxWeight > 0 ? Math.min(1, box.weight / box.maxWeight) : 0;
-    tray.fill.style.transform = `scaleX(${load})`;
+    tray.fill.style.width = `${load * 100}%`;
     tray.gauge.dataset.level = load >= 0.98 ? 'full' : load >= 0.85 ? 'high' : 'fine';
     while (tray.slots.length < box.slots) {
       const button = buildSlot(side, tray.slots.length + 1);
       tray.slots.push(button);
       tray.grid.append(button);
     }
-    while (tray.slots.length > box.slots) { tray.slots.pop().remove(); tray.drawn.pop(); }
+    while (tray.slots.length > box.slots) { tray.slots.pop().remove(); tray.drawn.length = tray.slots.length; }
     tray.slots.forEach((button, i) => {
       const item = itemAt(side, i + 1);
       const left = item && carry?.side === side && carry.slot === i + 1 ? item.count - carry.count : item?.count;
-      const key = item ? `${item.name}|${item.label}|${left}|${item.usable}` : '';
+      const key = item ? `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}` : '';
       if (tray.drawn[i] === key) return;
       tray.drawn[i] = key;
-      button.replaceChildren(...(item ? [tag(item, left)] : []));
+      button.replaceChildren(...(item ? contents(item, left) : []));
+      button.classList.toggle('empty', !item);
+      if (item) button.dataset.kind = itemKind(item);
+      else delete button.dataset.kind;
+      tray.unfit = true;
       button.setAttribute('aria-label', item ? `${text(item.label)}, ${item.count}` : t('inventory_slot_empty'));
       button.toggleAttribute('data-gone', left === 0);
     });
   }
+
+  // A name is never cut. The game skin prints it on one strip, smaller when it is long, on two lines when it
+  // would get too small to read; glass has two lines from the start. Sizes are in rem, so they hold when the
+  // window changes.
+  function fitNames(all) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    for (const tray of Object.values(trays)) {
+      if (!tray.unfit && !all) continue;
+      tray.unfit = false;
+      for (const name of tray.grid.querySelectorAll('.tile > .name')) fitName(name, rem);
+    }
+  }
+
+  function fitName(name, rem) {
+    name.removeAttribute('style');
+    delete name.dataset.lines;
+    if (!name.clientWidth) return; // not on screen yet
+    const fits = () => name.scrollHeight <= name.clientHeight + 1 && name.scrollWidth <= name.clientWidth;
+    if (fits()) return;
+    let size = parseFloat(getComputedStyle(name).fontSize) / rem;
+    if (UI.style === 'game') {
+      const one = size * (name.clientWidth / name.scrollWidth) * 0.99;
+      if (one >= 0.78) { name.style.fontSize = `${one}rem`; return; }
+      name.dataset.lines = '2';
+      size = 0.84;
+    }
+    do { size -= 0.04; name.style.fontSize = `${size}rem`; } while (!fits() && size > 0.3);
+  }
+  document.fonts.addEventListener('loadingdone', () => { if (layer.open) fitNames(true); });
 
   function drawMarks() {
     for (const side of Object.keys(trays)) {
       trays[side].slots.forEach((button, i) => {
         const here = at.side === side && at.slot === i + 1;
         button.toggleAttribute('data-cur', here);
-        const held = button.querySelector('.held');
-        if (here && carry) {
-          if (!held) button.append(h('span', { class: 'held' }, tag(itemAt(carry.side, carry.slot), carry.count)));
-        } else held?.remove();
+        button.querySelector('.lifted')?.remove();
+        if (here && carry) button.append(lifted(itemAt(carry.side, carry.slot), carry.count));
       });
     }
   }
 
-  // ---------------------------------------------------------------- details and actions
+  // ---------------------------------------------------------------- the card
 
-  const actions = () => {
+  // What can be done with the chosen item: [key, words, picture, run], the main things first.
+  function actions() {
     const item = chosen();
-    if (!item) return [];
-    const mine = at.side === 'player';
+    if (!item) return { main: [], minor: [] };
     const there = data[otherSide(at.side)];
-    return [
-      mine && item.usable ? ['use', t('inventory_use'), use] : null,
-      ['secondary', t('inventory_move'), () => pickUp()],
-      there ? ['send', mine ? t('inventory_put_in', { label: text(there.label) }) : t('inventory_take'), () => send(item.count)] : null,
-      item.count > 1 ? ['split', t('inventory_split'), () => openPanel('split', Math.floor(item.count / 2))] : null,
-      mine ? ['give', t('inventory_give'), () => openPanel('give', 1)] : null,
-      mine ? ['destroy', t('inventory_destroy'), () => openPanel('destroy', item.count)] : null,
-    ].filter(Boolean);
-  };
+    const move = ['secondary', t('inventory_move'), 'move', pickUp];
+    const split = item.count > 1 ? ['split', t('inventory_split'), 'split', () => openPanel('split', Math.floor(item.count / 2))] : null;
+    if (at.side === 'other') {
+      return { main: [['send', t('inventory_take'), 'check', () => send(item.count)]], minor: [move, split].filter(Boolean) };
+    }
+    return {
+      main: [
+        item.usable ? ['use', t('inventory_use'), 'check', use] : null,
+        ['give', t('inventory_give'), 'people', () => openPanel('give', 1)],
+        ['destroy', t('inventory_destroy'), 'trash', () => openPanel('destroy', item.count)]].filter(Boolean),
+      minor: [
+        there ? ['send', t('inventory_put_in', { label: text(there.label) }), 'send', () => send(item.count)] : null,
+        move, split].filter(Boolean),
+    };
+  }
 
   function drawDetails() {
     const item = chosen();
-    const parts = [];
     const warning = error ? h('p', { class: 'error', role: 'alert' }, error) : null;
+    let body;
+    let acts;
     if (carry) {
       const held = itemAt(carry.side, carry.slot);
-      parts.push(...describe(held, carry.count), h('p', { class: 'say' }, t('inventory_moving', { label: text(held.label) })), warning,
-        h('div', { class: 'actions' }, action('secondary', t('inventory_place'), putDown), action('back', t('inventory_back'), dropCarry)));
-    } else if (!item) parts.push(h('p', { class: 'say empty' }, t('inventory_pick')), warning);
-    else if (panel) parts.push(...describe(item, item.count), warning, ...drawPanel(item));
-    else {
-      parts.push(...describe(item, item.count), warning,
-        h('div', { class: 'actions' }, actions().map(([key, label, run]) => action(key, label, run))));
+      body = [describe(held, carry.count), h('p', { class: 'say' }, t('inventory_moving', { label: text(held.label) }))];
+      acts = [h('div', { class: 'buttons' }, big(['secondary', t('inventory_place'), 'check', putDown], true), big(['back', t('inventory_back'), 'cross', dropCarry]))];
+    } else if (!item) {
+      body = [h('p', { class: 'say alone' }, t('inventory_pick'))];
+      acts = [h('div', { class: 'minor' }, shut())];
+    } else if (panel) {
+      const { inside, buttons } = drawPanel(item);
+      body = [describe(item, item.count), ...inside];
+      acts = [h('div', { class: 'buttons' }, buttons, big(['back', t('inventory_back'), 'left', closePanel]))];
+    } else {
+      const { main, minor } = actions();
+      body = [describe(item, item.count)];
+      acts = [h('div', { class: 'buttons' }, main.map((a) => big(a, a[0] === 'use' || a[0] === 'send'))), h('div', { class: 'minor' }, minor.map(small), shut())];
     }
-    details.replaceChildren(...parts.filter(Boolean));
+    const kind = carry ? itemAt(carry.side, carry.slot) : item;
+    details.replaceChildren(h('div', { class: 'body', 'data-kind': kind ? itemKind(kind) : null }, body, warning), h('div', { class: 'acts' }, acts));
   }
 
-  const action = (key, label, run) => h('button', { class: 'action', 'data-action': key, onclick: run }, label, UI.cap(key));
+  const big = ([key, label, picture, run], primary) => h('button', {
+    class: `button action${primary ? ' primary' : ''}`, 'data-action': key, onclick: run,
+  }, UI.cap(key), icon(picture), label);
+  const small = ([key, label, picture, run]) => h('button', { class: 'action', 'data-action': key, onclick: run }, UI.cap(key), icon(picture), label);
+  const shut = () => h('button', { class: 'action last', 'data-action': 'back', onclick: close },
+    UI.cap('back', text(UI.keys.inventory)), icon('cross'), t('inventory_close'));
 
+  // Picture, name, kind, description, amount and weight: each skin lays them out its own way.
   function describe(item, n) {
-    const rows = [
-      n > 1 ? [t('inventory_count'), UI.count(n)] : null,
-      item.weight > 0 ? [t(n > 1 ? 'inventory_each' : 'inventory_one'), UI.weight(item.weight)] : null,
-      item.weight > 0 && n > 1 ? [t('inventory_total'), UI.weight(item.weight * n)] : null,
-      ...extras(item.metadata),
-    ].filter(Boolean);
-    return [
-      h('div', { class: 'what' }, h('h2', {}, text(item.label) || text(item.name)), icon(itemIcon(item.name))),
+    const kind = itemKind(item);
+    return h('div', { class: 'what' },
+      h('span', { class: 'portrait chosen' }, UI.picture(text(item.name))),
+      h('h2', {}, text(item.label) || text(item.name)),
+      h('span', { class: 'kind' }, t(`kind_${kind}`)),
       text(item.description) ? h('p', { class: 'about' }, text(item.description)) : null,
-      rows.length > 0 && h('dl', {}, rows.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
-    ];
+      extras(item.metadata).map(([name, value]) => h('div', { class: 'fact' }, h('span', {}, name), h('b', { class: 'tab' }, value))),
+      h('div', { class: 'fact amount' },
+        h('span', { class: 'times' }, n > 1 ? `× ${UI.count(n)}` : ''),
+        h('span', { class: 'count-word' }, `${t('inventory_count')} ${UI.count(n)}`),
+        item.weight > 0 ? h('b', { class: 'tab' }, UI.weight(item.weight * n)) : null));
   }
 
   // Item data a script put there, such as a serial number. Only plain values, and only those with a
@@ -157,40 +210,40 @@
       .slice(0, 6).map(([key, value]) => [t(`meta_${key}`), String(value)]);
   }
 
+  // Split, give or destroy: what goes in the card, and the buttons.
   function drawPanel(item) {
     const there = data[otherSide(at.side)];
-    const parts = [];
+    const button = (kind, words, run, disabled = false) => h('button', { class: `button action ${kind}`, onclick: run, disabled }, kind ? UI.cap('accept') : null, words);
+    const n = UI.count(amount);
     if (panel === 'split') {
       const free = freeSlot(at.side);
-      parts.push(stepper(item.count - 1), h('div', { class: 'actions' },
-        h('button', { class: 'action strong', onclick: () => splitOff(), disabled: !free }, t('inventory_split_do', { n: UI.count(amount) })),
-        there ? h('button', { class: 'action', onclick: () => send(amount) }, at.side === 'player'
-          ? t('inventory_put_in_n', { n: UI.count(amount), label: text(there.label) }) : t('inventory_take_n', { n: UI.count(amount) })) : null));
-      if (!free) parts.push(h('p', { class: 'say' }, t('inventory_no_room', { label: text(inv(at.side).label) })));
-    } else if (panel === 'give') {
-      if (!data.nearby.length) parts.push(h('p', { class: 'say' }, t('inventory_give_nobody')));
-      else {
-        if (item.count > 1) parts.push(stepper(item.count));
-        parts.push(h('p', { class: 'say' }, t('inventory_give_to', { n: UI.count(amount) })),
-          h('div', { class: 'actions people' }, data.nearby.map((person) => h('button', { class: 'action strong', onclick: () => give(person.id) },
-            h('span', { class: 'who' }, text(person.name)), h('span', { class: 'id' }, t('hud_id', { id: text(person.id) }))))));
-      }
-    } else if (panel === 'destroy') {
-      if (item.count > 1) parts.push(stepper(item.count));
-      parts.push(h('p', { class: 'say' }, t('inventory_destroy_text')),
-        h('div', { class: 'actions' }, h('button', { class: 'action danger', onclick: destroy }, t('inventory_destroy_do', { n: UI.count(amount) }))));
+      return {
+        inside: [stepper(item.count - 1), free ? null : h('p', { class: 'say' }, t('inventory_no_room', { label: text(inv(at.side).label) }))],
+        buttons: [
+          button('primary', t('inventory_split_do', { n }), splitOff, !free),
+          there ? button('', at.side === 'player' ? t('inventory_put_in_n', { n, label: text(there.label) }) : t('inventory_take_n', { n }), () => send(amount)) : null],
+      };
     }
-    parts.push(h('div', { class: 'actions' }, action('back', t('inventory_back'), closePanel)));
-    return parts;
+    const steps = item.count > 1 ? stepper(item.count) : null;
+    if (panel === 'destroy') {
+      return { inside: [steps, h('p', { class: 'say' }, t('inventory_destroy_text'))], buttons: [button('danger', t('inventory_destroy_do', { n }), destroy)] };
+    }
+    if (!data.nearby.length) return { inside: [h('p', { class: 'say' }, t('inventory_give_nobody'))], buttons: [] };
+    return {
+      inside: [steps, h('p', { class: 'say' }, t('inventory_give_to', { n })),
+        h('div', { class: 'people' }, data.nearby.map((person) => h('button', { class: 'row action', onclick: () => give(person.id) },
+          h('span', { class: 'name' }, text(person.name)), h('span', { class: 'aside' }, t('hud_id', { id: text(person.id) })))))],
+      buttons: [],
+    };
   }
 
   // An amount from 1 to max. Left and right change it on the field itself, so a controller can too.
   function stepper(max) {
     const set = (n, from) => {
       amount = Math.max(1, Math.min(max, n || 1));
-      const label = from?.getAttribute?.('data-step');
+      const part = from?.getAttribute?.('data-step') ?? 'field';
       drawDetails();
-      UI.focus(details.querySelector(`[data-step="${label ?? 'field'}"]`));
+      UI.focus(details.querySelector(`[data-step="${part}"]`));
     };
     const field = h('input', {
       type: 'text', inputmode: 'numeric', maxlength: 7, value: String(amount), 'data-step': 'field', 'aria-label': t('inventory_count'),
@@ -205,11 +258,11 @@
       else if (act === 'page_down') set(typed - 10);
       else if (act === 'accept' && UI.input !== 'pad') {
         set(typed);
-        UI.step(root, 'down');
+        UI.step(details, 'down');
       } else return false;
       return true;
     };
-    const turn = (picture, label, by, key) => h('button', { class: 'turn', 'aria-label': label, 'data-step': key, tabindex: -1, onclick: () => set(amount + by, field) }, picture);
+    const turn = (sign, label, by) => h('button', { class: 'turn', 'aria-label': label, tabindex: -1, onclick: () => set(amount + by, field) }, sign);
     return h('div', { class: 'stepper' },
       turn('−', t('inventory_less'), -1), field, turn('+', t('inventory_more'), 1),
       h('button', { class: 'all', 'data-step': 'all', onclick: (e) => set(max, e.currentTarget) }, t('inventory_all')));
@@ -231,7 +284,7 @@
   }
 
   function focusActions() {
-    if (!UI.focus(details.querySelector('.action'))) focusSlot();
+    if (!UI.focus(details.querySelector('.acts .action'))) focusSlot();
   }
 
   function openPanel(name, n) {
@@ -323,6 +376,7 @@
     error = '';
     drawAll();
     focusSlot();
+    fitNames();
   }
 
   function dropCarry() {
@@ -360,7 +414,7 @@
 
   function dropTarget(x, y) {
     const el = document.elementFromPoint(x, y);
-    const slot = el?.closest?.('.slot');
+    const slot = el?.closest?.('[data-slot]');
     if (slot) return { side: slot.dataset.side, slot: Number(slot.dataset.slot), el: slot };
     const tray = el?.closest?.('.tray');
     return tray ? { side: tray.dataset.side, slot: 0, el: tray } : null;
@@ -383,12 +437,10 @@
       const from = trays[drag.side].slots[drag.slot - 1];
       from.setAttribute('data-dragged', '');
       pick(drag.side, drag.slot);
-      drag.ghost = tag(item, drag.count);
-      drag.ghost.style.width = `${from.clientWidth}px`;
-      drag.ghost.style.height = `${from.clientHeight}px`;
+      drag.ghost = lifted(item, drag.count);
       dragLayer.replaceChildren(drag.ghost);
     }
-    drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%) rotate(-4deg)`;
+    drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
     const over = dropTarget(e.clientX, e.clientY);
     if (over?.el !== drag.over?.el) {
       drag.over?.el.removeAttribute('data-over');
@@ -422,16 +474,18 @@
 
   // ---------------------------------------------------------------- keyboard and controller
 
+  const inCard = (el) => !!el && details.contains(el);
+
   function onKey(act, el) {
     if (act === 'back') {
       if (drag) endDrag();
       else if (carry) dropCarry();
       else if (panel) closePanel();
-      else if (el?.closest('.details') && UI.input !== 'mouse' && chosen()) focusSlot();
+      else if (inCard(el) && UI.input !== 'mouse' && chosen()) focusSlot();
       else close();
       return true;
     }
-    const onSlot = !!el?.classList.contains('slot');
+    const onSlot = el?.dataset.slot !== undefined;
     if (act === 'tertiary') { if (onSlot && !carry) use(); return true; }
     if (act === 'secondary') {
       if (!onSlot) return UI.input === 'pad';
@@ -441,8 +495,10 @@
     if (act === 'delete') { if (onSlot && !carry && at.side === 'player' && chosen()) openPanel('destroy', chosen().count); return true; }
     if (!el) { if (act !== 'accept') focusSlot(); return act !== 'accept'; }
     if (!onSlot) {
-      if (act === 'right' && el.closest('.details')) { if (!el.closest('.stepper')) { focusSlot(); return true; } }
-      return false;
+      // Off the edge of the card, the arrows lead back to the slot.
+      if (!['up', 'down', 'left', 'right'].includes(act)) return false;
+      if (!UI.step(details, act)) focusSlot();
+      return true;
     }
     if (act === 'accept') {
       if (carry) putDown();
@@ -452,19 +508,22 @@
     return walk(act);
   }
 
-  // Slots sit in rows of five, and the trays stand side by side.
+  // Slots sit in rows of five, the trays stand side by side, and the card is below.
   function walk(act) {
     const total = inv(at.side).slots;
     const column = (at.slot - 1) % COLUMNS;
     let { side, slot } = at;
     if (act === 'left') {
       if (column > 0) slot -= 1;
-      else if (side === 'other') { side = 'player'; slot = across('other', 'player', COLUMNS - 1); } else if (!carry) { focusActions(); return true; }
+      else if (side === 'other') { side = 'player'; slot = across('other', 'player', COLUMNS - 1); }
     } else if (act === 'right') {
       if (column < COLUMNS - 1 && slot < total) slot += 1;
       else if (side === 'player' && data.other) { side = 'other'; slot = across('player', 'other', 0); }
     } else if (act === 'up') slot -= COLUMNS;
-    else if (act === 'down') slot += COLUMNS;
+    else if (act === 'down') {
+      slot += COLUMNS;
+      if (slot > total && !carry) { focusActions(); return true; }
+    }
     else if (act === 'page_up') slot = Math.max(column + 1, slot - COLUMNS * 5);
     else if (act === 'page_down') slot = Math.min(total, slot + COLUMNS * 5);
     else if (act === 'home') slot = 1;
@@ -491,11 +550,12 @@
   function onLetter(key) {
     const pressed = key.toLowerCase();
     const is = (name) => t(`key_${name}`).toLowerCase() === pressed;
-    if (text(UI.keys.inventory).toLowerCase() === pressed) { close(); return true; }
+    if (UI.isKey(key, 'inventory')) { close(); return true; }
     if (carry || panel) return false;
-    const hit = actions().find(([name]) => ['use', 'send', 'split', 'give'].includes(name) && is(name));
+    const { main, minor } = actions();
+    const hit = [...main, ...minor].find(([name]) => ['use', 'send', 'split', 'give'].includes(name) && is(name));
     if (!hit) return false;
-    hit[2]();
+    hit[3]();
     return true;
   }
 
@@ -526,7 +586,7 @@
     drawDetails();
     // Redrawing the details removes the focused button: put the focus back, or on the slot it was about.
     if (typing && layer.open) UI.focus((key && details.querySelector(`[data-action="${key}"], [data-step="${key}"]`)) || trays[at.side].slots[at.slot - 1]);
-    else if (layer.open && UI.isFront(layer) && document.activeElement?.classList.contains('slot')) focusSlot();
+    else if (layer.open && UI.isFront(layer) && document.activeElement?.dataset.slot !== undefined) focusSlot();
   }
 
   function read(box) {
@@ -558,11 +618,8 @@
       for (const side of Object.keys(trays)) delete trays[side];
       trays.player = buildTray('player');
       if (other) trays.other = buildTray('other');
-      details = h('aside', { class: 'details' });
-      root.replaceChildren(
-        h('div', { class: 'window' }, details, trays.player.el, trays.other?.el ?? ''),
-        h('footer', { class: 'hints' }, UI.hint('accept', t('inventory_select')), UI.hint('secondary', t('inventory_move')), UI.hint('back', t('inventory_close'))));
-      root.toggleAttribute('data-two', !!other);
+      details = h('aside', { class: 'details frame' });
+      root.replaceChildren(...[trays.player.el, trays.other?.el, details].filter(Boolean));
     } else {
       if (carry) {
         const held = itemAt(carry.side, carry.slot);
@@ -577,5 +634,8 @@
     }
     drawAll();
     if (fresh) { if (layer.open) focusSlot(); else layer.show(); }
+    fitNames();
   };
+
+  UI.onInit.push(() => { if (layer.open) { drawAll(); fitNames(true); } });
 })();

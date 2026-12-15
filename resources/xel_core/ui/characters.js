@@ -5,8 +5,9 @@
 (() => {
   const { t, h, text, list, number } = UI;
   const root = document.getElementById('characters');
-  const panel = h('div', { class: 'panel' });
-  root.append(panel);
+  const panel = h('div', { class: 'body' });
+  const acts = h('div', { class: 'acts' });
+  root.append(h('div', { class: 'frame' }, panel, acts));
 
   let data = { max: 1, canDelete: false, list: [], models: { m: [], f: [] } };
   let view = 'pick'; // pick, delete, create
@@ -95,18 +96,22 @@
     }
     if (error) parts.push(h('p', { class: 'error', role: 'alert' }, error));
     if (busy) parts.push(h('p', { class: 'busy' }, busy));
-    else if (view === 'delete') {
-      parts.push(h('div', { class: 'buttons' },
-        h('button', { class: 'button', 'data-land': '', onclick: () => go('pick') }, t('characters_delete_keep')),
-        h('button', { class: 'button danger', onclick: remove }, t('characters_delete_confirm'))));
-    } else if (p) {
-      parts.push(h('div', { class: 'buttons' },
-        h('button', { class: 'button primary', onclick: confirmPick }, t('characters_play')),
-        data.canDelete ? h('button', { class: 'button', onclick: askDelete }, t('characters_delete')) : null));
-    } else if (room()) {
-      parts.push(h('div', { class: 'buttons' }, h('button', { class: 'button primary', onclick: confirmPick }, t('create_submit'))));
-    }
+    below.hidden = parts.length === 0;
     below.replaceChildren(...parts);
+    const buttons = [];
+    if (view === 'delete' && !busy) {
+      buttons.push(
+        h('button', { class: 'button', 'data-land': '', onclick: () => go('pick') }, UI.cap('back'), t('characters_delete_keep')),
+        h('button', { class: 'button danger', onclick: remove }, t('characters_delete_confirm')));
+    } else if (p && !busy) {
+      buttons.push(h('button', { class: 'button primary', onclick: confirmPick }, UI.cap('accept'), t('characters_play')));
+      if (data.canDelete) buttons.push(h('button', { class: 'button', onclick: askDelete }, UI.cap('destroy'), t('characters_delete')));
+    } else if (room() && !busy) buttons.push(h('button', { class: 'button primary', onclick: confirmPick }, UI.cap('accept'), t('create_submit')));
+    showActs(buttons);
+  }
+
+  function showActs(buttons) {
+    acts.replaceChildren(...(buttons.length ? [h('div', { class: 'buttons' }, buttons)] : []));
   }
 
   function choose(index) {
@@ -119,7 +124,7 @@
 
   function land() {
     if (view === 'pick') UI.focus(panel.querySelector(`[data-index="${current}"]`));
-    else if (view === 'delete') UI.focus(panel.querySelector('[data-land]'));
+    else if (view === 'delete') UI.focus(acts.querySelector('[data-land]'));
     else UI.focus(draft?.inputs.firstname);
   }
 
@@ -237,12 +242,13 @@
   }
 
   function drawFoot() {
-    panel.querySelector('.below').replaceChildren(...[
-      error ? h('p', { class: 'error', role: 'alert' }, error) : null,
-      busy ? h('p', { class: 'busy' }, busy) : h('div', { class: 'buttons' },
-        h('button', { class: 'button primary', onclick: create }, t('create_submit')),
-        h('button', { class: 'button', onclick: () => go('pick') }, t('create_back'))),
-    ].filter(Boolean));
+    const below = panel.querySelector('.below');
+    below.replaceChildren(...[
+      error ? h('p', { class: 'error', role: 'alert' }, error) : null, busy ? h('p', { class: 'busy' }, busy) : null].filter(Boolean));
+    below.hidden = !error && !busy;
+    showActs(busy ? [] : [
+      h('button', { class: 'button primary', onclick: create }, UI.cap('accept'), t('create_submit')),
+      h('button', { class: 'button', onclick: () => go('pick') }, UI.cap('back'), t('create_back'))]);
   }
 
   function create() {
@@ -283,6 +289,7 @@
     if (!message.open) {
       layer.hide();
       panel.replaceChildren();
+      acts.replaceChildren();
       draft = null;
       view = 'pick';
       return;

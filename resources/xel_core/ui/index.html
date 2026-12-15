@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-input="keys">
+<html lang="en" data-input="mouse" data-tone="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,22 +17,17 @@
 <!-- Filled in by the scripts. Everything from a message goes in as text, never as markup.
      No role="dialog" here: the platform turns the player's own menu keys off while one is shown. -->
 
-<!-- The page keeps to the right edge: the left belongs to the minimap and the chat. -->
-<div id="edge">
-  <section id="menu" role="group" aria-labelledby="menu-title" hidden></section>
-  <div id="notes" role="status" aria-live="polite"></div>
-  <section id="hud" hidden></section>
-</div>
-
-<div id="dock">
-  <section id="progress" role="progressbar" hidden></section>
-  <section id="prompt" hidden></section>
-</div>
+<!-- The places are the game's: its HUD and mini-map on the left, its money and button prompts on the right. -->
+<section id="hud" hidden></section>
+<section id="prompt" hidden></section>
+<section id="menu" class="panel" role="group" aria-labelledby="menu-title" hidden></section>
+<section id="progress" class="card" role="progressbar" hidden></section>
 
 <section id="death" class="screen" hidden></section>
 <section id="inventory" class="screen" hidden></section>
 <section id="dialog" class="screen" role="group" aria-labelledby="dialog-title" hidden></section>
 <section id="characters" class="screen" hidden></section>
+<div id="notes" role="status" aria-live="polite"></div>
 <div id="drag" aria-hidden="true"></div>
 </body>
 </html>

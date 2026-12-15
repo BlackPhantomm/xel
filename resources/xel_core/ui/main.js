@@ -24,7 +24,6 @@ const DEFAULT_STRINGS = {
   "hud_cash": "Cash",
   "hud_bank": "Bank",
   "hud_dirty": "Marked cash",
-  "hud_on_duty": "On duty",
   "hud_off_duty": "Off duty",
   "hud_id": "ID {id}",
   "hud_hunger": "Hunger",
@@ -79,9 +78,6 @@ const DEFAULT_STRINGS = {
   "inventory_weight": "{used} of {max}",
   "inventory_pick": "Pick an item to see what you can do with it.",
   "inventory_slot_empty": "Empty slot",
-  "inventory_one": "Weight",
-  "inventory_each": "Weight each",
-  "inventory_total": "Total weight",
   "inventory_count": "Amount",
   "inventory_use": "Use",
   "inventory_move": "Move",
@@ -103,12 +99,17 @@ const DEFAULT_STRINGS = {
   "inventory_all": "All",
   "inventory_less": "One less",
   "inventory_more": "One more",
+  "kind_food": "Food",
+  "kind_drink": "Drink",
+  "kind_care": "Care",
+  "kind_weapon": "Weapon",
+  "kind_gear": "Gear",
+  "kind_other": "Other",
   "meta_name": "Name",
   "meta_dob": "Date of birth",
   "meta_citizenid": "Citizen ID",
   "meta_serial": "Serial number",
   "meta_plate": "Plate",
-  "inventory_select": "Actions",
   "inventory_close": "Close",
   "inventory_no_room": "There is no free slot in {label}.",
 
@@ -135,10 +136,13 @@ const DEFAULT_STRINGS = {
   "error_no_answer": "The server didn't answer. Try again."
 };
 
+// The skin a server gets without choosing one in `theme.style`: "game" or "glass".
+const DEFAULT_STYLE = 'game';
+
 const UI = (() => {
   let strings = { ...DEFAULT_STRINGS };
   let currency = '$';
-  let keys = { inventory: '', interact: '' };
+  let keys = { inventory: '', interact: '', hud: '', cancel: '' };
 
   // ---------------------------------------------------------------- values from Luau
 
@@ -184,15 +188,15 @@ const UI = (() => {
 
   // ---------------------------------------------------------------- theme
 
-  // `init.theme` may set accent, surface, text, radius, font, logo and name. What it leaves out comes
-  // from the block at the top of main.css. Every value is checked; one that fails is left out.
-  // The colours that have to stay readable on others are worked out here, by WCAG contrast.
+  // `init.theme` may set style, accent, surface, text, glass, radius, font, displayFont, logo and name.
+  // What it leaves out comes from main.css, where each skin has its own defaults. Every value is checked; one that fails is
+  // left out. The colours that have to stay readable on others are worked out here, by WCAG contrast.
   const HEX = /^#[0-9a-f]{6}$/i;
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const css = (color) => `rgb(${color.map(Math.round).join(' ')})`;
   const mix = (a, b, share) => a.map((v, i) => v + (b[i] - v) * share);
-  const DARK = [18, 22, 25];
-  const LIGHT = [245, 247, 248];
+  const BLACK = [0, 0, 0];
+  const WHITE = [255, 255, 255];
 
   function contrast(a, b) {
     const [x, y] = [a, b].map((color) => {
@@ -201,7 +205,6 @@ const UI = (() => {
     });
     return Math.max(x, y) / Math.min(x, y);
   }
-  const textOn = (color) => (contrast(LIGHT, color) >= contrast(DARK, color) ? LIGHT : DARK);
 
   // The colour itself when it reads on the surface, else the closest mix with the text that does.
   function inkOn(surface, ink, color) {
@@ -212,42 +215,70 @@ const UI = (() => {
     return ink;
   }
 
+  // A file inside the page's folder, such as fonts/mine.woff2. Anything else is no file.
+  function ownFile(value, kinds) {
+    const path = text(value);
+    return new RegExp(`^[\\w-][\\w.-]*(/[\\w-][\\w.-]*)*\\.(${kinds})$`, 'i').test(path) && !path.includes('..') ? path : '';
+  }
+
   let brand = { logo: '', name: '' };
+  let displayFont = null;
 
   function applyTheme(given) {
     const theme = given && typeof given === 'object' ? given : {};
     const root = document.documentElement;
     root.removeAttribute('style');
+    root.dataset.style = ['game', 'glass'].includes(theme.style) ? theme.style : DEFAULT_STYLE;
     const sheet = getComputedStyle(root);
-    const pick = (name) => [theme[name], sheet.getPropertyValue(`--${name}`).trim(), '#808080'].find((v) => HEX.test(v));
+    const own = (name) => sheet.getPropertyValue(`--${name}`).trim();
+    const pick = (name) => [theme[name], own(name), '#808080'].find((v) => HEX.test(v));
     const set = (name, value) => root.style.setProperty(`--${name}`, value);
+    const within = (value, low, high) => typeof value === 'number' && value >= low && value <= high;
 
+    const glass = within(theme.glass, 0, 1) ? theme.glass : number(own('glass'), 0.72);
     const surface = rgb(pick('surface'));
+    const dark = contrast(WHITE, surface) >= contrast(BLACK, surface);
+    // Through glass the game shows: judge colours on the surface as a fairly bright (or dark) view leaves it.
+    const behind = root.dataset.style === 'glass' ? mix(surface, dark ? WHITE : BLACK, (1 - glass) * 0.6) : surface;
     let ink = rgb(pick('text'));
-    if (contrast(ink, surface) < 4.5) ink = textOn(surface); // also when only the surface was given
+    if (contrast(ink, behind) < 4.5) ink = dark ? WHITE : mix(BLACK, surface, 0.12); // also when only the surface was given
     const accent = rgb(pick('accent'));
+    const deep = dark ? mix(surface, accent, 0.1) : ink; // a dark of the same family, for text on the accent
+    const textOn = (color) => (contrast(WHITE, color) >= contrast(deep, color) ? WHITE : deep);
+
+    root.dataset.tone = dark ? 'dark' : 'light';
+    root.style.colorScheme = root.dataset.tone;
+    set('glass', glass);
     set('surface', css(surface));
     set('text', css(ink));
     set('accent', css(accent));
     set('on-accent', css(textOn(accent)));
-    set('accent-ink', css(inkOn(surface, ink, accent)));
+    set('accent-ink', css(inkOn(behind, ink, accent)));
     for (const name of ['danger', 'warning', 'success']) {
       const color = rgb(pick(name));
-      set(`${name}-ink`, css(inkOn(surface, ink, color)));
+      set(`${name}-ink`, css(inkOn(behind, ink, color)));
       if (name === 'danger') set('on-danger', css(textOn(color)));
     }
-    root.style.colorScheme = contrast(LIGHT, surface) > contrast(DARK, surface) ? 'dark' : 'light';
 
-    const radius = typeof theme.radius === 'number' ? theme.radius : NaN;
-    if (radius >= 0 && radius <= 24) set('radius', `${radius / 16}rem`); // pixels at 1080p; grows with the page
-    if (typeof theme.font === 'string' && /^[\p{L}\p{N} ,'"_-]{1,200}$/u.test(theme.font)) {
-      set('font', `${theme.font}, ${sheet.getPropertyValue('--font').trim()}`);
-    }
-    const path = text(theme.logo);
-    brand = {
-      logo: /^[\w-][\w.-]*(\/[\w-][\w.-]*)*\.(png|jpe?g|webp|gif|svg)$/i.test(path) && !path.includes('..') ? path : '',
-      name: text(theme.name).trim().slice(0, 60),
-    };
+    if (within(theme.radius, 0, 40)) set('radius', `${theme.radius / 16}rem`); // pixels at 1080p; grows with the page
+    if (typeof theme.font === 'string' && /^[\p{L}\p{N} ,'"_-]{1,200}$/u.test(theme.font)) set('font', `${theme.font}, ${own('font')}`);
+    useDisplayFont(ownFile(theme.displayFont, 'woff2?|ttf|otf'), own('display'));
+    brand = { logo: ownFile(theme.logo, 'png|jpe?g|webp|gif|svg'), name: text(theme.name).trim().slice(0, 60) };
+  }
+
+  // The server's own font for money. It is set at its own width: the squeeze is made for the one we ship.
+  function useDisplayFont(path, fallback) {
+    if (displayFont) document.fonts.delete(displayFont);
+    displayFont = null;
+    if (!path) return;
+    const face = new FontFace('Server display', `url("${path}")`);
+    displayFont = face;
+    face.load().then(() => {
+      if (displayFont !== face) return;
+      document.fonts.add(face);
+      document.documentElement.style.setProperty('--display', `"Server display", ${fallback}`);
+      document.documentElement.style.setProperty('--squeeze', '1');
+    }).catch(() => console.warn(`theme.displayFont: ${path} can't be loaded`));
   }
 
   // ---------------------------------------------------------------- elements
@@ -268,11 +299,20 @@ const UI = (() => {
     return el;
   }
 
-  // A key cap that follows the input in use: the keyboard's name, or the controller's letter.
+  // A key cap that follows the input in use: the keyboard's name, or the controller's letter. With the
+  // mouse it is gone, and the icon right after it shows instead.
   const PAD = { accept: 'A', back: 'B', secondary: 'X', use: 'Y' };
-  const cap = (action) => h('span', { class: 'cap', 'aria-hidden': 'true' },
-    h('kbd', { class: 'on-keys' }, t(`key_${action}`)),
+  const cap = (action, key) => h('span', { class: 'cap', 'aria-hidden': 'true' },
+    h('kbd', { class: 'on-keys' }, key || t(`key_${action}`)),
     PAD[action] ? h('kbd', { class: 'on-pad' }, PAD[action]) : null);
+  // The picture of an item: the game skin has drawings, the other one the glyph. `name` is an item's, or
+  // one of the pictures' own.
+  function picture(name) {
+    const known = Object.hasOwn(ICONS, name);
+    const drawn = Object.hasOwn(ART, name) ? name : known ? '' : itemArt(name);
+    if (drawn && document.documentElement.dataset.style === 'game') return art(drawn);
+    return icon(known ? name : itemIcon(name));
+  }
   const hint = (action, label) => h('span', { class: 'hint' }, cap(action), label);
 
   // ---------------------------------------------------------------- the Luau side
@@ -327,6 +367,7 @@ const UI = (() => {
     if (document.documentElement.dataset.input !== mode) document.documentElement.dataset.input = mode;
   }
 
+  const isKey = (pressed, name) => !!text(keys[name]) && pressed.toLowerCase() === text(keys[name]).toLowerCase();
   const isTyping = (el) => !!el?.matches?.('input, textarea');
   const isUsable = (el) => !el.disabled && !el.closest('[inert], [hidden]') && el.getClientRects().length > 0;
   const stops = (root) => [...root.querySelectorAll('button, input, [tabindex="0"]')]
@@ -339,7 +380,7 @@ const UI = (() => {
     return true;
   }
 
-  // Moves the focus to the closest control that lies in that direction. What sits straight ahead
+  // Moves the focus to the closest control that lies in that direction, if there is one. What sits straight ahead
   // wins over what is merely close: sideways distance costs three times as much. Between two that are
   // equally near, the one that starts on the same line wins, so a form leads to its main button.
   function step(root, direction) {
@@ -369,7 +410,7 @@ const UI = (() => {
 
   // One action from any device. True when something took it.
   function act(action) {
-    if (!front) return action === 'back' && cancelProgress();
+    if (!front) return false;
     const active = document.activeElement;
     const el = active !== front.el && front.el.contains(active) ? active : null;
     if (action === 'accept' && isTyping(el) && document.documentElement.dataset.input === 'pad'
@@ -404,7 +445,7 @@ const UI = (() => {
     if (!action || (typing && TEXT_KEYS.includes(e.key))) {
       // A field made for one small number turns left and right into steps.
       if (action && el.onAct?.(action)) e.preventDefault();
-      else if (!action && !typing && !e.repeat && front?.letter?.(e.key)) e.preventDefault();
+      else if (!action && !typing && !e.repeat && (isKey(e.key, 'cancel') && cancelProgress() || front?.letter?.(e.key))) e.preventDefault();
       return;
     }
     if (e.repeat && ONCE.includes(action)) { e.preventDefault(); return; }
@@ -450,7 +491,7 @@ const UI = (() => {
       return result(el, el);
     }
 
-    const shown = h('span', { class: 'chosen' });
+    const shown = h('span', { class: 'shown' });
     const arrow = (picture, by) => h('span', { class: 'turn', onclick: (e) => { e.stopPropagation(); turn(by); } }, icon(picture));
     const button = h('div', {
       class: 'choose', role: 'combobox', tabindex: 0, 'aria-label': label, 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
@@ -501,80 +542,136 @@ const UI = (() => {
 
   // ---------------------------------------------------------------- HUD
 
+  // The game's own HUD, carried on: hunger and thirst under its three bars, money and job on the other
+  // side. Like the game's, it stays away until there is something to see. init.hudMode: "auto" (a change,
+  // a need running low, or the player holding the show key), "always", or "off".
   const hud = document.getElementById('hud');
+  const SHOW = 6000;
+  const SHOW_NEED = 4000;
+  const LOW = 25;
+  const PURSES = { bank: 'bank', cash: 'wallet', dirty: 'cash' };
+  const NEEDS = { hunger: 'food', thirst: 'drop' };
+  const JOBS = [
+    [/medic|ambul|doctor|m[ée]dec|nurse|hospital/i, 'medkit'],
+    [/police|sheriff|officer|trooper|marshal/i, 'star'],
+    [/mechan|m[ée]can|tow|garage/i, 'tool'],
+    [/taxi|driver|chauffeur|truck|courier/i, 'car'],
+  ];
   const state = {};
-  const parts = {};
-  const deltaTimer = {};
+  const rows = {}; // what the HUD is made of
+  const timers = {}; // rows that are up for a moment
+  const sums = {}; // what came and went while a money line was up
+  let hudMode = 'auto';
 
-  function buildHud() {
-    const purse = (key) => {
-      parts[key] = h('b');
-      parts[`${key}Delta`] = h('span', { class: 'delta' });
-      parts[`${key}Row`] = h('div', { class: `purse ${key}` },
-        parts[`${key}Delta`], h('span', { class: 'label' }, t(`hud_${key}`)), parts[key]);
-      return parts[`${key}Row`];
-    };
-    const need = (key, picture) => {
-      parts[`${key}Bar`] = h('i');
-      parts[`${key}Text`] = h('span', { class: 'amount' });
-      parts[key] = h('div', { class: 'need', role: 'meter', 'aria-label': t(`hud_${key}`), 'aria-valuemin': 0, 'aria-valuemax': 100 },
-        parts[`${key}Text`], icon(picture), h('span', { class: 'bar' }, parts[`${key}Bar`]));
-      return parts[key];
-    };
-    for (const key of ['job', 'duty', 'gang', 'id']) parts[key] = h('span', { class: key });
-    hud.replaceChildren(
-      h('div', { class: 'purses' }, purse('cash'), purse('bank'), purse('dirty')),
-      h('div', { class: 'who' }, parts.job, parts.duty),
-      h('div', { class: 'who' }, parts.gang, parts.id, h('div', { class: 'needs' }, need('hunger', 'food'), need('thirst', 'drop'))));
+  function svg(tag, props, ...children) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(props)) el.setAttribute(key, String(value));
+    el.append(...children);
+    return el;
   }
 
-  function drawHud(changed) {
-    hud.hidden = !state.visible;
-    for (const key of ['cash', 'bank', 'dirty']) {
-      parts[key].textContent = money(number(state[key]));
-      parts[`${key}Row`].hidden = key === 'dirty' ? number(state.dirty) <= 0 : state[key] === undefined;
-      const by = changed[key];
-      if (!by) continue;
-      const el = parts[`${key}Delta`];
-      el.textContent = (by > 0 ? '+' : '') + money(by);
-      el.dataset.sign = by > 0 ? 'up' : 'down';
-      el.dataset.on = '';
-      clearTimeout(deltaTimer[key]);
-      deltaTimer[key] = setTimeout(() => { delete el.dataset.on; }, 3000);
+  // A disc of the game's: the large one has a band that carries the arc.
+  function disc(picture, size) {
+    const c = size / 2;
+    const ring = (name, r) => svg('circle', { class: name, cx: c, cy: c, r });
+    const mark = svg('path', { class: 'mark', d: ICONS[picture], 'fill-rule': 'evenodd', transform: `translate(${c - 7.5} ${c - 7.5}) scale(.625)` });
+    const el = svg('svg', { class: 'disc', viewBox: `0 0 ${size} ${size}`, 'aria-hidden': 'true' });
+    if (size < 30) el.append(ring('plate', c), mark);
+    else {
+      const arc = ring('arc', c - 2);
+      arc.setAttribute('pathLength', '100');
+      arc.setAttribute('transform', `rotate(-90 ${c} ${c})`);
+      el.append(ring('band', c), ring('middle', c - 5), arc, mark);
+    }
+    return el;
+  }
+
+  function buildHud() {
+    const line = (key, picture, words, extra = '') => {
+      const round = picture ? disc(picture, 33) : null;
+      return { el: h('div', { class: `line ${extra}`, 'data-line': key }, words, round), words, round };
+    };
+    for (const [key, picture] of Object.entries(PURSES)) {
+      rows[key] = line(key, picture, h('b', { class: 'money outlined', 'aria-label': t(`hud_${key}`) }));
+      rows[`${key}Diff`] = line(key, picture, h('b', { class: 'money outlined' }), 'diff');
+    }
+    rows.job = line('job', 'work', h('span', { class: 'caps outlined' }));
+    rows.id = line('id', '', h('span', { class: 'caps outlined' }));
+    for (const [key, picture] of Object.entries(NEEDS)) {
+      const fill = h('i');
+      const el = h('div', { class: 'need', 'data-need': key, role: 'meter', 'aria-label': t(`hud_${key}`), 'aria-valuemin': 0, 'aria-valuemax': 100 },
+        disc(picture, 24), h('span', { class: 'gauge-bar' }, fill));
+      rows[key] = { el, fill };
+    }
+    hud.replaceChildren(rows.hunger.el, rows.thirst.el, h('div', { id: 'lines' },
+      ...Object.keys(PURSES).flatMap((key) => [rows[key].el, rows[`${key}Diff`].el]), rows.job.el, rows.id.el));
+  }
+
+  // The narrow space some languages put between thousands disappears in squeezed digits: use a full one.
+  const digits = (n) => money(n).replaceAll('\u202f', '\u00a0');
+
+  function drawHud() {
+    hud.hidden = !state.visible || hudMode === 'off';
+    const peek = state.peek === true;
+    const all = peek || hudMode === 'always';
+    const on = (key, yes) => rows[key].el.toggleAttribute('data-on', !!yes);
+    for (const key of Object.keys(PURSES)) {
+      const value = number(state[key]);
+      rows[key].words.textContent = digits(value);
+      on(key, state[key] !== undefined && (timers[key] || (all && (key !== 'dirty' || value > 0 || peek))));
+      const sum = timers[key] ? sums[key] : 0;
+      on(`${key}Diff`, sum);
+      if (sum) {
+        rows[`${key}Diff`].words.textContent = (sum > 0 ? '+' : '') + digits(sum);
+        rows[`${key}Diff`].el.dataset.sign = sum > 0 ? 'up' : 'down';
+      }
     }
     const job = text(state.job);
-    const grade = text(state.grade);
-    parts.job.textContent = grade && grade !== job ? `${job}, ${grade}` : job;
-    parts.duty.textContent = state.onDuty === undefined ? '' : t(state.onDuty ? 'hud_on_duty' : 'hud_off_duty');
-    parts.duty.dataset.on = String(!!state.onDuty);
-    parts.gang.textContent = text(state.gang);
-    parts.id.textContent = state.id === undefined ? '' : t('hud_id', { id: text(state.id) });
-    for (const key of ['hunger', 'thirst']) {
+    const off = state.onDuty === false;
+    const picture = JOBS.find(([words]) => words.test(job))?.[1] ?? 'work';
+    rows.job.words.replaceChildren(job, ...(off ? [h('small', {}, t('hud_off_duty'))] : []));
+    rows.job.round.querySelector('.mark').setAttribute('d', ICONS[picture]);
+    rows.job.el.toggleAttribute('data-off', off);
+    on('job', job && (all || timers.job));
+    rows.id.words.textContent = t('hud_id', { id: text(state.id) });
+    on('id', peek && state.id !== undefined);
+    for (const key of Object.keys(NEEDS)) {
       const value = Math.max(0, Math.min(100, Math.round(number(state[key], 100))));
-      parts[key].hidden = state[key] === undefined;
-      parts[key].dataset.level = value <= 10 ? 'out' : value <= 25 ? 'low' : 'fine';
-      parts[key].setAttribute('aria-valuenow', value);
-      parts[`${key}Bar`].style.transform = `scaleX(${value / 100})`;
-      parts[`${key}Text`].textContent = value <= 25 ? `${value}%` : '';
+      rows[key].el.setAttribute('aria-valuenow', value);
+      rows[key].fill.style.width = `${value}%`;
+      rows[key].fill.toggleAttribute('data-full', value >= 100 || value <= 0);
+      on(key, state[key] !== undefined && (all || timers[key] || value < LOW));
     }
+  }
+
+  // Puts a row up for a while. On the money side the arc of its disc empties with the time left.
+  function reveal(key, ms) {
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(() => { delete timers[key]; delete sums[key]; drawHud(); }, ms);
+    const arc = rows[key].round?.querySelector('.arc');
+    if (!arc) return;
+    for (const old of arc.getAnimations()) old.cancel();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    arc.animate([{ opacity: 1, strokeDashoffset: 0 }, { opacity: 1, strokeDashoffset: still ? 0 : 100 }], ms);
   }
 
   handlers.hud = (message) => {
-    const changed = {};
-    for (const [key, value] of Object.entries(message)) {
-      if (key === 'action') continue;
-      if (['cash', 'bank', 'dirty'].includes(key) && state.visible && state[key] !== undefined) {
-        changed[key] = Math.round(number(value) - number(state[key]));
-      }
-      state[key] = value;
+    // Only what changes in front of the player is news: not the first values, nor those of another character.
+    const before = state.visible ? { ...state } : {};
+    for (const [key, value] of Object.entries(message)) if (key !== 'action') state[key] = value;
+    for (const key of Object.keys(PURSES)) {
+      const by = before[key] === undefined ? 0 : Math.round(number(state[key]) - number(before[key]));
+      if (by) { sums[key] = (sums[key] ?? 0) + by; reveal(key, SHOW); }
     }
-    drawHud(changed);
+    const changed = (key) => before[key] !== undefined && text(before[key]) !== text(state[key]);
+    if (changed('job') || changed('onDuty')) reveal('job', SHOW);
+    for (const key of Object.keys(NEEDS)) if (number(state[key]) > number(before[key], Infinity)) reveal(key, SHOW_NEED);
+    drawHud();
   };
 
   // ---------------------------------------------------------------- notifications
 
   const notes = document.getElementById('notes');
-  const menu = document.getElementById('menu');
   const NOTE_ICONS = { info: 'info', success: 'check', warning: 'alert', error: 'cross' };
   const waiting = [];
   const onScreen = [];
@@ -597,13 +694,13 @@ const UI = (() => {
     nextNote();
   }
 
-  // Five at once, three while a menu shares the edge. The rest wait their turn.
+  // Three at once, the newest at the bottom. The rest wait their turn.
   function nextNote() {
-    while (waiting.length && onScreen.length < (menu.hidden ? 5 : 3)) {
+    while (waiting.length && onScreen.length < 3) {
       const note = waiting.shift();
       note.again = h('span', { class: 'again' }, note.times > 1 ? `×${note.times}` : '');
-      note.el = h('div', { class: 'note', 'data-type': note.type },
-        icon(NOTE_ICONS[note.type]),
+      note.el = h('div', { class: 'note card', 'data-type': note.type },
+        h('span', { class: 'badge' }, icon(NOTE_ICONS[note.type])),
         h('div', { class: 'body' }, note.title ? h('strong', {}, note.title) : null, h('p', {}, note.text)),
         note.again);
       onScreen.push(note);
@@ -625,16 +722,19 @@ const UI = (() => {
 
   // ---------------------------------------------------------------- prompt
 
+  // In the style of the game's own button prompts, in the row above them.
   const prompt = document.getElementById('prompt');
   handlers.prompt = (message) => {
     prompt.hidden = !message.visible;
     if (!message.visible) return;
     const key = text(message.key) || text(keys.interact);
-    prompt.replaceChildren(...[key ? h('kbd', {}, key) : null, h('span', {}, text(message.text))].filter(Boolean));
+    prompt.replaceChildren(h('span', { class: 'caps outlined' }, text(message.text)), ...(key ? [h('kbd', {}, key)] : []));
   };
 
   // ---------------------------------------------------------------- progress
 
+  // It takes no focus: the player goes on playing, and the Luau side listens for the cancel key. The page
+  // only does so itself while another screen has the keyboard.
   const progress = document.getElementById('progress');
   let running = null;
 
@@ -664,8 +764,8 @@ const UI = (() => {
     running = { id: message.id, cancel: message.cancel === true };
     progress.setAttribute('aria-label', text(message.label));
     progress.replaceChildren(
-      h('div', { class: 'line' }, h('span', {}, text(message.label)),
-        running.cancel ? h('button', { class: 'stop', tabindex: -1, onclick: cancelProgress }, cap('back'), t('progress_cancel')) : null),
+      h('div', { class: 'text' }, h('span', {}, text(message.label)),
+        running.cancel ? h('span', { class: 'stop' }, t('progress_cancel'), text(keys.cancel) ? h('kbd', {}, text(keys.cancel)) : null) : null),
       h('div', { class: 'track' }, fill));
     progress.hidden = false;
     fill.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: ms, fill: 'forwards' });
@@ -681,7 +781,7 @@ const UI = (() => {
   let down = null;
   const deathLayer = layer(death, 20, {
     key: (action) => action === 'back',
-    letter: (key) => key.toLowerCase() === text(keys.interact).toLowerCase() && !down?.button.hidden && (respawn(), true),
+    letter: (key) => isKey(key, 'interact') && !down?.button.hidden && (respawn(), true),
     focus: () => focus(down?.button.hidden ? null : down?.button),
   });
 
@@ -695,12 +795,13 @@ const UI = (() => {
       timer: h('b', { role: 'timer' }),
       line: h('p'),
       button: h('button', { class: 'button primary', onclick: respawn, hidden: true },
-        text(keys.interact) ? h('kbd', {}, text(keys.interact).toUpperCase()) : null,
+        text(keys.interact) ? h('kbd', {}, text(keys.interact)) : null,
         fee > 0 ? t('death_respawn_fee', { fee: money(fee) }) : t('death_respawn')),
     };
     down.clock = h('div', { class: 'clock' }, h('span', {}, t('death_timer')), down.timer);
-    death.replaceChildren(h('div', { class: 'downed' },
-      h('div', { class: 'words' }, h('h1', {}, t('death_title')), down.line), down.clock, down.button));
+    death.replaceChildren(h('div', { class: 'downed frame' },
+      h('div', { class: 'body' }, h('div', { class: 'words' }, h('h1', {}, t('death_title')), down.line), down.clock),
+      h('div', { class: 'acts' }, down.button)));
     down.tick = setInterval(drawDeath, 250);
     drawDeath();
     deathLayer.show();
@@ -731,16 +832,30 @@ const UI = (() => {
 
   // ---------------------------------------------------------------- start
 
+  let lastLook = '';
+
   handlers.init = (message) => {
-    strings = { ...DEFAULT_STRINGS };
-    for (const [key, value] of Object.entries(message.locale ?? {})) if (typeof value === 'string') strings[key] = value;
-    if (message.currency !== undefined) currency = text(message.currency);
     if (message.keys && typeof message.keys === 'object') keys = { ...keys, ...message.keys };
-    document.documentElement.lang = t('locale_code');
-    applyTheme(message.theme);
-    buildHud();
-    drawHud({});
-    for (const redraw of onInit) redraw();
+    // It comes again whenever the player moves their HUD: only start over when the words or the look changed.
+    const look = JSON.stringify([message.locale, message.currency, message.theme]);
+    const fresh = look !== lastLook;
+    lastLook = look;
+    if (fresh) {
+      strings = { ...DEFAULT_STRINGS };
+      for (const [key, value] of Object.entries(message.locale ?? {})) if (typeof value === 'string') strings[key] = value;
+      if (message.currency !== undefined) currency = text(message.currency);
+      document.documentElement.lang = t('locale_code');
+      applyTheme(message.theme);
+    }
+    hudMode = ['always', 'off'].includes(message.hudMode) ? message.hudMode : 'auto';
+    // How far the player moved the game's HUD inwards (0 to 1, up to a tenth of the height), and how far
+    // down our money starts where the game shows its own.
+    const root = document.documentElement.style;
+    root.setProperty('--safe', `${Math.max(0, Math.min(1, number(message.safeZone))) * 10}vh`);
+    root.setProperty('--shift', `calc(var(--u) * ${Math.max(0, Math.min(800, number(message.hudShift)))})`);
+    if (fresh) buildHud();
+    drawHud();
+    if (fresh) for (const redraw of onInit) redraw();
   };
 
   function start() {
@@ -764,11 +879,13 @@ const UI = (() => {
   });
 
   return {
-    t, has, list, number, text, count, money, weight, date, h, cap, hint, post, errorText, handlers, onInit,
+    t, has, list, number, text, count, money, weight, date, h, cap, picture, hint, post, errorText, handlers, onInit,
     layer, focus, stops, step, choice, notify,
     isFront: (l) => front === l,
     get keys() { return keys; },
+    isKey,
     get brand() { return brand; },
+    get style() { return document.documentElement.dataset.style; },
     get input() { return document.documentElement.dataset.input; },
   };
 })();

@@ -60,7 +60,7 @@ to use it. What you leave out keeps the built-in look. A value that isn't valid 
 | `theme.surface` | string | The background of windows. With a light one, the text turns dark by itself |
 | `theme.text` | string | The colour of text. Replaced when it can't be read on the background |
 | `theme.style` | string | `"game"`: square tiles, as the game's own menus (the default). `"glass"`: rounded smoked glass |
-| `theme.radius` | number | How round the corners are, 0 to 40 |
+| `theme.radius` | number | How round the corners are with the style `"glass"`, 0 to 40 |
 | `theme.glass` | number | How solid the windows are, from 0 (clear) to 1 |
 | `theme.font` | string | A font for the other texts, which players must have on their PC, such as `"Segoe UI"` |
 | `theme.displayFont` | string | A font file for the money's numbers, such as `"fonts/mine.woff2"` |

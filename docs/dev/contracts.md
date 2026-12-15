@@ -1,7 +1,7 @@
 # Internal contracts
 
 How the pieces of XEL talk to each other. Script authors don't need this page: they use the
-[SDK](../server-api.md). It is for people changing the core, the page or the SDK itself.
+[SDK](../xel_core/server/functions.md). It is for people changing the core, the page or the SDK itself.
 
 Platform: [sixm](https://github.com/traidy2222/sixm) build 192 or later. A resource is one sandboxed
 Luau VM per side. There are no exports between resources, so everything below is events.
@@ -85,19 +85,43 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 
 | action | Fields |
 |---|---|
-| `init` | `locale` (flat string table, keys below), `currency` (`"$"`), `keys = {inventory, interact}` |
-| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst` |
+| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines). It may come again at any time: what is open stays open. |
+| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst` (needs from 0 to 100, 100 is full), `peek` (true while the player holds the show key) |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |
-| `menu` | `open, id, title, subtitle?, items = [{label, description?, right?, disabled?, icon?}]` |
+| `menu` | `open, id, title, subtitle?, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
-| `progress` | `open, id, label, ms, cancel` |
+| `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
 | `death` | `visible, seconds, fee, canRespawn` |
 
-`Inv = {id, label, slots, weight, maxWeight, items = [{slot, name, label, count, weight, description, usable, metadata}]}` (weights in grams).
+`theme = {style, accent, surface, text, glass, radius, font, displayFont, logo, name}`, all optional; a value
+that isn't valid is left out and the skin's own default in `main.css` stays.
+
+| Field | Value |
+|---|---|
+| `style` | The skin: `"game"`, the game's own tiles and strips, or `"glass"`, smoked rose glass. `DEFAULT_STYLE` in `main.js` says which one comes without it. |
+| `accent`, `surface`, `text` | `"#rrggbb"`. In `game`, `surface` is the colour of the title bars and strips. Text on the accent is chosen by contrast; a `text` that can't be read on the surface is replaced. |
+| `glass` | How solid the panels are, 0 to 1 (0.72). |
+| `radius` | Corners of the cards, 0 to 40 px at 1080 lines (`game` 0, `glass` 26). |
+| `font` | A font installed on the player's machine, by name. |
+| `displayFont` | The font of the money, a file in the page's folder: `"fonts/mine.woff2"`. |
+| `logo`, `name` | The server's, shown when choosing a character. `logo` is a file in the page's folder. |
+
+Files named here also go in `files` of `resource.toml`.
+
+The HUD carries the game's own on, at its places and measures: hunger and thirst under the game's three bars,
+money and job at the top right. In `auto` nothing shows at rest. A change of bank, cash or dirty money shows
+that line and the difference for 6 s, a change of job or duty shows the job for 6 s, and a need shows for 4 s
+when it goes up and for as long as it is under 25. Values sent while `visible` is false are not news. `peek`
+shows everything, and the player's id. `safeZone` is the game's own setting: it moves the HUD, the prompt and
+the notifications inwards, by a tenth of the height at 1. `hudShift` moves only the money down.
+
+`Inv = {id, label, slots, weight, maxWeight, items = [{slot, name, label, count, weight, description, usable, metadata, kind?}]}` (weights in grams).
+`kind` is `food`, `drink`, `care`, `weapon`, `gear` or `other`; without it the page tells it from the item's name, as it
+does the picture (`ITEM_WORDS` in `icons.js`).
 `Field = {name, label, type: "text"|"number"|"select"|"check", required?, min?, max?, placeholder?, default?, options?: [{value, label}]}`.
 
 ### Routes from the page
@@ -113,7 +137,8 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `inventoryDestroy` | `{slot, count}` |
 | `inventoryClose` | `{}` |
 | `menuSelect` | `{id, index}` (from 1) |
-| `menuClose`, `dialogClose`, `progressCancel` | `{id}` |
+| `menuClose`, `dialogClose` | `{id}` |
+| `progressCancel` | `{id}`, only when the cancel key is pressed while a screen of the page has the keyboard |
 | `dialogSubmit` | `{id, values}` |
 | `respawn` | `{}` |
 

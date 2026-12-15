@@ -1,9 +1,12 @@
 // Preview in an ordinary browser: open index.html?demo. Not part of the game (leave it out of resource.toml).
 //   ?demo=inventory         one screen (the names are the keys of SCREENS)
+//   &style=game | glass     the skin
 //   &theme=light            one of THEMES
-//   &accent=ff7a59          any accent colour
-//   &bg=day | night | white | black
-//   &clean                  hides the switcher, &guides marks what the game and the chat draw
+//   &accent=5cc8ff          any accent colour
+//   &bg=day | night | white | black, or &image=<address> for a picture of your own
+//   &safe=0.5 &shift=90     the player's safe zone, and the money moved down
+//   &hud=always             init.hudMode
+//   &clean                  hides the switcher; &nogame leaves out the stand-ins for the game's own HUD
 'use strict';
 
 (() => {
@@ -16,9 +19,9 @@
 
   const THEMES = {
     default: {},
-    light: { surface: '#f7f8f9', text: '#1b2023', accent: '#1f6f9f', name: 'Harbor Roleplay' },
-    coral: { surface: '#1d1a24', accent: '#ff7a59', radius: 12, font: 'Segoe UI', name: 'Night Shift' },
-    lime: { surface: '#ffffff', accent: '#c6e34a', radius: 0, name: 'Southside' },
+    light: { surface: '#fff0f5', text: '#3a1a30', glass: 0.84, name: 'Harbor Roleplay' },
+    ocean: { surface: '#12233a', accent: '#6fd0ff', radius: 12, name: 'Night Shift' },
+    plain: { surface: '#1d2024', accent: '#f2f4f5', radius: 4, glass: 0.9, font: 'Segoe UI', name: 'Southside' },
   };
 
   const CATALOG = {
@@ -67,15 +70,25 @@
 
   // ---------------------------------------------------------------- screens
 
-  const hud = () => send({ action: 'hud', visible: true, id: 12, fullname: 'Rosa Delgado', job: 'Paramedic', grade: 'Field supervisor',
-    onDuty: true, gang: '', cash: 1240, bank: 18300, dirty: 0, hunger: 72, thirst: 48 });
+  const hud = () => send({ action: 'hud', visible: true, peek: false, id: 12, fullname: 'Rosa Delgado', job: 'Paramedic', grade: 'Field supervisor',
+    onDuty: true, gang: '', cash: 3146, bank: 15150, dirty: 0, hunger: 64, thirst: 38 });
   const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby });
   const showCharacters = (list) => send({ action: 'characters', open: true, max: 4, canDelete: true, list, models });
 
   const SCREENS = {
-    hud() {
-      send({ action: 'hud', hunger: 22, thirst: 8, dirty: 1250 });
-      setTimeout(() => send({ action: 'hud', cash: 1490 }), 200);
+    // Nothing but a need that runs low.
+    rest() { send({ action: 'hud', thirst: 16 }); },
+    pay() {
+      setTimeout(() => send({ action: 'hud', bank: 16000 }), 50);
+      send({ action: 'notify', type: 'success', title: 'Salary paid', text: '$850 to your bank account', ms: 60000 });
+    },
+    spend() { setTimeout(() => send({ action: 'hud', cash: 3026, hunger: 89 }), 50); },
+    duty() { setTimeout(() => send({ action: 'hud', onDuty: false }), 50); },
+    // The player holds the show key.
+    peek() {
+      send({ action: 'hud', visible: false });
+      send({ action: 'hud', visible: true, dirty: 820, peek: true });
+      send({ action: 'prompt', visible: true, key: 'E', text: 'Open the trunk' });
     },
     notes() {
       send({ action: 'notify', type: 'info', text: 'Your shift starts at the hospital in five minutes.', ms: 60000 });
@@ -96,11 +109,11 @@
     menu() {
       send({ action: 'menu', open: true, id: 'm1', title: 'Bayside corner store', subtitle: 'Open all night', items: [
         { label: 'Water bottle', right: '$2', icon: 'water' },
-        { label: 'Cuban sandwich', right: '$6', icon: 'bread' },
+        { label: 'Cuban sandwich', right: '$6', icon: 'sandwich' },
         { label: 'Coffee', right: '$3', icon: 'coffee' },
         { label: 'Bandage', description: 'Stops light bleeding', right: '$15', icon: 'bandage' },
         { label: 'Phone', description: 'You already carry one', right: '$220', icon: 'phone', disabled: true },
-        { label: 'Fishing rod', description: 'Comes with ten shrimp', right: '$80', icon: 'fish' },
+        { label: 'Fishing rod', description: 'Comes with ten shrimp', right: '$80', icon: 'rod' },
         { label: 'Talk to the clerk', icon: 'person' },
       ] });
     },
@@ -194,6 +207,16 @@
     const blend = (top, bottom, a, b) => { const s = g.createLinearGradient(0, a, 0, b); s.addColorStop(0, top); s.addColorStop(1, bottom); return s; };
     let seed = 7;
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    if (query.get('image')) {
+      const picture = new Image();
+      picture.onload = () => {
+        const scale = Math.max(w / picture.width, y / picture.height);
+        g.drawImage(picture, (w - picture.width * scale) / 2, (y - picture.height * scale) / 2, picture.width * scale, picture.height * scale);
+        if (query.has('game')) standIns();
+      };
+      picture.src = query.get('image');
+      return canvas;
+    }
     if (kind === 'white' || kind === 'black') fill(kind === 'white' ? '#fff' : '#000', 0, 0, w, y);
     else {
       const night = kind === 'night';
@@ -223,21 +246,32 @@
         }
       }
     }
-    if (query.has('guides')) {
-      g.strokeStyle = '#f0f'; g.lineWidth = 2; g.setLineDash([8, 6]); g.font = '14px sans-serif'; g.fillStyle = '#f0f';
-      for (const [name, ...box] of [['minimap', w * .02, y * .78, y * .3, y * .19], ['weapon and money', w - y * .42 - w * .02, y * .03, y * .42, y * .12], ['chat', Math.min(50, w * .03), y * .06, 630, y * .34]]) {
-        g.strokeRect(...box); g.fillText(name, box[0] + 6, box[1] + 18);
+    if (!query.has('nogame')) standIns();
+
+    // Where the game draws its own HUD: plain shapes, so the page can be seen carrying it on.
+    function standIns() {
+      const u = y / 1080;
+      const safe = Number(query.get('safe') ?? 0) * 108;
+      const box = (x, top, wide, high, round) => { g.beginPath(); g.roundRect(x * u, top * u, wide * u, high * u, round * u); g.fill(); g.stroke(); };
+      g.lineWidth = u;
+      g.fillStyle = 'rgb(255 255 255 / .55)';
+      g.strokeStyle = 'rgb(43 45 82 / .7)';
+      for (const row of [45, 76, 107]) {
+        box(33.5 + safe, row - 12.5 + safe, 25, 25, 12.5);
+        box(65 + safe, row - 7.5 + safe, 224, 15, 0);
       }
+      box(34 + safe, 885 - safe, 310, 168, 18);
     }
     return canvas;
   }
 
   // ---------------------------------------------------------------- switcher
 
-  let current = Object.hasOwn(SCREENS, query.get('demo')) ? query.get('demo') : 'hud';
+  let current = Object.hasOwn(SCREENS, query.get('demo')) ? query.get('demo') : 'peek';
   const theme = { ...(THEMES[query.get('theme')] ?? {}) };
+  if (query.get('style')) theme.style = query.get('style');
   if (query.get('accent')) theme.accent = `#${query.get('accent')}`;
-  if (query.get('logo')) theme.logo = query.get('logo');
+  for (const key of ['logo', 'displayFont']) if (query.get(key)) theme[key] = query.get(key);
 
   function show(name) {
     current = name;
@@ -263,13 +297,15 @@
   if (!query.has('clean')) {
     document.body.append(h('div', { style: 'position:fixed;top:8px;left:50%;translate:-50% 0;z-index:9;display:flex;gap:6px;font:13px system-ui' },
       pick('Screen', Object.keys(SCREENS), current, show),
+      pick('Skin', ['game', 'glass'], query.get('style') ?? DEFAULT_STYLE, (v) => go('style', v)),
       pick('Theme', Object.keys(THEMES), query.get('theme') ?? 'default', (v) => go('theme', v)),
       pick('Background', ['day', 'night', 'white', 'black'], query.get('bg') ?? 'day', (v) => go('bg', v))));
   }
 
   // main.js starts the page when this file has loaded; the first messages follow.
   setTimeout(() => {
-    send({ action: 'init', locale: { meta_plate: 'Plate' }, currency: '$', keys: { inventory: 'F2', interact: 'E' }, theme: copy(theme) });
+    send({ action: 'init', locale: { meta_plate: 'Plate' }, currency: '$', keys: { inventory: 'i', interact: 'e', hud: 'z', cancel: 'x' }, theme: copy(theme),
+      hudMode: query.get('hud') ?? 'auto', safeZone: Number(query.get('safe') ?? 0), hudShift: Number(query.get('shift') ?? 0) });
     show(current);
   }, 0);
 })();
