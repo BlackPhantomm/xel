@@ -14,7 +14,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 [Writing a script](docs/getting-started/scripting.md) ·
 [Coming from ESX or QBCore](docs/from-fivem.md)
 
-<img src="docs/images/hud.jpg" alt="In the game: hunger and thirst under the game's own bars, money and job at the top right, a car on the grass at sunset" width="100%">
+<img src="docs/images/hero.jpg" alt="In the game at night: a sports car with its lights on at a garage, hunger and thirst under the game's own bars, money and job at the top right, and the prompt to open the garage" width="100%">
 
 </div>
 
@@ -43,28 +43,20 @@ or runs low, then leaves. The inventory keeps your character in view.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/garage.jpg" alt="In the game at night: a red car with white stripes at a garage, and the prompt to open it"></td>
-<td width="50%"><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
+<td width="50%"><img src="docs/images/sunset.jpg" alt="In the game at sunset: an old car by the beach, with the whole HUD shown"></td>
+<td width="50%"><img src="docs/images/garage.jpg" alt="In the game at dusk: a red car with white stripes at a garage"></td>
 </tr>
 <tr>
-<td align="center">Back at the garage</td>
-<td align="center">Choosing a character</td>
-</tr>
-<tr>
+<td><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
 <td><img src="docs/images/menu.jpg" alt="The menu of a shop"></td>
-<td><img src="docs/images/salary.jpg" alt="A salary arrives: the bank account, the difference and a message"></td>
-</tr>
-<tr>
-<td align="center">A shop: one call from a server script</td>
-<td align="center">A salary arrives</td>
 </tr>
 </table>
 
 Colours, name and logo are yours to set, and there is a second style in smoked glass. See
 [theme](docs/xel_core/configuration/main.md#theme).
 
-<sub>The first picture and the garage were taken while playing, in French. The others are the real interface with sample
-data, over captures of the game.</sub>
+<sub>The three with a car were taken while playing, two of them in French. The inventory, the characters and the shop are
+the real interface with sample data, over captures of the game.</sub>
 
 ## Install
 
