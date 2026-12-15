@@ -772,6 +772,9 @@ net.on("xel:inv:use", function(source, slot)
 		if not use.keep then
 			Inventory.remove(c.inventory, item.name, 1, slot)
 		end
+		if use.anim or use.hunger or use.thirst then
+			Core.anims.play(source, use.anim or ((use.hunger or 0) >= (use.thirst or 0) and "eat" or "drink"))
+		end
 		for _, need in { "hunger", "thirst" } do
 			if use[need] then
 				Core.characters.addMeta(c, need, use[need], 0, 100)

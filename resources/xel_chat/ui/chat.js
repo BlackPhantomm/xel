@@ -7,6 +7,7 @@ const DEFAULT_STRINGS = {
   "placeholder_chat": "Say something to those nearby",
   "placeholder_command": "Type a command",
   "paste_again": "once more to paste",
+  "copy_again": "once more to copy",
   "ooc": "OOC",
   "whisper_from": "From {name}",
   "whisper_to": "To {name}",
@@ -173,8 +174,18 @@ const KINDS = ['near', 'say', 'me', 'do', 'whisper', 'system', 'server'];
   function type(message) {
     const letters = [...text(message.text)];
     const at = within(Math.round(number(message.caret, letters.length)), 0, letters.length);
-    before.textContent = letters.slice(0, at).join('');
-    after.textContent = letters.slice(at).join('');
+    // The chosen part ends or begins at the caret.
+    const from = within(Math.round(number(message.from, at)), 0, letters.length);
+    const to = within(Math.round(number(message.to, at)), from, letters.length);
+    const part = (start, end) => {
+      const words = letters.slice(start, end).join('');
+      const marked = start < to && end > from;
+      const cut = [Math.max(start, from), Math.min(end, to)];
+      if (!marked) return [words];
+      return [letters.slice(start, cut[0]).join(''), h('mark', '', letters.slice(cut[0], cut[1]).join('')), letters.slice(cut[1], end).join('')];
+    };
+    before.replaceChildren(...part(0, at));
+    after.replaceChildren(...part(at, letters.length));
     placeholder.hidden = letters.length > 0;
     caret.getAnimations().forEach((blink) => { blink.currentTime = 0; }); // solid while typing
     follow();
@@ -228,9 +239,10 @@ const KINDS = ['near', 'say', 'me', 'do', 'whisper', 'system', 'server'];
     paste(message) {
       box.hidden = message.on !== true;
       if (box.hidden) { box.blur(); return; }
-      box.value = '';
-      for (const ms of [0, 30, 100, 250]) setTimeout(() => { if (!box.hidden) { window.focus(); box.focus({ preventScroll: true }); } }, ms);
-      showSuggestions({ items: [{ name: 'Ctrl+V', usage: t('paste_again') }] });
+      copying = text(message.copy);
+      box.value = copying;
+      for (const ms of [0, 30, 100, 250]) setTimeout(() => { if (!box.hidden) { window.focus(); box.focus({ preventScroll: true }); if (copying) copy(); } }, ms);
+      showSuggestions({ items: [copying ? { name: 'Ctrl+C', usage: t('copy_again') } : { name: 'Ctrl+V', usage: t('paste_again') }] });
     },
     scroll(message) {
       if (!open) return;
@@ -245,12 +257,21 @@ const KINDS = ['near', 'say', 'me', 'do', 'whisper', 'system', 'server'];
   };
 
   const box = document.getElementById('paste');
+  let copying = ''; // what goes in the clipboard; empty while pasting
+  // The browser may want the keys pressed while it has them: then the second Ctrl+C does it.
+  function copy() {
+    box.select();
+    let done = false;
+    try { done = document.execCommand('copy'); } catch { /* not allowed without the keys */ }
+    if (done) give('');
+  }
   const give = (words) => {
     if (box.hidden) return;
     box.hidden = true;
     fetch('/pasted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: String(words ?? '').slice(0, 1000) }) }).catch(() => {});
   };
   box.addEventListener('paste', (e) => { e.preventDefault(); give(e.clipboardData?.getData('text/plain')); });
+  box.addEventListener('copy', () => setTimeout(() => give(''), 0));
   box.addEventListener('input', () => give(box.value)); // they went on typing instead
   box.addEventListener('keydown', (e) => { if (['Escape', 'Enter', 'Backspace'].includes(e.key)) { e.preventDefault(); give(''); } });
 

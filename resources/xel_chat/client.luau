@@ -14,6 +14,7 @@ local opened = false
 local fresh = false -- the first look at the keyboard after opening: the key that opened it
 local letters = {} -- the line being typed, one entry per character
 local caret = 0 -- how many of them are before it
+local anchor = nil -- where the chosen part begins or ends, the caret being its other end
 local sent, recall, draft = {}, nil, nil -- earlier lines, and where we are in them
 local commands_here = {} -- {name, help, usage, details}, by name
 local picked = 1 -- which suggestion is lit
@@ -100,8 +101,31 @@ local function draw_panel()
 	end
 end
 
+-- The chosen part: how many letters are before it, and before its end. Nil without one.
+local function chosen(): (number?, number?)
+	if anchor and anchor ~= caret then
+		return math.min(anchor, caret), math.max(anchor, caret)
+	end
+	return nil
+end
+
+-- Takes the chosen part out. False when there was none.
+local function erase(): boolean
+	local from, to = chosen()
+	anchor = nil
+	if not from then
+		return false
+	end
+	for _ = from + 1, to do
+		table.remove(letters, from + 1)
+	end
+	caret = from
+	return true
+end
+
 local function redraw()
-	send({ action = "typing", text = typed_text(), caret = caret })
+	local from, to = chosen()
+	send({ action = "typing", text = typed_text(), caret = caret, from = from, to = to })
 	draw_suggestions()
 	draw_panel()
 end
@@ -135,19 +159,21 @@ local function close()
 	opened = false
 	input.text(false)
 	input.capture(false)
-	letters, caret, recall, draft = {}, 0, nil, nil
+	letters, caret, anchor, recall, draft = {}, 0, nil, nil, nil
 	send({ action = "open", open = false })
 	draw_panel()
 end
 
 local function open(start: string)
-	if input.overlay_busy() then
+	-- Someone on the ground has their keys held by the core, and may still call for help.
+	local down = XEL.player and XEL.player.metadata.isDead
+	if input.overlay_busy() and not down then
 		return -- a menu, the console, another page
 	end
 	opened, fresh = true, true
 	input.capture(true)
 	input.text(true)
-	letters, caret, recall, draft, picked = {}, 0, nil, nil, 1
+	letters, caret, anchor, recall, draft, picked = {}, 0, nil, nil, nil, 1
 	for _, code in utf8.codes(start) do
 		table.insert(letters, utf8.char(code))
 		caret += 1
@@ -161,7 +187,7 @@ local function put(text: string)
 	for _, code in utf8.codes(text) do
 		table.insert(letters, utf8.char(code))
 	end
-	caret = #letters
+	caret, anchor = #letters, nil
 end
 
 local function submit()
@@ -248,25 +274,40 @@ local function struck(key: string): number
 	return n
 end
 
+-- Where the caret goes. With shift, the letters on the way are chosen; without, the
+-- choice ends, and left and right go to its edges.
+local function go(to: number, by_step: boolean?)
+	local from, till = chosen()
+	if input.down("shift") then
+		anchor = anchor or caret
+	else
+		if from and by_step then
+			to = to < caret and from or till
+		end
+		anchor = nil
+	end
+	caret = math.clamp(to, 0, #letters)
+end
+
 -- Moving in the line, and in the lists. True when something changed.
 local function moved(): boolean
-	local before = caret
 	local left, right, delete = struck("left"), struck("right"), struck("delete")
 	if left + right > 0 then
-		caret = math.clamp(caret - left + right, 0, #letters)
+		go(caret - left + right, true)
+		return true
 	elseif delete > 0 then
-		for _ = 1, math.min(delete, #letters - caret) do
-			table.remove(letters, caret + 1)
+		if not erase() then
+			for _ = 1, math.min(delete, #letters - caret) do
+				table.remove(letters, caret + 1)
+			end
 		end
 		return true
-	end
-	if caret ~= before then
+	elseif input.pressed("home") then
+		go(0)
 		return true
-	end
-	if input.pressed("home") then
-		caret = 0
 	elseif input.pressed("end") then
-		caret = #letters
+		go(#letters)
+		return true
 	elseif input.pressed("tab") then
 		complete()
 		return true
@@ -281,7 +322,7 @@ local function moved(): boolean
 		end
 		return true
 	end
-	return caret ~= before
+	return false
 end
 
 local function type_in(code: number): boolean
@@ -292,11 +333,12 @@ local function type_in(code: number): boolean
 		close()
 		return false
 	elseif code == 8 then
-		if caret > 0 then
+		if not erase() and caret > 0 then
 			table.remove(letters, caret)
 			caret -= 1
 		end
-	elseif code >= 32 and code ~= 127 and #letters < MOST then
+	elseif code >= 32 and code ~= 127 and (#letters < MOST or chosen()) then
+		erase()
 		caret += 1
 		table.insert(letters, caret, utf8.char(code))
 	else
@@ -309,26 +351,29 @@ end
 -- Pasting. Only a page may read the clipboard, and only while it has the keyboard: it gets
 -- it for a moment, and gives back what the keys brought.
 local pasting = nil -- till when
+local copying = nil -- what a page is putting in the clipboard
 
 local function stop_pasting()
 	if pasting then
-		pasting = nil
+		pasting, copying = nil, nil
 		SetNuiFocus(false, false)
 		send({ action = "paste", on = false })
 	end
 end
 
-local function start_pasting()
+local function start_pasting(copied: string?)
 	if not works or pasting or type(SetNuiFocus) ~= "function" then
 		return
 	end
 	pasting = now() + 4
 	SetNuiFocusKeepInput(true)
 	SetNuiFocus(true, false)
-	send({ action = "paste", on = true })
+	copying = copied
+	send({ action = "paste", on = true, copy = copied })
 end
 
 local function insert(text: string)
+	erase()
 	for _, code in utf8.codes(text) do
 		if code >= 32 and code ~= 127 and #letters < MOST then
 			caret += 1
@@ -370,8 +415,22 @@ on("tick", function()
 	elseif input.pressed("escape") then
 		return close()
 	end
-	if input.down("ctrl") and input.pressed("v") then
-		start_pasting()
+	if input.down("ctrl") then
+		if input.pressed("v") then
+			start_pasting()
+		elseif input.pressed("a") then
+			anchor, caret = 0, #letters
+			redraw()
+		elseif input.pressed("c") or input.pressed("x") then
+			local from, to = chosen()
+			if from then
+				start_pasting(table.concat(letters, "", from + 1, to))
+				if input.pressed("x") then
+					erase()
+				end
+				redraw()
+			end
+		end
 	end
 	if input.pressed("pageup") then
 		send({ action = "scroll", by = 5 })
@@ -513,9 +572,10 @@ end)
 if type(SendNUIMessage) == "function" then
 	RegisterNUICallback("pasted", function(data, cb)
 		cb({ ok = true })
+		local was_copying = copying ~= nil
 		stop_pasting()
 		local text = type(data) == "table" and data.text
-		if opened and type(text) == "string" and utf8.len(text) then
+		if opened and not was_copying and type(text) == "string" and utf8.len(text) then
 			insert((text:gsub("%s+", " ")))
 			redraw()
 		end

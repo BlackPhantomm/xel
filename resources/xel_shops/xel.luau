@@ -8,7 +8,7 @@
 --
 -- XEL framework, LGPL-3.0-or-later. Documentation: docs/ in the repository.
 
-local VERSION = "0.2.0"
+local VERSION = "0.3.0"
 local CORE = "xel_core"
 
 XEL = {
@@ -642,7 +642,7 @@ end
 -- player:menu({title="Garage", items={{label="Tulip", value=1, right="$50"}, ...}})
 -- Waits for the choice: returns its value (or its place in the list) and the item;
 -- nil when they close it, or after def.timeout seconds (15 minutes unless given).
--- An item with onSelect has it called first.
+-- An item with onSelect has it called first. `at`: the row it opens on, from 1.
 local PAGE = 60
 
 -- The rows from `first`, with a way to the rest: a page's message has a limit.
@@ -660,7 +660,8 @@ local function page_of(def, first: number)
 	if first + PAGE <= n then
 		table.insert(items, { label = `{first + PAGE}-{math.min(n, first + 2 * PAGE - 1)} / {n}`, icon = "right", page = first + PAGE })
 	end
-	return { title = def.title, subtitle = def.subtitle, timeout = def.timeout, items = items }
+	local at = def.at and def.at >= first and def.at < first + PAGE and def.at - first + (if first > 1 then 2 else 1) or nil
+	return { title = def.title, subtitle = def.subtitle, timeout = def.timeout, items = items, at = at }
 end
 
 function Player:menu(def, cb)
@@ -674,7 +675,7 @@ function Player:menu(def, cb)
 			end)
 			return
 		end
-		local first = 1
+		local first = ((XEL.int(def.at or 1, 1, #def.items) or 1) - 1) // PAGE * PAGE + 1
 		while self.source do
 			local value, item = self:menu(page_of(def, first))
 			if not item or not item.page then
@@ -708,7 +709,7 @@ function Player:menu(def, cb)
 		end
 		return i, item
 	end
-	local public = { title = def.title, subtitle = def.subtitle, items = shown }
+	local public = { title = def.title, subtitle = def.subtitle, items = shown, at = XEL.int(def.at or 1, 1, #def.items) }
 	if cb then
 		ask(self.source, "xel:ui:menu", public, function(index)
 			XEL.thread(function()
@@ -1123,9 +1124,8 @@ end
 function XEL.vehicles.takeOut(who, id: number, options, cb)
 	return call("vehicle.takeOut", who.source, id, options, cb)
 end
--- Puts away the vehicle the player drives, once everyone is out of it (the papers say
--- `parking` until then, and "vehicleStored" fires). On foot: the empty one with this id,
--- near them, at once.
+-- Puts a vehicle away in a garage. At the wheel: the one they drive, with everyone in it
+-- put down beside it. On foot: the empty one with this id, near them.
 function XEL.vehicles.store(who, garage: string, id: number?, cb)
 	return call("vehicle.store", who.source, garage, id, cb)
 end

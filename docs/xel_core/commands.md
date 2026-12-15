@@ -474,6 +474,22 @@ How many play, whether the database is saving, how many changes wait, which type
 
 **Who may:** admin
 
+### /ped
+
+```text
+/ped [name]
+```
+
+Gives you the look of anyone in the game, animals included. `/ped` alone gives yours back.
+
+**Arguments**
+
+- `name`: a name of the [list](configuration/peds.md), or a hash of 16 hex digits
+
+**Who may:** admin
+
+**Example:** `/ped a_m_x_aa_daywear_casual_mixed_mid_00`
+
 ### /saveall
 
 ```text

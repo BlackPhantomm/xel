@@ -2,7 +2,7 @@
 // together, people buy, sell, work, get hurt. `node tests/evening.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_template'];
+const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_template'];
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }',
@@ -126,59 +126,23 @@ await test('dealership to garage: buy, take out, drive, store', async () => {
   // Handed over on the spot.
   const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
   await go(bob, 'garage');
-  bob.stays = true;
   bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
   bob.order({ do: 'object', id: car.id });
   bob.car = label;
   await sleep(3500); // the garage takes one thing at a time
   const mark = bob.events.length;
   await use(bob, 'garage');
-  await bob.told(/is being put away/, mark);
-  await sleep(1500);
-  if (!bob.objects.has(car.id)) throw new Error('taken from under the driver');
-  bob.stays = false;
-  bob.order({ do: 'seat', object: 0 });
-  await until('the car to be gone', () => !bob.objects.has(car.id), 4000);
+  await until('the car to be gone, with its driver put down', () => !bob.objects.has(car.id), 3000);
   await bob.told(/is stored/, mark);
   await sleep(3500);
 });
 
-await test('the driver who stores a car is put down, and the car goes at once', async () => {
+await test('a car parked at the garage is stored on foot', async () => {
   await use(bob, 'garage');
   await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
   const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
-  bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
-  bob.order({ do: 'object', id: car.id });
   await sleep(3500);
   const mark = bob.events.length;
-  await use(bob, 'garage');
-  await until('the car to be gone', () => !bob.objects.has(car.id), 3000);
-  await bob.told(/is stored/, mark);
-  await sleep(3500);
-});
-
-await test('a car parked at the garage is stored on foot; driving off cancels it', async () => {
-  await use(bob, 'garage');
-  await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
-  const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
-  bob.stays = true;
-  bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
-  bob.order({ do: 'object', id: car.id });
-  await sleep(3500);
-  let mark = bob.events.length;
-  await use(bob, 'garage');
-  await bob.told(/is being put away/, mark);
-  bob.move([at.garage[0] + 60, 0, 10]); // off again instead
-  bob.order({ do: 'object', id: car.id });
-  await sleep(2500);
-  bob.move(at.garage);
-  bob.order({ do: 'object', id: car.id });
-  await sleep(1500);
-  bob.order({ do: 'seat', object: 0 });
-  await sleep(2500);
-  bob.stays = false;
-  if (!bob.objects.has(car.id)) throw new Error('stored though they had driven off');
-  mark = bob.events.length;
   await use(bob, 'garage');
   await bob.choose('^Store');
   await until('the car to be gone', () => !bob.objects.has(car.id), 4000);
@@ -242,6 +206,9 @@ await test('/car, /dv with a radius, /kill, /openinv me', async () => {
   mark = ann.events.length;
   ann.say('/dv 50'); await ann.told(/No car here/, mark);
   ann.say('/kill'); await ann.next('xel:body:kill', () => true, 4000, mark);
+  mark = ann.events.length;
+  ann.say('/ped nobody_at_all'); await ann.told(/Nobody is called/, mark);
+  ann.say('/ped a_m_x_aa_daywear_casual_mixed_mid_00'); await ann.next('xel:body:look', l => l[0] === '1daa0fb76a94fc2c', 3000, mark);
   ann.say('/openinv me'); await until('their own pockets', () => ann.inventory?.player && !ann.inventory.other);
   ann.emit('xel:inv:close');
 });
@@ -275,6 +242,32 @@ await test('/place: a menu to put down, change, move and remove', async () => {
   await until('it to be gone', () => !ann.places.some(p => p.id === place.id));
   await close(ann);
   ann.move([ann.at[0] - 5, ann.at[1], ann.at[2]]);
+});
+
+await test('gestures: the menu, a name, a word; eating has its own', async () => {
+  let mark = bob.events.length;
+  bob.say('/e dance_rock_high');
+  let e = await bob.next('xel_emotes:play', () => true, 3000, mark);
+  if (!/^ambient@scenarios@stand@dance@rock@high@(fe)?male_a@average@base$/.test(e.args[0]) || e.args[1] !== 'base') throw new Error(JSON.stringify(e.args));
+  mark = bob.events.length;
+  bob.say('/e no_such_thing'); await bob.told(/No gesture is called/, mark);
+  bob.say('/e stop'); await bob.next('xel_emotes:stop', () => true, 3000, mark);
+  bob.say('/emotes');
+  let ui = await until('the menu', () => bob.ui.kind === 'menu' && bob.ui.def.title === 'Gestures' && bob.ui);
+  if (!ui.def.items.some(i => i.label === 'Last ones')) throw new Error('no last ones');
+  await bob.choose('^Dances'); await bob.choose('^Techno, wild');
+  await bob.next('xel_emotes:play', l => /techno@max/.test(l[0]), 3000, mark);
+  ui = await until('the list again', () => bob.ui.kind === 'menu' && bob.ui);
+  if (!/^Techno, wild/.test(ui.def.items[ui.def.at - 1].label)) throw new Error('lost its place: ' + ui.def.at);
+  await close(bob);
+  await bob.choose('^Search'); await bob.fill({ text: 'yoga' });
+  await bob.choose('yoga'); await bob.next('xel_emotes:play', l => /yoga/.test(l[0]), 3000, mark);
+  await close(bob); await close(bob);
+  await s.run(`giveitem ${bob.id} burger 1`, /burger/);
+  bob.emit('xel:inv:open'); const slot = (await until('the burger', () => bob.inventory?.player.items.find(i => i.name === 'burger'))).slot;
+  mark = bob.events.length;
+  bob.emit('xel:inv:use', slot); await bob.next('xel:body:anim', l => l[0] === 'burger', 3000, mark);
+  bob.emit('xel:inv:close');
 });
 
 await test('a boss sees the company money, and a call to 911 reaches its caller on duty', async () => {
@@ -402,8 +395,31 @@ await test('someone goes down: the call, the rescue', async () => {
   const b = bob.events.length;
   doc.emit('xel:ui:result', bar.args[0], true);
   await bob.next('xel:body:revive', () => true, 5000, b);
-  bob.order({ do: 'respawned' });
   await until('bob up', () => bob.data.metadata.isDead === false);
+});
+
+await test('down is down until we say so; the game\'s own hospital counts as a way up', async () => {
+  let from = bob.events.length;
+  bob.order({ do: 'died', weapon: '362c337e' });
+  await bob.next('xel:client:death', l => l[0].visible && l[0].seconds > 0, 4000, from);
+  await bob.next('respawned', () => true, 500, from).catch(() => {}); // lifted where they fell
+  await sleep(2200);
+  if (bob.data.metadata.isDead !== true) throw new Error('up by themselves');
+  from = bob.events.length;
+  bob.order({ do: 'died', weapon: '362c337e' }); // hurt again on the ground
+  await bob.next('xel:body:lift', () => true, 3000, from);
+  if (bob.events.slice(from).some(e => e.name === 'xel:client:death')) throw new Error('the wait began again');
+  ann.say(`/revive ${bob.id}`);
+  await bob.next('xel:client:death', l => l[0].visible === false, 3000, from);
+  await until('bob up', () => bob.data.metadata.isDead === false);
+  // The game was faster: it took them far away.
+  const at = bob.at;
+  await sleep(1200);
+  bob.order({ do: 'died', weapon: '362c337e' });
+  await until('bob down', () => bob.data.metadata.isDead === true);
+  bob.move([at[0] + 900, at[1], at[2]]);
+  await until('bob up again', () => bob.data.metadata.isDead === false, 6000);
+  bob.move(at); await sleep(300);
 });
 
 await test('chat: those around hear you, by your character\'s name; the others don\'t', async () => {

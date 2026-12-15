@@ -25,7 +25,7 @@ end
 local function set_typing(on_: boolean)
 	if typing ~= on_ then
 		typing, fresh = on_, on_
-		input.capture(on_)
+		HoldKeys("form", on_)
 		input.text(on_)
 	end
 end

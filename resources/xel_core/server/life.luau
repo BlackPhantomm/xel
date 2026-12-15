@@ -89,10 +89,16 @@ end
 
 ---------------------------------------------------------------------------
 -- Down and up again
+--
+-- The game brings a dead player back by itself after nine seconds, at a hospital of its
+-- own, behind a loading screen. So nobody stays dead: their game lifts them at once, where
+-- they fell, and keeps them on the ground. `isDead` says who is down; only we say who is up.
 ---------------------------------------------------------------------------
 
+local FAR = 30 -- metres from where they fell: the game was faster, and took them away
+
 local function start_timer(source: number, s)
-	s.downAt, s.reviving = now(), nil
+	s.downAt = now()
 	net.emit(source, "xel:client:death", {
 		visible = true,
 		seconds = Config.death.seconds,
@@ -124,6 +130,12 @@ on("player_died", function(p, death)
 		return
 	end
 	local c = s.character
+	local who = player(p.id)
+	s.fellAt = who and Core.point(who.pos)
+	net.emit(p.id, "xel:body:lift")
+	if c.metadata.isDead and s.downAt then
+		return -- hurt again on the ground: they were down already
+	end
 	Core.inventory.close(p.id)
 	local before = c.metadata.isDead == true
 	Core.characters.setMeta(c, "isDead", true)
@@ -133,19 +145,31 @@ on("player_died", function(p, death)
 	end
 end)
 
+-- Up again, for everyone: here and in their game. at: where, or nil for where they lie.
+local function get_up(source: number, s, at)
+	s.downAt, s.fellAt = nil, nil
+	Core.characters.setMeta(s.character, "isDead", false)
+	net.emit(source, "xel:client:death", { visible = false })
+	net.emit(source, "xel:body:revive", at)
+	emit("xel:playerRevived", source)
+end
+
 on("player_respawned", function(p)
 	local s = Core.sessions[p.id]
-	if not s or not s.character or not s.character.metadata.isDead then
+	if not s or not s.character or not s.character.metadata.isDead or not s.downAt then
 		return
 	end
-	-- Only a revive of ours is free (or already paid for).
-	if not s.reviving and Config.death.enabled then
-		bill(p.id, s)
-	end
-	s.downAt, s.reviving = nil, nil
-	Core.characters.setMeta(s.character, "isDead", false)
-	net.emit(p.id, "xel:client:death", { visible = false })
-	emit("xel:playerRevived", p.id)
+	-- Lifted where they fell: still down. Elsewhere: the game has taken them to its hospital.
+	set_timeout(1500, function()
+		local who = player(p.id)
+		if Core.sessions[p.id] ~= s or not s.character or not s.downAt or not who or not who.pos then
+			return
+		end
+		if s.fellAt and XEL.distance(who.pos, s.fellAt) > FAR then
+			bill(p.id, s)
+			get_up(p.id, s, nil)
+		end
+	end)
 end)
 
 -- They waited long enough and give up on being found.
@@ -159,13 +183,12 @@ net.on("xel:respawn", function(source)
 	end
 	local c = s.character
 	bill(source, s)
-	s.reviving = true
 	for _, need in { "hunger", "thirst" } do
 		Core.characters.setMeta(c, need, math.max(50, tonumber(c.metadata[need]) or 100))
 	end
 	local who = player(source)
 	local hospital = who and who.pos and Core.places.nearest("hospital", who.pos)
-	net.emit(source, "xel:body:revive", hospital and { x = hospital.x, y = hospital.y, z = hospital.z } or nil)
+	get_up(source, s, hospital and { x = hospital.x, y = hospital.y, z = hospital.z } or nil)
 end)
 
 -- Brings someone back where they lie, or at a point.
@@ -179,8 +202,7 @@ function Life.revive(source: any, position: any)
 		return nil, "invalid_place"
 	end
 	if s.character.metadata.isDead then
-		s.reviving = true
-		net.emit(source, "xel:body:revive", at)
+		get_up(source, s, at)
 	else
 		net.emit(source, "xel:body:heal")
 	end

@@ -167,8 +167,6 @@ local function in_use(v): boolean
 	return false
 end
 
-local asked = {} -- vehicles we told somebody to get out of
-
 local function store(player, place, object: number)
 	if not ready(player) then
 		return
@@ -195,17 +193,8 @@ local function store(player, place, object: number)
 	if not ok then
 		return player:notify(why(reason), "error")
 	end
-	-- A car can't vanish from under somebody: it goes once they are out.
-	asked[v.id] = true
-	player:notify(say("getOut", { label = v.label }), "info")
+	player:notify(say("putAway", { label = v.label }), "success")
 end
-
-XEL.on("vehicleStored", function(player, v)
-	if asked[v.id] then
-		asked[v.id] = nil
-		player:notify(say("putAway", { label = v.label }), "success")
-	end
-end)
 
 -- On foot, beside it.
 local function store_empty(player, place, id: number, label: string)

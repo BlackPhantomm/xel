@@ -24,12 +24,14 @@ end
 
 -- A menu that comes back after each choice, until they close it. lines(): {{label, run, ...}}.
 local function loop(p, title: string, lines, subtitle)
+	local at = 1
 	while p.source do
 		local list, items = lines(), {}
 		for i, line in list do
 			items[i] = { label = line.label, description = line.description, right = line.right, icon = line.icon, value = i }
 		end
-		local choice = p:menu({ title = title, subtitle = type(subtitle) == "function" and subtitle() or subtitle, items = items })
+		local choice = p:menu({ title = title, subtitle = type(subtitle) == "function" and subtitle() or subtitle, items = items, at = at })
+		at = choice or 1
 		local line = choice and list[choice]
 		if not line then
 			return

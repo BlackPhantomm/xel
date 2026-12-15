@@ -76,6 +76,8 @@ Locales.en = {
 	["admin.place_remove"] = "Remove it",
 	["admin.place_saved"] = "Done.",
 
+	["ped.unknown"] = "Nobody is called \"{name}\". The names are in the documentation, under Looks.",
+
 	["death.fee"] = "The hospital charged you {amount}.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 

@@ -43,7 +43,8 @@
         h('button', { tabindex: -1, onclick: closeMenu }, UI.cap('back'), icon('cross'), t('menu_close')), shown.place));
     menuLayer.show();
     if (document.activeElement !== menu.querySelector('.rows') && UI.isFront(menuLayer)) UI.focus(menu.querySelector('.rows'));
-    moveTo(isOpen(keep) ? keep : items.findIndex((_, i) => isOpen(i)));
+    const start = [keep, number(message.at, 0) - 1].find((i) => i >= 0 && isOpen(i));
+    moveTo(start ?? items.findIndex((_, i) => isOpen(i)));
   };
 
   const isOpen = (i) => !!shown.items[i] && shown.items[i].disabled !== true;

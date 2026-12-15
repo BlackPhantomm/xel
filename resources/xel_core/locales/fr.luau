@@ -72,6 +72,8 @@ Locales.fr = {
 	["admin.place_remove"] = "Le supprimer",
 	["admin.place_saved"] = "Fait.",
 
+	["ped.unknown"] = "Personne ne s'appelle \"{name}\". Les noms sont dans la documentation, page Looks.",
+
 	["death.fee"] = "L'hôpital vous a facturé {amount}.",
 	["weapon.blocked"] = "Cette arme n'est pas dans vos poches : elle ne fait rien ici.",
 

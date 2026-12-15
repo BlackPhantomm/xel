@@ -22,12 +22,12 @@ A vehicle is in one of three states:
   [`vehicles.onLeave`](configuration/main.md#vehicles) says, once nobody is in it any more.
 - After a restart of the server or of `xel_core`, nothing is out.
 - The game never takes a car from under somebody. One that is removed with people in it stays, for them alone, until
-  they get out. That is why [`store`](#vehiclesstore) puts them down beside it.
+  they get out. That is why XEL puts them down beside it first.
 - Plates are in the papers only. The game doesn't show them on the car.
 
 ## Papers
 
-What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, object, position, parking}`.
+What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, object, position}`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -42,7 +42,6 @@ What these functions return: `{id, plate, citizenid, model, label, garage, state
 | `note` | string | Why it is in the impound |
 | `object` | number | While it is out: its number in the shared world |
 | `position` | `{x, y, z}` | While it is out: where somebody last sat in it |
-| `parking` | boolean | `true` when it goes to its garage as soon as everyone is out |
 
 A player's own vehicles, and new ones: [`player:getVehicles`](server/player.md#getvehicles),
 [`player:giveVehicle`](server/player.md#givevehicle), [`player:buyVehicle`](server/player.md#buyvehicle).
@@ -156,8 +155,8 @@ XEL.vehicles.store(player: Player, garage: string, id: number?): (Vehicle?, stri
 
 Waits. Puts away a vehicle. It doesn't check that the vehicle is theirs.
 
-- **At the wheel**: everyone in it is put down beside it, it goes once it is empty, and [`vehicleStored`](server/events.md#vehiclestored) fires
-  then. Until that moment the papers say `out`, with `parking`. Driving 40 metres away, or two minutes, cancels it.
+- **At the wheel**: everyone in it is put down beside it, and it goes at once.
+  [`vehicleStored`](server/events.md#vehiclestored) fires.
 - **On foot**, with its number: an empty one within 30 metres goes at once.
 
 **Parameters**
@@ -194,7 +193,7 @@ end)
 XEL.vehicles.recall(id: number, garage: string?): (Vehicle?, string?)
 ```
 
-Waits. Brings in one that is out, wherever it stands. People in it keep it until they get out.
+Waits. Brings in one that is out, wherever it stands. Whoever is in it is put down by the game.
 
 **Parameters**
 

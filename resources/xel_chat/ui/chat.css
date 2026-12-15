@@ -147,6 +147,7 @@ small { font-size: .84em; opacity: .85; }
   line-height: calc(var(--u) * 42);
 }
 #typed { position: absolute; left: calc(var(--u) * 12); top: 0; width: max-content; white-space: pre; }
+#typed mark { background: color-mix(in srgb, var(--accent) 70%, transparent); color: inherit; }
 #caret {
   display: inline-block;
   width: calc(var(--u) * 2);

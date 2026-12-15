@@ -2,6 +2,7 @@
 -- history). use: what the core does when a player uses it:
 --   hunger / thirst: added to the need      health = true: full health
 --   weapon: puts that weapon in hand (a name from config/weapons.luau)
+--   anim: the gesture meanwhile (a name from config/anims.luau)
 --   keep = true: not used up
 -- For anything else, XEL.registerUsableItem("name", function(player, item) ... end).
 -- Another resource can add items with XEL.registerItem(name, {...}) in the same shape.
@@ -9,12 +10,12 @@
 Config.items = {
 	-- Food and drink
 	bread = { label = "Bread", weight = 250, description = "A soft roll.", use = { hunger = 20 } },
-	sandwich = { label = "Cuban sandwich", weight = 350, description = "Ham, cheese, pickles, pressed flat.", use = { hunger = 40 } },
-	burger = { label = "Burger", weight = 350, description = "Still warm.", use = { hunger = 45 } },
+	sandwich = { label = "Cuban sandwich", weight = 350, description = "Ham, cheese, pickles, pressed flat.", use = { anim = "sandwich", hunger = 40 } },
+	burger = { label = "Burger", weight = 350, description = "Still warm.", use = { anim = "burger", hunger = 45 } },
 	orange = { label = "Orange", weight = 180, description = "Local.", use = { hunger = 8, thirst = 10 } },
 	water = { label = "Water", weight = 500, description = "Half a litre.", use = { thirst = 35 } },
-	cola = { label = "Cola", weight = 350, description = "Cold can.", use = { thirst = 25 } },
-	coffee = { label = "Coffee", weight = 250, description = "Short and strong.", use = { thirst = 15 } },
+	cola = { label = "Cola", weight = 350, description = "Cold can.", use = { anim = "can", thirst = 25 } },
+	coffee = { label = "Coffee", weight = 250, description = "Short and strong.", use = { anim = "coffee", thirst = 15 } },
 
 	-- Everyday
 	phone = { label = "Phone", weight = 190, description = "Cracked in one corner.", stack = false },

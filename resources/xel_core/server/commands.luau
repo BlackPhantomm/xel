@@ -444,6 +444,23 @@ end)
 -- The server's owner
 ---------------------------------------------------------------------------
 
+staff("ped", "Look like anyone in the game; with nothing, like yourself again", {
+	{ name = "name", type = "string", optional = true, help = "a name of config/peds.luau, or a hash" },
+}, function(ctx, a)
+	if ctx.isConsole then
+		return
+	end
+	local model = character(ctx.player).model
+	if a.name then
+		local hex = a.name:lower():gsub("^0x", "")
+		model = Config.peds[a.name:lower()] or (#hex == 16 and hex:match("^%x+$"))
+	end
+	if not model then
+		return ctx.reply(L("ped.unknown", { name = (a.name or ""):sub(1, 60) }))
+	end
+	net.emit(ctx.source, "xel:body:look", model)
+end)
+
 XEL.registerCommand("admin", {
 	help = "The staff's menu",
 	permission = "command.admin",

@@ -66,6 +66,36 @@ set_interval(3000, function()
 	end
 end)
 
+-- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
+local function lie()
+	HoldKeys("down", true)
+	Anim.play("down")
+end
+
+local function stand()
+	HoldKeys("down", false)
+	Anim.stop()
+end
+
+-- They just died: up again before the game does it its own way, and on the ground for us.
+net.on("xel:body:lift", function()
+	if not has_health then
+		return
+	end
+	XEL.thread(function()
+		XEL.wait(1200) -- the fall
+		for _ = 1, 14 do
+			if health.revive() then
+				break
+			end
+			XEL.wait(400)
+		end
+		if Body.down then
+			lie()
+		end
+	end)
+end)
+
 net.on("xel:client:death", function(d)
 	if d.visible then
 		Body.down = true
@@ -77,6 +107,7 @@ net.on("xel:client:death", function(d)
 		end
 	else
 		Body.down, respawn_at = false, nil
+		stand()
 		Page.hide("death", { visible = false })
 	end
 end)
@@ -93,15 +124,26 @@ net.on("xel:body:revive", function(at)
 		return
 	end
 	XEL.thread(function()
-		for _ = 1, 12 do
+		-- Still dead for the game: both at once. Else they were only lying there.
+		for _ = 1, 4 do
 			local ok = if at then health.revive(at.x, at.y, at.z) else health.revive()
 			if ok then
 				return
 			end
-			XEL.wait(500)
+			XEL.wait(250)
 		end
-		print("could not be brought back: the game refused")
+		health.set(100000)
+		if at and teleport then
+			teleport.to(at.x, at.y, at.z)
+		end
 	end)
+end)
+
+-- For the staff: another look, until they choose a character or ask for their own.
+net.on("xel:body:look", function(model)
+	if skin and type(model) == "string" and model:match("^%x+$") then
+		skin.set(model)
+	end
 end)
 
 net.on("xel:body:heal", function()
@@ -134,6 +176,7 @@ end)
 
 XEL.on("playerUnloaded", function()
 	Body.down, Body.placed, respawn_at = false, false, nil
+	stand()
 	hold(false)
 	Page.dismiss()
 	Page.hide("death", { visible = false })

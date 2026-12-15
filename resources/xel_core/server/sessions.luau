@@ -241,6 +241,7 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 	emit("xel:playerLoaded", source, data)
 	net.emit(source, "xel:client:load", data, Core.shared)
 	Core.society.show(source, s)
+	Core.anims.sendTo(source)
 	Core.inventory.watch(c.inventory)
 	net.emit(source, "xel:client:characters", { open = false })
 	if Config.characters.isolate then

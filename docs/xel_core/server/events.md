@@ -285,8 +285,7 @@ end)
 XEL.on("vehicleStored", fn: (player: Player, vehicle: Vehicle) -> ())
 ```
 
-Everyone got out of a vehicle that [`vehicles.store`](../vehicles.md#vehiclesstore) was asked to put away, and it is
-in its garage.
+A vehicle was driven to a garage and put away with [`vehicles.store`](../vehicles.md#vehiclesstore).
 
 **Parameters**
 

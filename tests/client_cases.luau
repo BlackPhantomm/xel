@@ -201,6 +201,34 @@ case("going down: everything closes, the key works only when the time is up", fu
 	eq(HOST.shown("death").visible, false)
 end)
 
+case("on the ground: lifted before the game does it, held there, and up when the server says so", function()
+	HOST.server("xel:client:anims", { down = { dict = "lying@{sex}_a", clip = "base" }, eat = { dict = "eat", clip = "bite", ms = 3500 } })
+	HOST.server("xel:body:anim", "eat")
+	eq(HOST.anim.clip, "bite") eq(HOST.anim.how.cancel_on_move, true)
+	HOST.revived = nil
+	HOST.server("xel:client:death", { visible = true, seconds = 30, fee = 0, canRespawn = true })
+	HOST.server("xel:body:lift")
+	HOST.wait(0.5)
+	eq(HOST.revived, nil, "too early")
+	HOST.wait(2)
+	eq(HOST.revived, true, "lifted")
+	eq(HOST.anim.dict, "lying@male_a") eq(HOST.captured, true, "can walk away")
+	HOST.server("xel:body:anim", "eat")
+	eq(HOST.anim.clip, "base", "eats while down")
+	-- A form that closes meanwhile doesn't give the keys back.
+	HOST.server("xel:ui:dialog", "q", { title = "x", fields = {} })
+	HOST.route("dialogClose", { id = "q" })
+	HOST.wait(0.5)
+	eq(HOST.captured, true, "free after a form")
+	-- Something ended the pose: it comes back.
+	HOST.anim = nil
+	HOST.wait(2.5)
+	eq(HOST.anim and HOST.anim.clip, "base")
+	HOST.server("xel:client:death", { visible = false })
+	HOST.server("xel:body:revive")
+	eq(HOST.captured, false, "held after getting up") eq(HOST.anim, nil)
+end)
+
 case("the browser restarts: everything on screen comes back", function()
 	HOST.server("xel:ui:menu", "g", { title = "Still here", items = { { label = "x" } } })
 	emit("nui_unloaded")

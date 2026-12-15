@@ -20,7 +20,8 @@ being worked on there. This page is about build 192.
 | **More than one page per resource**, or adding to another resource's page | Menus and forms from the server, so that most scripts need no page |
 | **An icon on the map** for a bank, a garage, a shop | Every place is the same point, with its name. The [icons](xel_core/map-icons.md) are ready, and show as soon as sixm lets scripts choose them |
 | **Being hurt by the people of the game** | sixm stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
-| **Eating and drinking with a gesture** | `anim.play` exists, but nobody has listed the names of the game's clips yet |
+| **Taking a weapon back** | A weapon put in the hand stays there, even for another character of the same player. The server cancels the hits of one that isn't in the pockets |
+| **Taking away the game's own traffic** | `/dv` finds the vehicles of players and scripts only |
 | **More than 20 marks on the map**, for all resources together | XEL shows the nearest places, 12 unless you change `blips.max` |
 | **Making people or objects appear** | None. A place is a point with a key, with nobody standing there |
 | **Names of characters** over heads and in the player list | Those are sixm's and show the name in sixm. XEL shows the character's name in its chat, menus and messages |

@@ -2,6 +2,14 @@
 -- text panel, worked with the keys. For games where the page can't open (no
 -- WebView2, some Linux setups), so nobody is locked out of a server.
 
+-- The game gets no keys while anything here wants them: a menu in text, a form, someone
+-- lying on the ground. The platform knows one wish for the whole resource, so they add up.
+local holding = {}
+function HoldKeys(why: string, on_: boolean)
+	holding[why] = on_ or nil
+	input.capture(next(holding) ~= nil)
+end
+
 TextUI = {}
 
 local open = nil -- {id, title, rows..., done}
@@ -11,7 +19,7 @@ local function close()
 		return
 	end
 	open = nil
-	input.capture(false)
+	HoldKeys("menu", false)
 	input.text(false)
 	ui.hide("left")
 end
@@ -69,9 +77,10 @@ function TextUI.menu(id: string, def)
 		ui.notify(def.title)
 		return net.emit("xel:ui:result", id, false)
 	end
-	open = { id = id, kind = "menu", def = def, at = 1 }
-	input.capture(true)
-	draw_list(def.title, def.subtitle, def.items, 1)
+	local at = math.clamp(tonumber(def.at) or 1, 1, #def.items)
+	open = { id = id, kind = "menu", def = def, at = at }
+	HoldKeys("menu", true)
+	draw_list(def.title, def.subtitle, def.items, at)
 end
 
 -- One field after another.
@@ -119,7 +128,7 @@ function TextUI.dialog(id: string, def)
 	end
 	def.fields = def.fields or {}
 	open = { id = id, kind = "dialog", def = def, field = 1, values = {} }
-	input.capture(true)
+	HoldKeys("menu", true)
 	begin_field()
 end
 

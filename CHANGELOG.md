@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- **Gestures:** `xel_emotes`, 337 of them in a menu (`/emotes`), by name (`/e dance_rock_high`) or by a word. Eating and
+  drinking have theirs, with the burger or the bottle in the hand.
+- **Going down:** people stay on the ground, with XEL's own screen, until someone revives them or they choose the hospital. The
+  game used to bring them back by itself after nine seconds. They can still write in the chat.
+- **Garages:** a car goes at once, with whoever sits in it put down beside it.
+- **Chat:** Ctrl+A, shift and arrows to choose a part of the line, Ctrl+C and Ctrl+X.
+- **Names:** the 1,950 people and animals of the game with their hash, and `/ped` to look like one.
+- Menus opened again after a choice keep their place (`at`).
+
 ## 0.2.0
 
 What the first evening in the game asked for.

@@ -35,7 +35,6 @@ local function public(v)
 		note = v.note,
 		object = v.object,
 		position = v.position and table.clone(v.position) or nil, -- where somebody last sat in it
-		parking = v.parking ~= nil or nil, -- it goes to its garage when they get out
 	}
 end
 
@@ -254,7 +253,7 @@ local function bring_in(v, state: string, fee: number)
 		out[v.object] = nil
 	end
 	known[v.id] = nil
-	v.object, v.holder, v.position, v.parking = nil, nil, nil, nil
+	v.object, v.holder, v.position = nil, nil, nil
 	v.state, v.fee = state, fee
 	save(v)
 end
@@ -438,9 +437,8 @@ function Vehicles.takeAway(source: number, radius: number?)
 	return count, last
 end
 
--- Puts away the vehicle a player drives. Everyone in it is put down beside it, and it
--- goes as soon as it is empty: until then its papers say `parking`. Or, for someone on foot, the empty one `id` standing near
--- them, at once. With an id, never another one.
+-- Puts away the vehicle a player drives, with everyone in it put down beside it. Or, for
+-- someone on foot, the empty one `id` standing near them. With an id, never another one.
 function Vehicles.store(source: number, garage: any, id: any)
 	local p = player(source)
 	if not p then
@@ -468,13 +466,10 @@ function Vehicles.store(source: number, garage: any, id: any)
 	if not p.car.driver then
 		return nil, "not_driver"
 	end
-	v.parking = {
-		garage = Core.cleanText(garage, 1, 40) or v.garage,
-		source = source,
-		at = Core.point(p.pos),
-		till = now() + 120,
-	}
+	v.garage = Core.cleanText(garage, 1, 40) or v.garage
 	empty(v.object)
+	bring_in(v, "stored", 0)
+	emit("xel:vehicleStored", source, public(v))
 	return public(v)
 end
 
@@ -539,10 +534,8 @@ end
 -- Who sits in what: once a second.
 function Vehicles.watch()
 	local here = {}
-	local riders = {}
 	for _, p in players() do
 		if type(p.car) == "table" then
-			riders[p.car.object] = true
 			local v = out[p.car.object]
 			if v and p.pos then
 				v.position = Core.point(p.pos) or v.position
@@ -566,16 +559,6 @@ function Vehicles.watch()
 		end
 	end
 	seats = here
-	for _, v in table.clone(known) do
-		local wish = v.parking
-		if wish and not riders[v.object] then
-			v.garage = wish.garage
-			bring_in(v, "stored", 0)
-			emit("xel:vehicleStored", wish.source, public(v))
-		elseif wish and (now() > wish.till or (wish.at and XEL.distance(wish.at, v.position) > 40)) then
-			v.parking = nil -- they drove off instead
-		end
-	end
 end
 
 -- Whoever took it out has gone. The platform leaves a car to those still in it and

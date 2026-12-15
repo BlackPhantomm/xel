@@ -73,6 +73,11 @@ health = {
 	set = function(n) HOST.health = n return n end,
 	revive = function(x) HOST.revived = x or true return true end,
 }
+anim = {
+	play = function(dict, clip, how) HOST.anim = { dict = dict, clip = clip, how = how } return true end,
+	stop = function() HOST.anim = nil return true end,
+	playing = function() return HOST.anim ~= nil end,
+}
 map = { marks = function(list) HOST.marks = list return true end }
 
 if not NO_PAGE then

@@ -113,11 +113,12 @@ coming from FiveM get wrong.
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of sixm's chat |
+| [`xel_emotes`](docs/addons/xel_emotes.md) | 337 gestures, in a menu or by name |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
 
-Version 0.2.0, for **build 192** of sixm. It is young: expect changes before 1.0.
+Version 0.3.0, for **build 192** of sixm. It is young: expect changes before 1.0.
 
 - Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave and send
   rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.

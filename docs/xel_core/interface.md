@@ -61,6 +61,7 @@ Waits. A list to choose from.
 | `title` | string | Needed |
 | `subtitle` | string | A line under it |
 | `items` | list | Needed |
+| `at` | number | The row it opens on, from 1. For a menu you open again after each choice |
 | `timeout` | number | Seconds before it closes by itself (900) |
 
 | In an item | Type | Meaning |

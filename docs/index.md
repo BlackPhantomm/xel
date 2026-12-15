@@ -27,16 +27,17 @@ object, `XEL`, to build on. It does on sixm what ESX and QBCore do on FiveM.
 | [`xel_shops`](addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |
+| [`xel_chat`](addons/xel_chat.md) | Speech by distance, `/me`, `/do`, whispers |
+| [`xel_emotes`](addons/xel_emotes.md) | 337 gestures, in a menu or by name |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.
 
 ## Status
 
-Version 0.2.0, for build 192 of sixm. It is tested on a real sixm server with scripted players, who join over
-the network, trade, work, get hurt and leave in the middle of it. **It has not been tested in the real game
-yet.** What needs the game (how the interface looks over it, weapons in hand, getting up after a fall, cars
-appearing) may need fixing.
+Version 0.3.0, for build 192 of sixm. It is tested on a real sixm server with scripted players, who join over
+the network, trade, work, get hurt and leave in the middle of it, and played in the game since 15 December 2026.
+It is young: the newest parts, such as gestures and getting up after a fall, may still need fixing.
 
 What the platform itself can't do yet is in [Limits](limits.md).
 
