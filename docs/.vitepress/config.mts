@@ -1,8 +1,8 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
 
-// The address of the repository, once it is public: it adds a GitHub link at the top and
+// The address of the repository: it adds a GitHub link at the top and
 // "Edit this page" at the bottom of each page.
-const repository = ''
+const repository = 'https://github.com/xel-framework/xel'
 
 // The name of a heading's link, the same as GitHub makes it: links with a # work in both.
 const slugify = (text: string) =>

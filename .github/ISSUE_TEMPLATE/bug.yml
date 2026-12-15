@@ -1,0 +1,29 @@
+name: Something doesn't work
+description: A bug in XEL or in one of its resources
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "XEL (type `xel` in the server's console) and the sixm build"
+      placeholder: "XEL 0.1.0, sixm build 192"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Step by step, so that someone else can make it happen too.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: The lines of the console
+      description: The server's window, and F9 in the game if it is about the screen. Take out names, keys and addresses.
+      render: text
+  - type: textarea
+    id: changes
+    attributes:
+      label: What you changed
+      description: Settings, other resources.
