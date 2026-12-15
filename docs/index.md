@@ -4,7 +4,7 @@ XEL is a roleplay framework for servers of [sixm](https://github.com/traidy2222/
 scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
 object, `XEL`, to build on. It does on sixm what ESX and QBCore do on FiveM.
 
-![An inventory, with a stash beside it](images/inventory.png)
+![An inventory, with a stash beside it](images/inventory.jpg)
 
 ## Where to start
 

@@ -17,7 +17,7 @@ XEL has one page over the game. It works with the mouse, the keyboard and a cont
 | Messages | News from the server and from scripts. The same message twice is counted, not repeated |
 | Down | How long until they may give up, what it costs, and the button to go to the hospital |
 
-![The list of characters](../images/characters.png)
+![The list of characters](../images/characters.jpg)
 
 Colours, corners, name and logo are settings: see [theme](configuration/main.md#theme). So are the
 [keys](configuration/main.md#keys).

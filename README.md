@@ -1,23 +1,64 @@
+<div align="center">
+
 # XEL
 
-XEL is a roleplay framework for servers of [sixm](https://github.com/traidy2222/sixm), a multiplayer mod scripted
-in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one object, `XEL`,
-to build on: what ESX and QBCore are on FiveM.
+**A roleplay framework for [sixm](https://github.com/traidy2222/sixm) servers**
 
-![A player's inventory, with a stash open beside it](docs/images/inventory.png)
+Characters, money, jobs, items and vehicles for your server,<br>and one object, `XEL`, to build your scripts on.
+
+[Installation](docs/getting-started/installation.md) ·
+[Documentation](docs/index.md) ·
+[Writing a script](docs/getting-started/scripting.md) ·
+[Coming from ESX or QBCore](docs/from-fivem.md)
+
+<img src="docs/images/inventory.jpg" alt="A player's pockets on the left, the trunk of a car on the right, and the character between them" width="100%">
+
+</div>
 
 ## What you get
 
-- **Characters.** Several per player, made in game. They come back where they left, with what they had.
-- **Money** in cash, bank and dirty, with a list of every movement. Salaries, company accounts.
-- **Jobs, gangs and staff groups** with grades and permissions.
-- **Items** with slots, weight and data of their own. Stashes. Weapons are items.
-- **Vehicles** with papers, garages, an impound, dealerships.
-- **Police and ambulance**: duty, handcuffs, searches, fines, licences, rescues, calls for help.
-- **No coordinates to look for**: banks, shops and garages are put down in game, where you stand, with `/place`.
-- **Menus and forms from the server**, so most scripts need no HTML and no client side.
-- **Nothing lost, nothing doubled**: payments are whole or don't happen, even if the server is killed in the middle.
-- Players can have it in English or French, with one setting.
+| | |
+|---|---|
+| **Characters** | Several per player, made in game. They come back where they left, with what they had |
+| **Money** | Cash, bank and dirty money, with a list of every movement. Salaries and company accounts |
+| **Jobs, gangs, staff** | Grades, duty and permissions |
+| **Items** | Slots, weight, data of their own, stashes. Weapons are items |
+| **Vehicles** | Papers, garages, an impound, dealerships |
+| **Police and ambulance** | Handcuffs, searches, fines, licences, rescues, calls for help |
+| **A map you build by walking** | Banks, shops and garages go where you stand, with `/place`. No coordinates to look for |
+| **Menus and forms** | Asked from the server: most scripts need no HTML and no client side |
+| **Safe money** | A payment is whole or doesn't happen, even if the server is killed in the middle |
+
+Players have it in English or French, with one setting.
+
+## On screen
+
+The interface speaks the game's own language. The HUD carries on the one that is already there: it shows what changes
+or runs low, then leaves.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/hud.jpg" alt="Hunger and thirst under the game's bars, money and job at the top right"></td>
+<td width="50%"><img src="docs/images/salary.jpg" alt="A salary arrives: the bank account, the difference and a message"></td>
+</tr>
+<tr>
+<td align="center">Everything at once, while a key is held</td>
+<td align="center">A salary arrives</td>
+</tr>
+<tr>
+<td><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
+<td><img src="docs/images/menu.jpg" alt="The menu of a shop"></td>
+</tr>
+<tr>
+<td align="center">Choosing a character</td>
+<td align="center">A shop: one call from a server script</td>
+</tr>
+</table>
+
+Colours, name and logo are yours to set, and there is a second style in smoked glass. See
+[theme](docs/xel_core/configuration/main.md#theme).
+
+<sub>The real interface with sample data, over captures of the game.</sub>
 
 ## Install
 
@@ -29,8 +70,10 @@ node tools/install.mjs C:\my-server
 ```
 
 Start the server, join it, make a character, and type `admin add #1` in the server's console. Then walk to where the
-bank should be and type `/place add bank central`. The [installation page](docs/getting-started/installation.md) has
-the rest, copying by hand included.
+bank should be and type `/place add bank central`.
+
+The same command updates XEL later, and never writes over a file you changed. The
+[installation page](docs/getting-started/installation.md) has the rest.
 
 ## A script
 
@@ -69,31 +112,15 @@ The [scripting guide](docs/getting-started/scripting.md) builds a fishing job st
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
-| | |
-|---|---|
-| ![The list of characters](docs/images/characters.png) | ![Money, job and messages while playing](docs/images/hud.png) |
-| ![A shop's menu](docs/images/menu.png) | |
-
-The pictures show the interface in a browser, with made-up names and goods.
-
 ## Status
 
-Version 0.1.0, for **build 192** of sixm.
+Version 0.1.0, for **build 192** of sixm. It is young: expect changes before 1.0.
 
-- Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave, and send
-  rubbish.
-- **Not yet tested in the real game.** What depends on it (the look of the interface over the game, weapons in hand,
-  getting up again, cars appearing) may need fixing.
+- Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave and send
+  rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.
+- Tests in the game itself have only begun: how the interface sits over it, weapons in hand, getting up again and cars
+  appearing may need fixing.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
-
-## Documentation
-
-[Introduction](docs/index.md) · [Installation](docs/getting-started/installation.md) ·
-[Configuration](docs/xel_core/configuration/main.md) · [Commands](docs/xel_core/commands.md) ·
-[Places](docs/xel_core/places.md) · [Writing a script](docs/getting-started/scripting.md) ·
-[Functions](docs/xel_core/server/functions.md) · [Coming from ESX or QBCore](docs/from-fivem.md)
-
-`npm ci` and `npm run docs:dev` show it as a site, with a search.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 

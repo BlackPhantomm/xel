@@ -15,7 +15,7 @@ What a character carries, and what is in shared containers.
 A player opens it with the inventory key. There they can use an item, move it, split a stack, give it to
 someone within 5 metres, or destroy it. It doesn't open while they are down or in handcuffs.
 
-![An inventory with a stash beside it](../images/inventory.png)
+![An inventory with a stash beside it](../images/inventory.jpg)
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
