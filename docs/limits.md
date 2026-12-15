@@ -8,7 +8,7 @@ being worked on there. This page is about build 192.
 | **Exports between resources.** Each resource is alone in its own sandbox; only events go through | Every script carries a copy of the SDK, which talks to the core by events. You call `player:addMoney`, not an export |
 | **A call that answers at once across resources** | Calls wait for their answer. After 10 seconds without one, they return `timeout` |
 | **Taking a weapon back** from a player's hand | The server cancels the damage of a weapon that isn't in the attacker's pockets. They keep it in hand; it does nothing |
-| **Ammunition** | None. Weapon items shoot without counting |
+| **Ammunition** | Nothing gives bullets or counts them. A weapon comes as the game has it, sometimes empty |
 | **Changing clothes** | Players choose a whole person when they make a character. It can't be changed later |
 | **The colour of a car** | The game picks one each time a vehicle comes out. sixm gives scripts no say in it yet |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
@@ -20,7 +20,6 @@ being worked on there. This page is about build 192.
 | **More than one page per resource**, or adding to another resource's page | Menus and forms from the server, so that most scripts need no page |
 | **An icon on the map** for a bank, a garage, a shop | Every place is the same point, with its name. The [icons](xel_core/map-icons.md) are ready, and show as soon as sixm lets scripts choose them |
 | **Being hurt by the people of the game** | sixm stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
-| **Ammunition** | A weapon comes as the game has it, sometimes empty. Nothing gives bullets |
 | **Eating and drinking with a gesture** | `anim.play` exists, but nobody has listed the names of the game's clips yet |
 | **More than 20 marks on the map**, for all resources together | XEL shows the nearest places, 12 unless you change `blips.max` |
 | **Making people or objects appear** | None. A place is a point with a key, with nobody standing there |

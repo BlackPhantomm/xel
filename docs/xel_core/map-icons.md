@@ -47,12 +47,6 @@ Read off the game's own map, and their names recovered from their hashes.
 These are on the map too, but nobody knows their names. Give the hash instead, with `0x` before it:
 `7FEC961B` (the race flag), `202EDEDF`, `B728736B`, `E0269791`, `FBE40359`, `FD909795`.
 
-## Known by name only
-
-Found in a [public list of the game's names](https://github.com/NotHGM/gta6-hash-database), not seen on the map yet:
-`blip_activity_racing_class_offroad`, `blip_activity_racing_class_street`, `blip_cash_bag`, `blip_cop`, `blip_enemy`,
-`blip_friend`, `blip_pickup`, `blip_player`, `blip_siren`, `blip_taxi`, `blip_taxi_premium`.
-
 ## Find more
 
 1. In the game, open the console (`F9`) near an icon and type `blipstyle list 40`: the game's blips around you, the
