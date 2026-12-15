@@ -139,7 +139,7 @@ Give someone their first job with `/setjob <player> police 4`: grade 4 is the ch
 
 ## 6. First checks
 
-1. Press `F2`: the inventory opens. Use the bread.
+1. Press `I`: the inventory opens. Use the bread.
 2. At the bank, press `E` and deposit something.
 3. Buy a vehicle, take it out at the garage, put it away again.
 4. Leave and come back. You are where you were, with what you had.

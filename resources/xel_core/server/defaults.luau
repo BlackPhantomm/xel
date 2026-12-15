@@ -60,7 +60,7 @@ local Defaults = {
 		enforce = true,
 		blockUnknown = false,
 	},
-	keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" },
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
 	pad = { inventory = "rb+down", interact = "right" },
 	blips = { enabled = true, max = 12 },
 	saveSeconds = 60,

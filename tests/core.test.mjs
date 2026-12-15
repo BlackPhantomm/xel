@@ -335,7 +335,7 @@ await test('a config from before a setting existed still works', async () => {
     const from = p.events.length;
     await p.hello();
     const init = p.events.slice(from).find(e => e.name === 'xel:client:init').args[0];
-    if (init.keys.inventory !== 'f2' || init.keys.interact !== 'e' || init.hudMode !== 'auto' || init.death !== true || init.pad.interact !== 'right') throw new Error(JSON.stringify({ ...init, locale: 0 }));
+    if (init.keys.inventory !== 'i' || init.keys.interact !== 'e' || init.hudMode !== 'auto' || init.death !== true || init.pad.interact !== 'right') throw new Error(JSON.stringify({ ...init, locale: 0 }));
   } finally { await t.remove(); }
 });
 

@@ -102,9 +102,9 @@ shows in the same place on your server. Each player can also move their whole HU
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `keys.inventory` | string | `"f2"` | Opens the inventory |
+| `keys.inventory` | string | `"i"` | Opens the inventory |
 | `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
-| `keys.hud` | string | `"z"` | While held: shows money, job, hunger and thirst |
+| `keys.hud` | string | `"u"` | While held: shows money, job, hunger and thirst |
 | `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |
 | `pad.inventory` | string | `"rb+down"` | The same on a controller: opens the pockets. `""` for none |
 | `pad.interact` | string | `"right"` | The same on a controller: uses a place. The game keeps its own use of the button |

@@ -87,7 +87,7 @@ Config = {
 		blockUnknown = false, -- also cancel weapons this server has no item for
 	},
 
-	keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" },
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
 	-- The same on a controller, or "" for none: a, b, x, y, up, down, left, right, lb, rb,
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
 	pad = { inventory = "rb+down", interact = "right" },
