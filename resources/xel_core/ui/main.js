@@ -360,9 +360,50 @@ const UI = (() => {
     for (const l of layers) l.el.inert = l.open && l !== next;
     if (next === front) return;
     front = next;
+    wanted = null;
     if (front) front.land?.();
     else document.activeElement?.blur?.();
+    insist();
   }
+
+  // A screen opens on its first field, so the player can type at once. But the platform may give this page
+  // the keyboard only after it has opened, when asking for the focus did nothing yet, and may drop the focus
+  // on the body just after we got it. So the page remembers where the focus belongs and puts it back: a few
+  // times after a screen opens, when the window gets the focus, and when it falls on nothing. What the player
+  // chose since is where it belongs, and nothing happens while no screen is open.
+  const AGAIN = [30, 80, 200, 500, 1000];
+  let wanted = null;
+  let insisting = [];
+  let returned = []; // when it was last put back: two sides pulling at it must not go on for ever
+  const visited = new WeakSet(); // fields that had the focus, and so a caret to keep
+
+  function insist() {
+    for (const timer of insisting) clearTimeout(timer);
+    insisting = front ? AGAIN.map((ms) => setTimeout(giveBack, ms)) : [];
+  }
+
+  function giveBack() {
+    const active = document.activeElement;
+    if (!front || (active && active !== document.body)) return;
+    const now = performance.now();
+    returned = returned.filter((at) => now - at < 1000);
+    if (returned.length >= 12) return;
+    returned.push(now);
+    const el = wanted;
+    if (!el?.isConnected || !front.el.contains(el) || !isUsable(el)) { front.land?.(); return; }
+    const caret = isTyping(el) && visited.has(el) ? [el.selectionStart, el.selectionEnd] : null;
+    el.focus({ preventScroll: true });
+    if (caret) el.setSelectionRange(...caret);
+  }
+
+  document.addEventListener('focusin', ({ target }) => {
+    if (!front?.el.contains(target)) return;
+    wanted = target;
+    visited.add(target);
+  });
+  // Nothing took it over: look again once whatever moved it is done.
+  document.addEventListener('focusout', ({ relatedTarget }) => { if (front && !relatedTarget) setTimeout(giveBack, 0); });
+  window.addEventListener('focus', () => { if (front) { giveBack(); insist(); } });
 
   function setInput(mode) {
     if (document.documentElement.dataset.input !== mode) document.documentElement.dataset.input = mode;
@@ -376,6 +417,7 @@ const UI = (() => {
 
   function focus(el) {
     if (!el) return false;
+    if (front?.el.contains(el)) wanted = el;
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return true;
@@ -436,6 +478,16 @@ const UI = (() => {
   };
   const ONCE = ['accept', 'back', 'secondary', 'tertiary', 'delete'];
   const TEXT_KEYS = ['ArrowLeft', 'ArrowRight', ' ', 'Home', 'End', 'Delete'];
+
+  // The key that opened a screen may still be down when we get the keyboard: its repeats are not for us, or
+  // they would be typed in the first field.
+  const held = new Set();
+  window.addEventListener('keydown', (e) => {
+    if (!e.repeat) held.add(e.code);
+    else if (!held.has(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('keyup', (e) => held.delete(e.code), true);
+  window.addEventListener('blur', () => held.clear());
 
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;

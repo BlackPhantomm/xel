@@ -210,27 +210,42 @@
       .slice(0, 6).map(([key, value]) => [t(`meta_${key}`), String(value)]);
   }
 
+  // Words with the amount in them. They follow it while it is typed: nothing is drawn again under the player's
+  // hands, so the field keeps its caret and a click on a button lands.
+  let follow = [];
+  function words(make) {
+    const node = document.createTextNode('');
+    const write = () => { node.data = make(UI.count(amount)); };
+    follow.push(write);
+    write();
+    return node;
+  }
+
   // Split, give or destroy: what goes in the card, and the buttons.
   function drawPanel(item) {
     const there = data[otherSide(at.side)];
-    const button = (kind, words, run, disabled = false) => h('button', { class: `button action ${kind}`, onclick: run, disabled }, kind ? UI.cap('accept') : null, words);
-    const n = UI.count(amount);
+    const button = (kind, label, run, disabled = false) => h('button', { class: `button action ${kind}`, onclick: run, disabled }, kind ? UI.cap('accept') : null, label);
+    follow = [];
     if (panel === 'split') {
       const free = freeSlot(at.side);
       return {
         inside: [stepper(item.count - 1), free ? null : h('p', { class: 'say' }, t('inventory_no_room', { label: text(inv(at.side).label) }))],
         buttons: [
-          button('primary', t('inventory_split_do', { n }), splitOff, !free),
-          there ? button('', at.side === 'player' ? t('inventory_put_in_n', { n, label: text(there.label) }) : t('inventory_take_n', { n }), () => send(amount)) : null],
+          button('primary', words((n) => t('inventory_split_do', { n })), splitOff, !free),
+          there ? button('', words((n) => (at.side === 'player'
+            ? t('inventory_put_in_n', { n, label: text(there.label) }) : t('inventory_take_n', { n }))), () => send(amount)) : null],
       };
     }
     const steps = item.count > 1 ? stepper(item.count) : null;
     if (panel === 'destroy') {
-      return { inside: [steps, h('p', { class: 'say' }, t('inventory_destroy_text'))], buttons: [button('danger', t('inventory_destroy_do', { n }), destroy)] };
+      return {
+        inside: [steps, h('p', { class: 'say' }, t('inventory_destroy_text'))],
+        buttons: [button('danger', words((n) => t('inventory_destroy_do', { n })), destroy)],
+      };
     }
     if (!data.nearby.length) return { inside: [h('p', { class: 'say' }, t('inventory_give_nobody'))], buttons: [] };
     return {
-      inside: [steps, h('p', { class: 'say' }, t('inventory_give_to', { n })),
+      inside: [steps, h('p', { class: 'say' }, words((n) => t('inventory_give_to', { n }))),
         h('div', { class: 'people' }, data.nearby.map((person) => h('button', { class: 'row action', onclick: () => give(person.id) },
           h('span', { class: 'name' }, text(person.name)), h('span', { class: 'aside' }, t('hud_id', { id: text(person.id) })))))],
       buttons: [],
@@ -239,33 +254,27 @@
 
   // An amount from 1 to max. Left and right change it on the field itself, so a controller can too.
   function stepper(max) {
-    const set = (n, from) => {
-      amount = Math.max(1, Math.min(max, n || 1));
-      const part = from?.getAttribute?.('data-step') ?? 'field';
-      drawDetails();
-      UI.focus(details.querySelector(`[data-step="${part}"]`));
-    };
+    const read = () => Math.max(1, Math.min(max, parseInt(field.value, 10) || 1));
+    const take = (n) => { amount = Math.max(1, Math.min(max, n)); for (const write of follow) write(); };
+    const set = (n) => { take(n); field.value = String(amount); };
     const field = h('input', {
       type: 'text', inputmode: 'numeric', maxlength: 7, value: String(amount), 'data-step': 'field', 'aria-label': t('inventory_count'),
-      onchange: () => set(parseInt(field.value, 10)),
+      oninput: () => take(read()),
+      onchange: () => set(read()),
       onfocus: () => field.select(),
     });
     field.onAct = (act) => {
-      const typed = Math.max(1, Math.min(max, parseInt(field.value, 10) || 1));
-      if (act === 'left') set(typed - 1);
-      else if (act === 'right') set(typed + 1);
-      else if (act === 'page_up') set(typed + 10);
-      else if (act === 'page_down') set(typed - 10);
-      else if (act === 'accept' && UI.input !== 'pad') {
-        set(typed);
+      const by = { left: -1, right: 1, page_up: 10, page_down: -10 }[act];
+      if (by) { set(read() + by); field.select(); } else if (act === 'accept' && UI.input !== 'pad') {
+        set(read());
         UI.step(details, 'down');
       } else return false;
       return true;
     };
-    const turn = (sign, label, by) => h('button', { class: 'turn', 'aria-label': label, tabindex: -1, onclick: () => set(amount + by, field) }, sign);
+    const turn = (sign, label, by) => h('button', { class: 'turn', 'aria-label': label, tabindex: -1, onclick: () => { set(read() + by); UI.focus(field); } }, sign);
     return h('div', { class: 'stepper' },
       turn('−', t('inventory_less'), -1), field, turn('+', t('inventory_more'), 1),
-      h('button', { class: 'all', 'data-step': 'all', onclick: (e) => set(max, e.currentTarget) }, t('inventory_all')));
+      h('button', { class: 'all', 'data-step': 'all', onclick: () => set(max) }, t('inventory_all')));
   }
 
   // ---------------------------------------------------------------- choosing
