@@ -1,0 +1,54 @@
+# xel_jobs
+
+The working side of the police and the ambulance: duty, handcuffs, searches, fines, licences, the
+armoury, reviving and treating people, and calls for help.
+
+Commands go by the `type` of a job in `xel_core/config/jobs.luau` (`law`, `medical`), not by its name,
+and all of them need the person to be **on duty**. `<player>` is a player number, a citizen ID, or the
+start of a name.
+
+## Commands
+
+| Command | Who | What it does |
+|---|---|---|
+| `/duty` | Anyone with a job | On or off duty |
+| `/cuff <player>`, `/uncuff <player>` | `law` | Sets or clears the `cuffed` mark. `/cuff` needs handcuffs, which are not used up |
+| `/search <player>` | `law` | Opens the pockets of someone next to you |
+| `/fine <player> <amount> [reason]` | `law` | They are asked. If they accept, the money goes to the officer's job account, whole or not at all |
+| `/licence give\|remove <player> <type>` | `law`, from the licence's grade | `weapon` or `driver`. Any distance |
+| `/rescue [player]` | `medical` | Brings back someone who is down (the closest one if you name nobody). Needs a defibrillator, or uses up a first aid kit |
+| `/treat <player>` | `medical` | Full health for someone who isn't down. Uses up a bandage or a first aid kit. `me` works |
+| `/call911 <text>` | Everyone, also when down | Reaches the police and ambulance on duty, with the distance and direction |
+
+When someone goes down, the ambulance on duty is told by itself. Using a defibrillator from the
+inventory does the same as `/rescue`.
+
+## Places
+
+Stand there and type `/place add armoury police`, or list them in `xel_core/config/places.luau`.
+Settings are given with the number it answers: `/place set <number> job police`.
+
+| Type | Settings | What it does |
+|---|---|---|
+| `duty` | `job` | On or off duty |
+| `armoury` | `stock`: a list of `Config.armouries`. `job`: who sees it | Free equipment, by grade, up to what one person may carry. Each item handed out is a line in the console |
+
+## What handcuffs do, and don't
+
+`cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it. Here it
+stops the person from using the police and ambulance commands and the armoury. **It does not stop them
+from walking, driving, fighting or using items**: this resource has no way to do that. Other scripts can
+read it and act on it:
+
+```lua
+if player:getMeta("cuffed") then return player:notify("Your hands are tied.", "error") end
+```
+
+## Settings
+
+All in `config.luau`, with a comment on each: distances, times, grades, the largest fine, the armoury
+lists, which items serve for what, which jobs get the calls. `locale` picks the language of
+`Config.text` (`"en"`, `"fr"`, or your own table).
+
+To add a licence, add a line to `Config.licences` and its name to `licences` in `Config.text`. Shops
+(`xel_shops`) ask for it with `licence = "<name>"` on an item.

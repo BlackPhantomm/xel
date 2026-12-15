@@ -1,0 +1,192 @@
+
+local passed, failed = 0, 0
+local function case(name, fn)
+	local ok, why = pcall(fn)
+	if ok then passed += 1 HOST.print("ok    " .. name) else failed += 1 HOST.print("FAIL  " .. name .. "\n      " .. tostring(why)) end
+end
+local function eq(a, b, what)
+	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
+end
+
+local PLAYER = function()
+	return {
+		source = 7, citizenid = "ABCD2345", fullname = "Ann Moss", group = "user",
+		job = { name = "police", label = "Police", onDuty = true, grade = { level = 1, label = "Officer" } },
+		gang = { name = "none", label = "None", grade = { level = 0, label = "None" } },
+		money = { cash = 10, bank = 20, dirty = 0 }, metadata = { hunger = 80.4, thirst = 50 }, items = {},
+	}
+end
+local INIT = { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e" }, theme = {}, death = true, blips = { enabled = true, max = 3 } }
+
+LOAD()
+emit("resource_started", "xel_core")
+
+case("says hello until it is answered, then stops", function()
+	eq(HOST.count("xel:hello:player"), 1, "hellos")
+	eq(HOST.last("xel:hello:player")[1], false, "story")
+	HOST.wait(6.5)
+	eq(HOST.count("xel:hello:player"), 3, "hellos")
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(7)
+	eq(HOST.count("xel:hello:player"), 3, "hellos after init")
+	eq(HOST.persistent, true, "page kept")
+end)
+
+case("what comes before the page is ready is shown once it is", function()
+	HOST.server("xel:client:characters", { open = true, max = 3, list = {}, models = {} })
+	eq(#HOST.page, 0, "messages too early")
+	eq(HOST.focus, false, "focus too early")
+	HOST.route("ready", {})
+	eq(HOST.page[1].action, "init", "first message")
+	eq(HOST.shown("characters").open, true)
+	eq(HOST.focus, true, "focus")
+end)
+
+case("choosing a character: focus back to the game, HUD on, put in place", function()
+	HOST.route("characterSelect", { citizenid = "ABCD2345" })
+	eq(HOST.last("xel:char:select")[1], "ABCD2345")
+	HOST.server("xel:client:load", PLAYER(), { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
+	HOST.server("xel:client:characters", { open = false })
+	eq(HOST.focus, false, "focus")
+	eq(HOST.shown("hud").cash, 10)
+	HOST.server("xel:client:spawn", { position = { x = 100, y = 50, z = 10 }, model = "1daa0fb76a94fc2c" })
+	eq(HOST.count("xel:spawned"), 0, "too early")
+	HOST.wait(6)
+	eq(HOST.count("xel:spawned"), 1)
+	eq(HOST.pos.x, 100)
+	eq(HOST.skin, "1daa0fb76a94fc2c")
+	eq(HOST.held, true, "the game's respawn held")
+end)
+
+case("the HUD gets only what changed", function()
+	local n = #HOST.page
+	HOST.server("xel:client:update", "money", { cash = 15, bank = 20, dirty = 0 })
+	eq(#HOST.page, n + 1, "messages")
+	eq(HOST.page[#HOST.page].cash, 15)
+	eq(HOST.page[#HOST.page].bank, nil, "bank again")
+	HOST.server("xel:client:update", "metadata", { hunger = 80.2, thirst = 50 })
+	eq(#HOST.page, n + 1, "a fraction of hunger")
+	HOST.map_open = true HOST.wait(0.5)
+	eq(HOST.shown("hud").visible, false, "over the map")
+	HOST.map_open = false HOST.wait(0.5)
+	eq(HOST.shown("hud").visible, true)
+end)
+
+case("places: prompt in reach, for my job only, key sends it, marks on the map", function()
+	HOST.server("xel:client:places", {
+		{ id = 1, type = "bank", label = "Bank", prompt = "Open the bank", x = 100, y = 50, z = 10, radius = 2, blip = true },
+		{ id = 2, type = "duty", label = "Desk", prompt = "Clinic", x = 100, y = 50.5, z = 10, radius = 5, blip = true, job = "ambulance" },
+		{ id = 3, type = "x", label = "A very long label that has more than thirty-two letters", prompt = "Far", x = 900, y = 0, z = 0, radius = 2, blip = true },
+		{ id = 4, type = "x", label = "Hidden", prompt = "Far", x = 800, y = 0, z = 0, radius = 2, blip = false },
+	})
+	HOST.wait(2.5)
+	eq(HOST.shown("prompt").text, "Open the bank")
+	eq(#HOST.marks, 2, "marks")
+	assert(#HOST.marks[2].label <= 32, "label too long for the platform")
+	HOST.press("e")
+	eq(HOST.last("xel:place:use")[1], 1)
+	HOST.pos = { x = 500, y = 50, z = 10 }
+	HOST.wait(0.5)
+	eq(HOST.shown("prompt").visible, false)
+	local n = HOST.count("xel:place:use")
+	HOST.press("e")
+	eq(HOST.count("xel:place:use"), n, "used from afar")
+end)
+
+case("menus: one at a time, the newest wins, no blink between two", function()
+	HOST.server("xel:ui:menu", "a", { title = "One", items = { { label = "x" } } })
+	eq(HOST.focus, true)
+	HOST.server("xel:ui:menu", "b", { title = "Two", items = { { label = "y" } } })
+	eq(HOST.last("xel:ui:result")[1], "a") eq(HOST.last("xel:ui:result")[2], false)
+	HOST.route("menuSelect", { id = "b", index = 1 })
+	eq(HOST.last("xel:ui:result")[1], "b") eq(HOST.last("xel:ui:result")[2], 1)
+	local n = HOST.count("xel:ui:result")
+	HOST.route("menuSelect", { id = "b", index = 1 })
+	HOST.route("menuSelect", { id = "zzz", index = 1 })
+	eq(HOST.count("xel:ui:result"), n, "answered twice")
+	HOST.wait(0.1)
+	eq(HOST.focus, true, "focus kept for the next question")
+	HOST.server("xel:ui:dialog", "c", { title = "Amount", fields = { { name = "n", type = "number" } } })
+	HOST.wait(1)
+	eq(HOST.focus, true)
+	eq(HOST.shown("dialog").id, "c")
+	HOST.route("dialogSubmit", { id = "c", values = { n = 5 } })
+	eq(HOST.last("xel:ui:result")[2].n, 5)
+	HOST.wait(0.5)
+	eq(HOST.focus, false, "focus given back")
+	HOST.server("xel:ui:menu", "d", { title = "Late", items = { { label = "x" } } })
+	HOST.server("xel:ui:close", "d")
+	eq(HOST.focus, false, "closed by the server")
+end)
+
+case("progress bars end by themselves, without taking the mouse", function()
+	HOST.server("xel:ui:progress", "p", { label = "Searching", ms = 2000 })
+	eq(HOST.focus, false)
+	HOST.wait(1)
+	assert(HOST.last("xel:ui:result")[1] ~= "p", "too early")
+	HOST.wait(1.2)
+	eq(HOST.last("xel:ui:result")[1], "p") eq(HOST.last("xel:ui:result")[2], true)
+end)
+
+case("inventory: key, messages, close", function()
+	HOST.press("f2")
+	eq(HOST.count("xel:inv:open"), 1)
+	HOST.server("xel:client:inventory", { open = true, player = { items = {} }, nearby = {} })
+	eq(HOST.focus, true)
+	HOST.press("f2")
+	eq(HOST.count("xel:inv:open"), 1, "asked again while open")
+	HOST.route("inventoryMove", { from = "player", fromSlot = 1, to = "player", toSlot = 2, count = 3 })
+	local a = HOST.last("xel:inv:move")
+	eq(a[1], "player") eq(a[2], 1) eq(a[4], 2) eq(a[5], 3)
+	HOST.route("inventoryClose", {})
+	eq(HOST.focus, false) eq(HOST.count("xel:inv:close"), 1)
+end)
+
+case("focus waits for the platform's console to close", function()
+	HOST.busy = true
+	HOST.server("xel:ui:menu", "e", { title = "x", items = { { label = "x" } } })
+	eq(HOST.focus, false)
+	HOST.busy = false
+	HOST.wait(1)
+	eq(HOST.focus, true)
+	HOST.route("menuClose", { id = "e" })
+	HOST.wait(0.5)
+end)
+
+case("going down: everything closes, the key works only when the time is up", function()
+	HOST.server("xel:ui:menu", "f", { title = "x", items = { { label = "x" } } })
+	HOST.server("xel:client:death", { visible = true, seconds = 5, fee = 500, canRespawn = true })
+	eq(HOST.focus, false) eq(HOST.last("xel:ui:result")[1], "f")
+	HOST.press("e") HOST.press("f2")
+	eq(HOST.count("xel:respawn"), 0)
+	eq(HOST.count("xel:inv:open"), 1, "pockets while down")
+	HOST.wait(5.2)
+	HOST.press("e")
+	eq(HOST.count("xel:respawn"), 1)
+	HOST.server("xel:body:revive", { x = 1, y = 2, z = 3 })
+	eq(HOST.revived, 1)
+	HOST.server("xel:client:death", { visible = false })
+	eq(HOST.shown("death").visible, false)
+end)
+
+case("the browser restarts: everything on screen comes back", function()
+	HOST.server("xel:ui:menu", "g", { title = "Still here", items = { { label = "x" } } })
+	emit("nui_unloaded")
+	table.clear(HOST.page)
+	HOST.route("ready", {})
+	eq(HOST.page[1].action, "init")
+	eq(HOST.shown("hud").cash, 15)
+	eq(HOST.shown("menu").id, "g")
+	HOST.route("menuClose", { id = "g" })
+	HOST.wait(0.5)
+end)
+
+case("back to the characters: HUD off, hold let go, nothing left open", function()
+	HOST.server("xel:ui:menu", "h", { title = "x", items = { { label = "x" } } })
+	HOST.server("xel:client:unload")
+	eq(XEL.player, nil) eq(HOST.held, false) eq(HOST.shown("hud").visible, false) eq(HOST.focus, false)
+	HOST.wait(4)
+	eq(HOST.held, false, "held again")
+end)
+
+HOST.print(`\n{passed} passed, {failed} failed`)

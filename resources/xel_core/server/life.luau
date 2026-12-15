@@ -1,0 +1,219 @@
+-- What goes on by itself while people play: hunger and thirst, salaries, going
+-- down and getting up, and saving where everyone is.
+
+local Life = {}
+Core.life = Life
+
+local function playing()
+	local list = {}
+	for source, s in Core.sessions do
+		if s.character then
+			list[source] = s
+		end
+	end
+	return list
+end
+
+---------------------------------------------------------------------------
+-- Needs, once a minute
+---------------------------------------------------------------------------
+
+local function needs(source: number, s)
+	local c = s.character
+	if not Config.needs.enabled or c.metadata.isDead then
+		return
+	end
+	local low = false
+	for need, minutes in { hunger = Config.needs.hungerMinutes, thirst = Config.needs.thirstMinutes } do
+		local old = tonumber(c.metadata[need]) or 100
+		local value = math.max(0, old - 100 / math.max(1, minutes))
+		-- Two decimals: what is saved stays short.
+		Core.characters.setMeta(c, need, math.floor(value * 100 + 0.5) / 100)
+		if old >= 20 and value < 20 then
+			Core.tell(source, "need." .. need, nil, "warning")
+		end
+		low = low or value <= 0
+	end
+	if not low then
+		s.starving = nil
+		return
+	end
+	s.starving = (s.starving or 0) + 1
+	if Config.needs.deadly and s.starving >= 5 then
+		s.starving = nil
+		net.emit(source, "xel:body:kill")
+	elseif s.starving % 3 == 1 then
+		Core.tell(source, "need.empty", nil, "error")
+	end
+end
+
+---------------------------------------------------------------------------
+-- Salaries
+---------------------------------------------------------------------------
+
+local function salary(source: number, s)
+	if Config.paycheck.minutes <= 0 then
+		return
+	end
+	s.worked = (s.worked or 0) + 1
+	if s.worked < Config.paycheck.minutes then
+		return
+	end
+	s.worked = 0
+	local c = s.character
+	local job = Core.shared.jobs[c.job.name]
+	local amount = c.job.grade.salary or 0
+	if amount <= 0 or not job or not (c.job.onDuty or job.offDutyPay) then
+		return
+	end
+	if Config.paycheck.fromSociety and job.society then
+		local ok = Core.society.exchange(c.job.name, c, Config.paycheck.account, amount, false, "salary", "xel_core")
+		if not ok then
+			return Core.tell(source, "salary.unpaid", { job = job.label }, "warning")
+		end
+	else
+		local ok = Core.money.add(c, Config.paycheck.account, amount, "salary", "xel_core")
+		if not ok then
+			return
+		end
+	end
+	Core.tell(source, "salary.paid", { amount = XEL.money(amount), job = job.label }, "success")
+end
+
+function Life.minute()
+	for source, s in playing() do
+		needs(source, s)
+		salary(source, s)
+	end
+end
+
+---------------------------------------------------------------------------
+-- Down and up again
+---------------------------------------------------------------------------
+
+local function start_timer(source: number, s)
+	s.downAt = now()
+	net.emit(source, "xel:client:death", {
+		visible = true,
+		seconds = Config.death.seconds,
+		fee = Config.death.fee,
+		canRespawn = true,
+	})
+end
+
+on("player_died", function(p, death)
+	local s = Core.sessions[p.id]
+	if not s or not s.character or not Config.death.enabled then
+		return
+	end
+	local c = s.character
+	Core.inventory.close(p.id)
+	local before = c.metadata.isDead == true
+	Core.characters.setMeta(c, "isDead", true)
+	start_timer(p.id, s)
+	if not before then
+		emit("xel:playerDown", p.id, death)
+	end
+end)
+
+on("player_respawned", function(p)
+	local s = Core.sessions[p.id]
+	if not s or not s.character or not s.character.metadata.isDead then
+		return
+	end
+	s.downAt = nil
+	Core.characters.setMeta(s.character, "isDead", false)
+	net.emit(p.id, "xel:client:death", { visible = false })
+	emit("xel:playerRevived", p.id)
+end)
+
+-- They waited long enough and give up on being found.
+net.on("xel:respawn", function(source)
+	local s = Core.sessions[source]
+	if not s or not s.character or not s.character.metadata.isDead or not s.downAt or not XEL.cooldown(source, "respawn", 3) then
+		return
+	end
+	if now() - s.downAt < Config.death.seconds - 1 then
+		return
+	end
+	local c = s.character
+	local fee = math.min(Config.death.fee, c.money[Config.death.account])
+	-- Once per death, even if the game is slow to get them up.
+	if fee > 0 and s.paidFor ~= s.downAt then
+		Core.money.remove(c, Config.death.account, fee, "hospital bill", "xel_core")
+		Core.tell(source, "death.fee", { amount = XEL.money(fee) }, "info")
+	end
+	if Config.death.loseItems and s.paidFor ~= s.downAt then
+		Core.inventory.clear(c.inventory)
+	end
+	s.paidFor = s.downAt
+	for _, need in { "hunger", "thirst" } do
+		Core.characters.setMeta(c, need, math.max(50, tonumber(c.metadata[need]) or 100))
+	end
+	local who = player(source)
+	local hospital = who and who.pos and Core.places.nearest("hospital", who.pos)
+	net.emit(source, "xel:body:revive", hospital and { x = hospital.x, y = hospital.y, z = hospital.z } or nil)
+end)
+
+-- Brings someone back where they lie, or at a point.
+function Life.revive(source: any, position: any)
+	local s = type(source) == "number" and Core.sessions[source]
+	if not s or not s.character then
+		return nil, "offline"
+	end
+	local at = position ~= nil and Core.point(position) or nil
+	if position ~= nil and not at then
+		return nil, "invalid_place"
+	end
+	if s.character.metadata.isDead then
+		net.emit(source, "xel:body:revive", at)
+	else
+		net.emit(source, "xel:body:heal")
+	end
+	return true
+end
+
+function Life.heal(source: any)
+	local s = type(source) == "number" and Core.sessions[source]
+	if not s or not s.character then
+		return nil, "offline"
+	end
+	if s.character.metadata.isDead then
+		return nil, "is_down"
+	end
+	net.emit(source, "xel:body:heal")
+	return true
+end
+
+function Life.teleport(source: any, position: any)
+	local s = type(source) == "number" and Core.sessions[source]
+	if not s or not s.character then
+		return nil, "offline"
+	end
+	local at = Core.point(position)
+	if not at then
+		return nil, "invalid_place"
+	end
+	net.emit(source, "xel:body:teleport", at)
+	return true
+end
+
+---------------------------------------------------------------------------
+-- Saving
+---------------------------------------------------------------------------
+
+-- Places are noted every few seconds, so a player who leaves has a fresh one.
+function Life.locate()
+	for source, s in playing() do
+		Core.sessionsApi.locate(source, s)
+	end
+end
+
+function Life.saveAll(): number
+	local n = 0
+	for _, s in playing() do
+		Core.characters.save(s.character)
+		n += 1
+	end
+	return n
+end

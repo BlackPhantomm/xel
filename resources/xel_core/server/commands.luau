@@ -1,0 +1,395 @@
+-- The core's own commands. Staff ones need the permission "command.<name>".
+
+local PLAYER = { name = "player", type = "player" }
+local AMOUNT = { name = "amount", type = "int", min = 1 }
+local ACCOUNT = { name = "account", type = "string", help = "cash, bank or dirty" }
+
+local function staff(name: string, help: string, args, fn)
+	XEL.registerCommand(name, { help = help, permission = "command." .. name, args = args }, function(ctx, a)
+		if not Core.ready then
+			return ctx.reply("The database isn't ready yet.")
+		end
+		fn(ctx, a)
+	end)
+end
+
+-- What was done, and who did it, for the server's log.
+local function log(ctx, text: string)
+	local who = ctx.isConsole and "console" or `#{ctx.source} {ctx.player and ctx.player.fullname or "?"}`
+	print(`[staff] {who}: {text}`)
+end
+
+-- "Done", or the reason in words.
+local function answer(ctx, ok, why, done: string)
+	if ok then
+		log(ctx, done)
+		return ctx.reply(done)
+	end
+	ctx.reply(L("error." .. tostring(why)))
+end
+
+local function character(p)
+	return Core.characters.acquire(p.citizenid)
+end
+
+---------------------------------------------------------------------------
+-- Everyone
+---------------------------------------------------------------------------
+
+XEL.registerCommand("whoami", { help = "Who you are, your job and your money", playersOnly = true }, function(ctx)
+	local p = ctx.player
+	ctx.reply(`{p.fullname} ({p.citizenid}), {p.job.label}: {p.job.grade.label}{p.job.onDuty and "" or " (off duty)"}`)
+	ctx.reply(`Cash {XEL.money(p.money.cash)}, bank {XEL.money(p.money.bank)}`)
+end)
+
+XEL.registerCommand("givecash", {
+	help = "Hand cash to someone next to you",
+	playersOnly = true,
+	args = { PLAYER, AMOUNT },
+}, function(ctx, a)
+	if a.player == ctx.player then
+		return ctx.reply(L("error.same_person"))
+	end
+	if ctx.player.metadata.isDead or not XEL.cooldown(ctx.source, "givecash", 1) then
+		return
+	end
+	if not ctx.player:isNear(a.player, Config.money.giveDistance) then
+		return ctx.reply(L("error.too_far"))
+	end
+	local ok, why = ctx.player:transferMoney(a.player, "cash", a.amount, "handed over")
+	if not ok then
+		return ctx.reply(L("error." .. tostring(why)))
+	end
+	ctx.player:notify(L("cash.gave", { amount = XEL.money(a.amount), name = a.player.fullname }), "success")
+	a.player:notify(L("cash.got", { amount = XEL.money(a.amount), name = ctx.player.fullname }), "info")
+end)
+
+XEL.registerCommand("logout", { help = "Back to your characters", playersOnly = true }, function(ctx)
+	if ctx.player.metadata.isDead then
+		return ctx.reply(L("error.is_down"))
+	end
+	Core.sessionsApi.logout(ctx.source)
+end)
+
+-- For games without the page (no WebView2, or Linux without it): the same choices in chat.
+XEL.registerCommand("char", {
+	help = "Choose or make a character without the page",
+	playersOnly = true,
+	allowUnloaded = true,
+	args = {
+		{ name = "action", type = "string", optional = true, help = "a number from the list, or new" },
+		{ name = "details", type = "text", optional = true, help = "for new: First Last YYYY-MM-DD m|f" },
+	},
+}, function(ctx, a)
+	local s = Core.sessions[ctx.source]
+	if not s or s.stage ~= "choosing" then
+		return ctx.reply(L("char.not_now"))
+	end
+	local n = XEL.int(a.action)
+	if n and s.list[n] then
+		return Core.sessionsApi.choose(ctx.source, s.list[n].citizenid)
+	end
+	if a.action == "new" and a.details then
+		local first, last, dob, sex = a.details:match("^(%S+)%s+(%S+)%s+(%d+%-%d+%-%d+)%s+([mf])$")
+		if not first then
+			return ctx.reply("/char new First Last YYYY-MM-DD m|f")
+		end
+		return Core.sessionsApi.create(ctx.source, {
+			firstname = first,
+			lastname = last,
+			dob = dob,
+			sex = sex,
+			nationality = "American",
+			model = Config.models[sex][1].id,
+		})
+	end
+	for i, c in s.list do
+		ctx.reply(`{i}. {c.fullname}, {c.job}`)
+	end
+	ctx.reply(L("char.help"))
+end)
+
+---------------------------------------------------------------------------
+-- Staff: people
+---------------------------------------------------------------------------
+
+staff("playerinfo", "Everything about a player", { PLAYER }, function(ctx, a)
+	local p = a.player
+	ctx.reply(`#{p.source} {p.name}: {p.fullname} ({p.citizenid}), born {p.dob}, group {p.group}`)
+	ctx.reply(`Job {p.job.name} {p.job.grade.level} ({p.job.onDuty and "on" or "off"} duty), gang {p.gang.name} {p.gang.grade.level}`)
+	ctx.reply(`Cash {XEL.money(p.money.cash)}, bank {XEL.money(p.money.bank)}, dirty {XEL.money(p.money.dirty)}`)
+end)
+
+staff("setgroup", "Set a player's staff group", { PLAYER, { name = "group", type = "string" } }, function(ctx, a)
+	-- Nobody hands out a group above their own.
+	local groups = Core.shared.groups
+	local wanted = groups[a.group]
+	if not ctx.isConsole and not is_admin(ctx.source) then
+		local mine = groups[ctx.player.group]
+		if not wanted or wanted.level > mine.level or groups[a.player.group].level > mine.level then
+			return ctx.reply(L("error.not_allowed"))
+		end
+	end
+	local ok, why = Core.characters.setGroup(character(a.player), a.group)
+	answer(ctx, ok, why, `{a.player.fullname} is now in the group {a.group}`)
+end)
+
+staff("setjob", "Give a job", { PLAYER, { name = "job", type = "string" }, { name = "grade", type = "int", min = 0, optional = true } }, function(ctx, a)
+	local ok, why = Core.characters.setJob(character(a.player), a.job, a.grade or 0)
+	answer(ctx, ok, why, `{a.player.fullname}: job {a.job}, grade {a.grade or 0}`)
+end)
+
+staff("setgang", "Put someone in a gang", { PLAYER, { name = "gang", type = "string" }, { name = "grade", type = "int", min = 0, optional = true } }, function(ctx, a)
+	local ok, why = Core.characters.setGang(character(a.player), a.gang, a.grade or 0)
+	answer(ctx, ok, why, `{a.player.fullname}: gang {a.gang}, grade {a.grade or 0}`)
+end)
+
+staff("addmoney", "Give money", { PLAYER, ACCOUNT, AMOUNT }, function(ctx, a)
+	local ok, why = Core.money.add(character(a.player), a.account, a.amount, "staff", "command")
+	answer(ctx, ok, why, `{a.player.fullname}: +{XEL.money(a.amount)} {a.account}`)
+end)
+
+staff("removemoney", "Take money", { PLAYER, ACCOUNT, AMOUNT }, function(ctx, a)
+	local ok, why = Core.money.remove(character(a.player), a.account, a.amount, "staff", "command")
+	answer(ctx, ok, why, `{a.player.fullname}: -{XEL.money(a.amount)} {a.account}`)
+end)
+
+staff("setmoney", "Set an account to an amount", { PLAYER, ACCOUNT, { name = "amount", type = "int", min = 0 } }, function(ctx, a)
+	local ok, why = Core.money.set(character(a.player), a.account, a.amount, "staff", "command")
+	answer(ctx, ok, why, `{a.player.fullname}: {a.account} set to {XEL.money(a.amount)}`)
+end)
+
+---------------------------------------------------------------------------
+-- Staff: items and vehicles
+---------------------------------------------------------------------------
+
+staff("giveitem", "Give items", { PLAYER, { name = "item", type = "string" }, { name = "count", type = "int", min = 1, optional = true } }, function(ctx, a)
+	local ok, why = Core.inventory.add(character(a.player).inventory, a.item, a.count or 1)
+	answer(ctx, ok, why, `{a.player.fullname}: +{a.count or 1} {a.item}`)
+end)
+
+staff("removeitem", "Take items", { PLAYER, { name = "item", type = "string" }, { name = "count", type = "int", min = 1, optional = true } }, function(ctx, a)
+	local ok, why = Core.inventory.remove(character(a.player).inventory, a.item, a.count or 1)
+	answer(ctx, ok, why, `{a.player.fullname}: -{a.count or 1} {a.item}`)
+end)
+
+staff("clearinventory", "Empty someone's pockets", { PLAYER }, function(ctx, a)
+	local ok, why = Core.inventory.clear(character(a.player).inventory)
+	answer(ctx, ok, why, `{a.player.fullname}: pockets emptied`)
+end)
+
+staff("openinv", "Look into someone's pockets", { PLAYER }, function(ctx, a)
+	if ctx.isConsole or a.player == ctx.player then
+		return
+	end
+	local ok, why = Core.inventory.open(ctx.source, character(a.player).inventory)
+	answer(ctx, ok, why, `opened the pockets of {a.player.fullname}`)
+end)
+
+staff("givevehicle", "Give a vehicle, parked in a garage", {
+	PLAYER,
+	{ name = "model", type = "string", help = "the model's hash in hex" },
+	{ name = "label", type = "text", optional = true },
+}, function(ctx, a)
+	local v, why = Core.vehicles.create(character(a.player), a.model, { label = a.label })
+	answer(ctx, v, why, v and `{a.player.fullname} owns {v.label}, plate {v.plate} (number {v.id}), garage {v.garage}`)
+end)
+
+staff("vehicleinfo", "The papers of the vehicle you are in, or of a plate", { { name = "plate", type = "text", optional = true } }, function(ctx, a)
+	local v
+	if a.plate then
+		v = Core.vehicles.byPlate(a.plate)
+	elseif not ctx.isConsole then
+		v = Core.vehicles.of(ctx.source)
+	end
+	if not v then
+		return ctx.reply(L("error.not_found"))
+	end
+	ctx.reply(`Number {v.id}: {v.label}, plate {v.plate}, owner {v.citizenid}, {v.state}, garage {v.garage}`)
+end)
+
+staff("impound", "Impound the vehicle you are in, or a number", { { name = "number", type = "int", min = 1, optional = true } }, function(ctx, a)
+	local v = not ctx.isConsole and Core.vehicles.of(ctx.source)
+	local id = a.number or (v and v.id)
+	if not id then
+		return ctx.reply(L("error.not_found"))
+	end
+	local ok, why = Core.vehicles.impound(id, nil, "staff")
+	answer(ctx, ok, why, `vehicle {id} impounded`)
+end)
+
+staff("deletevehicle", "Take a vehicle from its owner for good", { { name = "number", type = "int", min = 1 } }, function(ctx, a)
+	local ok, why = Core.vehicles.delete(a.number)
+	answer(ctx, ok, why, `vehicle {a.number} deleted`)
+end)
+
+---------------------------------------------------------------------------
+-- Staff: the body and the map
+---------------------------------------------------------------------------
+
+staff("revive", "Bring someone back", { { name = "player", type = "player", optional = true } }, function(ctx, a)
+	local p = a.player or ctx.player
+	if p then
+		local ok, why = Core.life.revive(p.source)
+		answer(ctx, ok, why, `{p.fullname} revived`)
+	end
+end)
+
+staff("heal", "Full health, no hunger or thirst", { { name = "player", type = "player", optional = true } }, function(ctx, a)
+	local p = a.player or ctx.player
+	if not p then
+		return
+	end
+	local ok, why = Core.life.heal(p.source)
+	if ok then
+		local c = character(p)
+		Core.characters.setMeta(c, "hunger", 100)
+		Core.characters.setMeta(c, "thirst", 100)
+	end
+	answer(ctx, ok, why, `{p.fullname} healed`)
+end)
+
+staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
+	local at = a.player:position()
+	if not ctx.isConsole and at then
+		local ok, why = Core.life.teleport(ctx.source, at)
+		answer(ctx, ok, why, `went to {a.player.fullname}`)
+	end
+end)
+
+staff("tphere", "Bring a player to you", { PLAYER }, function(ctx, a)
+	local at = not ctx.isConsole and ctx.player:position()
+	if at then
+		local ok, why = Core.life.teleport(a.player.source, at)
+		answer(ctx, ok, why, `brought {a.player.fullname}`)
+	end
+end)
+
+staff("coords", "Where you stand, ready to paste in a config", {}, function(ctx)
+	local at = not ctx.isConsole and ctx.player:position()
+	if at then
+		ctx.reply(string.format("x = %.2f, y = %.2f, z = %.2f", at.x, at.y, at.z))
+	end
+end)
+
+staff("setspawn", "New characters start where you stand", {}, function(ctx)
+	local at = not ctx.isConsole and ctx.player:position()
+	if at then
+		Core.spawnPoint = { x = at.x, y = at.y, z = at.z }
+		Core.setSetting("spawn", Core.spawnPoint)
+		answer(ctx, true, nil, "new characters start here")
+	end
+end)
+
+staff("broadcast", "A notice to everyone", { { name = "text", type = "text" } }, function(ctx, a)
+	net.emit(-1, "xel:ui:notify", { text = a.text, type = "info", title = L("announce"), ms = 12000 })
+	log(ctx, "announced: " .. a.text)
+end)
+
+---------------------------------------------------------------------------
+-- Staff: places
+---------------------------------------------------------------------------
+
+local function list_types(): string
+	local list = {}
+	for type_ in Core.places.types do
+		table.insert(list, type_)
+	end
+	table.sort(list)
+	return table.concat(list, ", ")
+end
+
+local place_help = {
+	"/place add <type> <name> [label]: a place where you stand",
+	"/place set <number> <setting> <value>: e.g. job police, radius 3, stock general (no value: removes it)",
+	"/place list [type], /place remove <number>, /place goto <number>",
+}
+
+XEL.registerCommand("place", {
+	help = "Put banks, garages, shops... on the map",
+	permission = "command.place",
+	args = {
+		{ name = "action", type = "string", optional = true, help = "add, set, list, remove or goto" },
+		{ name = "what", type = "string", optional = true },
+		{ name = "name", type = "string", optional = true },
+		{ name = "rest", type = "text", optional = true },
+	},
+}, function(ctx, a)
+	if not Core.ready then
+		return
+	end
+	if a.action == "add" and a.what and a.name then
+		if not Core.places.types[a.what] then
+			return ctx.reply(`No resource uses the type "{a.what}". Types: {list_types()}`)
+		end
+		local at = not ctx.isConsole and ctx.player:position()
+		if not at then
+			return ctx.reply("Stand where you want it.")
+		end
+		local p, why = Core.places.add({ type = a.what, name = a.name, label = a.rest, x = at.x, y = at.y, z = at.z })
+		if p then
+			local fields = Core.places.types[a.what].fields
+			if fields then
+				for name, help in fields do
+					ctx.reply(`Setting: /place set {p.id} {name} <value> ({help})`)
+				end
+			end
+		end
+		return answer(ctx, p, why, p and `place {p.id}: {p.type} "{p.label}"`)
+	end
+	local id = XEL.int(a.what)
+	if a.action == "set" and id and a.name then
+		local value: any = a.rest
+		if value ~= nil then
+			value = tonumber(value) or (if value == "true" then true elseif value == "false" then false else value)
+		end
+		local ok, why = Core.places.setData(id, a.name, value)
+		return answer(ctx, ok, why, `place {id}: {a.name} = {tostring(value)}`)
+	elseif a.action == "remove" and id then
+		local ok, why = Core.places.remove(id)
+		return answer(ctx, ok, why, `place {id} removed`)
+	elseif a.action == "goto" and id and not ctx.isConsole then
+		for _, p in Core.places.list() do
+			if p.id == id then
+				return answer(ctx, Core.life.teleport(ctx.source, p), nil, `went to place {id}`)
+			end
+		end
+		return ctx.reply(L("error.not_found"))
+	elseif a.action == "list" then
+		local list = Core.places.list(a.what)
+		for i, p in list do
+			if i > 40 then
+				ctx.reply(`... and {#list - 40} more: give a type`)
+				break
+			end
+			ctx.reply(string.format("%d %s %s \"%s\" at %.0f, %.0f, %.0f", p.id, p.type, p.name, p.label, p.x, p.y, p.z))
+		end
+		return ctx.reply(`{#list} places. Types: {list_types()}`)
+	end
+	for _, line in place_help do
+		ctx.reply(line)
+	end
+	ctx.reply("Types: " .. list_types())
+end)
+
+---------------------------------------------------------------------------
+-- The server's owner
+---------------------------------------------------------------------------
+
+staff("saveall", "Save every character now", {}, function(ctx)
+	answer(ctx, true, nil, `{Core.life.saveAll()} characters being saved`)
+end)
+
+staff("xel", "The state of the framework", {}, function(ctx)
+	local playing, choosing = 0, 0
+	for _, s in Core.sessions do
+		if s.character then
+			playing += 1
+		else
+			choosing += 1
+		end
+	end
+	ctx.reply(`XEL {Core.version}: {playing} playing, {choosing} joining or choosing`)
+	ctx.reply(`Database: {Core.db.healthy and "working" or "NOT SAVING"}, {Core.db.waiting()} changes waiting, {Core.db.lost} given up`)
+	ctx.reply(`{#Core.places.list()} places. Place types: {list_types()}`)
+end)

@@ -1,0 +1,240 @@
+// The list menu and the dialog form.
+// After an answer the screen stays until the Luau side closes it or sends the next one: scripts often
+// ask again at once, and the screen shouldn't blink in between.
+'use strict';
+
+(() => {
+  const { t, h, text, list, number } = UI;
+  const PATIENCE = 1500; // then it closes by itself
+
+  // ---------------------------------------------------------------- list menu
+
+  const menu = document.getElementById('menu');
+  let shown = null; // {id, items, cursor, busy, rows, place, error}
+  const menuLayer = UI.layer(menu, 30, { key: onMenuKey, focus: () => UI.focus(menu.querySelector('.rows')) });
+
+  UI.handlers.menu = (message) => {
+    if (!message.open) {
+      if (shown && (message.id === undefined || message.id === shown.id)) hideMenu();
+      return;
+    }
+    const items = list(message.items);
+    const keep = shown && shown.id === message.id ? shown.cursor : -1;
+    shown = { id: message.id, items, cursor: -1, busy: false };
+    const pictures = items.some((item) => Object.hasOwn(ICONS, text(item.icon)));
+    shown.rows = items.map((item, i) => h('div', {
+      class: 'row', role: 'option', id: `menu-${i}`, 'aria-disabled': String(item.disabled === true),
+      onmousemove: () => moveTo(i),
+      onclick: () => { if (isOpen(i)) { moveTo(i); choose(); } },
+    },
+      pictures ? h('span', { class: 'picture' }, Object.hasOwn(ICONS, text(item.icon)) ? icon(text(item.icon)) : null) : null,
+      h('span', { class: 'words' }, h('span', { class: 'name' }, text(item.label)),
+        text(item.description) ? h('span', { class: 'about' }, text(item.description)) : null),
+      text(item.right) ? h('span', { class: 'right' }, text(item.right)) : null));
+    shown.place = h('span', { class: 'place' });
+    shown.error = h('p', { class: 'error', role: 'alert', hidden: true });
+    menu.replaceChildren(...[
+      h('header', {}, h('h1', { id: 'menu-title' }, text(message.title)), text(message.subtitle) ? h('p', {}, text(message.subtitle)) : null),
+      h('div', { class: 'rows', role: 'listbox', tabindex: 0, 'aria-labelledby': 'menu-title' },
+        items.length ? shown.rows : h('p', { class: 'say' }, t('menu_empty'))),
+      shown.error,
+      h('footer', {}, UI.hint('accept', t('menu_select')), UI.hint('back', t('menu_close')), shown.place)]);
+    menuLayer.show();
+    if (document.activeElement !== menu.querySelector('.rows') && UI.isFront(menuLayer)) UI.focus(menu.querySelector('.rows'));
+    moveTo(isOpen(keep) ? keep : items.findIndex((_, i) => isOpen(i)));
+  };
+
+  const isOpen = (i) => !!shown.items[i] && shown.items[i].disabled !== true;
+
+  function moveTo(i) {
+    if (!shown || shown.busy || !isOpen(i) || i === shown.cursor) return;
+    shown.rows[shown.cursor]?.removeAttribute('data-cur');
+    shown.cursor = i;
+    const row = shown.rows[i];
+    row.setAttribute('data-cur', '');
+    row.scrollIntoView({ block: 'nearest' });
+    menu.querySelector('.rows').setAttribute('aria-activedescendant', row.id);
+    shown.place.textContent = t('menu_position', { n: i + 1, max: shown.items.length });
+  }
+
+  // The next row that can be chosen, going round at the ends when `by` is one step.
+  function walk(by) {
+    const total = shown.items.length;
+    const round = Math.abs(by) === 1;
+    let i = shown.cursor;
+    for (let tries = 0; tries < total; tries += 1) {
+      i += Math.sign(by) * (tries === 0 ? Math.abs(by) : 1);
+      if (round) i = (i + total) % total;
+      else if (i < 0 || i >= total) { edge(by > 0 ? total - 1 : 0, by > 0 ? -1 : 1); return; }
+      if (isOpen(i)) { moveTo(i); return; }
+    }
+  }
+  function edge(from, by) {
+    for (let i = from; i >= 0 && i < shown.items.length; i += by) if (isOpen(i)) { moveTo(i); return; }
+  }
+
+  function onMenuKey(action) {
+    if (action === 'back') closeMenu();
+    else if (action === 'accept') choose();
+    else if (action === 'up') walk(-1);
+    else if (action === 'down') walk(1);
+    else if (action === 'page_up') walk(-8);
+    else if (action === 'page_down') walk(8);
+    else if (action === 'home') edge(0, 1);
+    else if (action === 'end') edge(shown.items.length - 1, -1);
+    return true;
+  }
+
+  async function choose() {
+    const mine = shown;
+    if (!mine || mine.busy || !isOpen(mine.cursor)) return;
+    mine.busy = true;
+    mine.error.hidden = true;
+    const answer = await UI.post('menuSelect', { id: mine.id, index: mine.cursor + 1 });
+    if (shown !== mine) return; // another menu is already there
+    if (answer.ok) { setTimeout(() => { if (shown === mine) hideMenu(); }, PATIENCE); return; }
+    mine.busy = false;
+    mine.error.textContent = UI.errorText(answer.error);
+    mine.error.hidden = false;
+  }
+
+  function closeMenu() {
+    if (shown.busy) return; // already answered
+    const { id } = shown;
+    hideMenu();
+    UI.post('menuClose', { id });
+  }
+
+  function hideMenu() {
+    shown = null;
+    menuLayer.hide();
+    menu.replaceChildren();
+  }
+
+  // ---------------------------------------------------------------- dialog
+
+  const root = document.getElementById('dialog');
+  let form = null; // {id, fields, busy, error}
+  const dialogLayer = UI.layer(root, 40, {
+    key(action, el) {
+      if (action === 'back') { closeDialog(); return true; }
+      if (action === 'accept' && el?.matches('input')) { submit(); return true; }
+      return false;
+    },
+    focus: () => UI.focus(form?.fields[0]?.stop ?? root.querySelector('.button')),
+  });
+
+  UI.handlers.dialog = (message) => {
+    if (!message.open) {
+      if (form && (message.id === undefined || message.id === form.id)) hideDialog();
+      return;
+    }
+    const fields = list(message.fields).map(buildField);
+    const words = (value, key) => text(value) || t(key);
+    form = { id: message.id, fields, busy: false, error: h('p', { class: 'error', role: 'alert', hidden: true }) };
+    root.replaceChildren(h('div', { class: 'sheet' },
+      h('h1', { id: 'dialog-title' }, text(message.title)),
+      text(message.text) ? h('p', { class: 'text' }, text(message.text)) : null,
+      fields.map((f) => f.el),
+      form.error,
+      h('div', { class: 'buttons' },
+        h('button', { class: 'button primary', onclick: submit }, words(message.confirm, fields.length ? 'dialog_confirm' : 'dialog_yes')),
+        h('button', { class: 'button', onclick: closeDialog }, words(message.cancel, fields.length ? 'dialog_cancel' : 'dialog_no')))));
+    const already = dialogLayer.open;
+    dialogLayer.show();
+    if (already && UI.isFront(dialogLayer)) dialogLayer.land();
+  };
+
+  // Each field gives its element, where the focus lands, and read(): {value} or {error}.
+  function buildField(def) {
+    const label = text(def.label) || text(def.name);
+    const problem = h('p', { class: 'problem', hidden: true });
+    const required = def.required === true;
+    const min = def.min === undefined ? null : number(def.min, null);
+    const max = def.max === undefined ? null : number(def.max, null);
+    const wrap = (control, stop, read) => ({
+      name: text(def.name), stop, problem, read, el: h('div', { class: 'field' }, h('span', { class: 'label' }, label), control, problem),
+    });
+
+    if (def.type === 'check') {
+      let on = def.default === true;
+      const box = h('button', { class: 'check', role: 'checkbox', onclick: () => { on = !on; problem.hidden = true; box.removeAttribute('aria-invalid'); draw(); } },
+        h('span', { class: 'box' }, icon('check')), label);
+      const draw = () => box.setAttribute('aria-checked', String(on));
+      draw();
+      return {
+        name: text(def.name), stop: box, problem, el: h('div', { class: 'field' }, box, problem),
+        read: () => (required && !on ? { error: t('dialog_required_check') } : { value: on }),
+      };
+    }
+    if (def.type === 'select') {
+      const choice = UI.choice({
+        options: def.options, value: def.default, label, onchange: () => { problem.hidden = true; choice.stop.removeAttribute('aria-invalid'); },
+      });
+      return wrap(choice.el, choice.stop, () => (required && choice.value === undefined ? { error: t('dialog_required_choice') } : { value: choice.value }));
+    }
+
+    const isNumber = def.type === 'number';
+    const input = h('input', {
+      type: 'text',
+      inputmode: isNumber ? 'decimal' : undefined,
+      maxlength: !isNumber && max > 0 ? max : 500,
+      placeholder: text(def.placeholder) || undefined,
+      value: text(def.default),
+      autocomplete: 'off',
+      spellcheck: 'false',
+      'aria-label': label,
+      oninput: () => { problem.hidden = true; input.removeAttribute('aria-invalid'); },
+    });
+    return wrap(input, input, () => {
+      const value = input.value.trim();
+      if (!value) return required ? { error: t('dialog_required') } : { value: isNumber ? undefined : '' };
+      if (isNumber) {
+        const n = Number(value.replace(',', '.'));
+        if (!Number.isFinite(n)) return { error: t('dialog_not_number') };
+        if (min !== null && n < min) return { error: t('dialog_min', { min: UI.count(min) }) };
+        if (max !== null && n > max) return { error: t('dialog_max', { max: UI.count(max) }) };
+        return { value: n };
+      }
+      if (min !== null && value.length < min) return { error: t('dialog_min_length', { min }) };
+      if (max !== null && value.length > max) return { error: t('dialog_max_length', { max }) };
+      return { value };
+    });
+  }
+
+  async function submit() {
+    const mine = form;
+    if (!mine || mine.busy) return;
+    const values = {};
+    let first = null;
+    for (const field of mine.fields) {
+      const { value, error } = field.read();
+      field.problem.hidden = !error;
+      field.problem.textContent = error ?? '';
+      field.stop.toggleAttribute('aria-invalid', false);
+      if (error) { field.stop.setAttribute('aria-invalid', 'true'); first ??= field; } else if (value !== undefined) values[field.name] = value;
+    }
+    if (first) { UI.focus(first.stop); return; }
+    mine.busy = true;
+    mine.error.hidden = true;
+    const answer = await UI.post('dialogSubmit', { id: mine.id, values });
+    if (form !== mine) return;
+    if (answer.ok) { setTimeout(() => { if (form === mine) hideDialog(); }, PATIENCE); return; }
+    mine.busy = false;
+    mine.error.textContent = UI.errorText(answer.error);
+    mine.error.hidden = false;
+  }
+
+  function closeDialog() {
+    if (!form || form.busy) return;
+    const { id } = form;
+    hideDialog();
+    UI.post('dialogClose', { id });
+  }
+
+  function hideDialog() {
+    form = null;
+    dialogLayer.hide();
+    root.replaceChildren();
+  }
+})();

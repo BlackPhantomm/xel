@@ -1,0 +1,108 @@
+-- What the other files of this resource share, in one table.
+
+Jobs = {}
+
+local record = player -- the platform's player(id): elsewhere `player` is a character
+local english = Config.text.en
+local mine = Config.text[Config.locale] or english
+
+-- A line of Config.text, English where the translation lacks it.
+local function say(key: string, values): string
+	local text = mine[key] or english[key] or key
+	if values then
+		text = text:gsub("{(%w+)}", values)
+	end
+	return text
+end
+Jobs.say = say
+
+-- What something of the config is called: Jobs.name("licences", "weapon").
+function Jobs.name(kind: string, id): string
+	return (mine[kind] and mine[kind][id]) or english[kind][id] or tostring(id)
+end
+
+function Jobs.item(name: string): string
+	local item = XEL.shared.items[name]
+	return item and item.label or name
+end
+
+-- The core's short reason, in words.
+function Jobs.why(reason): string
+	local code = tostring(reason)
+	local list = mine.reasons or english.reasons
+	local text = list[code] or english.reasons[code]
+	if not text then
+		print("refused: " .. code) -- one config.luau has no words for: the owner should see it
+		text = list.other or english.reasons.other
+	end
+	return text
+end
+
+-- Still connected, and still playing this character.
+function Jobs.here(player): boolean
+	return player.source ~= nil and XEL.getPlayer(player.source) == player
+end
+
+-- In reach, and in the same world (zone).
+function Jobs.close(player, target): boolean
+	return table.find(XEL.nearbyPlayers(player.source, Config.reach), target) ~= nil
+end
+
+-- Whether `player` may do this to `target` now; tells them why not. Asked before a
+-- wait and again after it: either of them may have moved, left, gone down or lost
+-- the job in between. `kind` is the job's type; `target` may be left out.
+function Jobs.can(player, kind: string, grade: number?, target): boolean
+	if not Jobs.here(player) then
+		return false
+	end
+	local no
+	if player.job.type ~= kind then
+		no = "notYourJob"
+	elseif not player.job.onDuty then
+		no = "offDuty"
+	elseif player.job.grade.level < (grade or 0) then
+		no = "lowGrade"
+	elseif player.metadata.isDead or player.metadata.cuffed then
+		no = "unable"
+	elseif target and target ~= player and not Jobs.close(player, target) then
+		no = "tooFar"
+	end
+	if no then
+		player:notify(say(no), "error")
+		return false
+	end
+	return true
+end
+
+-- Runs `fn` unless the same thing is already under way: two officers can't fine one
+-- person at once. Let go of even if `fn` fails. False when it was under way.
+local busy = {}
+function Jobs.once(key: string, fn): boolean
+	if busy[key] then
+		return false
+	end
+	busy[key] = true
+	local ok, reason = pcall(fn)
+	busy[key] = nil
+	if not ok then
+		error(reason, 0)
+	end
+	return true
+end
+
+-- "240 m to the north-east" of `from`, for someone who has to go there.
+function Jobs.where(from, to): string
+	local a = from.source and record(from.source)
+	local b = to.source and record(to.source)
+	if not a or not b or not a.pos or not b.pos or a.zone ~= b.zone then
+		return say("whereUnknown")
+	end
+	local meters = XEL.distance(a.pos, b.pos)
+	-- x grows to the east and y to the north. Clockwise from north, in eighths.
+	local turn = math.deg(math.atan2(b.pos.x - a.pos.x, b.pos.y - a.pos.y))
+	local eighth = math.floor(turn / 45 + 0.5) % 8 + 1
+	return say("whereKnown", {
+		distance = meters < 100 and math.floor(meters) or math.floor(meters / 10) * 10,
+		direction = Jobs.name("directions", eighth),
+	})
+end

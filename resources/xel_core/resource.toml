@@ -1,0 +1,49 @@
+description = "XEL framework: characters, money, jobs, items, vehicles"
+version = "0.1.0"
+server_scripts = [
+    "sdk/xel.luau",
+    "config/config.luau",
+    "config/permissions.luau",
+    "config/jobs.luau",
+    "config/gangs.luau",
+    "config/items.luau",
+    "config/weapons.luau",
+    "config/models.luau",
+    "config/places.luau",
+    "locales/en.luau",
+    "locales/fr.luau",
+    "server/util.luau",
+    "server/db.luau",
+    "server/schema.luau",
+    "server/registry.luau",
+    "server/money.luau",
+    "server/inventory.luau",
+    "server/characters.luau",
+    "server/society.luau",
+    "server/vehicles.luau",
+    "server/weapons.luau",
+    "server/places.luau",
+    "server/sessions.luau",
+    "server/life.luau",
+    "server/rpc.luau",
+    "server/commands.luau",
+    "server/main.luau",
+]
+client_scripts = [
+    "sdk/xel.luau",
+    "client/textui.luau",
+    "client/page.luau",
+    "client/body.luau",
+    "client/places.luau",
+    "client/main.luau",
+]
+ui_page = "ui/index.html"
+files = [
+    "ui/index.html",
+    "ui/main.css",
+    "ui/icons.js",
+    "ui/main.js",
+    "ui/characters.js",
+    "ui/inventory.js",
+    "ui/menus.js",
+]

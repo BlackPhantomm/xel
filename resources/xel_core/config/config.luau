@@ -1,0 +1,86 @@
+-- Settings of your server. Restart xel_core (`restart xel_core`) after a change.
+-- Everything here stays on the server; players only receive what they need.
+
+Config = {
+	locale = "en", -- a file in locales/: "en", "fr"
+	currency = "$",
+	debug = false, -- true: more lines in the console
+
+	-- The look of the interface. Leave a line out to keep the default.
+	theme = {
+		accent = "#4f8cff",
+		-- surface = "#16181d", text = "#f2f4f8", radius = 6, font = "Segoe UI",
+		-- name = "My server", logo = "logo.png", -- shown when choosing a character (put the file in ui/, and in `files` of resource.toml)
+	},
+
+	-- What a new character starts with.
+	start = {
+		money = { cash = 500, bank = 2500, dirty = 0 },
+		items = { { name = "water", count = 2 }, { name = "bread", count = 2 }, { name = "phone", count = 1 } },
+		job = { name = "unemployed", grade = 0 },
+	},
+
+	characters = {
+		slots = 3, -- characters per player
+		canDelete = true, -- players may delete their own (kept in the database, hidden)
+		isolate = true, -- nobody sees a player who is still choosing
+		minAge = 18,
+		maxAge = 90,
+		-- Where characters without a saved position start: {x=, y=, z=}. nil leaves
+		-- them where the game puts them. `/setspawn` in game sets it for you.
+		spawn = nil,
+	},
+
+	money = {
+		max = 1000000000000, -- most an account may hold
+		keepDays = 60, -- days the list of money movements is kept (0: for ever)
+		giveDistance = 5, -- metres, for handing over cash or items
+	},
+
+	paycheck = {
+		minutes = 15, -- 0: no salaries
+		account = "bank",
+		fromSociety = false, -- true: a job with a shared account pays from it, while it can
+	},
+
+	inventory = {
+		slots = 30,
+		maxWeight = 30000, -- grams
+	},
+
+	needs = {
+		enabled = true,
+		hungerMinutes = 100, -- minutes from full to empty
+		thirstMinutes = 70,
+		deadly = false, -- true: at zero for 5 minutes, they collapse
+	},
+
+	death = {
+		enabled = true, -- false: the game's own respawn
+		seconds = 180, -- before they may respawn on their own
+		fee = 500, -- taken from the bank when they do (never below zero)
+		account = "bank",
+		loseItems = false, -- true: pockets are emptied on respawn
+		rejoinDead = true, -- leaving while down doesn't save you
+	},
+
+	vehicles = {
+		plate = "AAA 000", -- A: a letter, 0: a digit
+		maxOut = 1, -- vehicles one character may have out at once
+		onLeave = "garage", -- where a vehicle left out goes: "garage" or "impound"
+		impoundFee = 500,
+	},
+
+	weapons = {
+		-- The server cancels the damage of a weapon that isn't in the attacker's
+		-- pockets: the game itself gives weapons away, and no script can take one back.
+		enforce = true,
+		blockUnknown = false, -- also cancel weapons this server has no item for
+	},
+
+	keys = { inventory = "f2", interact = "e" },
+
+	blips = { enabled = true, max = 12 }, -- the nearest places shown on the map (the game takes 20 at most)
+
+	saveSeconds = 60, -- positions and needs; money and items are saved at once
+}

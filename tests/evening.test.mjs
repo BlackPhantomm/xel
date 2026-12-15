@@ -1,0 +1,273 @@
+// Every resource together, as on an evening of play: an admin puts the map
+// together, people buy, sell, work, get hurt. `node tests/evening.test.mjs [part of a name]`
+import { Server, test, finish, until, sleep } from './harness.mjs';
+
+const ALL = ['xel_core', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_template'];
+const s = await new Server({
+  ours: ALL,
+  config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }',
+  files: { 'xel_template/resource.toml': t => t.replace('autostart = false', 'autostart = true') },
+}).start();
+let ann, bob, cop, doc;
+const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10] };
+
+const go = async (p, where) => { p.move(at[where]); await sleep(150); };
+const use = async (p, type) => {
+  const place = await until(`${p.name} to know of a ${type}`, () => p.places?.find(x => x.type === type));
+  await sleep(750);
+  p.ui = {};
+  p.emit('xel:place:use', place.id);
+};
+const close = async p => { const ui = await until(p.name + ' to have a menu', () => p.ui.id && p.ui); p.ui = {}; p.emit('xel:ui:result', ui.id, false); };
+
+await test('everything starts without a word of complaint', async () => {
+  await s.line(/XEL .* ready/);
+  await sleep(500);
+  const out = await s.run('resources', /\d+ resources in/);
+  for (const name of ALL) await s.line(new RegExp(`${name} .*running`));
+  if (s.errors().length) throw new Error(s.errors().join('\n'));
+});
+
+await test('four people arrive', async () => {
+  for (const [name, first] of [['ann', 'Ann'], ['bob', 'Bob'], ['cop', 'Carla'], ['doc', 'Dora']]) {
+    const p = await s.join(name, at.bank);
+    await p.hello();
+    await p.create(first, 'Moss');
+    if (name === 'ann') ann = p; else if (name === 'bob') bob = p; else if (name === 'cop') cop = p; else doc = p;
+  }
+  await s.run(`setgroup ${ann.id} admin`, /group admin/);
+  await s.run(`setjob ${cop.id} police 4`, /job police, grade 4/);
+  await s.run(`setjob ${doc.id} ambulance 2`, /job ambulance/);
+});
+
+await test('the admin builds the map by walking it', async () => {
+  for (const [where, line, settings] of [
+    ['bank', 'bank central Central bank'], ['garage', 'garage central Central garage'], ['impound', 'impound city City impound'],
+    ['shop', 'shop corner Corner shop', ['stock general']], ['dealer', 'dealership north North cars'],
+    ['office', 'office police Police office', ['job police']], ['duty', 'duty station Front desk', ['job police']],
+    ['armoury', 'armoury station Armoury', ['job police']], ['stand', 'flyerstand first Flyers'],
+  ]) {
+    await go(ann, where);
+    const from = ann.events.length;
+    ann.say('/place add ' + line);
+    const told = await ann.told(/^place (\d+):/, from);
+    for (const x of settings ?? []) {
+      const f = ann.events.length;
+      ann.say(`/place set ${told.match(/\d+/)[0]} ${x}`);
+      await ann.told(/= /, f);
+    }
+  }
+  await until('bob to have the map', () => bob.places?.length === 9);
+});
+
+await test('bank: in, out, to someone else, and what happened', async () => {
+  await go(bob, 'bank');
+  await use(bob, 'bank');
+  await bob.choose('^Deposit'); await bob.fill({ amount: 400 });
+  await until('the deposit', () => bob.data.money.cash === 600 && bob.data.money.bank === 50400);
+  await sleep(1000);
+  await bob.choose('^Withdraw'); await bob.fill({ amount: 100 });
+  await until('the withdrawal', () => bob.data.money.cash === 700 && bob.data.money.bank === 50300);
+  await sleep(1000);
+  await bob.choose('^Transfer'); await bob.fill({ to: ann.data.citizenid.toLowerCase(), amount: 300 });
+  await bob.fill({});
+  await until('the transfer', () => bob.data.money.bank === 50000 && ann.data.money.bank === 50300);
+  await bob.choose('movements');
+  const list = await until('the list', () => bob.ui.kind === 'menu' && /movements/.test(bob.ui.def.title) && bob.ui.def.items);
+  if (!/Transfer/.test(list[0].label) || list[0].right !== '-$300') throw new Error(JSON.stringify(list[0]));
+  await close(bob); await close(bob);
+});
+
+await test('bank: lies in the form change nothing', async () => {
+  for (const lie of [{ amount: -50 }, { amount: 1e15 }, { amount: 0.5 }, { amount: 'x' }, { amount: null }, 'x', {}, { amount: { x: 1 } }, [1]]) {
+    await use(bob, 'bank');
+    await bob.choose('^Deposit'); await bob.fill(lie);
+    await close(bob);
+  }
+  if (bob.data.money.bank !== 50000 || bob.data.money.cash !== 700) throw new Error(JSON.stringify(bob.data.money));
+});
+
+await test('bank: walking away with the form open', async () => {
+  await use(bob, 'bank');
+  await bob.choose('^Deposit');
+  await go(bob, 'stand');
+  const from = bob.events.length;
+  await bob.fill({ amount: 100 });
+  await bob.told(/walked away/i, from);
+  if (bob.data.money.bank !== 50000) throw new Error('paid in from afar');
+  await use(bob, 'bank');
+  await bob.told(/Too far/, from);
+});
+
+await test('shop: pays once, gets the goods', async () => {
+  await go(bob, 'shop');
+  await use(bob, 'shop');
+  await bob.choose('^Burger'); await bob.fill({ count: 3, account: 'cash' });
+  await until('three burgers', () => bob.data.items.burger === 3 && bob.data.money.cash === 700 - 36);
+});
+
+await test('dealership to garage: buy, take out, drive, store', async () => {
+  await go(bob, 'dealer');
+  await use(bob, 'dealership');
+  await bob.choose('sedans');
+  const menu = await until('the cars', () => bob.ui.kind === 'menu' && /sedans/i.test(bob.ui.def.title) && bob.ui.def);
+  const i = menu.items.findIndex(x => Number(x.right.replace(/\D/g, '')) <= 30000);
+  const price = Number(menu.items[i].right.replace(/\D/g, '')), label = menu.items[i].label;
+  const bank = bob.data.money.bank;
+  bob.emit('xel:ui:result', bob.ui.id, i + 1); bob.ui = {};
+  await bob.choose('bank');
+  await bob.told(/is yours/);
+  if (bob.data.money.bank !== bank - price) throw new Error('charged ' + (bank - bob.data.money.bank));
+  await go(bob, 'garage');
+  await use(bob, 'garage');
+  await bob.choose(label.replace(/[^\w ]/g, '.'));
+  const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
+  bob.order({ do: 'object', id: car.id });
+  bob.car = label;
+  await sleep(3500); // the garage takes one thing at a time
+  const mark = bob.events.length;
+  await use(bob, 'garage');
+  await until('the car to be gone', () => !bob.objects.has(car.id), 3000).catch(e => { throw new Error(e.message + '; told: ' + JSON.stringify(bob.notices(mark)) + '; menu: ' + JSON.stringify(bob.ui.def)); });
+  bob.order({ do: 'seat', object: 0 });
+  await sleep(3500);
+});
+
+await test('a car left somewhere is fetched by the impound, for money', async () => {
+  await use(bob, 'garage');
+  await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
+  const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  await go(bob, 'impound');
+  await sleep(3500);
+  const money = bob.data.money.bank + bob.data.money.cash;
+  await use(bob, 'impound');
+  await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
+  await bob.choose('bank');
+  await until('the old one to be gone', () => !bob.objects.has(car.id));
+  if (bob.data.money.bank + bob.data.money.cash >= money) throw new Error('free of charge');
+});
+
+await test('company: hiring, the account, and no acting above one\'s grade', async () => {
+  await s.run(`setjob ${cop.id} police 4`, /police/);
+  await go(cop, 'office'); bob.move([251, 0, 10]); await sleep(200);
+  await use(cop, 'office');
+  await cop.choose('Pay in'); await cop.fill({ amount: 2000, account: 'bank' });
+  await until('the money', () => cop.data.money.bank === 48000);
+  await sleep(1000);
+  await cop.choose('Hire'); await cop.choose('Bob');
+  const ask = await until('the offer', () => bob.ui.kind === 'dialog' && bob.ui);
+  if (!/Job offer/.test(ask.def.title)) throw new Error(ask.def.title);
+  await bob.fill({});
+  await until('bob to be hired', () => bob.data.job.name === 'police');
+  bob.ui = {};
+  const from = bob.events.length;
+  await sleep(800);
+  bob.say('/company');
+  await bob.told(/Only the boss/, from);
+});
+
+await test('police: duty, cuffs, a search, a fine', async () => {
+  await go(cop, 'duty');
+  if (cop.data.job.onDuty) throw new Error('on duty already');
+  await use(cop, 'duty');
+  await until('on duty', () => cop.data.job.onDuty === true);
+  await go(cop, 'armoury'); await use(cop, 'armoury');
+  await cop.choose('Handcuffs');
+  await until('handcuffs', () => cop.data.items.handcuffs >= 1);
+  ann.move([350.5, 0, 10]); await sleep(200);
+  const progress = async (p, ms) => { const e = await p.next('xel:ui:progress', () => true, 5000, 0); p.events = p.events.filter(x => x !== e); await sleep(ms); p.emit('xel:ui:result', e.args[0], true); };
+  cop.say(`/cuff ${ann.id}`);
+  await progress(cop, 2600);
+  await until('ann in handcuffs', () => ann.data.metadata.cuffed === true);
+  ann.inventory = null; ann.emit('xel:inv:open'); await sleep(400);
+  if (ann.inventory) throw new Error('reaches into her pockets in handcuffs');
+  cop.say(`/search ${ann.id}`);
+  await progress(cop, 4100);
+  await until('her pockets', () => cop.inventory?.other?.items.some(i => i.name === 'phone'));
+  const phone = cop.inventory.other.items.find(i => i.name === 'phone');
+  cop.emit('xel:inv:move', 'other', phone.slot, 'player', 25, 1);
+  await until('the phone to change hands', () => !ann.data.items.phone && cop.data.items.phone === 2);
+  cop.emit('xel:inv:close');
+  cop.say(`/uncuff ${ann.id}`);
+  await progress(cop, 2600);
+  await until('ann free', () => !ann.data.metadata.cuffed);
+  const bank = ann.data.money.bank;
+  ann.ui = {};
+  cop.say(`/fine ${ann.id} 250 parked on the beach`);
+  await ann.fill({});
+  await until('the fine paid', () => ann.data.money.bank === bank - 250);
+  // Too early to be true.
+  cop.say(`/cuff ${ann.id}`);
+  await sleep(200);
+  await progress(cop, 100);
+  await sleep(400);
+  if (ann.data.metadata.cuffed) throw new Error('cuffed in no time');
+});
+
+await test('someone goes down: the call, the rescue', async () => {
+  doc.say('/duty');
+  await until('the doctor on duty', () => doc.data.job.onDuty === true);
+  const from = doc.events.length;
+  bob.order({ do: 'died', weapon: '362c337e' });
+  await until('bob down', () => bob.data.metadata.isDead === true);
+  await until('the doctor to hear of it', () => doc.notices(from).length > 0);
+  await s.run(`giveitem ${doc.id} medkit 1`, /medkit/);
+  doc.move([bob.at[0] + 0.5, bob.at[1], bob.at[2]]); await sleep(200);
+  const mark = doc.events.length;
+  doc.say(`/rescue ${bob.id}`);
+  const bar = await doc.next('xel:ui:progress', () => true, 5000, mark);
+  await sleep(bar.args[1].ms + 50);
+  const b = bob.events.length;
+  doc.emit('xel:ui:result', bar.args[0], true);
+  await bob.next('xel:body:revive', () => true, 5000, b);
+  bob.order({ do: 'respawned' });
+  await until('bob up', () => bob.data.metadata.isDead === false);
+});
+
+await test('the template works as it stands, callback included', async () => {
+  await go(bob, 'stand');
+  await use(bob, 'flyerstand');
+  await bob.fill({});
+  await until('a flyer', () => bob.data.items.flyer === 1);
+  const from = bob.events.length;
+  bob.emit('xel:cb:xel_template', 'x1', 'count');
+  const e = await bob.next('xel:cbr:xel_template', () => true, 4000, from);
+  if (e.args[1] !== true || !/1/.test(e.args[2])) throw new Error(JSON.stringify(e.args));
+});
+
+await test('resources restart alone and find everyone again', async () => {
+  for (const name of ['xel_banking', 'xel_jobs', 'xel_core']) {
+    const n = s.lines.length;
+    await s.run('restart ' + name);
+    await s.line(name === 'xel_core' ? /XEL .* ready/ : new RegExp(name), 10000, n);
+  }
+  bob.data = null; bob.places = null; bob.characters = null;
+  bob.emit('xel:hello:player', false);
+  await until('bob to go on', () => bob.data && bob.places?.length === 9);
+  await go(bob, 'bank');
+  await use(bob, 'bank');
+  await bob.choose('^Deposit'); await bob.fill({ amount: 1 });
+  await close(bob);
+});
+
+await test('a player who sends rubbish breaks nothing', async () => {
+  const eve = await s.join('eve', at.bank);
+  await eve.hello();
+  await eve.create('Eve', 'Moss');
+  const names = ['xel:inv:move', 'xel:inv:use', 'xel:inv:give', 'xel:inv:destroy', 'xel:place:use', 'xel:ui:result', 'xel:char:select', 'xel:char:create', 'xel:char:delete', 'xel:respawn', 'xel:spawned', 'xel:hello:player', 'xel:client:hello', 'xel:cb:xel_template', 'xel:cb:xel_core', 'xel:cb:xel_jobs'];
+  const junk = [null, -1, 1.5, 1e300, '', 'x'.repeat(5000), {}, [], [[[]]], { slot: 1 }, true, '\u0000', -0];
+  let n = 0;
+  for (const name of names) for (let i = 0; i < junk.length; i++) {
+    eve.emit(name, junk[i], junk[(i + 3) % junk.length], junk[(i + 5) % junk.length], junk[(i + 7) % junk.length], junk[(i + 1) % junk.length]);
+    if (++n % 15 === 0) await sleep(800); // the server's own limit is 20 a second
+  }
+  await sleep(500);
+  if (!eve.data || eve.data.money.bank !== 50000) throw new Error('something changed');
+});
+
+await test('no script error all evening', async () => {
+  const odd = s.lines.filter(l => /refused: |which this version|left out/.test(l));
+  if (s.errors().length || odd.length) throw new Error([...s.errors(), ...odd].slice(0, 15).join('\n      '));
+});
+await s.remove();
+finish();

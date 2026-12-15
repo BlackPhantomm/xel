@@ -1,0 +1,343 @@
+-- What other resources can ask of the core. The SDK wraps each of these; their
+-- names and arguments stay as they are once released.
+--
+-- A method gets the asking resource's name, then its arguments. It returns its
+-- results, or nil and a short reason. It may wait.
+
+local Methods = {}
+Core.methods = Methods
+
+-- Most methods are about one character, connected or not.
+local function with_character(fn)
+	return function(from, citizenid, ...)
+		local c, why = Core.characters.acquire(citizenid)
+		if not c then
+			return nil, why
+		end
+		return fn(from, c, ...)
+	end
+end
+
+Methods["character.get"] = with_character(function(_, c)
+	return Core.characters.mirror(c)
+end)
+
+-- Money
+Methods["money.add"] = with_character(function(from, c, account, amount, reason)
+	return Core.money.add(c, account, amount, reason, from)
+end)
+Methods["money.remove"] = with_character(function(from, c, account, amount, reason)
+	return Core.money.remove(c, account, amount, reason, from)
+end)
+Methods["money.set"] = with_character(function(from, c, account, amount, reason)
+	return Core.money.set(c, account, amount, reason, from)
+end)
+Methods["money.move"] = with_character(function(from, c, a, b, amount, reason)
+	return Core.money.move(c, a, b, amount, reason, from)
+end)
+Methods["money.transfer"] = function(from, payer, payee, account, amount, reason)
+	local a, why = Core.characters.acquire(payer)
+	if not a then
+		return nil, why
+	end
+	local b
+	b, why = Core.characters.acquire(payee)
+	if not b then
+		return nil, why
+	end
+	return Core.money.transfer(a, b, account, amount, reason, from)
+end
+Methods["money.history"] = with_character(function(_, c, account, limit)
+	return Core.money.history(c.citizenid, account, limit)
+end)
+
+-- Job, gang, group, data
+Methods["job.set"] = with_character(function(_, c, name, grade)
+	return Core.characters.setJob(c, name, grade)
+end)
+Methods["job.duty"] = with_character(function(_, c, on_duty)
+	return Core.characters.setDuty(c, on_duty)
+end)
+Methods["job.members"] = function(_, job)
+	return Core.characters.members(job)
+end
+Methods["gang.set"] = with_character(function(_, c, name, grade)
+	return Core.characters.setGang(c, name, grade)
+end)
+Methods["group.set"] = with_character(function(_, c, group)
+	return Core.characters.setGroup(c, group)
+end)
+Methods["meta.set"] = with_character(function(_, c, key, value)
+	return Core.characters.setMeta(c, key, value)
+end)
+Methods["meta.add"] = with_character(function(_, c, key, delta, min, max)
+	return Core.characters.addMeta(c, key, delta, min, max)
+end)
+
+-- Items
+Methods["item.add"] = with_character(function(_, c, name, count, metadata)
+	return Core.inventory.add(c.inventory, name, count, metadata)
+end)
+Methods["item.remove"] = with_character(function(_, c, name, count, slot)
+	return Core.inventory.remove(c.inventory, name, count, slot)
+end)
+Methods["item.canCarry"] = with_character(function(_, c, name, count)
+	return Core.inventory.canCarry(c.inventory, name, count)
+end)
+
+-- An inventory by id: "player:<citizen id>" or a stash's own name.
+local function any_inventory(id: any)
+	if type(id) ~= "string" or #id < 1 or #id > 80 then
+		return nil, "not_found"
+	end
+	local citizenid = id:match("^player:(.+)$")
+	if citizenid then
+		local c, why = Core.characters.acquire(citizenid)
+		return c and c.inventory, why
+	end
+	return Core.inventory.acquire(id)
+end
+
+Methods["inventory.get"] = function(_, id)
+	local inv, why = any_inventory(id)
+	if not inv then
+		return nil, why
+	end
+	return Core.inventory.public(inv)
+end
+Methods["inventory.add"] = function(_, id, name, count, metadata)
+	local inv, why = any_inventory(id)
+	if not inv then
+		return nil, why
+	end
+	return Core.inventory.add(inv, name, count, metadata)
+end
+Methods["inventory.remove"] = function(_, id, name, count, slot)
+	local inv, why = any_inventory(id)
+	if not inv then
+		return nil, why
+	end
+	return Core.inventory.remove(inv, name, count, slot)
+end
+Methods["inventory.setMetadata"] = function(_, id, slot, metadata)
+	local inv, why = any_inventory(id)
+	if not inv then
+		return nil, why
+	end
+	return Core.inventory.setMetadata(inv, slot, metadata)
+end
+Methods["inventory.clear"] = function(_, id)
+	local inv, why = any_inventory(id)
+	if not inv then
+		return nil, why
+	end
+	return Core.inventory.clear(inv)
+end
+Methods["inventory.openStash"] = function(_, source, id, options)
+	if type(source) ~= "number" then
+		return nil, "offline"
+	end
+	options = type(options) == "table" and options or {}
+	local inv, why = any_inventory(id)
+	if not inv then
+		return nil, why
+	end
+	if not inv.owner then
+		inv.label = Core.cleanText(options.label, 1, 60) or inv.label
+		inv.slots = XEL.int(options.slots, 1, 200) or inv.slots
+		inv.maxWeight = XEL.int(options.maxWeight, 1, 1000000000) or inv.maxWeight
+	end
+	local s = Core.sessions[source]
+	if s and s.character and s.character.inventory == inv then
+		return nil, "same_person"
+	end
+	return Core.inventory.open(source, inv)
+end
+
+-- Goods for money. The goods are known to fit before the money moves, and both
+-- are saved together.
+Methods["shop.buy"] = with_character(function(from, c, cart, account, reason)
+	if type(cart) ~= "table" or #cart == 0 or #cart > 50 then
+		return nil, "invalid_amount"
+	end
+	local total = 0
+	for _, line in cart do
+		local count = type(line) == "table" and type(line.count) == "number" and XEL.int(line.count, 1, 10000)
+		local price = count and type(line.price) == "number" and XEL.int(line.price, 0, Config.money.max)
+		if not price then
+			return nil, "invalid_amount"
+		end
+		total += count * price
+	end
+	if total > Config.money.max then
+		return nil, "invalid_amount"
+	end
+	local ok, why = Core.inventory.addAll(c.inventory, cart, function()
+		if total == 0 then
+			return true
+		end
+		return Core.money.remove(c, account, total, reason, from)
+	end)
+	if not ok then
+		return nil, why
+	end
+	return total
+end)
+
+-- Shared accounts
+Methods["society.balance"] = function(_, name)
+	return Core.society.balance(name)
+end
+Methods["society.add"] = function(from, name, amount, reason)
+	return Core.society.change(name, amount, 1, reason, from)
+end
+Methods["society.remove"] = function(from, name, amount, reason)
+	return Core.society.change(name, amount, -1, reason, from)
+end
+Methods["society.deposit"] = function(from, name, citizenid, account, amount, reason)
+	local c, why = Core.characters.acquire(citizenid)
+	if not c then
+		return nil, why
+	end
+	return Core.society.exchange(name, c, account, amount, true, reason, from)
+end
+Methods["society.withdraw"] = function(from, name, citizenid, account, amount, reason)
+	local c, why = Core.characters.acquire(citizenid)
+	if not c then
+		return nil, why
+	end
+	return Core.society.exchange(name, c, account, amount, false, reason, from)
+end
+Methods["society.history"] = function(_, name, limit)
+	if type(name) ~= "string" then
+		return nil, "unknown_society"
+	end
+	return Core.money.history("society:" .. name, nil, limit)
+end
+
+-- Vehicles
+Methods["vehicle.list"] = with_character(function(_, c)
+	return Core.vehicles.list(c.citizenid)
+end)
+Methods["vehicle.create"] = with_character(function(_, c, model, options)
+	return Core.vehicles.create(c, model, options)
+end)
+Methods["vehicle.buy"] = with_character(function(from, c, model, price, account, options)
+	local n = type(price) == "number" and XEL.int(price, 0, Config.money.max)
+	if not n then
+		return nil, "invalid_amount"
+	end
+	return Core.vehicles.create(c, model, options, n, account, from)
+end)
+Methods["vehicle.recall"] = function(_, id, garage)
+	return Core.vehicles.recall(id, garage)
+end
+Methods["vehicle.get"] = function(_, id)
+	return Core.vehicles.get(id)
+end
+Methods["vehicle.byPlate"] = function(_, plate)
+	return Core.vehicles.byPlate(plate)
+end
+Methods["vehicle.takeOut"] = function(_, source, id, options)
+	if type(source) ~= "number" then
+		return nil, "offline"
+	end
+	return Core.vehicles.takeOut(source, id, options)
+end
+Methods["vehicle.store"] = function(_, source, garage)
+	if type(source) ~= "number" then
+		return nil, "offline"
+	end
+	return Core.vehicles.store(source, garage)
+end
+Methods["vehicle.impound"] = function(_, id, fee, note)
+	return Core.vehicles.impound(id, fee, note)
+end
+Methods["vehicle.release"] = function(_, id, garage)
+	return Core.vehicles.release(id, garage)
+end
+Methods["vehicle.transfer"] = function(_, id, to)
+	local c, why = Core.characters.acquire(to)
+	if not c then
+		return nil, why
+	end
+	return Core.vehicles.transfer(id, c.citizenid)
+end
+Methods["vehicle.delete"] = function(_, id)
+	return Core.vehicles.delete(id)
+end
+
+-- Body
+Methods["body.revive"] = function(_, source, position)
+	return Core.life.revive(source, position)
+end
+Methods["body.heal"] = function(_, source)
+	return Core.life.heal(source)
+end
+Methods["body.teleport"] = function(_, source, position)
+	return Core.life.teleport(source, position)
+end
+
+-- Registering
+Methods["registry.item"] = function(_, name, def)
+	return Core.registry.item(name, def)
+end
+Methods["registry.job"] = function(_, name, def)
+	return Core.registry.job(name, def)
+end
+Methods["registry.gang"] = function(_, name, def)
+	return Core.registry.gang(name, def)
+end
+Methods["registry.usable"] = function(_, name)
+	return Core.registry.usable(name)
+end
+Methods["place.type"] = function(_, type_, def)
+	return Core.places.register(type_, def)
+end
+Methods["place.add"] = function(_, def)
+	return Core.places.add(def)
+end
+Methods["place.remove"] = function(_, id)
+	return Core.places.remove(id)
+end
+Methods["place.list"] = function(_, type_)
+	return Core.places.list(type_)
+end
+
+---------------------------------------------------------------------------
+
+on("xel:rpc", function(from, id, method, ...)
+	local reply = "xel:rpc:" .. tostring(from)
+	if not Core.ready then
+		return emit(reply, id, false, "not_ready")
+	end
+	local fn = Methods[method]
+	if not fn then
+		print(`{from} asked for "{method}", which this version of the core doesn't have`)
+		return emit(reply, id, false, "unknown_method")
+	end
+	XEL.thread(function(...)
+		local r = table.pack(pcall(fn, from, ...))
+		if not r[1] then
+			print(`error in {method}, asked by {from}: {r[2]}`)
+			emit(reply, id, false, "failed")
+		elseif r[2] == nil and r.n > 2 and r[3] ~= nil then
+			emit(reply, id, false, r[3])
+		else
+			emit(reply, id, true, table.unpack(r, 2, r.n))
+		end
+	end, ...)
+end)
+
+on("xel:hello", function(from)
+	if not Core.ready then
+		return -- it will hear `xel:ready`
+	end
+	local list = {}
+	for _, s in Core.sessions do
+		if s.character then
+			table.insert(list, Core.characters.mirror(s.character))
+		end
+	end
+	emit("xel:sync:" .. tostring(from), Core.version, list, Core.shared)
+end)

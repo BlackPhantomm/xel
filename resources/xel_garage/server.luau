@@ -1,0 +1,400 @@
+-- Garages, the impound, and the spot where a dealership hands over what it sold.
+-- The core keeps the papers of every vehicle and makes the cars; this decides who
+-- may ask for which one, and where.
+
+local record = player -- the platform's player(id): below, `player` is a character
+local english = Config.text.en
+local mine = Config.text[Config.locale] or english
+
+-- A line of Config.text, English where the translation lacks it.
+local function say(key: string, values): string
+	local text = mine[key] or english[key] or key
+	if values then
+		text = text:gsub("{(%w+)}", values)
+	end
+	return text
+end
+
+-- The core's short reason, in words.
+local function why(reason): string
+	local code = tostring(reason)
+	local list = mine.reasons or english.reasons
+	local text = list[code] or english.reasons[code]
+	if not text then
+		print("refused: " .. code) -- one config.luau has no words for: the owner should see it
+		text = list.other or english.reasons.other
+	end
+	return text
+end
+
+-- How far one may be: further when the place itself was made bigger.
+local function reach(place): number
+	return math.max(Config.reach, (tonumber(place.data.radius) or 0) + 3)
+end
+
+-- Still connected, still this character, still at the place.
+local function near(player, place): boolean
+	return player.source ~= nil and XEL.getPlayer(player.source) == player and player:isNear(place, reach(place))
+end
+
+-- The same, and tells them. Asked again after every wait.
+local function here(player, place): boolean
+	if near(player, place) then
+		return true
+	end
+	player:notify(say("walkedAway"), "warning")
+	return false
+end
+
+-- A place with `job` in its data is for that job only, and from `grade` up. The core
+-- looks at the job when the key is pressed; not at the grade, and not again later.
+local function allowed(player, place): boolean
+	local data = place.data
+	if not data.job or player:hasJob(data.job, tonumber(data.grade)) then
+		return true
+	end
+	player:notify(say("jobOnly"), "error")
+	return false
+end
+
+local function ready(player): boolean
+	if XEL.cooldown(player.source, "vehicle", Config.pause) then
+		return true
+	end
+	player:notify(say("slowDown"), "warning")
+	return false
+end
+
+-- Where vehicles can wait, by name. Nil when the core didn't answer.
+local function garages()
+	local out = {}
+	for _, kind in { "garage", "dealerdelivery" } do
+		local list = XEL.getPlaces(kind)
+		if not list then
+			return nil
+		end
+		for _, p in list do
+			out[p.name] = out[p.name] or p
+		end
+	end
+	return out
+end
+
+-- Whether one of their vehicles can be taken out at this place. One whose garage was
+-- removed, or is for a job they no longer have, can be taken out anywhere: nobody
+-- loses a car that way.
+local function waits_at(player, v, place, known): boolean
+	if v.state ~= "stored" then
+		return false
+	end
+	if Config.anyGarage or v.garage == place.name then
+		return true
+	end
+	if not known then
+		return false
+	end
+	local home = known[v.garage]
+	return home == nil or (home.data.job ~= nil and not player:hasJob(home.data.job, tonumber(home.data.grade)))
+end
+
+-- One of their vehicles as it is now, not as the menu showed it.
+local function find(player, id)
+	for _, v in player:getVehicles() or {} do
+		if v.id == id then
+			return v
+		end
+	end
+	return nil
+end
+
+-- Where vehicles appear: the place of type "vehiclespawn" with the same name. Without
+-- one the core puts them in front of the player.
+local function spot(place)
+	for _, p in XEL.getPlaces("vehiclespawn") or {} do
+		if p.name == place.name then
+			return { at = { x = p.x, y = p.y, z = p.z }, heading = tonumber(p.data.heading) or p.heading }
+		end
+	end
+	return nil
+end
+
+-- What to call a place: its label, with its name when the label is the usual one.
+local function called(p): string
+	if p.label == say(p.type) or p.label == p.type then
+		return `{say(p.type)} ({p.name})`
+	end
+	return p.label
+end
+
+---------------------------------------------------------------------------
+-- Garages
+---------------------------------------------------------------------------
+
+local function take_out(player, place, id): boolean
+	if not here(player, place) or not allowed(player, place) or not ready(player) then
+		return false
+	end
+	local known, where = garages(), spot(place)
+	local v = find(player, id)
+	if not here(player, place) then
+		return false
+	end
+	if not v or not waits_at(player, v, place, known) then
+		player:notify(say("moved"), "error")
+		return false
+	end
+	local car, reason = XEL.vehicles.takeOut(player, id, where)
+	if not car then
+		player:notify(why(reason), "error")
+		return false
+	end
+	player:notify(say("takenOut", { label = v.label }), "success")
+	return true
+end
+
+local function store(player, place, object: number)
+	if not ready(player) then
+		return
+	end
+	local list, reason = player:getVehicles()
+	if not list then
+		return player:notify(why(reason), "error")
+	end
+	-- Their own only: another's car put in a garage its owner can't use would be lost.
+	local v
+	for _, one in list do
+		if one.object == object then
+			v = one
+		end
+	end
+	if not v then
+		return player:notify(say("notYours"), "error")
+	end
+	if not here(player, place) then
+		return
+	end
+	local ok
+	ok, reason = XEL.vehicles.store(player, place.name)
+	if not ok then
+		return player:notify(why(reason), "error")
+	end
+	player:notify(say("putAway", { label = v.label }), "success")
+end
+
+local function whereabouts(v, known): string
+	if v.state == "out" then
+		return say("out")
+	elseif v.state == "impound" then
+		return say("impounded")
+	end
+	local garage = known and known[v.garage]
+	return say("stored", { garage = garage and called(garage) or v.garage })
+end
+
+local function open_garage(player, place, can_store: boolean)
+	if not here(player, place) or not allowed(player, place) then
+		return
+	end
+	-- At the wheel, the key means "put it away": no menu to go through.
+	local me = record(player.source)
+	if can_store and me and type(me.car) == "table" then
+		return store(player, place, me.car.object)
+	end
+	while near(player, place) do
+		local known = garages()
+		local list, reason = player:getVehicles()
+		if not list then
+			return player:notify(why(reason), "error")
+		end
+		local items, others = {}, {}
+		for _, v in list do
+			if waits_at(player, v, place, known) then
+				table.insert(items, { label = v.label, right = v.plate, value = v.id })
+			else
+				table.insert(others, { label = v.label, right = v.plate, description = whereabouts(v, known) })
+			end
+		end
+		if #items == 0 then
+			items[1] = { label = say("nothingHere"), disabled = true }
+		end
+		if #others > 0 then
+			table.insert(items, { label = say("elsewhere"), right = tostring(#others), value = "others" })
+		end
+		local choice = player:menu({ title = place.label, subtitle = say("pickOne"), items = items })
+		if not choice then
+			return
+		elseif choice == "others" then
+			player:menu({ title = say("elsewhere"), items = others })
+		elseif take_out(player, place, choice) then
+			return
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The impound
+---------------------------------------------------------------------------
+
+-- What getting it back costs; nil for a vehicle the impound has no business with.
+local function price_of(v): number?
+	if v.state == "impound" then
+		return v.fee or 0
+	elseif v.state == "out" then
+		return Config.towFee
+	end
+	return nil
+end
+
+local function in_use(v): boolean
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object == v.object then
+			return true
+		end
+	end
+	return false
+end
+
+-- The closest garage anyone may use: where a released vehicle waits.
+local function nearest(place, known)
+	local best, least = nil, math.huge
+	for _, p in known or {} do
+		local d = XEL.distance(p, place)
+		if d < least and not p.data.job then
+			best, least = p, d
+		end
+	end
+	return best
+end
+
+-- `shown` is the price they agreed to.
+local function pay(player, place, id, shown: number, account: string)
+	if not here(player, place) or not ready(player) then
+		return
+	end
+	local garage, where = nearest(place, garages()), spot(place)
+	local v = find(player, id)
+	if not here(player, place) then
+		return
+	end
+	local fee = v and price_of(v)
+	if not v or not fee then
+		return player:notify(why("not_impounded"), "error")
+	end
+	if fee ~= shown then
+		return player:notify(say("feeChanged"), "warning")
+	end
+	if v.state == "out" and in_use(v) then
+		return player:notify(say("inUse"), "error")
+	end
+
+	local ok, reason = true, nil
+	if fee > 0 then
+		ok, reason = player:removeMoney(account, fee, say("impoundReason", { label = v.label }))
+		if not ok then
+			return player:notify(why(reason), "error")
+		end
+	end
+	local bring = v.state == "out" and XEL.vehicles.recall or XEL.vehicles.release
+	ok, reason = bring(v.id, garage and garage.name)
+	if not ok and reason == "timeout" then
+		-- No answer isn't a no: look before giving the money back.
+		local after = XEL.vehicles.get(v.id)
+		ok = after ~= nil and after.state == "stored"
+	end
+	if not ok then
+		player:notify(why(reason), "error")
+		if fee > 0 then
+			local back, problem = player:addMoney(account, fee, say("refundReason", { label = v.label }))
+			if back then
+				player:notify(say("refunded"), "info")
+			else
+				print(`owed: {fee} ({account}) to {player.fullname} {player.citizenid}, vehicle {v.plate}: {problem}`)
+			end
+		end
+		return
+	end
+
+	-- Theirs again. If it can't come out now, it waits in the garage.
+	if near(player, place) and XEL.vehicles.takeOut(player, v.id, where) then
+		return player:notify(say("takenOut", { label = v.label }), "success")
+	end
+	player:notify(say("released", { label = v.label, garage = garage and called(garage) or v.garage }), "success", 8000)
+end
+
+local function open_impound(player, place)
+	if not here(player, place) or not allowed(player, place) then
+		return
+	end
+	local list, reason = player:getVehicles()
+	if not list then
+		return player:notify(why(reason), "error")
+	end
+	local items = {}
+	for _, v in list do
+		local fee = price_of(v)
+		if fee then
+			table.insert(items, {
+				label = `{v.label} ({v.plate})`,
+				description = v.state == "out" and say("tow") or v.note,
+				right = fee > 0 and XEL.money(fee) or say("free"),
+				value = v.id,
+				fee = fee,
+				name = v.label,
+			})
+		end
+	end
+	if #items == 0 then
+		items[1] = { label = say("nothingImpounded"), disabled = true }
+	end
+	local id, item = player:menu({ title = place.label, subtitle = say("impoundHelp"), items = items })
+	if not id or not here(player, place) then
+		return
+	end
+
+	local ways = {}
+	if item.fee == 0 then
+		ways[1] = { label = say("take"), value = Config.accounts[1] }
+	else
+		for _, account in Config.accounts do
+			local have = player:getMoney(account)
+			table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < item.fee, value = account })
+		end
+	end
+	local title = say("payTitle", { label = item.name, fee = item.right })
+	local account = player:menu({ title = title, items = ways })
+	if account then
+		pay(player, place, id, item.fee, account)
+	end
+end
+
+-- `fields`: the settings /place tells admins about when they put one down.
+local ACCESS = { job = "only for people with this job", grade = "with job: from this grade up" }
+
+XEL.registerPlaceType(
+	"garage",
+	{ label = say("garage"), prompt = say("garagePrompt"), radius = 4, fields = ACCESS },
+	function(player, place)
+		open_garage(player, place, true)
+	end
+)
+
+XEL.registerPlaceType(
+	"dealerdelivery",
+	{ label = say("dealerdelivery"), prompt = say("deliveryPrompt"), radius = 3, fields = ACCESS },
+	function(player, place)
+		open_garage(player, place, false)
+	end
+)
+
+XEL.registerPlaceType(
+	"impound",
+	{ label = say("impound"), prompt = say("impoundPrompt"), radius = 3, fields = ACCESS },
+	open_impound
+)
+
+-- Nothing to press here: a point this file looks up.
+XEL.registerPlaceType("vehiclespawn", {
+	label = say("vehiclespawn"),
+	hidden = true,
+	fields = { heading = "the way vehicles face, in degrees: 0 north, 90 west" },
+}, function() end)

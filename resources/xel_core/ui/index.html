@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-input="keys">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Keeps the HUD loaded: the platform unloads idle pages after a minute. -->
+<meta name="sixm-nui-persistent" content="true">
+<title>Interface</title>
+<link rel="stylesheet" href="main.css">
+<script src="icons.js" defer></script>
+<script src="main.js" defer></script>
+<script src="characters.js" defer></script>
+<script src="inventory.js" defer></script>
+<script src="menus.js" defer></script>
+</head>
+<body>
+<!-- Filled in by the scripts. Everything from a message goes in as text, never as markup.
+     No role="dialog" here: the platform turns the player's own menu keys off while one is shown. -->
+
+<!-- The page keeps to the right edge: the left belongs to the minimap and the chat. -->
+<div id="edge">
+  <section id="menu" role="group" aria-labelledby="menu-title" hidden></section>
+  <div id="notes" role="status" aria-live="polite"></div>
+  <section id="hud" hidden></section>
+</div>
+
+<div id="dock">
+  <section id="progress" role="progressbar" hidden></section>
+  <section id="prompt" hidden></section>
+</div>
+
+<section id="death" class="screen" hidden></section>
+<section id="inventory" class="screen" hidden></section>
+<section id="dialog" class="screen" role="group" aria-labelledby="dialog-title" hidden></section>
+<section id="characters" class="screen" hidden></section>
+<div id="drag" aria-hidden="true"></div>
+</body>
+</html>

@@ -1,0 +1,79 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+env:
+  LUAU_VERSION: "0.750"
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Luau
+        run: |
+          curl -fsSL -o luau.zip "https://github.com/luau-lang/luau/releases/download/$LUAU_VERSION/luau-ubuntu.zip"
+          mkdir -p "$RUNNER_TEMP/luau" && unzip -q luau.zip -d "$RUNNER_TEMP/luau" && rm luau.zip
+          chmod +x "$RUNNER_TEMP"/luau/*
+          echo "LUAU=$RUNNER_TEMP/luau/luau" >> "$GITHUB_ENV"
+          echo "LUAU_COMPILE=$RUNNER_TEMP/luau/luau-compile" >> "$GITHUB_ENV"
+      - name: Every script compiles
+        run: |
+          status=0
+          for f in $(find resources tests -name '*.luau'); do
+            "$LUAU_COMPILE" --null "$f" > /dev/null || { echo "::error file=$f::doesn't compile"; status=1; }
+          done
+          exit $status
+      - name: SDK copies are up to date
+        run: node tools/sdk.mjs --check
+      - name: Client scripts
+        run: node tests/client.test.mjs
+      - name: Documentation
+        run: node tools/check-docs.mjs
+
+  # The core on a real sixm server, built from the commit the test player uses.
+  server:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: sixm
+        shell: bash
+        run: echo "rev=$(grep -oE 'rev = "[0-9a-f]+"' tests/client/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: |
+            built
+            tests/client/target/release/testclient.exe
+          key: sixm-${{ steps.sixm.outputs.rev }}-${{ hashFiles('tests/client/**/*.rs', 'tests/client/Cargo.lock') }}
+      - name: Build the server and the test player
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --filter=blob:none https://github.com/traidy2222/sixm ../sixm
+          git -C ../sixm checkout ${{ steps.sixm.outputs.rev }}
+          (cd ../sixm && cargo build --release --locked -p sixm-server)
+          mkdir -p built && cp ../sixm/target/release/sixm-server.exe built/
+          cp -r ../sixm/apps/sixm-server/resources built/resources
+          (cd tests/client && cargo build --release --locked)
+      - name: Core
+        shell: bash
+        run: node tests/core.test.mjs
+        env:
+          SIXM_SERVER: ${{ github.workspace }}/built/sixm-server.exe
+          SIXM_RESOURCES: ${{ github.workspace }}/built/resources
+      - name: Every resource together
+        shell: bash
+        run: node tests/evening.test.mjs
+        env:
+          SIXM_SERVER: ${{ github.workspace }}/built/sixm-server.exe
+          SIXM_RESOURCES: ${{ github.workspace }}/built/resources

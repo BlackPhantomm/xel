@@ -1,0 +1,119 @@
+-- A stand-in for what the platform gives a client resource: only what the core
+-- uses, with the same shapes (sixm build 192), a clock we turn by hand, and a
+-- record of everything asked of it.
+
+local clock = 0
+local timers, timer_id = {}, 0
+local handlers, net_handlers, routes = {}, {}, {}
+HOST = { sent = {}, page = {}, calls = {}, keys = {}, actions = {}, focus = false, typed = "", pos = { x = 0, y = 0, z = 0 }, notices = {} }
+
+CLIENT = true
+resource = "xel_core"
+function now() return clock end
+local real_print = print
+function print(...) table.insert(HOST.notices, "print: " .. tostring((...))) end
+HOST.print = real_print
+
+local function add(list, name, fn)
+	list[name] = list[name] or {}
+	table.insert(list[name], fn)
+end
+function on(name, fn) add(handlers, name, fn) end
+function emit(name, ...)
+	for _, fn in handlers[name] or {} do fn(...) end
+end
+net = {
+	on = function(name, fn) add(net_handlers, name, fn) end,
+	emit = function(name, ...) table.insert(HOST.sent, { name = name, args = table.pack(...) }) end,
+}
+function set_timeout(ms, fn)
+	timer_id += 1
+	timers[timer_id] = { at = clock + ms / 1000, fn = fn }
+	return timer_id
+end
+function set_interval(ms, fn)
+	timer_id += 1
+	timers[timer_id] = { at = clock + ms / 1000, every = ms / 1000, fn = fn }
+	return timer_id
+end
+function clear_timer(id) timers[id] = nil end
+function register_command() end
+
+function me() return { id = 7, name = "Ann" } end
+function player(id) return id == 7 and { id = 7, name = "Ann", pos = HOST.pos, heading = 0 } or nil end
+function roster_session() return { mode = HOST.story and "story" or "free" } end
+function IsTitleOverlayOpen() return HOST.map_open == true end
+
+ui = {
+	notify = function(text) table.insert(HOST.notices, text) end,
+	show = function(_, _, rows) HOST.panel = rows return true end,
+	hide = function() HOST.panel = nil end,
+}
+input = {
+	capture = function(v) HOST.captured = v end,
+	text = function(v) HOST.typing = v end,
+	typed = function() local t = HOST.typed HOST.typed = "" return t end,
+	pressed = function(k) return HOST.keys[k] == true end,
+	action_pressed = function(k) return HOST.actions[k] == true end,
+	overlay_busy = function() return HOST.busy == true end,
+}
+teleport = { to = function(x, y, z) HOST.pos = { x = x, y = y, z = z } HOST.moving = clock + 2 end, busy = function() return clock < (HOST.moving or 0) end }
+skin = { set = function(h) HOST.skin = string.rep("0", 16 - #h) .. h end, current = function() return HOST.skin end }
+health = {
+	hold = function(v) HOST.held = v return true end,
+	set = function(n) HOST.health = n return n end,
+	revive = function(x) HOST.revived = x or true return true end,
+}
+map = { marks = function(list) HOST.marks = list return true end }
+
+if not NO_PAGE then
+	function SendNUIMessage(m) table.insert(HOST.page, m) return true end
+	function RegisterNUICallback(name, fn) routes[name] = fn end
+	function SetNuiFocus(a) HOST.focus = a return true end
+	function SetNuiFocusKeepInput() return true end
+	function IsNuiFocused() return HOST.focus end
+	function SetNuiPersistent() HOST.persistent = true return true end
+end
+
+-- What the test does to it ------------------------------------------------
+
+function HOST.server(name, ...)
+	for _, fn in net_handlers[name] or {} do fn(...) end
+end
+function HOST.route(name, data)
+	local reply
+	assert(routes[name], "no route " .. name)(data, function(v) reply = v end)
+	return reply
+end
+function HOST.frame() emit("tick") end
+function HOST.press(key) HOST.keys[key] = true HOST.frame() HOST.keys[key] = nil end
+function HOST.action(id) HOST.actions[id] = true HOST.frame() HOST.actions[id] = nil end
+-- Time passes, in steps, as the platform runs timers.
+function HOST.wait(seconds)
+	local till = clock + seconds
+	while clock < till do
+		clock += 0.05
+		for id, t in table.clone(timers) do
+			if timers[id] and t.at <= clock then
+				if t.every then t.at = clock + t.every else timers[id] = nil end
+				t.fn()
+			end
+		end
+		HOST.frame()
+	end
+end
+function HOST.last(name)
+	for i = #HOST.sent, 1, -1 do
+		if HOST.sent[i].name == name then return HOST.sent[i].args end
+	end
+end
+function HOST.count(name)
+	local n = 0
+	for _, s in HOST.sent do n += s.name == name and 1 or 0 end
+	return n
+end
+function HOST.shown(action)
+	for i = #HOST.page, 1, -1 do
+		if HOST.page[i].action == action then return HOST.page[i] end
+	end
+end

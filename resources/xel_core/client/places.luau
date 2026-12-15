@@ -1,0 +1,97 @@
+-- Places near the player: the prompt, the key, and the marks on the map.
+
+Places = {}
+
+local all = {}
+local near = nil
+
+net.on("xel:client:places", function(list)
+	all = type(list) == "table" and list or {}
+	Places.redraw = true
+end)
+
+local function position()
+	local self = me()
+	local p = self and player(self.id)
+	return p and p.pos
+end
+
+local function mine(place): boolean
+	local p = XEL.player
+	return p ~= nil
+		and (not place.job or place.job == p.job.name)
+		and (not place.gang or place.gang == p.gang.name)
+end
+
+local function set_near(place)
+	if near == place then
+		return
+	end
+	near = place
+	if place then
+		Page.show("prompt", { visible = true, key = Page.settings.keys.interact:upper(), text = place.prompt })
+		if not Page.works then
+			ui.notify(`[{Page.settings.keys.interact:upper()}] {place.prompt}`, 2500)
+		end
+	else
+		Page.hide("prompt", { visible = false })
+	end
+end
+
+set_interval(200, function()
+	local at = XEL.player and not Body.down and not Page.isOpen() and position()
+	if not at then
+		return set_near(nil)
+	end
+	local best, least = nil, math.huge
+	for _, place in all do
+		local d = XEL.distance(place, at)
+		if d <= place.radius and d < least and mine(place) then
+			best, least = place, d
+		end
+	end
+	set_near(best)
+end)
+
+on("tick", function()
+	if near and input.pressed(Page.settings.keys.interact) then
+		net.emit("xel:place:use", near.id)
+	end
+end)
+
+-- The game takes 20 marks from all resources together: the nearest ones go in.
+local shown = ""
+set_interval(2000, function()
+	if type(map) ~= "table" or type(map.marks) ~= "function" or not Page.settings then
+		return
+	end
+	local blips = Page.settings.blips
+	local at = XEL.player and position()
+	local list = {}
+	if at and blips and blips.enabled then
+		for _, place in all do
+			if place.blip and mine(place) then
+				table.insert(list, { place = place, distance = XEL.distance(place, at) })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.distance < b.distance
+		end)
+	end
+	local marks, ids = {}, {}
+	for i = 1, math.min(#list, blips and blips.max or 0, 20) do
+		local p = list[i].place
+		marks[i] = { x = p.x, y = p.y, z = p.z, kind = "start", label = p.label:sub(1, utf8.offset(p.label, 33) and utf8.offset(p.label, 33) - 1 or -1) }
+		ids[i] = p.id .. p.label
+	end
+	table.sort(ids)
+	local key = table.concat(ids, "|")
+	if key ~= shown or Places.redraw then
+		shown, Places.redraw = key, false
+		map.marks(marks)
+	end
+end)
+
+XEL.on("playerUnloaded", function()
+	set_near(nil)
+end)
