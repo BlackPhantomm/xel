@@ -253,7 +253,7 @@ end
 
 net.on("xel:client:init", function(message)
 	Page.settings = message
-	Page.show("init", { locale = message.locale, currency = message.currency, keys = message.keys, theme = message.theme })
+	Page.show("init", { locale = message.locale, currency = message.currency, keys = message.keys, theme = message.theme, hudMode = message.hudMode })
 	if has_page then
 		SetNuiPersistent(true) -- loads it now and keeps it
 	end

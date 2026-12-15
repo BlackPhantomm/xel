@@ -135,6 +135,7 @@ net.on("xel:hello:player", function(source, story)
 			currency = Config.currency,
 			keys = Config.keys,
 			theme = Config.theme,
+			hudMode = Config.hud,
 			death = Config.death.enabled,
 			blips = Config.blips,
 		})

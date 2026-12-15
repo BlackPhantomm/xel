@@ -6,12 +6,20 @@ Config = {
 	currency = "$",
 	debug = false, -- true: more lines in the console
 
-	-- The look of the interface. Leave a line out to keep the default.
+	-- The look of the interface. Take the two dashes off a line to change it.
 	theme = {
-		accent = "#4f8cff",
-		-- surface = "#16181d", text = "#f2f4f8", radius = 6, font = "Segoe UI",
-		-- name = "My server", logo = "logo.png", -- shown when choosing a character (put the file in ui/, and in `files` of resource.toml)
+		-- accent = "#ff93b2", -- the chosen thing, the main button
+		-- surface = "#30142a", text = "#ffffff", radius = 26,
+		-- glass = 0.72, -- how solid the panels are, from 0 to 1
+		-- name = "My server", logo = "logo.png", -- shown when choosing a character
+		-- displayFont = "fonts/mine.woff2", -- numbers and prompts
+		-- A file you add goes in ui/ and in `files` of resource.toml.
 	},
+
+	-- The HUD carries on the game's own: money and job under its stars, hunger and
+	-- thirst under its bars. "auto": each shows when it changes or runs low, and all of
+	-- them while the key below is held. "always": all the time. "off": never.
+	hud = "auto",
 
 	-- What a new character starts with.
 	start = {
@@ -78,7 +86,7 @@ Config = {
 		blockUnknown = false, -- also cancel weapons this server has no item for
 	},
 
-	keys = { inventory = "f2", interact = "e" },
+	keys = { inventory = "f2", interact = "e", hud = "z" },
 
 	blips = { enabled = true, max = 12 }, -- the nearest places shown on the map (the game takes 20 at most)
 

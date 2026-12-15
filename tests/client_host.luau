@@ -54,6 +54,7 @@ input = {
 	text = function(v) HOST.typing = v end,
 	typed = function() local t = HOST.typed HOST.typed = "" return t end,
 	pressed = function(k) return HOST.keys[k] == true end,
+	down = function(k) return HOST.held_keys ~= nil and HOST.held_keys[k] == true end,
 	action_pressed = function(k) return HOST.actions[k] == true end,
 	overlay_busy = function() return HOST.busy == true end,
 }

@@ -16,7 +16,7 @@ local PLAYER = function()
 		money = { cash = 10, bank = 20, dirty = 0 }, metadata = { hunger = 80.4, thirst = 50 }, items = {},
 	}
 end
-local INIT = { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e" }, theme = {}, death = true, blips = { enabled = true, max = 3 } }
+local INIT = { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z" }, theme = {}, death = true, blips = { enabled = true, max = 3 } }
 
 LOAD()
 emit("resource_started", "xel_core")
@@ -70,6 +70,18 @@ case("the HUD gets only what changed", function()
 	eq(HOST.shown("hud").visible, false, "over the map")
 	HOST.map_open = false HOST.wait(0.5)
 	eq(HOST.shown("hud").visible, true)
+end)
+
+case("the HUD key shows everything while it is held", function()
+	HOST.held_keys = { z = true }
+	HOST.frame()
+	eq(HOST.page[#HOST.page].peek, true)
+	local n = #HOST.page
+	HOST.frame() HOST.frame()
+	eq(#HOST.page, n, "said again every frame")
+	HOST.held_keys = nil
+	HOST.frame()
+	eq(HOST.page[#HOST.page].peek, false)
 end)
 
 case("places: prompt in reach, for my job only, key sends it, marks on the map", function()

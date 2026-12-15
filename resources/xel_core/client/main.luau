@@ -47,6 +47,13 @@ set_interval(300, function()
 	end
 end)
 
+-- Held down: everything the HUD has, for a look.
+on("tick", function()
+	if Page.settings then
+		Page.hud({ peek = XEL.player ~= nil and input.down(Page.settings.keys.hud) })
+	end
+end)
+
 on("tick", function()
 	if XEL.player and Page.settings and not Body.down and input.pressed(Page.settings.keys.inventory) and not Page.isOpen() then
 		net.emit("xel:inv:open")
