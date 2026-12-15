@@ -2,8 +2,8 @@
 
 ## 0.1.0
 
-The first version. For build 192 of sixm. Tested on a real sixm server with scripted players; not yet in the real
-game.
+The first version. For build 192 of sixm. Tested on a real sixm server with scripted players, and played in the game
+for the first time on 15 December 2026: see the status in the README for what is still to be tried.
 
 - **Chat:** `xel_chat`, speech by distance under the character's name, typed without a click.
 - **Core:** characters (several per player, with a look chosen from a list), cash, bank and dirty money with a list

@@ -29,6 +29,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 | **Vehicles** | Papers, garages, an impound, dealerships |
 | **Police and ambulance** | Handcuffs, searches, fines, licences, rescues, calls for help |
 | **A map you build by walking** | Banks, shops and garages go where you stand, with `/place`. No coordinates to look for |
+| **Chat** | Speech by distance under the character's name, `/me`, `/do`, `/ooc`, whispers |
 | **Menus and forms** | Asked from the server: most scripts need no HTML and no client side |
 | **Safe money** | A payment is whole or doesn't happen, even if the server is killed in the middle |
 
@@ -39,7 +40,7 @@ Players have it in English or French, with one setting.
 The interface speaks the game's own language. The HUD carries on the one that is already there: it shows what changes
 or runs low, then leaves. The inventory keeps your character in view.
 
-<img src="docs/images/inventory.jpg" alt="Pockets on the left, the trunk of a car on the right, and the character between them" width="100%">
+<img src="docs/images/pockets.jpg" alt="In the game: the pockets on the left, with water, bread, a phone and a pistol, and the character still in view" width="100%">
 
 <table>
 <tr>
@@ -55,8 +56,8 @@ or runs low, then leaves. The inventory keeps your character in view.
 Colours, name and logo are yours to set, and there is a second style in smoked glass. See
 [theme](docs/xel_core/configuration/main.md#theme).
 
-<sub>The three with a car were taken while playing, two of them in French. The inventory, the characters and the shop are
-the real interface with sample data, over captures of the game.</sub>
+<sub>Taken while playing, two of them in French. Only the characters and the shop are the real interface with sample data,
+over a capture of the game.</sub>
 
 ## Install
 
@@ -108,6 +109,7 @@ The [scripting guide](docs/getting-started/scripting.md) builds a fishing job st
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
+| [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of sixm's chat |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
@@ -116,8 +118,9 @@ Version 0.1.0, for **build 192** of sixm. It is young: expect changes before 1.0
 
 - Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave and send
   rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.
-- Tests in the game itself began on 15 December 2026. Making a character, the HUD, the inventory, the bank, the garage
-  and restarting the framework while playing work. Death, weapons in hand and controllers are still to be tried.
+- Played in the game itself since 15 December 2026. Making a character, the HUD, the inventory, the bank, salaries,
+  the garage, owned cars and restarting the framework while playing work. Death, weapons in hand, controllers and the
+  new chat are still to be tried.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
