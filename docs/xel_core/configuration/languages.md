@@ -1,14 +1,14 @@
 # Languages
 
-English and French are ready. The core and each resource have their own `locale` setting, so a French server
-changes it in six files:
+English and French are ready. One setting changes the whole server, the other resources included:
+`locale = "fr"` in `resources/xel_core/config/config.luau`.
 
-- `resources/xel_core/config/config.luau`
-- `config.luau` in `resources/xel_banking`, `xel_garage`, `xel_shops`, `xel_society` and `xel_jobs`
+A resource can speak another language than the rest: set `locale` in its own `config.luau`, which is `nil`
+otherwise.
 
-The names of jobs, grades, gangs, items and looks are not part of the languages. They are the `label` lines of
-the files in `xel_core/config/`, in English: translate them there. The help of the core's commands and most
-answers of staff commands are in English only.
+Items, jobs, grades, gangs and looks are translated too, from the `names` list of the language file. It goes by
+the English text: something you rename in `config/` keeps the name you gave it. The help of the core's commands
+and most answers of staff commands are in English only.
 
 ## Adding a language to the core
 
@@ -23,5 +23,5 @@ written. `ui.dob_order` is the order in which a date of birth is asked: `"dmy"`,
 
 ## Adding one to another resource
 
-Copy the `en = { ... }` block inside `Config.text`, name it `es`, translate it, and set `locale = "es"`. A text
-you leave out is shown in English.
+Copy the `en = { ... }` block inside `Config.text`, name it `es` and translate it. It is used as soon as the
+server's language is `es`. A text you leave out is shown in English.

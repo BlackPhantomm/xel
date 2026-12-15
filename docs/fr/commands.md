@@ -20,6 +20,7 @@ droit à tout.
 | `/whoami` | Votre nom, identifiant, métier et argent | `/whoami` |
 | `/givecash <player> <amount>` | Donne du liquide à quelqu'un à moins de 5 mètres | `/givecash 12 50` |
 | `/logout` | Retour à la liste de vos personnages. Pas quand vous êtes à terre | `/logout` |
+| `/hudzone <percent>` | Éloigne votre HUD des bords, de 0 à 100, pour suivre la zone de sécurité réglée dans le jeu | `/hudzone 30` |
 | `/char [action] [details]` | Choisir un personnage depuis le chat, quand l'interface ne peut pas s'afficher. Seule, elle donne la liste ; avec un numéro, elle joue ce personnage ; avec `new`, elle en crée un | `/char new Ann Moss 1994-03-14 f` |
 | `/company` | Le menu de l'entreprise, pour son patron (`xel_society`) | `/company` |
 | `/duty` | Prendre ou quitter son service (`xel_jobs`) | `/duty` |

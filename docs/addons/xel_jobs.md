@@ -195,15 +195,16 @@ Everything handed out is a line in the console.
 | In handcuffs, someone can't | They still can |
 |---|---|
 | Open their inventory, use, move or give an item | Walk, drive and fight |
-| Use the police and ambulance commands, or an armoury | Use banks, shops and other places, and hand over cash |
+| Use a bank, a shop, a garage or any other place | |
+| Hand over cash, use the police and ambulance commands | |
 
 The platform gives a server no way to hold a player still: see [limits](../limits.md). Other scripts can read
 the mark and act on it:
 
 ```lua
-XEL.on("placeUsed", function(player, place)
-	if player:getMeta("cuffed") and place.type == "shop" then
-		print(player.fullname .. " shops in handcuffs")
+XEL.on("vehicleEntered", function(player, vehicle, isDriver)
+	if isDriver and player:getMeta("cuffed") then
+		print(player.fullname .. " drives off in handcuffs, plate " .. vehicle.plate)
 	end
 end)
 ```

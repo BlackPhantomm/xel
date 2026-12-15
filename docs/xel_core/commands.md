@@ -15,7 +15,7 @@ everything.
 
 | | |
 |---|---|
-| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/char`](#char) |
+| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/hudzone`](#hudzone), [`/char`](#char) |
 | Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
@@ -51,6 +51,19 @@ Hands cash to someone next to you, within `money.giveDistance` (5 metres).
 ```
 
 Back to your list of characters. Not while you are down.
+
+### /hudzone
+
+```text
+/hudzone <percent>
+```
+
+Moves your HUD in from the edges of the screen, from 0 to 100, to match the safe zone you set in the game. Kept
+with the character.
+
+**Who may:** everyone
+
+**Example:** `/hudzone 30`
 
 ### /char
 

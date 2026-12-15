@@ -101,16 +101,13 @@ Les groupes et leurs droits : [Configuration](configuration.md#groupes-du-staff)
 
 ## 5. Passer le serveur en français
 
-Mettez `locale = "fr"` à la place de `locale = "en"` dans six fichiers :
+Dans `resources/xel_core/config/config.luau`, mettez `locale = "fr"` à la place de `locale = "en"`. Cette ligne vaut
+pour tout le serveur : l'interface, la banque, les garages, les boutiques, les métiers, les objets.
 
-- `resources/xel_core/config/config.luau`
-- `config.luau` dans `resources/xel_banking`, `xel_garage`, `xel_shops`, `xel_society` et `xel_jobs`
+Vous pouvez aussi changer `currency = "$"` en `"€"` au même endroit. Puis redémarrez le serveur.
 
-Vous pouvez aussi changer `currency = "$"` en `"€"` dans le premier. Puis redémarrez le serveur.
-
-Les noms des métiers, des grades et des objets restent en anglais : ce sont les lignes `label` des fichiers de
-`resources/xel_core/config/`, à traduire sur place. L'aide des commandes du cœur et la plupart des réponses aux
-commandes du staff sont en anglais seulement.
+Un objet ou un métier que vous renommez dans `resources/xel_core/config/` garde le nom que vous lui donnez. L'aide des
+commandes du cœur et la plupart des réponses aux commandes du staff sont en anglais seulement.
 
 ## 6. Construire la carte
 

@@ -42,14 +42,19 @@ pour vous en servir. Le reste garde l'apparence d'origine.
 | `theme.accent` | | La couleur principale : ce qui est choisi, le bouton principal. `#` et six chiffres hexadécimaux, comme `"#d9822b"` |
 | `theme.surface` | | Le fond des fenêtres. S'il est clair, le texte devient foncé tout seul |
 | `theme.text` | | La couleur du texte. Remplacée si elle est illisible sur le fond |
+| `theme.style` | `"game"` | `"game"` : des tuiles carrées, comme les menus du jeu. `"glass"` : du verre fumé arrondi |
 | `theme.radius` | | L'arrondi des coins, de 0 à 40 |
 | `theme.glass` | | L'opacité des fenêtres, de 0 (transparentes) à 1 |
 | `theme.font` | | Une police pour les autres textes, installée chez les joueurs, comme `"Segoe UI"` |
-| `theme.displayFont` | | Un fichier de police pour les nombres et les invites, comme `"fonts/mine.woff2"` |
+| `theme.displayFont` | | Un fichier de police pour les chiffres de l'argent, comme `"fonts/mine.woff2"` |
 | `theme.name` | | Le nom du serveur, affiché au choix du personnage. 60 caractères au plus |
 | `theme.logo` | | Une image affichée au même endroit : png, jpg, webp, gif ou svg. Mettez le fichier dans `xel_core/ui/`, ajoutez `"ui/logo.png"` à la liste `files` de `xel_core/resource.toml`, et n'écrivez ici que `"logo.png"` |
 | `hud` | `"auto"` | Quand l'argent, le métier, la faim et la soif sont à l'écran. `"auto"` : chacun quand il change ou devient bas, et tous tant que la touche `keys.hud` est enfoncée. `"always"` : toujours. `"off"` : jamais |
 | `keys.hud` | `"z"` | Maintenue : montre l'argent, le métier, la faim et la soif |
+| `hudShift` | `0` | Descend l'argent, en pixels d'un écran de 1080 lignes, si celui du jeu s'affiche au même endroit |
+| `keys.cancel` | `"x"` | Arrête une barre de progression qui peut l'être |
+| `pad.inventory` | `"rb+down"` | À la manette : ouvre les poches. `""` pour aucun bouton |
+| `pad.interact` | `"right"` | À la manette : utilise un lieu. Le jeu garde son propre usage du bouton |
 | `keys.inventory` | `"f2"` | La touche de l'inventaire |
 | `keys.interact` | `"e"` | La touche des lieux. Elle sert aussi à aller à l'hôpital, une fois l'attente terminée |
 | `blips.enabled` | `true` | Les lieux sont marqués sur la carte |

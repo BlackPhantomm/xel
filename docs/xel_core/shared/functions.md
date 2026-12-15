@@ -79,6 +79,37 @@ local function db_all(sql, values)
 end
 ```
 
+
+## Language
+
+### language
+
+```luau
+XEL.language(own: string?): string
+```
+
+The server's language, such as `"en"` or `"fr"`. On the server it is known once the core has answered: before
+that it is `"en"`.
+
+**Parameters**
+
+- `own`: `string?`. The language your own config asks for, if it names one: it wins
+
+**Example**
+
+```lua
+local words = { en = { hi = "Hello" }, fr = { hi = "Bonjour" } }
+
+XEL.registerPlaceType("greeter", {
+	-- A function: asked once the language is known.
+	prompt = function()
+		return (words[XEL.language()] or words.en).hi
+	end,
+}, function(player)
+	player:notify((words[XEL.language()] or words.en).hi)
+end)
+```
+
 ## Numbers and text
 
 ### int

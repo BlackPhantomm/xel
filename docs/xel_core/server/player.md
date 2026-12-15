@@ -52,7 +52,7 @@ end
 | Money | [`getMoney`](#getmoney), [`addMoney`](#addmoney), [`removeMoney`](#removemoney), [`setMoney`](#setmoney), [`transferMoney`](#transfermoney), [`moveMoney`](#movemoney), [`getTransactions`](#gettransactions) |
 | Job, gang, staff | [`setJob`](#setjob), [`setDuty`](#setduty), [`hasJob`](#hasjob), [`setGang`](#setgang), [`hasGang`](#hasgang), [`setGroup`](#setgroup), [`can`](#can), [`isAtLeast`](#isatleast) |
 | Data | [`getMeta`](#getmeta), [`setMeta`](#setmeta), [`addMeta`](#addmeta) |
-| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`openStash`](#openstash) |
+| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`openStash`](#openstash) |
 | Vehicles | [`getVehicles`](#getvehicles), [`giveVehicle`](#givevehicle), [`buyVehicle`](#buyvehicle) |
 | Body | [`position`](#position), [`isNear`](#isnear), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
 | Screen | [`notify`](../interface.md#notify), [`menu`](../interface.md#menu), [`input`](../interface.md#input), [`confirm`](../interface.md#confirm), [`progress`](../interface.md#progress) |
@@ -714,6 +714,37 @@ XEL.registerPlaceType("scrapyard", { label = "Scrapyard", prompt = "Sell ten pie
 	else
 		player:notify("Bring me ten.", "error")
 	end
+end)
+```
+
+### giveItem
+
+```luau
+player:giveItem(to: Player | string, name: string, count: number?): (true?, string?)
+```
+
+Waits. Hands items to another character, all or nothing: they leave one's pockets and reach the other's in one
+step, with their metadata. Looking at the distance is up to you.
+
+**Parameters**
+
+- `to`: `Player | string`. A player object or a citizen id
+- `name`: `string`. The item
+- `count`: `number?`. 1 unless you say otherwise
+
+**Returns**
+
+- `true`, or `nil` and a reason
+
+**Example**
+
+```lua
+XEL.registerCommand("passwater", { playersOnly = true, args = { { name = "player", type = "player" } } }, function(ctx, args)
+	if not ctx.player:isNear(args.player, 3) then
+		return ctx.reply("Too far.")
+	end
+	local ok, reason = ctx.player:giveItem(args.player, "water")
+	ctx.reply(ok and "Given." or `Not given: {reason}`)
 end)
 ```
 

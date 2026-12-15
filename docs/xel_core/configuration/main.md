@@ -59,10 +59,11 @@ to use it. What you leave out keeps the built-in look. A value that isn't valid 
 | `theme.accent` | string | The main colour: what is selected, the main button. `#` and six digits, such as `"#d9822b"` |
 | `theme.surface` | string | The background of windows. With a light one, the text turns dark by itself |
 | `theme.text` | string | The colour of text. Replaced when it can't be read on the background |
+| `theme.style` | string | `"game"`: square tiles, as the game's own menus (the default). `"glass"`: rounded smoked glass |
 | `theme.radius` | number | How round the corners are, 0 to 40 |
 | `theme.glass` | number | How solid the windows are, from 0 (clear) to 1 |
 | `theme.font` | string | A font for the other texts, which players must have on their PC, such as `"Segoe UI"` |
-| `theme.displayFont` | string | A font file for numbers and prompts, such as `"fonts/mine.woff2"` |
+| `theme.displayFont` | string | A font file for the money's numbers, such as `"fonts/mine.woff2"` |
 | `theme.name` | string | The server's name, shown when choosing a character. Up to 60 characters |
 | `theme.logo` | string | A picture shown there too: png, jpg, webp, gif or svg |
 
@@ -93,6 +94,10 @@ when they change.
 | `"always"` | All the time |
 | `"off"` | Never |
 
+`hudShift` (number, `0`) moves the money down, in pixels of a 1080-line screen. Use it if the game's own money
+shows in the same place on your server. Each player can also move their whole HUD in from the edges with
+[`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
+
 ### keys
 
 | Setting | Type | Default | What it does |
@@ -100,6 +105,9 @@ when they change.
 | `keys.inventory` | string | `"f2"` | Opens the inventory |
 | `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
 | `keys.hud` | string | `"z"` | While held: shows money, job, hunger and thirst |
+| `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |
+| `pad.inventory` | string | `"rb+down"` | The same on a controller: opens the pockets. `""` for none |
+| `pad.interact` | string | `"right"` | The same on a controller: uses a place. The game keeps its own use of the button |
 
 Keyboard keys: a letter, a digit, `f1` to `f12`, `tab`, `space`, `insert`, `home` and so on. The
 [platform's list](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md#input) has them all.

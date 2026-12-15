@@ -36,7 +36,6 @@ They come from [sixm's reference](https://github.com/traidy2222/sixm/blob/main/d
 
 ## Limits of XEL itself, for now
 
-- The inventory and places have keyboard keys only. Once a menu is open, a controller works in it.
 - Mechanics, taxi drivers and car dealers have a job, but no work to do yet.
 - Phones, radios, lockpicks, ropes and repair kits are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
