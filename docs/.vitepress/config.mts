@@ -2,6 +2,7 @@ import { defineConfig, type DefaultTheme } from 'vitepress'
 
 // The address of the repository: it adds a GitHub link at the top and
 // "Edit this page" at the bottom of each page.
+const base = process.env.DOCS_BASE || '/'
 const repository = 'https://github.com/xel-framework/xel'
 
 // The name of a heading's link, the same as GitHub makes it: links with a # work in both.
@@ -103,9 +104,20 @@ export default defineConfig({
   title: 'XEL',
   description: 'A roleplay framework for sixm servers',
   lang: 'en',
-  base: process.env.DOCS_BASE || '/', // "/name-of-the-repository/" on GitHub Pages
+  base, // "/name-of-the-repository/" on GitHub Pages
+  head: [
+    ['link', { rel: 'icon', href: `${base}favicon.svg`, type: 'image/svg+xml' }],
+    ['link', { rel: 'icon', href: `${base}favicon.ico`, sizes: '48x48' }],
+    ['link', { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` }],
+    ['meta', { property: 'og:title', content: 'XEL' }],
+    ['meta', { property: 'og:description', content: 'A roleplay framework for sixm servers' }],
+    ['meta', { property: 'og:image', content: 'https://xel-framework.github.io/xel/social.png' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+  ],
   markdown: { anchor: { slugify } },
   themeConfig: {
+    logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: 'XEL' },
+    siteTitle: false, // the logo says it
     nav: [
       { text: 'Installation', link: '/getting-started/installation' },
       { text: 'Functions', link: '/xel_core/server/functions' },

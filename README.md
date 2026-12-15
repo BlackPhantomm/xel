@@ -1,17 +1,20 @@
 <div align="center">
 
-# XEL
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/xel-dark.svg">
+  <img src="docs/images/xel-light.svg" alt="XEL" width="320">
+</picture>
 
 **A roleplay framework for [sixm](https://github.com/traidy2222/sixm) servers**
 
 Characters, money, jobs, items and vehicles for your server,<br>and one object, `XEL`, to build your scripts on.
 
+[Documentation](https://xel-framework.github.io/xel/) ·
 [Installation](docs/getting-started/installation.md) ·
-[Documentation](docs/index.md) ·
 [Writing a script](docs/getting-started/scripting.md) ·
 [Coming from ESX or QBCore](docs/from-fivem.md)
 
-<img src="docs/images/inventory.jpg" alt="A player's pockets on the left, the trunk of a car on the right, and the character between them" width="100%">
+<img src="docs/images/hud.jpg" alt="In the game: hunger and thirst under the game's own bars, money and job at the top right, a car on the grass at sunset" width="100%">
 
 </div>
 
@@ -34,32 +37,34 @@ Players have it in English or French, with one setting.
 ## On screen
 
 The interface speaks the game's own language. The HUD carries on the one that is already there: it shows what changes
-or runs low, then leaves.
+or runs low, then leaves. The inventory keeps your character in view.
+
+<img src="docs/images/inventory.jpg" alt="Pockets on the left, the trunk of a car on the right, and the character between them" width="100%">
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/hud.jpg" alt="In the game: hunger and thirst under the game's bars, money and job at the top right, a car on the grass at sunset"></td>
 <td width="50%"><img src="docs/images/garage.jpg" alt="In the game at night: a red car with white stripes at a garage, and the prompt to open it"></td>
+<td width="50%"><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
 </tr>
 <tr>
-<td align="center">Everything at once, while a key is held</td>
 <td align="center">Back at the garage</td>
-</tr>
-<tr>
-<td><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
-<td><img src="docs/images/menu.jpg" alt="The menu of a shop"></td>
-</tr>
-<tr>
 <td align="center">Choosing a character</td>
+</tr>
+<tr>
+<td><img src="docs/images/menu.jpg" alt="The menu of a shop"></td>
+<td><img src="docs/images/salary.jpg" alt="A salary arrives: the bank account, the difference and a message"></td>
+</tr>
+<tr>
 <td align="center">A shop: one call from a server script</td>
+<td align="center">A salary arrives</td>
 </tr>
 </table>
 
 Colours, name and logo are yours to set, and there is a second style in smoked glass. See
 [theme](docs/xel_core/configuration/main.md#theme).
 
-<sub>The two with a car were taken while playing, in French. The others are the real interface with sample data, over
-captures of the game.</sub>
+<sub>The first picture and the garage were taken while playing, in French. The others are the real interface with sample
+data, over captures of the game.</sub>
 
 ## Install
 
@@ -119,8 +124,8 @@ Version 0.1.0, for **build 192** of sixm. It is young: expect changes before 1.0
 
 - Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave and send
   rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.
-- Tests in the game itself have only begun: how the interface sits over it, weapons in hand, getting up again and cars
-  appearing may need fixing.
+- Tests in the game itself began on 15 December 2026. Making a character, the HUD, the inventory, the bank, the garage
+  and restarting the framework while playing work. Death, weapons in hand and controllers are still to be tried.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
