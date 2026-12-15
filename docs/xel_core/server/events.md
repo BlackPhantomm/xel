@@ -18,7 +18,7 @@ The player's game has [events of its own](../client/events.md), with other argum
 | The core | [`ready`](#ready) |
 | Coming and going | [`playerLoaded`](#playerloaded), [`playerUnloaded`](#playerunloaded) |
 | Changes | [`playerUpdated`](#playerupdated), [`moneyChanged`](#moneychanged), [`jobChanged`](#jobchanged), [`gangChanged`](#gangchanged) |
-| What they do | [`itemUsed`](#itemused), [`placeUsed`](#placeused), [`vehicleEntered`](#vehicleentered), [`vehicleLeft`](#vehicleleft) |
+| What they do | [`itemUsed`](#itemused), [`placeUsed`](#placeused), [`vehicleEntered`](#vehicleentered), [`vehicleLeft`](#vehicleleft), [`vehicleStored`](#vehiclestored) |
 | Harm | [`playerDown`](#playerdown), [`playerRevived`](#playerrevived), [`weaponBlocked`](#weaponblocked) |
 
 ## The core
@@ -264,7 +264,7 @@ end)
 XEL.on("vehicleLeft", fn: (player: Player, vehicle: Vehicle) -> ())
 ```
 
-They got out. Not sent when the vehicle was put away while they sat in it.
+They got out. Not sent when the vehicle was taken away while they sat in it.
 
 **Parameters**
 
@@ -276,6 +276,28 @@ They got out. Not sent when the vehicle was put away while they sat in it.
 ```lua
 XEL.on("vehicleLeft", function(player, vehicle)
 	print(vehicle.plate .. " was left")
+end)
+```
+
+### vehicleStored
+
+```luau
+XEL.on("vehicleStored", fn: (player: Player, vehicle: Vehicle) -> ())
+```
+
+Everyone got out of a vehicle that [`vehicles.store`](../vehicles.md#vehiclesstore) was asked to put away, and it is
+in its garage.
+
+**Parameters**
+
+- `player`: `Player`. Who asked
+- `vehicle`: `table`. Its [papers](../vehicles.md#papers)
+
+**Example**
+
+```lua
+XEL.on("vehicleStored", function(player, vehicle)
+	print(player.fullname .. " parked " .. vehicle.plate .. " at " .. vehicle.garage)
 end)
 ```
 

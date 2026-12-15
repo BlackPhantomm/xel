@@ -4,6 +4,9 @@
 --
 -- One vehicle at a time for each person: the platform takes a player's empty car
 -- away when a script gives them another, so the papers say the same.
+--
+-- The game never takes a car from under somebody: one that is removed with people in
+-- it stays, for them alone, until they get out. So a car is put away once it is empty.
 
 local Vehicles = {}
 Core.vehicles = Vehicles
@@ -31,6 +34,8 @@ local function public(v)
 		fee = v.fee,
 		note = v.note,
 		object = v.object,
+		position = v.position and table.clone(v.position) or nil, -- where somebody last sat in it
+		parking = v.parking ~= nil or nil, -- it goes to its garage when they get out
 	}
 end
 
@@ -215,7 +220,8 @@ local function bring_in(v, state: string, fee: number)
 		out[v.object] = nil
 	end
 	known[v.id] = nil
-	v.object, v.holder, v.state, v.fee = nil, nil, state, fee
+	v.object, v.holder, v.position, v.parking = nil, nil, nil, nil
+	v.state, v.fee = state, fee
 	save(v)
 end
 
@@ -274,6 +280,8 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 		bring_in(before, "stored", 0)
 	end
 	v.object, v.holder, v.takenAt, v.state, v.fee = object, holder, now(), "out", 0
+	local p = player(source)
+	v.position = at or (p and Core.point(p.pos)) or nil
 	out[object], known[v.id] = v, v
 	save(v)
 	return public(v)
@@ -285,11 +293,28 @@ function Vehicles.of(source: number)
 	return p and type(p.car) == "table" and out[p.car.object] or nil
 end
 
--- Puts away the vehicle a player drives; only if it is `id`, when given.
+-- Puts away the vehicle a player drives, as soon as everyone is out of it: until then
+-- its papers say `parking`. Or, for someone on foot, the empty one `id` standing near
+-- them, at once. With an id, never another one.
 function Vehicles.store(source: number, garage: any, id: any)
 	local p = player(source)
-	if not p or type(p.car) ~= "table" then
-		return nil, "not_in_vehicle"
+	if not p then
+		return nil, "offline"
+	end
+	if type(p.car) ~= "table" then
+		local v = type(id) == "number" and known[id]
+		if not v then
+			return nil, "not_in_vehicle"
+		end
+		if occupied(v) then
+			return nil, "occupied"
+		end
+		if XEL.distance(v.position, p.pos) > 30 then
+			return nil, "too_far"
+		end
+		v.garage = Core.cleanText(garage, 1, 40) or v.garage
+		bring_in(v, "stored", 0)
+		return public(v)
 	end
 	local v = out[p.car.object]
 	if not v or (id ~= nil and v.id ~= id) then
@@ -298,8 +323,12 @@ function Vehicles.store(source: number, garage: any, id: any)
 	if not p.car.driver then
 		return nil, "not_driver"
 	end
-	v.garage = Core.cleanText(garage, 1, 40) or v.garage
-	bring_in(v, "stored", 0)
+	v.parking = {
+		garage = Core.cleanText(garage, 1, 40) or v.garage,
+		source = source,
+		at = Core.point(p.pos),
+		till = now() + 120,
+	}
 	return public(v)
 end
 
@@ -364,7 +393,15 @@ end
 -- Who sits in what: once a second.
 function Vehicles.watch()
 	local here = {}
+	local riders = {}
 	for _, p in players() do
+		if type(p.car) == "table" then
+			riders[p.car.object] = true
+			local v = out[p.car.object]
+			if v and p.pos then
+				v.position = Core.point(p.pos) or v.position
+			end
+		end
 		local s = Core.sessions[p.id]
 		if s and s.character then
 			local object = type(p.car) == "table" and p.car.object or nil
@@ -381,6 +418,16 @@ function Vehicles.watch()
 		end
 	end
 	seats = here
+	for _, v in table.clone(known) do
+		local wish = v.parking
+		if wish and not riders[v.object] then
+			v.garage = wish.garage
+			bring_in(v, "stored", 0)
+			emit("xel:vehicleStored", wish.source, public(v))
+		elseif wish and (now() > wish.till or (wish.at and XEL.distance(wish.at, v.position) > 40)) then
+			v.parking = nil -- they drove off instead
+		end
+	end
 end
 
 -- Whoever took it out has gone. The platform leaves a car to those still in it and

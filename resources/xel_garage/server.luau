@@ -158,6 +158,17 @@ local function take_out(player, place, id): boolean
 	return true
 end
 
+local function in_use(v): boolean
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object == v.object then
+			return true
+		end
+	end
+	return false
+end
+
+local asked = {} -- vehicles we told somebody to get out of
+
 local function store(player, place, object: number)
 	if not ready(player) then
 		return
@@ -184,7 +195,25 @@ local function store(player, place, object: number)
 	if not ok then
 		return player:notify(why(reason), "error")
 	end
-	player:notify(say("putAway", { label = v.label }), "success")
+	-- A car can't vanish from under somebody: it goes once they are out.
+	asked[v.id] = true
+	player:notify(say("getOut", { label = v.label }), "info")
+end
+
+XEL.on("vehicleStored", function(player, v)
+	if asked[v.id] then
+		asked[v.id] = nil
+		player:notify(say("putAway", { label = v.label }), "success")
+	end
+end)
+
+-- On foot, beside it.
+local function store_empty(player, place, id: number, label: string)
+	if not here(player, place) or not ready(player) then
+		return
+	end
+	local ok, reason = XEL.vehicles.store(player, place.name, id)
+	player:notify(ok and say("putAway", { label = label }) or why(reason), ok and "success" or "error")
 end
 
 local function whereabouts(v, known): string
@@ -214,7 +243,9 @@ local function open_garage(player, place, can_store: boolean)
 		end
 		local items, others = {}, {}
 		for _, v in list do
-			if waits_at(player, v, place, known) then
+			if can_store and v.state == "out" and v.position and XEL.distance(v.position, place) <= 25 and not in_use(v) then
+				table.insert(items, 1, { label = say("storeThis", { label = v.label }), right = v.plate, value = { store = v.id, label = v.label } })
+			elseif waits_at(player, v, place, known) then
 				table.insert(items, { label = v.label, right = v.plate, value = v.id })
 			else
 				table.insert(others, { label = v.label, right = v.plate, description = whereabouts(v, known) })
@@ -229,6 +260,8 @@ local function open_garage(player, place, can_store: boolean)
 		local choice = player:menu({ title = place.label, subtitle = say("pickOne"), items = items })
 		if not choice then
 			return
+		elseif type(choice) == "table" then
+			return store_empty(player, place, choice.store, choice.label)
 		elseif choice == "others" then
 			player:menu({ title = say("elsewhere"), items = others })
 		elseif take_out(player, place, choice) then
@@ -249,15 +282,6 @@ local function price_of(v): number?
 		return Config.towFee
 	end
 	return nil
-end
-
-local function in_use(v): boolean
-	for _, p in players() do
-		if type(p.car) == "table" and p.car.object == v.object then
-			return true
-		end
-	end
-	return false
 end
 
 -- The closest garage anyone may use: where a released vehicle waits.

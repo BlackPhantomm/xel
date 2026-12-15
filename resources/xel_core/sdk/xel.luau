@@ -1109,7 +1109,9 @@ end
 function XEL.vehicles.takeOut(who, id: number, options, cb)
 	return call("vehicle.takeOut", who.source, id, options, cb)
 end
--- Puts away the vehicle the player drives. With an id: only if it is that one.
+-- Puts away the vehicle the player drives, once everyone is out of it (the papers say
+-- `parking` until then, and "vehicleStored" fires). On foot: the empty one with this id,
+-- near them, at once.
 function XEL.vehicles.store(who, garage: string, id: number?, cb)
 	return call("vehicle.store", who.source, garage, id, cb)
 end
@@ -1211,6 +1213,7 @@ for event, name in
 		["xel:playerRevived"] = "playerRevived",
 		["xel:vehicleEntered"] = "vehicleEntered",
 		["xel:vehicleLeft"] = "vehicleLeft",
+		["xel:vehicleStored"] = "vehicleStored",
 		["xel:weaponBlocked"] = "weaponBlocked",
 	}
 do

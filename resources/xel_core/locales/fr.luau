@@ -62,6 +62,7 @@ Locales.fr = {
 	["error.not_out"] = "Ce véhicule n'est pas sorti.",
 	["error.invalid_radius"] = "Ce rayon n'est pas valable : de 0,5 à 50 mètres.",
 	["error.cuffed"] = "Pas avec les menottes.",
+	["error.occupied"] = "Il y a quelqu'un dedans.",
 	["error.busy"] = "Réessayez dans un instant.",
 	["error.database"] = "Le serveur n'arrive pas à joindre sa base de données. Réessayez dans un instant.",
 	["error.failed"] = "Quelque chose a échoué. Le journal du serveur dit quoi.",

@@ -128,8 +128,39 @@ await test('dealership to garage: buy, take out, drive, store', async () => {
   await sleep(3500); // the garage takes one thing at a time
   const mark = bob.events.length;
   await use(bob, 'garage');
-  await until('the car to be gone', () => !bob.objects.has(car.id), 3000).catch(e => { throw new Error(e.message + '; told: ' + JSON.stringify(bob.notices(mark)) + '; menu: ' + JSON.stringify(bob.ui.def)); });
+  await bob.told(/Get out/, mark);
+  await sleep(1500);
+  if (!bob.objects.has(car.id)) throw new Error('taken from under the driver');
   bob.order({ do: 'seat', object: 0 });
+  await until('the car to be gone', () => !bob.objects.has(car.id), 4000);
+  await bob.told(/is stored/, mark);
+  await sleep(3500);
+});
+
+await test('a car parked at the garage is stored on foot; driving off cancels it', async () => {
+  await use(bob, 'garage');
+  await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
+  const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  bob.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
+  bob.order({ do: 'object', id: car.id });
+  await sleep(3500);
+  let mark = bob.events.length;
+  await use(bob, 'garage');
+  await bob.told(/Get out/, mark);
+  bob.move([at.garage[0] + 60, 0, 10]); // off again instead
+  bob.order({ do: 'object', id: car.id });
+  await sleep(2500);
+  bob.move(at.garage);
+  bob.order({ do: 'object', id: car.id });
+  await sleep(1500);
+  bob.order({ do: 'seat', object: 0 });
+  await sleep(2500);
+  if (!bob.objects.has(car.id)) throw new Error('stored though they had driven off');
+  mark = bob.events.length;
+  await use(bob, 'garage');
+  await bob.choose('^Store');
+  await until('the car to be gone', () => !bob.objects.has(car.id), 4000);
+  await bob.told(/is stored/, mark);
   await sleep(3500);
 });
 

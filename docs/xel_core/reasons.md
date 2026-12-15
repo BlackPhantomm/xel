@@ -83,6 +83,8 @@ end)
 | `not_in_vehicle` | The player isn't in a vehicle |
 | `not_owned` | That vehicle has no papers, or isn't the one that was asked for |
 | `not_driver` | They are a passenger |
+| `occupied` | Somebody sits in that vehicle |
+| `too_far` | The vehicle stands more than 30 metres away |
 
 ## Places
 

@@ -37,6 +37,7 @@ Luau VM per side. There are no exports between resources, so everything below is
 | `xel:placeUsed` | `src, place` |
 | `xel:playerDown` / `xel:playerRevived` | `src, {killer?, weapon}` / `src` |
 | `xel:vehicleEntered` / `xel:vehicleLeft` | `src, vehicle, isDriver` / `src, vehicle` |
+| `xel:vehicleStored` | `src, vehicle`: put away once everyone was out |
 | `xel:weaponBlocked` | `src, target, weaponHash` |
 
 ## 3. Core to client

@@ -66,6 +66,7 @@ Locales.en = {
 	["error.not_out"] = "That vehicle isn't out.",
 	["error.invalid_radius"] = "That radius isn't valid: 0.5 to 50 metres.",
 	["error.cuffed"] = "Not with your hands cuffed.",
+	["error.occupied"] = "Somebody is in it.",
 	["error.busy"] = "Try again in a moment.",
 	["error.database"] = "The server can't reach its database. Try again in a moment.",
 	["error.failed"] = "Something went wrong. The server's log says what.",

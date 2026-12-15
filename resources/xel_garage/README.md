@@ -2,7 +2,8 @@
 
 Garages, the impound, and the spot where a dealership delivers what it sold.
 
-At the wheel of your own vehicle, the key of a garage puts it away. On foot it opens the list: take
+At the wheel of your own vehicle, the key of a garage asks to put it away: get out, and it goes. On foot
+it opens the list: store the one parked there, take
 one out, or see where the others are.
 
 ## Places

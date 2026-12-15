@@ -10,6 +10,7 @@ being worked on there. This page is about build 192.
 | **Taking a weapon back** from a player's hand | The server cancels the damage of a weapon that isn't in the attacker's pockets. They keep it in hand; it does nothing |
 | **Ammunition** | None. Weapon items shoot without counting |
 | **Changing clothes** | Players choose a whole person when they make a character. It can't be changed later |
+| **The colour of a car** | The game picks one each time a vehicle comes out. sixm gives scripts no say in it yet |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
 | **Locking a car** | Anyone can get in. `vehicleEntered` tells a script who did |
 | **Two vehicles out for one person** | When a script gives a player another car, sixm takes the empty one before away. XEL sends it back to its garage |

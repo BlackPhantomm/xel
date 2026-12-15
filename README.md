@@ -38,12 +38,12 @@ or runs low, then leaves.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/hud.jpg" alt="Hunger and thirst under the game's bars, money and job at the top right"></td>
-<td width="50%"><img src="docs/images/salary.jpg" alt="A salary arrives: the bank account, the difference and a message"></td>
+<td width="50%"><img src="docs/images/hud.jpg" alt="In the game: hunger and thirst under the game's bars, money and job at the top right, a car on the grass at sunset"></td>
+<td width="50%"><img src="docs/images/garage.jpg" alt="In the game at night: a red car with white stripes at a garage, and the prompt to open it"></td>
 </tr>
 <tr>
 <td align="center">Everything at once, while a key is held</td>
-<td align="center">A salary arrives</td>
+<td align="center">Back at the garage</td>
 </tr>
 <tr>
 <td><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
@@ -58,7 +58,8 @@ or runs low, then leaves.
 Colours, name and logo are yours to set, and there is a second style in smoked glass. See
 [theme](docs/xel_core/configuration/main.md#theme).
 
-<sub>The real interface with sample data, over captures of the game.</sub>
+<sub>The two with a car were taken while playing, in French. The others are the real interface with sample data, over
+captures of the game.</sub>
 
 ## Install
 

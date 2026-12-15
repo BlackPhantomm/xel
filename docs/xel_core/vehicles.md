@@ -21,11 +21,13 @@ A vehicle is in one of three states:
 - Whoever took a vehicle out answers for it. When they leave the server, it goes where
   [`vehicles.onLeave`](configuration/main.md#vehicles) says, once nobody is in it any more.
 - After a restart of the server or of `xel_core`, nothing is out.
+- The game never takes a car from under somebody. One that is removed with people in it stays, for them alone, until
+  they get out. That is why [`store`](#vehiclesstore) waits for them.
 - Plates are in the papers only. The game doesn't show them on the car.
 
 ## Papers
 
-What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, object}`.
+What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, object, position, parking}`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -39,6 +41,8 @@ What these functions return: `{id, plate, citizenid, model, label, garage, state
 | `fee` | number | What the impound asks |
 | `note` | string | Why it is in the impound |
 | `object` | number | While it is out: its number in the shared world |
+| `position` | `{x, y, z}` | While it is out: where somebody last sat in it |
+| `parking` | boolean | `true` when it goes to its garage as soon as everyone is out |
 
 A player's own vehicles, and new ones: [`player:getVehicles`](server/player.md#getvehicles),
 [`player:giveVehicle`](server/player.md#givevehicle), [`player:buyVehicle`](server/player.md#buyvehicle).
@@ -150,20 +154,24 @@ end)
 XEL.vehicles.store(player: Player, garage: string, id: number?): (Vehicle?, string?)
 ```
 
-Waits. Puts away the vehicle a player drives. It doesn't check that the vehicle is theirs.
+Waits. Puts away a vehicle. It doesn't check that the vehicle is theirs.
+
+- **At the wheel**: it goes once everyone is out of it, and [`vehicleStored`](server/events.md#vehiclestored) fires
+  then. Until that moment the papers say `out`, with `parking`. Driving 40 metres away, or two minutes, cancels it.
+- **On foot**, with its number: an empty one within 30 metres goes at once.
 
 **Parameters**
 
-- `player`: `Player`. Who is at the wheel
+- `player`: `Player`. Who is at the wheel, or beside it
 - `garage`: `string`. The name of the garage
-- `id`: `number?`. Only if it is this vehicle. Give it when you looked at the vehicle before: they may have
-  changed cars since
+- `id`: `number?`. Only this vehicle. Needed on foot. Give it too when you looked at the vehicle before: they may
+  have changed cars since
 
 **Returns**
 
 - The papers, or `nil` and a reason
 
-**Reasons:** `not_in_vehicle`, `not_owned`, `not_driver`
+**Reasons:** `not_in_vehicle`, `not_owned`, `not_driver`, `occupied`, `too_far`
 
 `not_owned`: that car has no papers, or isn't the one you gave the number of.
 
@@ -172,7 +180,11 @@ Waits. Puts away the vehicle a player drives. It doesn't check that the vehicle 
 ```lua
 XEL.registerPlaceType("carpark", { label = "Car park", prompt = "Leave your car" }, function(player, place)
 	local car, reason = XEL.vehicles.store(player, place.name)
-	player:notify(car and car.label .. " is parked." or "No: " .. reason)
+	player:notify(car and "Get out: " .. car.label .. " will be parked." or "No: " .. reason)
+end)
+
+XEL.on("vehicleStored", function(player, vehicle)
+	player:notify(vehicle.label .. " is parked.")
 end)
 ```
 
@@ -182,7 +194,7 @@ end)
 XEL.vehicles.recall(id: number, garage: string?): (Vehicle?, string?)
 ```
 
-Waits. Brings in one that is out, wherever it stands, even with people in it.
+Waits. Brings in one that is out, wherever it stands. People in it keep it until they get out.
 
 **Parameters**
 
