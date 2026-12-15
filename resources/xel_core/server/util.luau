@@ -91,7 +91,7 @@ end
 -- Text a player typed, as it may be kept: no control characters, trimmed, and
 -- within the length; nil otherwise.
 function Core.cleanText(text: any, min: number, max: number): string?
-	if type(text) ~= "string" then
+	if type(text) ~= "string" or #text > max * 4 then
 		return nil
 	end
 	text = XEL.trim((text:gsub("%c", "")))

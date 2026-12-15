@@ -151,6 +151,9 @@ Methods["inventory.openStash"] = function(_, source, id, options)
 	if s and s.character and s.character.inventory == inv then
 		return nil, "same_person"
 	end
+	if inv.owner and not inv.owner.source then
+		return nil, "offline" -- nobody goes through the pockets of someone who isn't there
+	end
 	return Core.inventory.open(source, inv)
 end
 
@@ -172,7 +175,7 @@ Methods["shop.buy"] = with_character(function(from, c, cart, account, reason)
 	if total > Config.money.max then
 		return nil, "invalid_amount"
 	end
-	local ok, why = Core.inventory.addAll(c.inventory, cart, function()
+	local ok, why = Core.db.atomic(Core.inventory.addAll, c.inventory, cart, function()
 		if total == 0 then
 			return true
 		end
@@ -244,11 +247,11 @@ Methods["vehicle.takeOut"] = function(_, source, id, options)
 	end
 	return Core.vehicles.takeOut(source, id, options)
 end
-Methods["vehicle.store"] = function(_, source, garage)
+Methods["vehicle.store"] = function(_, source, garage, id)
 	if type(source) ~= "number" then
 		return nil, "offline"
 	end
-	return Core.vehicles.store(source, garage)
+	return Core.vehicles.store(source, garage, id)
 end
 Methods["vehicle.impound"] = function(_, id, fee, note)
 	return Core.vehicles.impound(id, fee, note)

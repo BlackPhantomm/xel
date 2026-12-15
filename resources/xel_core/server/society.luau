@@ -22,12 +22,15 @@ local function name_ok(name: any): boolean
 end
 
 local function put(name: string, delta: number, reason: any, source: string)
-	balances[name] = (balances[name] or 0) + delta
-	Core.db.touch("society:" .. name, function()
-		return "INSERT INTO xel_societies(name, balance) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET balance = excluded.balance",
-			{ name, balances[name] }
+	local balance = (balances[name] or 0) + delta
+	balances[name] = balance
+	Core.db.atomic(function()
+		Core.db.touch("society:" .. name, function()
+			return "INSERT INTO xel_societies(name, balance) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET balance = excluded.balance",
+				{ name, balance }
+		end)
+		Core.money.journal("society:" .. name, "society", delta, balance, Core.cleanText(reason, 1, 100) or "unspecified", source)
 	end)
-	Core.money.journal("society:" .. name, "society", delta, balances[name], Core.cleanText(reason, 1, 100) or "unspecified", source)
 end
 
 local function check(name: any, delta: number)
@@ -78,7 +81,9 @@ function Society.exchange(name: any, c, account: any, amount: any, into_society:
 	if not ok then
 		return nil, why
 	end
-	put(name, n * sign, `{Core.cleanText(reason, 1, 60) or "transfer"} ({c.fullname})`, source)
-	Core.money.put(c, account, -n * sign, Core.cleanText(reason, 1, 100) or "company account", source)
+	Core.db.atomic(function()
+		put(name, n * sign, `{Core.cleanText(reason, 1, 60) or "transfer"} ({c.fullname})`, source)
+		Core.money.put(c, account, -n * sign, Core.cleanText(reason, 1, 100) or "company account", source)
+	end)
 	return true
 end

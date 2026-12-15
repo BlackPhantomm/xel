@@ -92,13 +92,30 @@ end
 ---------------------------------------------------------------------------
 
 local function start_timer(source: number, s)
-	s.downAt = now()
+	s.downAt, s.reviving = now(), nil
 	net.emit(source, "xel:client:death", {
 		visible = true,
 		seconds = Config.death.seconds,
 		fee = Config.death.fee,
 		canRespawn = true,
 	})
+end
+
+-- Once for each time they go down.
+local function bill(source: number, s)
+	if s.paidFor == s.downAt then
+		return
+	end
+	s.paidFor = s.downAt
+	local c = s.character
+	local fee = math.min(Config.death.fee, c.money[Config.death.account])
+	if fee > 0 then
+		Core.money.remove(c, Config.death.account, fee, "hospital bill", "xel_core")
+		Core.tell(source, "death.fee", { amount = XEL.money(fee) }, "info")
+	end
+	if Config.death.loseItems then
+		Core.inventory.clear(c.inventory)
+	end
 end
 
 on("player_died", function(p, death)
@@ -121,7 +138,11 @@ on("player_respawned", function(p)
 	if not s or not s.character or not s.character.metadata.isDead then
 		return
 	end
-	s.downAt = nil
+	-- Only a revive of ours is free (or already paid for).
+	if not s.reviving and Config.death.enabled then
+		bill(p.id, s)
+	end
+	s.downAt, s.reviving = nil, nil
 	Core.characters.setMeta(s.character, "isDead", false)
 	net.emit(p.id, "xel:client:death", { visible = false })
 	emit("xel:playerRevived", p.id)
@@ -137,16 +158,8 @@ net.on("xel:respawn", function(source)
 		return
 	end
 	local c = s.character
-	local fee = math.min(Config.death.fee, c.money[Config.death.account])
-	-- Once per death, even if the game is slow to get them up.
-	if fee > 0 and s.paidFor ~= s.downAt then
-		Core.money.remove(c, Config.death.account, fee, "hospital bill", "xel_core")
-		Core.tell(source, "death.fee", { amount = XEL.money(fee) }, "info")
-	end
-	if Config.death.loseItems and s.paidFor ~= s.downAt then
-		Core.inventory.clear(c.inventory)
-	end
-	s.paidFor = s.downAt
+	bill(source, s)
+	s.reviving = true
 	for _, need in { "hunger", "thirst" } do
 		Core.characters.setMeta(c, need, math.max(50, tonumber(c.metadata[need]) or 100))
 	end
@@ -166,6 +179,7 @@ function Life.revive(source: any, position: any)
 		return nil, "invalid_place"
 	end
 	if s.character.metadata.isDead then
+		s.reviving = true
 		net.emit(source, "xel:body:revive", at)
 	else
 		net.emit(source, "xel:body:heal")

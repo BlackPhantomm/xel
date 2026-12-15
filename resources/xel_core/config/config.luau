@@ -74,7 +74,6 @@ Config = {
 
 	vehicles = {
 		plate = "AAA 000", -- A: a letter, 0: a digit
-		maxOut = 1, -- vehicles one character may have out at once
 		onLeave = "garage", -- where a vehicle left out goes: "garage" or "impound"
 		impoundFee = 500,
 	},

@@ -5,7 +5,6 @@ const CONFIG = `
 Config.debug = true
 Config.death.seconds = 2
 Config.start.money = { cash = 500, bank = 2500, dirty = 0 }
-Config.vehicles.maxOut = 1
 `;
 const s = await new Server({ ours: ['xel_core'], config: CONFIG }).start();
 const sum = p => p.data.money.cash + p.data.money.bank;

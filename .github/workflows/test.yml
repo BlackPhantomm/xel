@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Luau
         run: |
           curl -fsSL -o luau.zip "https://github.com/luau-lang/luau/releases/download/$LUAU_VERSION/luau-ubuntu.zip"
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - id: sixm
         shell: bash
         run: echo "rev=$(grep -oE 'rev = "[0-9a-f]+"' tests/client/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
@@ -68,6 +68,12 @@ jobs:
       - name: Core
         shell: bash
         run: node tests/core.test.mjs
+        env:
+          SIXM_SERVER: ${{ github.workspace }}/built/sixm-server.exe
+          SIXM_RESOURCES: ${{ github.workspace }}/built/resources
+      - name: Known attacks
+        shell: bash
+        run: node tests/attacks.test.mjs
         env:
           SIXM_SERVER: ${{ github.workspace }}/built/sixm-server.exe
           SIXM_RESOURCES: ${{ github.workspace }}/built/resources

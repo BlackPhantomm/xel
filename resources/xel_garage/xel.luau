@@ -152,7 +152,8 @@ function XEL.distance(a, b): number
 end
 
 function XEL.trim(s: string): string
-	return (s:match("^%s*(.-)%s*$"))
+	-- Two plain passes: the usual one-liner takes forever on a long run of spaces.
+	return s:match("^%s*$") and "" or (s:match("^%s*(.*%S)"))
 end
 
 -- A whole number within bounds, or nil. For anything a player typed or sent.
@@ -464,7 +465,11 @@ local function node_matches(have: string, wanted: string): boolean
 end
 
 -- Whether their staff group holds a permission, e.g. player:can("command.setjob").
+-- The server's own admins (admins.txt) have all of them.
 function Player:can(node: string): boolean
+	if self.source and is_admin(self.source) then
+		return true
+	end
 	local group = XEL.shared.groups[self.group]
 	if group then
 		for _, have in group.permissions do
@@ -477,6 +482,9 @@ function Player:can(node: string): boolean
 end
 -- Whether their staff group is this one or above it.
 function Player:isAtLeast(group: string): boolean
+	if self.source and is_admin(self.source) then
+		return XEL.shared.groups[group] ~= nil
+	end
 	local mine, wanted = XEL.shared.groups[self.group], XEL.shared.groups[group]
 	return mine ~= nil and wanted ~= nil and mine.level >= wanted.level
 end
@@ -555,11 +563,23 @@ end
 -- Server: what a player sees. No page of your own needed.
 ---------------------------------------------------------------------------
 
-local asked = {} -- request id -> {source, resolve}
+local asked = {} -- request id -> {source, kind, resolve}
 
+-- One question at a time for each player, and one progress bar: a newer one closes
+-- the older, as it does on their screen. Nothing piles up for who never answers.
 local function ask(source: number, event: string, def, resolve, seconds: number?)
+	local kind = event == "xel:ui:progress" and "progress" or "question"
+	for id, a in asked do
+		if a.source == source and a.kind == kind then
+			asked[id] = nil
+			set_timeout(0, function()
+				a.resolve(nil)
+			end)
+			break
+		end
+	end
 	local id = next_id()
-	asked[id] = { source = source, resolve = resolve, till = now() + (seconds or 900) }
+	asked[id] = { source = source, kind = kind, resolve = resolve, till = now() + (seconds or 900) }
 	net.emit(source, event, id, def)
 	return id
 end
@@ -678,8 +698,9 @@ local function check_form(fields, values)
 			end
 			out[f.name] = v
 		else
-			local length = type(v) == "string" and utf8.len(v)
-			if not length or length > (f.max or 200) or length < (f.min or 0) or v:find("%c") then
+			local most = f.max or 200
+			local length = type(v) == "string" and #v <= most * 4 and utf8.len(v)
+			if not length or length > most or length < (f.min or 0) or v:find("%c") then
 				return nil
 			end
 			out[f.name] = v
@@ -733,7 +754,7 @@ function Player:progress(def)
 	end
 	local began = now()
 	local done = await(function(resolve)
-		ask(self.source, "xel:ui:progress", { label = def.label, ms = def.ms, cancel = def.cancel ~= false }, resolve)
+		ask(self.source, "xel:ui:progress", { label = def.label, ms = def.ms, cancel = def.cancel ~= false }, resolve, def.ms / 1000 + 5)
 	end)
 	return done == true and now() - began >= def.ms / 1000 * 0.95
 end
@@ -853,6 +874,10 @@ end
 
 -- A connected character by "12", "#12", a citizen id, or the start of a name.
 function XEL.findPlayer(text: string)
+	if #text > 60 then
+		return nil
+	end
+	local wanted = text:lower()
 	local id = tonumber((text:gsub("^#", "")))
 	if id then
 		return online[id]
@@ -863,7 +888,7 @@ function XEL.findPlayer(text: string)
 	end
 	local found
 	for _, p in XEL.getPlayers() do
-		if p.fullname:lower():sub(1, #text) == text:lower() then
+		if p.fullname:lower():sub(1, #wanted) == wanted then
 			if found then
 				return nil
 			end
@@ -904,7 +929,7 @@ XEL.registerCommand("setjob", {
 		{ name = "grade", type = "int", min = 0, optional = true },
 	},
 }, function(ctx, args) ... end)
-Types: player, int, number, string, text (the rest of the line).
+Types: player, int, number, string, text (the rest of the line; max is in bytes, 500 unless given).
 ]]
 function XEL.registerCommand(name: string, def, fn)
 	local args = def.args or {}
@@ -938,6 +963,9 @@ function XEL.registerCommand(name: string, def, fn)
 			local word = words[i]
 			if a.type == "text" and word then
 				word = table.concat(words, " ", i)
+			end
+			if word and #word > (a.max and a.type == "text" and a.max or 500) then
+				return ctx.reply(`{a.name} is too long.`)
 			end
 			if word == nil then
 				if not a.optional then
@@ -1006,9 +1034,9 @@ end
 function XEL.vehicles.takeOut(who, id: number, options, cb)
 	return call("vehicle.takeOut", who.source, id, options, cb)
 end
--- Puts away the vehicle the player is in.
-function XEL.vehicles.store(who, garage: string, cb)
-	return call("vehicle.store", who.source, garage, cb)
+-- Puts away the vehicle the player drives. With an id: only if it is that one.
+function XEL.vehicles.store(who, garage: string, id: number?, cb)
+	return call("vehicle.store", who.source, garage, id, cb)
 end
 -- Brings in one that is out, wherever it stands.
 function XEL.vehicles.recall(id: number, garage: string?, cb)
@@ -1140,6 +1168,11 @@ on("xel:placeUsed", function(source, place)
 end)
 
 on("player_left", function(p)
+	cooldowns[p.id] = nil
+	drop_questions(p.id)
+end)
+-- Someone coming back before their old connection timed out has the same number.
+on("player_joined", function(p)
 	cooldowns[p.id] = nil
 	drop_questions(p.id)
 end)

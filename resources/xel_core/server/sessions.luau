@@ -13,27 +13,54 @@ local function alive(source: number, s): boolean
 	return Core.sessions[source] == s
 end
 
+local users = {} -- the platform's key -> {id, staff}, for those seen since the start
+local last_user = 0
+
+-- Waits. At start: where new ids go on from.
+function Sessions.load(): boolean
+	local highest, why = Core.db.scalar("SELECT coalesce(max(id), 0) FROM xel_users")
+	if why then
+		return false
+	end
+	last_user = highest
+	return true
+end
+
 -- Waits. The player's row, made on their first visit.
 local function fetch_user(s)
 	local p = s.info
 	local t = os.time()
-	local user, why = Core.db.one("SELECT id, staff FROM xel_users WHERE license = ?", { p.key })
-	if why then
-		return nil, why
+	local user = users[p.key]
+	if not user then
+		local row, why = Core.db.one("SELECT id, staff FROM xel_users WHERE license = ?", { p.key })
+		if why then
+			return nil, why
+		end
+		user = users[p.key] or row
 	end
 	if user then
 		Core.db.append("UPDATE xel_users SET name = ?, last_seen = ? WHERE id = ?", { p.name, t, user.id })
-		return user
+	else
+		last_user += 1
+		user = { id = last_user, staff = Core.registry.lowest }
+		Core.db.append(
+			"INSERT OR IGNORE INTO xel_users(id, license, name, staff, created_at, last_seen) VALUES(?, ?, ?, ?, ?, ?)",
+			{ user.id, p.key, p.name, user.staff, t, t }
+		)
 	end
-	local id
-	id, why = Core.db.insert(
-		"INSERT INTO xel_users(license, name, staff, created_at, last_seen) VALUES(?, ?, ?, ?, ?)",
-		{ p.key, p.name, Core.registry.lowest, t, t }
-	)
-	if not id then
-		return nil, why
+	if not Core.shared.groups[user.staff] then
+		user.staff = Core.registry.lowest -- a group taken out of the config
 	end
-	return { id = id, staff = Core.registry.lowest }
+	users[p.key] = user
+	return user
+end
+
+function Sessions.staffChanged(user_id: number, group: string)
+	for _, user in users do
+		if user.id == user_id then
+			user.staff = group
+		end
+	end
 end
 
 -- Waits. The character list, as the page shows it.
@@ -66,15 +93,45 @@ local function list_characters(s)
 	return out
 end
 
+-- What the page needs before anything else. Said once, and only when the rest works:
+-- until then their game goes on asking.
+local function send_init(source: number, s)
+	if s.init then
+		return
+	end
+	s.init = true
+	net.emit(source, "xel:client:init", {
+		locale = Core.pageText(),
+		currency = Config.currency,
+		keys = Config.keys,
+		theme = Config.theme,
+		hudMode = Config.hud,
+		death = Config.death.enabled,
+		blips = Config.blips,
+	})
+end
+
+-- The database let us down: back to the start, where their game asks again.
+local function start_over(source: number, s, why: any)
+	s.stage = "joined"
+	Core.debug("joining: " .. tostring(why))
+	if XEL.cooldown(source, "sorry", 20) then
+		Core.tell(source, "error.database", nil, "error")
+	end
+end
+
+-- Waits. Nothing can be chosen while the list is being read: what comes back would
+-- be about a list that isn't true any more.
 local function show_characters(source: number, s)
+	s.stage = "listing"
 	local list, why = list_characters(s)
-	if not alive(source, s) then
+	if not alive(source, s) or s.stage ~= "listing" or s.character then
 		return
 	end
 	if not list then
-		Core.tell(source, "error.database", nil, "error")
-		return Core.debug("characters: " .. tostring(why))
+		return start_over(source, s, why)
 	end
+	send_init(source, s)
 	s.stage, s.list = "choosing", list
 	if Config.characters.isolate then
 		set_zone(source, CHOOSING_ZONE + source)
@@ -126,32 +183,25 @@ net.on("xel:hello:player", function(source, story)
 		return
 	end
 	if story == true then
-		return Core.tell(source, "error.story", nil, "warning")
+		if XEL.cooldown(source, "story", 60) then
+			Core.tell(source, "error.story", nil, "warning")
+		end
+		return
 	end
 	s.stage = "loading"
 	XEL.thread(function()
-		net.emit(source, "xel:client:init", {
-			locale = Core.pageText(),
-			currency = Config.currency,
-			keys = Config.keys,
-			theme = Config.theme,
-			hudMode = Config.hud,
-			death = Config.death.enabled,
-			blips = Config.blips,
-		})
 		local user, why = fetch_user(s)
 		if not alive(source, s) then
 			return
 		end
 		if not user then
-			s.stage = "joined"
-			Core.debug("user: " .. tostring(why))
-			return Core.tell(source, "error.database", nil, "error")
+			return start_over(source, s, why)
 		end
 		s.user = user
 		local before = s.resume
 		if before then
 			s.resume = nil
+			send_init(source, s)
 			play(source, s, before, true)
 			if s.character or not alive(source, s) then
 				return
@@ -165,21 +215,21 @@ end)
 play = function(source: number, s, citizenid: string, resumed: boolean?)
 	s.stage = "loading"
 	local c, why = Core.characters.acquire(citizenid)
-	if not alive(source, s) then
+	if not alive(source, s) or s.stage ~= "loading" or s.character then
 		return
 	end
-	if not c then
+	if not c or c.userId ~= s.user.id then
 		s.stage = "choosing"
 		Core.debug("character: " .. tostring(why))
 		return refuse(source, "error.database")
 	end
-	if c.source then
-		-- The same account twice: the newer connection waits its turn.
+	local holder = c.source and Core.sessions[c.source]
+	if holder and holder.character == c then
 		s.stage = "choosing"
 		return refuse(source, "error.in_use")
 	end
 	c.source, c.name = source, s.info.name
-	c.group = if is_admin(source) then Core.registry.highest else c.group
+	c.group = s.user.staff
 	c.lastPlayed = os.time()
 	s.character, s.stage, s.settled = c, "playing", false
 	Core.characters.save(c)
@@ -294,7 +344,7 @@ local function create(source: number, form: any)
 	end
 	s.stage = "loading"
 	XEL.thread(function()
-		local citizenid, why = Core.characters.create(s.user.id, {
+		local citizenid, why = Core.characters.create(s.user, s.info.name, {
 			firstname = first,
 			lastname = last,
 			dob = dob,
@@ -302,7 +352,7 @@ local function create(source: number, form: any)
 			nationality = nationality,
 			model = model,
 		})
-		if not alive(source, s) then
+		if not alive(source, s) or s.stage ~= "loading" then
 			return
 		end
 		if not citizenid then
@@ -330,6 +380,7 @@ net.on("xel:char:delete", function(source, citizenid)
 	end
 	-- Hidden, not erased: an admin can bring it back from the database.
 	Core.db.append("UPDATE xel_characters SET deleted_at = ? WHERE citizenid = ?", { os.time(), citizenid })
+	Core.characters.forget(citizenid)
 	print(`#{source} {s.info.name} deleted their character {citizenid}`)
 	XEL.thread(show_characters, source, s)
 end)
@@ -350,13 +401,17 @@ function Sessions.release(source: number, s, reason: string)
 		return
 	end
 	Core.inventory.close(source, true)
+	-- Whoever was going through their pockets stops here.
+	for viewer in table.clone(c.inventory.viewers) do
+		Core.inventory.close(viewer)
+	end
 	c.lastPlayed = os.time()
 	Core.characters.save(c)
 	emit("xel:playerUnloaded", source, Core.characters.mirror(c), reason)
 	c.source, c.usedAt = nil, now()
 	c.inventory.viewers = {}
 	s.character, s.settled = nil, false
-	Core.vehicles.ownerLeft(c.citizenid)
+	Core.vehicles.holderLeft(c.citizenid)
 end
 
 -- Back to the list of characters.
@@ -373,6 +428,12 @@ function Sessions.logout(source: number)
 end
 
 on("player_joined", function(p)
+	-- The same key connecting again before its old connection has timed out takes
+	-- over its number, and nobody is told that the first one left.
+	local old = Core.sessions[p.id]
+	if old then
+		Sessions.release(p.id, old, "left")
+	end
 	Sessions.join(p)
 end)
 

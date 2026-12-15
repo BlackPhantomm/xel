@@ -174,7 +174,7 @@ local function store(player, place, object: number)
 		return
 	end
 	local ok
-	ok, reason = XEL.vehicles.store(player, place.name)
+	ok, reason = XEL.vehicles.store(player, place.name, v.id)
 	if not ok then
 		return player:notify(why(reason), "error")
 	end

@@ -1,8 +1,10 @@
 -- Saying hello, and keeping the HUD in step with the character.
 
--- Until the server answers: it may still be opening its database.
+-- Asked every few seconds until there is a character or a list to choose from: the
+-- server may still be opening its database, or have trouble with it.
+local settled = false
 local function hello()
-	if Page.settings then
+	if settled then
 		return
 	end
 	local session = type(roster_session) == "function" and roster_session() or {}
@@ -11,6 +13,15 @@ end
 
 on("resource_started", hello)
 set_interval(3000, hello)
+net.on("xel:client:characters", function(message)
+	settled = settled or message.open == true
+end)
+net.on("xel:client:load", function()
+	settled = true
+end)
+net.on("xel:client:unload", function()
+	settled = false
+end)
 
 local function hud_from(p)
 	local self = me()

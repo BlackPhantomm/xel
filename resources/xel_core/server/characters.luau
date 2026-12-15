@@ -6,6 +6,10 @@ local Characters = {}
 Core.characters = Characters
 
 local loaded = {} -- citizen id -> character
+-- The same, for as long as anything still holds one: a script that waited while a
+-- character was put away gets the same object back, never a second copy.
+local alive = setmetatable({}, { __mode = "v" })
+local last_id = 0
 local loading = {} -- citizen id -> threads waiting for it
 
 -- What other resources and the player's own game see (docs/dev/contracts.md, 4).
@@ -45,15 +49,18 @@ local function save(c)
 	Core.db.touch("character:" .. c.citizenid, function()
 		local pos = c.position or {}
 		local maybe = Core.db.maybe
+		-- A job or gang this server doesn't know today is written back as it was.
+		local job = c.lostJob or { name = c.job.name, level = c.job.grade.level, duty = c.job.onDuty }
+		local gang = c.lostGang or { name = c.gang.name, level = c.gang.grade.level }
 		return [[UPDATE xel_characters SET model = ?, job = ?, job_grade = ?, on_duty = ?, gang = ?, gang_grade = ?,
 			x = ?, y = ?, z = ?, metadata = ?, last_played = ? WHERE citizenid = ?]],
 			{
 				maybe(c.model),
-				c.job.name,
-				c.job.grade.level,
-				c.job.onDuty and 1 or 0,
-				c.gang.name,
-				c.gang.grade.level,
+				job.name,
+				job.level,
+				job.duty and 1 or 0,
+				gang.name,
+				gang.level,
 				maybe(pos.x),
 				maybe(pos.y),
 				maybe(pos.z),
@@ -87,10 +94,19 @@ local function from_row(row)
 	}
 	local ok, metadata = pcall(json.decode, row.metadata)
 	c.metadata = ok and type(metadata) == "table" and metadata or {}
-	-- A job taken out of the config: back to the first one, not a broken character.
+	-- A job missing from the config (a mistake in it, a resource that didn't start):
+	-- they play as a beginner meanwhile, and have it back when it is.
 	c.job = registry.jobOf(row.job, row.job_grade, row.on_duty == 1)
-		or registry.jobOf(Config.start.job.name, Config.start.job.grade, false)
-	c.gang = registry.gangOf(row.gang, row.gang_grade) or registry.gangOf("none", 0)
+	if not c.job then
+		c.lostJob = { name = row.job, level = row.job_grade, duty = row.on_duty == 1 }
+		c.job = registry.jobOf(Config.start.job.name, Config.start.job.grade, false)
+		print(`{c.fullname} ({c.citizenid}) has the job {row.job} {row.job_grade}, which doesn't exist now: kept for when it does`)
+	end
+	c.gang = registry.gangOf(row.gang, row.gang_grade)
+	if not c.gang then
+		c.lostGang = { name = row.gang, level = row.gang_grade }
+		c.gang = registry.gangOf("none", 0)
+	end
 	return c
 end
 
@@ -129,8 +145,9 @@ function Characters.acquire(citizenid: any)
 	if type(citizenid) ~= "string" or #citizenid > 20 then
 		return nil, "not_found"
 	end
-	local c = loaded[citizenid]
+	local c = loaded[citizenid] or alive[citizenid]
 	if c then
+		loaded[citizenid] = c
 		c.usedAt = now()
 		return c
 	end
@@ -142,9 +159,15 @@ function Characters.acquire(citizenid: any)
 	local waiting = {}
 	loading[citizenid] = waiting
 	local why
-	c, why = fetch(citizenid)
+	local ok, result, reason = pcall(fetch, citizenid)
+	if ok then
+		c, why = result, reason
+	else
+		print(`character {citizenid} can't be loaded: {result}`)
+		why = "failed"
+	end
 	if c then
-		loaded[citizenid] = c
+		loaded[citizenid], alive[citizenid] = c, c
 	end
 	loading[citizenid] = nil
 	for _, resolve in waiting do
@@ -162,7 +185,7 @@ function Characters.sweep()
 	local t = now()
 	local gone = {}
 	for citizenid, c in loaded do
-		if not c.source and t - c.usedAt > 120 and next(c.inventory.viewers) == nil then
+		if not c.source and t - c.usedAt > (Config.forgetSeconds or 120) and next(c.inventory.viewers) == nil then
 			table.insert(gone, citizenid)
 		end
 	end
@@ -172,61 +195,111 @@ function Characters.sweep()
 	end
 end
 
--- Waits. A new character for a user; the citizen id, or nil and why.
-function Characters.create(user_id: number, who)
+-- Waits. At start: where new ids go on from.
+function Characters.load(): boolean
+	local highest, why = Core.db.scalar("SELECT coalesce(max(id), 0) FROM xel_characters")
+	if why then
+		return false
+	end
+	last_id = highest
+	return true
+end
+
+-- Waits. A new character for a user {id, staff}; the citizen id, or nil and why.
+-- The character, their money and their things are one save.
+function Characters.create(user, name: string, who)
 	local start = Config.start
-	local job = Core.registry.jobOf(start.job.name, start.job.grade, Core.shared.jobs[start.job.name].defaultDuty)
-	local citizenid, id, why
+	local citizenid
 	for _ = 1, 5 do
-		citizenid = Core.randomCode(8)
-		id, why = Core.db.insert(
-			[[INSERT INTO xel_characters(user_id, citizenid, firstname, lastname, dob, sex, nationality, model,
-				job, job_grade, on_duty, gang, gang_grade, metadata, created_at)
-				VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'none', 0, ?, ?)]],
-			{
-				user_id,
-				citizenid,
-				who.firstname,
-				who.lastname,
-				who.dob,
-				who.sex,
-				who.nationality,
-				Core.db.maybe(who.model),
-				job.name,
-				job.grade.level,
-				job.onDuty and 1 or 0,
-				json.encode({ hunger = 100, thirst = 100 }),
-				os.time(),
-			}
-		)
-		if id then
+		local code = Core.randomCode(8)
+		local taken, why = Core.db.scalar("SELECT count(*) FROM xel_characters WHERE citizenid = ?", { code })
+		if why then
+			return nil, why
+		end
+		if taken == 0 and not alive[code] then
+			citizenid = code
 			break
 		end
 	end
-	if not id then
+	-- Deleted ones count: else the starting money could be had again and again.
+	local before, why = Core.db.scalar("SELECT count(*) FROM xel_characters WHERE user_id = ?", { user.id })
+	if not citizenid or why then
 		return nil, why or "database"
 	end
-	local c
-	c, why = Characters.acquire(citizenid)
-	if not c then
-		return nil, why
-	end
-	for account, amount in start.money do
-		if amount > 0 then
-			Core.money.add(c, account, amount, "starting money", "xel_core")
+	-- From here to the end nothing waits.
+	last_id += 1
+	local row = {
+		id = last_id,
+		user_id = user.id,
+		citizenid = citizenid,
+		firstname = who.firstname,
+		lastname = who.lastname,
+		dob = who.dob,
+		sex = who.sex,
+		nationality = who.nationality,
+		model = who.model,
+		job = start.job.name,
+		job_grade = start.job.grade,
+		on_duty = Core.shared.jobs[start.job.name].defaultDuty and 1 or 0,
+		gang = "none",
+		gang_grade = 0,
+		metadata = json.encode({ hunger = 100, thirst = 100 }),
+		staff = user.staff,
+		name = name,
+	}
+	local c = from_row(row)
+	c.inventory = Core.inventory.fresh("player:" .. citizenid, { label = c.fullname, owner = c })
+	Core.db.atomic(function()
+		Core.db.append(
+			[[INSERT OR IGNORE INTO xel_characters(id, user_id, citizenid, firstname, lastname, dob, sex, nationality, model,
+				job, job_grade, on_duty, gang, gang_grade, metadata, created_at)
+				VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)]],
+			{
+				row.id,
+				row.user_id,
+				citizenid,
+				row.firstname,
+				row.lastname,
+				row.dob,
+				row.sex,
+				row.nationality,
+				Core.db.maybe(row.model),
+				row.job,
+				row.job_grade,
+				row.on_duty,
+				row.gang,
+				row.gang_grade,
+				row.metadata,
+				os.time(),
+			}
+		)
+		if before >= Config.characters.slots then
+			return
 		end
-	end
-	for _, item in start.items do
-		local metadata = item.metadata
-		if item.name == "idcard" then
-			metadata = { name = c.fullname, dob = c.dob, citizenid = citizenid }
+		for account, amount in start.money do
+			if amount > 0 then
+				Core.money.add(c, account, amount, "starting money", "xel_core")
+			end
 		end
-		local ok, reason = Core.inventory.add(c.inventory, item.name, item.count or 1, metadata)
-		if not ok then
-			print(`config: starting item {item.name} not given: {reason}`)
+		for _, item in start.items do
+			local metadata = item.metadata
+			if item.name == "idcard" then
+				metadata = { name = c.fullname, dob = c.dob, citizenid = citizenid }
+			end
+			local ok, reason = Core.inventory.add(c.inventory, item.name, item.count or 1, metadata)
+			if not ok then
+				print(`config: starting item {item.name} not given: {reason}`)
+			end
 		end
-	end
+	end)
+	loaded[citizenid], alive[citizenid] = c, c
 	return citizenid
+end
+
+-- Deleted by its player: nothing in memory may bring it back.
+function Characters.forget(citizenid: string)
+	loaded[citizenid], alive[citizenid] = nil, nil
+	Core.inventory.drop("player:" .. citizenid)
 end
 
 ---------------------------------------------------------------------------
@@ -244,13 +317,45 @@ function Characters.setJob(c, name: any, level: any)
 	if not job then
 		return nil, "unknown_grade"
 	end
-	c.job = job
+	c.job, c.lostJob = job, nil
 	save(c)
 	Characters.update(c, "job")
 	if c.source then
 		emit("xel:jobChanged", c.source, job, old)
 	end
 	return true
+end
+
+-- A job or gang was added or changed while people play: those who had it have it
+-- again, and the others see its new labels.
+function Characters.reconsider(kind: string, name: string)
+	for _, c in loaded do
+		if kind == "job" then
+			local lost = c.lostJob
+			local level = lost and lost.name == name and lost.level or (c.job.name == name and c.job.grade.level)
+			local job = level and Core.registry.jobOf(name, level, lost and lost.duty or c.job.onDuty)
+			if job and not Core.same(job, c.job) then
+				local old = c.job
+				c.job, c.lostJob = job, nil
+				Characters.update(c, "job")
+				if c.source then
+					emit("xel:jobChanged", c.source, job, old)
+				end
+			end
+		else
+			local lost = c.lostGang
+			local level = lost and lost.name == name and lost.level or (c.gang.name == name and c.gang.grade.level)
+			local gang = level and Core.registry.gangOf(name, level)
+			if gang and not Core.same(gang, c.gang) then
+				local old = c.gang
+				c.gang, c.lostGang = gang, nil
+				Characters.update(c, "gang")
+				if c.source then
+					emit("xel:gangChanged", c.source, gang, old)
+				end
+			end
+		end
+	end
 end
 
 function Characters.setDuty(c, on_duty: any)
@@ -276,7 +381,7 @@ function Characters.setGang(c, name: any, level: any)
 		return nil, "unknown_grade"
 	end
 	local old = c.gang
-	c.gang = gang
+	c.gang, c.lostGang = gang, nil
 	save(c)
 	Characters.update(c, "gang")
 	if c.source then
@@ -294,6 +399,7 @@ function Characters.setGroup(c, group: any)
 	Core.db.touch("group:" .. c.userId, function()
 		return "UPDATE xel_users SET staff = ? WHERE id = ?", { group, c.userId }
 	end)
+	Core.sessionsApi.staffChanged(c.userId, group)
 	for _, other in loaded do
 		if other.userId == c.userId then
 			other.group = group
@@ -310,7 +416,8 @@ function Characters.setMeta(c, key: any, value: any)
 	if type(value) == "number" and value ~= value then
 		return nil, "invalid_metadata"
 	end
-	if #json.encode({ value }) > 16000 then
+	local ok, text = pcall(json.encode, { value })
+	if not ok or #text > 16000 then
 		return nil, "invalid_metadata"
 	end
 	if Core.same(c.metadata[key], value) then

@@ -1,12 +1,18 @@
 -- Vehicles people own. The platform knows shared cars by a number that lasts as
 -- long as the car does; this keeps the papers: who owns it, its plate, where it is.
 -- The game shows no plate text of ours, so plates live in menus and scripts.
+--
+-- One vehicle at a time for each person: the platform takes a player's empty car
+-- away when a script gives them another, so the papers say the same.
 
 local Vehicles = {}
 Core.vehicles = Vehicles
 
 local out = {} -- shared car number -> vehicle
 local known = {} -- vehicle id -> vehicle, for those that are out
+-- Every vehicle some script holds right now: two of them working on the same one
+-- work on the same table, so neither saves over the other.
+local alive = setmetatable({}, { __mode = "v" })
 local seats = {} -- player number -> shared car number they were last seen in
 local last_id = 0
 local taking = {} -- plates being given out right now
@@ -53,20 +59,34 @@ function Vehicles.load(): boolean
 	return true
 end
 
--- Waits. A vehicle by id, the same table while it is out.
+-- The one table of a row just read.
+local function keep(row)
+	local v = alive[row.id]
+	if not v then
+		v = Core.db.plain(row)
+		alive[v.id] = v
+	end
+	return v
+end
+
+-- Waits. A vehicle by id.
 local function find(id: any)
 	local n = type(id) == "number" and XEL.int(id, 1)
 	if not n then
 		return nil, "not_found"
 	end
-	if known[n] then
-		return known[n]
+	local v = alive[n]
+	if not v then
+		local row, why = Core.db.one(`SELECT {COLUMNS} FROM xel_vehicles WHERE id = ?`, { n })
+		if not row then
+			return nil, why or "not_found"
+		end
+		v = keep(row)
 	end
-	local row, why = Core.db.one(`SELECT {COLUMNS} FROM xel_vehicles WHERE id = ?`, { n })
-	if not row then
-		return nil, why or "not_found"
+	if v.deleted then
+		return nil, "not_found"
 	end
-	return known[n] or Core.db.plain(row)
+	return v
 end
 
 function Vehicles.get(id)
@@ -78,14 +98,18 @@ function Vehicles.get(id)
 end
 
 function Vehicles.byPlate(plate: any)
-	if type(plate) ~= "string" then
+	if type(plate) ~= "string" or #plate > 20 then
 		return nil, "not_found"
 	end
 	local row, why = Core.db.one(`SELECT {COLUMNS} FROM xel_vehicles WHERE plate = ?`, { plate:upper() })
 	if not row then
 		return nil, why or "not_found"
 	end
-	return public(known[row.id] or Core.db.plain(row))
+	local v = keep(row)
+	if v.deleted then
+		return nil, "not_found"
+	end
+	return public(v)
 end
 
 function Vehicles.list(citizenid: string)
@@ -95,16 +119,16 @@ function Vehicles.list(citizenid: string)
 	end
 	local list = {}
 	for _, row in rows do
-		local live = known[row.id]
-		if not live or live.citizenid == citizenid then
-			table.insert(list, public(live or Core.db.plain(row)))
+		local v = alive[row.id] or Core.db.plain(row)
+		if v.citizenid == citizenid and not v.deleted then
+			table.insert(list, public(v))
 		end
 	end
 	return list
 end
 
 local function good_model(model: any): string?
-	if type(model) ~= "string" then
+	if type(model) ~= "string" or #model > 18 then
 		return nil
 	end
 	model = model:lower():gsub("^0x", "")
@@ -151,17 +175,8 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 		return nil, why
 	end
 	-- From here to the end nothing waits.
-	if price and price > 0 then
-		local ok
-		ok, why = Core.money.remove(c, account, price, "vehicle: " .. label, source or "xel_core")
-		if not ok then
-			taking[plate] = nil
-			return nil, why
-		end
-	end
-	last_id += 1
 	local v = {
-		id = last_id,
+		id = last_id + 1,
 		plate = plate,
 		citizenid = c.citizenid,
 		model = hex,
@@ -170,12 +185,27 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 		state = "stored",
 		fee = 0,
 	}
-	Core.db.append(
-		"INSERT INTO xel_vehicles(id, plate, citizenid, model, label, garage, state, fee, created_at) VALUES(?, ?, ?, ?, ?, ?, 'stored', 0, ?)",
-		{ v.id, v.plate, v.citizenid, v.model, v.label, v.garage, os.time() }
-	)
-	-- Reads wait for writes asked before them, so the plate is safe once written.
+	local ok
+	ok, why = Core.db.atomic(function()
+		if price and price > 0 then
+			local paid, reason = Core.money.remove(c, account, price, "vehicle: " .. label, source or "xel_core")
+			if not paid then
+				return nil, reason
+			end
+		end
+		Core.db.append(
+			"INSERT OR IGNORE INTO xel_vehicles(id, plate, citizenid, model, label, garage, state, fee, created_at) VALUES(?, ?, ?, ?, ?, ?, 'stored', 0, ?)",
+			{ v.id, v.plate, v.citizenid, v.model, v.label, v.garage, os.time() }
+		)
+		return true
+	end)
+	-- Reads wait for writes asked before them, so the plate is safe from now on.
 	taking[plate] = nil
+	if not ok then
+		return nil, why
+	end
+	last_id = v.id
+	alive[v.id] = v
 	return public(v)
 end
 
@@ -185,8 +215,17 @@ local function bring_in(v, state: string, fee: number)
 		out[v.object] = nil
 	end
 	known[v.id] = nil
-	v.object, v.state, v.fee = nil, state, fee
+	v.object, v.holder, v.state, v.fee = nil, nil, state, fee
 	save(v)
+end
+
+local function occupied(v): boolean
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object == v.object then
+			return true
+		end
+	end
+	return false
 end
 
 -- Waits. Brings a stored vehicle out near a player.
@@ -205,34 +244,15 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 	if v.state == "out" then
 		return nil, "already_out"
 	end
-	if v.busy then
-		return nil, "busy"
-	end
-	local mine = {}
+	local holder = s.character.citizenid
+	local before
 	for _, other in known do
-		if other.citizenid == v.citizenid then
-			table.insert(mine, other)
-		end
-	end
-	if #mine >= Config.vehicles.maxOut then
-		-- Left somewhere with nobody in it: it goes home and makes room.
-		for _, other in mine do
-			local used = false
-			for _, seat in seats do
-				used = used or seat == other.object
+		if other.holder == holder then
+			if occupied(other) then
+				return nil, "too_many_out"
 			end
-			if not used then
-				bring_in(other, "stored", 0)
-				break
-			end
+			before = other
 		end
-	end
-	local count = 0
-	for _, other in known do
-		count += other.citizenid == v.citizenid and 1 or 0
-	end
-	if count >= Config.vehicles.maxOut then
-		return nil, "too_many_out"
 	end
 	options = type(options) == "table" and options or {}
 	local at = options.at and Core.point(options.at)
@@ -249,7 +269,11 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 	if not object then
 		return nil, "no_space"
 	end
-	v.object, v.state, v.fee = object, "out", 0
+	if before then
+		-- Left somewhere with nobody in it: the platform has just taken it away.
+		bring_in(before, "stored", 0)
+	end
+	v.object, v.holder, v.takenAt, v.state, v.fee = object, holder, now(), "out", 0
 	out[object], known[v.id] = v, v
 	save(v)
 	return public(v)
@@ -261,14 +285,14 @@ function Vehicles.of(source: number)
 	return p and type(p.car) == "table" and out[p.car.object] or nil
 end
 
--- Puts away the vehicle a player drives.
-function Vehicles.store(source: number, garage: any)
+-- Puts away the vehicle a player drives; only if it is `id`, when given.
+function Vehicles.store(source: number, garage: any, id: any)
 	local p = player(source)
 	if not p or type(p.car) ~= "table" then
 		return nil, "not_in_vehicle"
 	end
 	local v = out[p.car.object]
-	if not v then
+	if not v or (id ~= nil and v.id ~= id) then
 		return nil, "not_owned"
 	end
 	if not p.car.driver then
@@ -359,22 +383,27 @@ function Vehicles.watch()
 	seats = here
 end
 
--- Their owner has left. The platform gives a car with someone in it to them and
--- takes the others away; the papers follow once it is empty.
-function Vehicles.ownerLeft(citizenid: string)
-	set_timeout(3000, function()
-		local c = Core.characters.inMemory(citizenid)
-		if c and c.source then
-			return
-		end
+-- Whoever took it out has gone. The platform leaves a car to those still in it and
+-- takes an empty one away; the papers follow once nobody is in it.
+function Vehicles.holderLeft(citizenid: string)
+	local left = now()
+	local function settle()
+		local waiting = false
 		for _, v in table.clone(known) do
-			if v.citizenid == citizenid then
-				if Config.vehicles.onLeave == "impound" then
+			-- Not one they took out since, having come straight back.
+			if v.holder == citizenid and v.takenAt <= left then
+				if occupied(v) then
+					waiting = true
+				elseif Config.vehicles.onLeave == "impound" then
 					bring_in(v, "impound", Config.vehicles.impoundFee)
 				else
 					bring_in(v, "stored", 0)
 				end
 			end
 		end
-	end)
+		if waiting then
+			set_timeout(10000, settle)
+		end
+	end
+	set_timeout(3000, settle)
 end

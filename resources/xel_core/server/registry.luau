@@ -63,6 +63,7 @@ function Registry.job(name: string, def)
 		grades = list,
 	}
 	tell("jobs")
+	Core.characters.reconsider("job", name)
 	return true
 end
 
@@ -73,6 +74,7 @@ function Registry.gang(name: string, def)
 	end
 	shared.gangs[name] = { name = name, label = def.label, grades = list }
 	tell("gangs")
+	Core.characters.reconsider("gang", name)
 	return true
 end
 

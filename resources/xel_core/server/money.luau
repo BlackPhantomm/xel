@@ -23,11 +23,13 @@ Money.journal = journal
 local function put(c, account: string, delta: number, reason: string, source: string)
 	local balance = c.money[account] + delta
 	c.money[account] = balance
-	Core.db.touch(`money:{c.citizenid}:{account}`, function()
-		return "INSERT INTO xel_accounts(citizenid, account, balance) VALUES(?, ?, ?) ON CONFLICT(citizenid, account) DO UPDATE SET balance = excluded.balance",
-			{ c.citizenid, account, c.money[account] }
+	Core.db.atomic(function()
+		Core.db.touch(`money:{c.citizenid}:{account}`, function()
+			return "INSERT INTO xel_accounts(citizenid, account, balance) VALUES(?, ?, ?) ON CONFLICT(citizenid, account) DO UPDATE SET balance = excluded.balance",
+				{ c.citizenid, account, balance }
+		end)
+		journal(c.citizenid, account, delta, balance, reason, source)
 	end)
-	journal(c.citizenid, account, delta, balance, reason, source)
 	Core.characters.update(c, "money")
 	if c.source then
 		emit("xel:moneyChanged", c.source, account, balance, delta, reason)
@@ -107,8 +109,10 @@ function Money.transfer(from, to, account, amount, reason, source: string)
 		return nil, why
 	end
 	local text = reason_text(reason)
-	put(from, account, -n, text, source)
-	put(to, account, n, text, source)
+	Core.db.atomic(function()
+		put(from, account, -n, text, source)
+		put(to, account, n, text, source)
+	end)
 	return true
 end
 
@@ -128,8 +132,10 @@ function Money.move(c, from, to, amount, reason, source: string)
 		return nil, why
 	end
 	local text = reason_text(reason)
-	put(c, from, -n, text, source)
-	put(c, to, n, text, source)
+	Core.db.atomic(function()
+		put(c, from, -n, text, source)
+		put(c, to, n, text, source)
+	end)
 	return true
 end
 
@@ -150,9 +156,20 @@ function Money.history(holder: string, account: any, limit: any)
 	)
 end
 
--- Old journal lines go, once at start and once a day.
+-- Old journal lines go, once at start and once a day: a slice at a time, since the
+-- platform gives one transaction two seconds.
+local pruning = false
 function Money.prune()
-	if Config.money.keepDays > 0 then
-		Core.db.append("DELETE FROM xel_transactions WHERE at < ?", { os.time() - Config.money.keepDays * 86400 })
+	if Config.money.keepDays <= 0 or pruning then
+		return
 	end
+	pruning = true
+	XEL.thread(function()
+		local before = os.time() - Config.money.keepDays * 86400
+		while Core.db.scalar("SELECT count(*) FROM (SELECT 1 FROM xel_transactions WHERE at < ? LIMIT 1)", { before }) == 1 do
+			Core.db.append("DELETE FROM xel_transactions WHERE rowid IN (SELECT rowid FROM xel_transactions WHERE at < ? LIMIT 5000)", { before })
+			XEL.wait(500)
+		end
+		pruning = false
+	end)
 end

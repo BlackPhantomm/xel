@@ -115,7 +115,7 @@ end)
 
 staff("playerinfo", "Everything about a player", { PLAYER }, function(ctx, a)
 	local p = a.player
-	ctx.reply(`#{p.source} {p.name}: {p.fullname} ({p.citizenid}), born {p.dob}, group {p.group}`)
+	ctx.reply(`#{p.source} {p.name}: {p.fullname} ({p.citizenid}), born {p.dob}, group {p.group}{is_admin(p.source) and " (admin of the server)" or ""}`)
 	ctx.reply(`Job {p.job.name} {p.job.grade.level} ({p.job.onDuty and "on" or "off"} duty), gang {p.gang.name} {p.gang.grade.level}`)
 	ctx.reply(`Cash {XEL.money(p.money.cash)}, bank {XEL.money(p.money.bank)}, dirty {XEL.money(p.money.dirty)}`)
 end)
@@ -126,7 +126,8 @@ staff("setgroup", "Set a player's staff group", { PLAYER, { name = "group", type
 	local wanted = groups[a.group]
 	if not ctx.isConsole and not is_admin(ctx.source) then
 		local mine = groups[ctx.player.group]
-		if not wanted or wanted.level > mine.level or groups[a.player.group].level > mine.level then
+		local theirs = groups[a.player.group]
+		if not wanted or not mine or wanted.level > mine.level or (theirs and theirs.level > mine.level) or is_admin(a.player.source) then
 			return ctx.reply(L("error.not_allowed"))
 		end
 	end

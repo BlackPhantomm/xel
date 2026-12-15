@@ -32,12 +32,12 @@ XEL.registerCommand(Config.dispatch.command, {
 	args = { { name = "text", type = "text" } },
 }, function(ctx, args)
 	local player, rule = ctx.player, Config.dispatch
+	if not XEL.cooldown(player.source, "call", rule.pause) then
+		return player:notify(say("slowDown"), "warning")
+	end
 	local text = XEL.trim((args.text:gsub("%c", " ")))
 	if (utf8.len(text) or math.huge) > rule.length then
 		return player:notify(say("tooLong", { max = rule.length }), "error")
-	end
-	if not XEL.cooldown(player.source, "call", rule.pause) then
-		return player:notify(say("slowDown"), "warning")
 	end
 	local heard = alert(rule.call, player, "call", { name = player.fullname, id = player.source, text = text })
 	player:notify(say(heard > 0 and "callSent" or "callNobody"), heard > 0 and "success" or "warning")

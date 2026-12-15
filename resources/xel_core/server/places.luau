@@ -7,6 +7,7 @@ Core.places = Places
 
 local all = {} -- id -> place
 local static = 0 -- ids of places from the config count down from 0
+local last_id = 0
 
 local function label_of(p): string
 	local t = Places.types[p.type]
@@ -79,6 +80,7 @@ function Places.load(): boolean
 		return false
 	end
 	for _, row in rows do
+		last_id = math.max(last_id, row.id)
 		local ok, data = pcall(json.decode, row.data)
 		row.data = ok and type(data) == "table" and data or {}
 		all[row.id] = row
@@ -121,7 +123,6 @@ function Places.register(type_: any, def: any)
 	return true
 end
 
--- Waits.
 function Places.add(def: any)
 	local at = Core.point(def)
 	local name = type(def) == "table" and Core.cleanText(def.name, 1, 40)
@@ -136,13 +137,12 @@ function Places.add(def: any)
 	local data = type(def.data) == "table" and def.data or {}
 	local label = Core.cleanText(def.label, 1, 60) or (Places.types[def.type] or { label = name }).label
 	local heading = tonumber(def.heading) or 0
-	local id, why = Core.db.insert(
-		"INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		{ def.type, name, label, at.x, at.y, at.z, heading, next(data) == nil and "{}" or json.encode(data), os.time() }
+	last_id += 1
+	local id = last_id
+	Core.db.append(
+		"INSERT OR IGNORE INTO xel_places(id, type, name, label, x, y, z, heading, data, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		{ id, def.type, name, label, at.x, at.y, at.z, heading, next(data) == nil and "{}" or json.encode(data), os.time() }
 	)
-	if not id then
-		return nil, why
-	end
 	local p = { id = id, type = def.type, name = name, label = label, x = at.x, y = at.y, z = at.z, heading = heading, data = data }
 	all[id] = p
 	tell_all()

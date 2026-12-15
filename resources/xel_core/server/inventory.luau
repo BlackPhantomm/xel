@@ -6,6 +6,9 @@ local Inventory = {}
 Core.inventory = Inventory
 
 local open = {} -- id -> inventory in memory
+-- The same, for as long as anything still holds one: a script that waited while an
+-- inventory was put away gets the same table back, never a second copy.
+local alive = setmetatable({}, { __mode = "v" })
 local loading = {} -- id -> threads waiting for it
 
 local function definition(name: any)
@@ -38,7 +41,11 @@ local function fill(inv, text: any)
 		return
 	end
 	for _, item in list do
-		inv.items[item.slot] = { name = item.name, count = item.count, metadata = item.metadata }
+		if type(item) == "table" and type(item.name) == "string" and XEL.int(item.slot, 1) and XEL.int(item.count, 1) then
+			inv.items[item.slot] = { name = item.name, count = item.count, metadata = item.metadata }
+		else
+			print(`inventory {inv.id}: one entry can't be read and is left out`)
+		end
 	end
 end
 
@@ -197,8 +204,27 @@ local function good_count(count: any): number?
 	return type(count) == "number" and XEL.int(count, 1, 1000000) or nil
 end
 
+local function depth_of(value: any, deep: number): number
+	if type(value) ~= "table" or deep > 12 then
+		return deep
+	end
+	local most = deep
+	for _, v in value do
+		most = math.max(most, depth_of(v, deep + 1))
+	end
+	return most
+end
+
+-- Plain data, small and shallow: it is saved inside the whole inventory.
 local function good_metadata(metadata: any): boolean
-	return metadata == nil or (type(metadata) == "table" and #json.encode(metadata) <= 4000)
+	if metadata == nil then
+		return true
+	end
+	if type(metadata) ~= "table" or depth_of(metadata, 1) > 10 then
+		return false
+	end
+	local ok, text = pcall(json.encode, metadata)
+	return ok and #text <= 4000
 end
 
 function Inventory.canCarry(inv, name, count)
@@ -268,6 +294,13 @@ function Inventory.addAll(inv, list, before)
 	return true
 end
 
+-- An empty one that isn't in the database yet: a new character's pockets.
+function Inventory.fresh(id: string, options)
+	local inv = new(id, options)
+	open[id], alive[id] = inv, inv
+	return inv
+end
+
 local function take(inv, slot: number, count: number)
 	local item = inv.items[slot]
 	item.count -= count
@@ -315,7 +348,7 @@ end
 
 -- Moves part or all of a slot, within one inventory or to another. Onto a
 -- different item: the two change places, if both fit.
-function Inventory.move(from, from_slot, to, to_slot, count)
+local function move(from, from_slot, to, to_slot, count)
 	local item = type(from_slot) == "number" and from.items[from_slot]
 	if not item then
 		return nil, "not_enough_items"
@@ -367,8 +400,12 @@ function Inventory.move(from, from_slot, to, to_slot, count)
 	return true
 end
 
+function Inventory.move(...)
+	return Core.db.atomic(move, ...)
+end
+
 -- To the first place that takes it, whole or not at all.
-function Inventory.give(from, slot, to, count)
+local function give(from, slot, to, count)
 	local item = type(slot) == "number" and from.items[slot]
 	local n = item and good_count(count or item.count)
 	if not item or not n or n > item.count then
@@ -384,6 +421,10 @@ function Inventory.give(from, slot, to, count)
 	changed(from)
 	changed(to)
 	return true
+end
+
+function Inventory.give(...)
+	return Core.db.atomic(give, ...)
 end
 
 function Inventory.setMetadata(inv, slot, metadata)
@@ -408,7 +449,8 @@ end
 -- Waits. The inventory `id`, from memory or the database. A character's
 -- pockets ("player:<citizen id>") are loaded with the character.
 function Inventory.acquire(id: string, options)
-	local inv = open[id]
+	local inv = open[id] or alive[id]
+	open[id] = inv
 	if inv then
 		inv.usedAt = now()
 		if options and not inv.owner then
@@ -429,7 +471,7 @@ function Inventory.acquire(id: string, options)
 	if not why then
 		inv = new(id, options or {})
 		fill(inv, text)
-		open[id] = inv
+		open[id], alive[id] = inv, inv
 	end
 	loading[id] = nil
 	for _, resolve in waiting do
@@ -551,11 +593,16 @@ local function side(s, source: number, which: any)
 	local owner = looking.other.owner
 	local p = player(source)
 	local at = looking.at
-	if owner and owner.source then
-		local them = player(owner.source)
+	if owner then
+		-- Someone's pockets go where they go, and with them when they leave.
+		local them = owner.source and player(owner.source)
 		at = them and them.pos
+		if not at then
+			Inventory.close(source)
+			return nil
+		end
 	end
-	if at and p and XEL.distance(p.pos, at) > 8 then
+	if at and (not p or XEL.distance(p.pos, at) > 8) then
 		Inventory.close(source)
 		return nil
 	end
