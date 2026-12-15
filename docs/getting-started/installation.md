@@ -54,7 +54,7 @@ autostart = false
 | `save` | **Off** | It puts players and their looks back by itself, and fights with XEL over it |
 | `car` | **Off** | `/car` gives anyone a free car |
 | `peds` | **Off** | `F3` gives anyone cars and other looks |
-| `chat` | Keep | Commands are typed and answered in it |
+| `chat` | Keep, moved down | Commands are typed and answered in it. It opens where hunger and thirst are: the installer lowers it under them. By hand: in `resources/chat/ui/chat.css`, change `top:6vh` to `top:19vh` |
 | `weapons` | Keep | Weapon items don't work without it. By default only admins can take weapons from it directly |
 | `moderation`, `roster`, `voice`, `world` | Keep | Kicks and bans, the player list, voice, time and weather |
 | `waypoint` | Keep, but change it | It lets **everyone** teleport with `/tp`. In `resources/waypoint/server.luau`, in the line that starts with `local access`, change each `"all"` to `"admin"` |
