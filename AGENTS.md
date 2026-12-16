@@ -1,6 +1,6 @@
 # XEL, for AI coding agents
 
-XEL is a roleplay framework for servers of [sixm](https://github.com/traidy2222/sixm), a multiplayer mod scripted in
+XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2222/FasterMP), a multiplayer mod scripted in
 sandboxed **Luau**. This page is what an agent needs to write a correct script for it, or to change XEL itself.
 People: give this file to your assistant, or point it here.
 
@@ -190,12 +190,12 @@ Events, all with `XEL.on(name, fn)`: `ready`, `playerLoaded(player)`, `playerUnl
 
 Small on purpose: `XEL.player` (the same fields, read only), `XEL.callback(name, ...)` (waits), `XEL.notify(text, ms?)`,
 `XEL.isLoaded()`, `XEL.on`. For anything else, the platform's own functions:
-[sixm's reference](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md).
+[FasterMP's reference](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md).
 
 ### What can't be done yet
 
 Read [limits](docs/limits.md) before you promise something. The usual ones: no exports between resources, no choice of icon
-on the map (give `icon` anyway: it shows once sixm allows it), no clothes by script, no plate text on cars, no locked doors, no ammunition, no people or objects made to
+on the map (give `icon` anyway: it shows once FasterMP allows it), no clothes by script, no plate text on cars, no locked doors, no ammunition, no people or objects made to
 appear, weapons can't be taken out of a hand.
 
 ### Check your work
@@ -220,7 +220,7 @@ Then, in the window of the server (not in the game): `refresh`, `ensure my_coffe
 - What is released stays: names, arguments and reasons of the SDK, and the steps of `server/schema.luau` (add one at
   the end, never change one).
 - Nothing waits between a check and the change it allows. Changes that belong together go in `Core.db.atomic`.
-- sixm is GPL-3.0 and XEL is LGPL-3.0: read its code to understand it, never copy from it.
+- FasterMP is GPL-3.0 and XEL is LGPL-3.0: read its code to understand it, never copy from it.
 - Don't write the game's name, its publisher's or its places' anywhere in this repository.
 - A bug comes with a test that fails before the fix.
 

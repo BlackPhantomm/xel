@@ -123,7 +123,7 @@ function forAssistants(out: string) {
   const file = (link: string) => join(docs, link.endsWith('/') ? `${link}index.md` : `${link}.md`)
   const agents = readFileSync(join(docs, '../AGENTS.md'), 'utf8')
   writeFileSync(join(out, 'llms.txt'), [
-    '# XEL', '', '> A roleplay framework for sixm servers, scripted in Luau. Not FiveM: ESX and QBCore code does not run here.', '',
+    '# XEL', '', '> A roleplay framework for FasterMP servers, scripted in Luau. Not FiveM: ESX and QBCore code does not run here.', '',
     `- [Everything in one file](${site}/llms-full.txt): start with its first part, the guide for coding agents`,
     ...pages.map(({ text, link }) => `- [${text}](${site}${link})`), '',
   ].join('\n'))
@@ -133,7 +133,7 @@ function forAssistants(out: string) {
 export default defineConfig({
   buildEnd: (site) => forAssistants(site.outDir),
   title: 'XEL',
-  description: 'A roleplay framework for sixm servers',
+  description: 'A roleplay framework for FasterMP servers',
   lang: 'en',
   base, // "/name-of-the-repository/" on GitHub Pages
   head: [
@@ -141,7 +141,7 @@ export default defineConfig({
     ['link', { rel: 'icon', href: `${base}favicon.ico`, sizes: '48x48' }],
     ['link', { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` }],
     ['meta', { property: 'og:title', content: 'XEL' }],
-    ['meta', { property: 'og:description', content: 'A roleplay framework for sixm servers' }],
+    ['meta', { property: 'og:description', content: 'A roleplay framework for FasterMP servers' }],
     ['meta', { property: 'og:image', content: 'https://xel-framework.github.io/xel/social.png' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],

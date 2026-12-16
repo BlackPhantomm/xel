@@ -48,7 +48,7 @@ node tools/sdk.mjs C:\my-server\resources
 
 ### Without the SDK
 
-On sixm build 193 or later, any server script can ask the core directly. The answer is there at once, as a copy:
+On FasterMP build 193 or later, any server script can ask the core directly. The answer is there at once, as a copy:
 
 ```lua
 local p = call("xel_core", "getPlayer", source)
@@ -383,4 +383,4 @@ Anyone can change what runs in their own game and send any event with any values
 ## Sharing your script
 
 Scripts built on XEL may have any licence, closed ones included. The copy of `xel.luau` inside them stays under
-the LGPL: leave its first lines as they are. Say which version of XEL and which build of sixm you tested with.
+the LGPL: leave its first lines as they are. Say which version of XEL and which build of FasterMP you tested with.

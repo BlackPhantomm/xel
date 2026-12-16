@@ -145,7 +145,7 @@ end)
 ## The platform's functions
 
 `ui`, `input`, `map`, `teleport`, `skin`, `anim`, `net`, `on`, `set_timeout` and the rest are
-[sixm's own](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md). They work next to
+[FasterMP's own](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md). They work next to
 XEL. A few things to know:
 
 - The game has 20 map marks for all resources together. XEL uses up to `blips.max` of them.

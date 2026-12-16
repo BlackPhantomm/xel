@@ -1,5 +1,5 @@
 -- What XEL puts in the world around the player: a mark on the ground at places, and the
--- people who stand there. Both are new in sixm after build 192: without them nothing is
+-- people who stand there. Both are new in FasterMP after build 192: without them nothing is
 -- drawn here, and the prompt on the screen does its work as before.
 
 World = {}

@@ -1,6 +1,6 @@
 # Testing
 
-Nothing is faked but the game. The tests start a real sixm server in a temporary folder, with XEL on it, and
+Nothing is faked but the game. The tests start a real FasterMP server in a temporary folder, with XEL on it, and
 players join it over the network and send what their games would.
 
 | Test | What it covers | Needs |
@@ -16,12 +16,12 @@ All need [Node.js](https://nodejs.org): 24, or 22.13 and later.
 
 ## Setting up
 
-You need [Rust](https://rustup.rs), Git, and the version of sixm that the test player is written for. It is the
+You need [Rust](https://rustup.rs), Git, and the version of FasterMP that the test player is written for. It is the
 `rev` in `tests/client/Cargo.toml`.
 
 ```text
-git clone https://github.com/traidy2222/sixm
-cd sixm
+git clone https://github.com/traidy2222/FasterMP
+cd FasterMP
 git checkout <the rev>
 cargo build --release --locked -p sixm-server
 ```
@@ -33,7 +33,7 @@ cd tests/client
 cargo build --release --locked
 ```
 
-The test player links sixm's network library, which is under the GPL. So that one tool is GPL-3.0-or-later. XEL
+The test player links FasterMP's network library, which is under the GPL. So that one tool is GPL-3.0-or-later. XEL
 itself neither contains nor needs it.
 
 ## Running
@@ -42,11 +42,11 @@ Say where the server program and its resources are:
 
 | Variable | What to put in it |
 |---|---|
-| `SIXM_SERVER` | The program: `sixm/target/release/sixm-server` (with `.exe` on Windows) |
-| `SIXM_RESOURCES` | The folder `sixm/apps/sixm-server/resources` |
+| `SIXM_SERVER` | The program: `FasterMP/target/release/sixm-server` (with `.exe` on Windows) |
+| `SIXM_RESOURCES` | The folder `FasterMP/apps/sixm-server/resources` |
 | `TESTCLIENT` | Only if the test player is somewhere else than `tests/client/target/release/` |
 | `LUAU` | The `luau` program, for `client.test.mjs` |
-| `XEL_TEST_POSTGRES` | To run the server tests on PostgreSQL: the address of a superuser, without a database, such as `postgres://me:secret@127.0.0.1:5432`. Each test server gets a database of its own, taken away at the end. Needs a sixm with `[database] url` |
+| `XEL_TEST_POSTGRES` | To run the server tests on PostgreSQL: the address of a superuser, without a database, such as `postgres://me:secret@127.0.0.1:5432`. Each test server gets a database of its own, taken away at the end. Needs a FasterMP with `[database] url` |
 | `PSQL` | Only with the above, if `psql` isn't on the path |
 | `LUAU_COMPILE` | The `luau-compile` program, for `check-docs.mjs` |
 | `VERBOSE` | `1`: shows everything the server writes |

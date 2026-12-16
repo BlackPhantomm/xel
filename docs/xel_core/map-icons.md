@@ -17,7 +17,7 @@ end)
 ```
 
 ::: warning Not on build 192
-Scripts choose icons since build 193 of sixm. Before that, places are plain points.
+Scripts choose icons since build 193 of FasterMP. Before that, places are plain points.
 :::
 
 ## Seen on the map

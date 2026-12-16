@@ -19,7 +19,7 @@ something returns, the fields already show the change.
 | Field | Type | What it is |
 |---|---|---|
 | `source` | number | The player's number on the server. `nil` once they have left or changed character |
-| `name` | string | Their name in sixm, not the character's |
+| `name` | string | Their name in FasterMP, not the character's |
 | `citizenid` | string | The character's identifier: 8 letters and digits. Use it as the key of anything you save |
 | `charId` | number | The character's number in the database |
 | `firstname`, `lastname`, `fullname` | string | The character's name |

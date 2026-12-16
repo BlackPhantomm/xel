@@ -33,7 +33,7 @@ resources/xel_core/
 
 ## Resources and the core
 
-Resources on sixm share nothing: no memory, no exports, only events. On the server, `emit` reaches every resource
+Resources on FasterMP share nothing: no memory, no exports, only events. On the server, `emit` reaches every resource
 in order, after the running handler. Players can't send those events.
 
 The SDK builds its calls on that. `player:addMoney(...)` sends `xel:rpc` with a number, and sleeps. The core

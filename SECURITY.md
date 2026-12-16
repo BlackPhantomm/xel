@@ -6,7 +6,7 @@ Please don't open a public issue. Use **Report a vulnerability** under the **Sec
 only the maintainers see it. If that button isn't there, open an issue that says only "security report, please
 contact me", and wait.
 
-Say which version of XEL and which build of sixm, what a player has to do, and what they gain. Steps that can be
+Say which version of XEL and which build of FasterMP, what a player has to do, and what they gain. Steps that can be
 repeated help most.
 
 ## What counts
@@ -18,8 +18,8 @@ repeated help most.
 - Reading what a player's game shouldn't receive, such as other players' keys.
 
 Not a vulnerability, though worth an ordinary issue: cheats inside the player's own game (seeing through walls,
-moving fast). Scripts can't prevent them. Problems of sixm itself go to
-[sixm](https://github.com/traidy2222/sixm/security).
+moving fast). Scripts can't prevent them. Problems of FasterMP itself go to
+[FasterMP](https://github.com/traidy2222/FasterMP/security).
 
 ## What is done about them
 

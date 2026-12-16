@@ -16,7 +16,7 @@ have to be ported, and this page is the dictionary.
   `<const>` doesn't exist.
 - **Another game.** Models, coordinates, animations and weapon names of FiveM scripts mean nothing here. A model is
   a 64-bit hash in hex. Places are put down in game with `/place`, so scripts hold no coordinates.
-- **No natives.** There is a [short list of functions](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md)
+- **No natives.** There is a [short list of functions](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md)
   instead, and most of the work is on the server.
 - **No database server.** Characters, money and items are the core's business. For your own tables, each resource
   has an SQLite file: [your own data](xel_core/database.md#your-own-data).
@@ -93,7 +93,7 @@ The function of a usable item gets `(player, item)`, not `(source)`.
 | `ESX.RegisterServerCallback('n', function(src, cb, ...) cb(x) end)` | `QBCore.Functions.CreateCallback('n', ...)` | `XEL.registerCallback("n", function(player, ...) return x end)` |
 | `ESX.TriggerServerCallback('n', function(x) end, ...)` | `QBCore.Functions.TriggerCallback('n', ...)` | `local x = XEL.callback("n", ...)` |
 | `ESX.RegisterCommand('n', 'admin', fn, ...)` | `QBCore.Commands.Add('n', help, args, req, fn, 'admin')` | `XEL.registerCommand("n", {group = "admin", args = {...}}, fn)` |
-| `TriggerClientEvent('e', src, ...)` | the same | `net.emit(src, "e", ...)` (sixm's own) |
+| `TriggerClientEvent('e', src, ...)` | the same | `net.emit(src, "e", ...)` (FasterMP's own) |
 | `TriggerServerEvent('e', ...)` | the same | `net.emit("e", ...)` |
 | `RegisterNetEvent('e', fn)` | the same | `net.on("e", fn)`. On the server, the first argument is the player's number |
 | `TriggerEvent`, `AddEventHandler` | the same | `emit`, `on`. `emit` on the server reaches every resource |
@@ -157,8 +157,8 @@ end)
 - Discord webhooks and other web requests: scripts have no access to the internet.
 - Databases of an ESX or QBCore server: XEL has no tool to bring characters over.
 
-sixm can run some FiveM resources as they are, with a compatibility layer of its own
-([what works](https://github.com/traidy2222/sixm/blob/main/docs/modding/fivem.md)). Such a resource can't load
+FasterMP can run some FiveM resources as they are, with a compatibility layer of its own
+([what works](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/fivem.md)). Such a resource can't load
 XEL's SDK: to talk to XEL, give it a `resource.toml` and port it.
 
 Check the licence of a script before you share your port of it, and name its author.

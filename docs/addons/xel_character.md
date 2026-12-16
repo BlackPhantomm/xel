@@ -2,8 +2,8 @@
 
 The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches and jewellery, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
-::: warning Needs a version of sixm that can make people
-It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of sixm has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
+::: warning Needs a version of FasterMP that can make people
+It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of FasterMP has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
 :::
 
 ## How it works

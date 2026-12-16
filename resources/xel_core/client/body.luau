@@ -66,7 +66,7 @@ set_interval(3000, function()
 	end
 end)
 
--- The game's own controls, kept from it (sixm after build 192). Unlike HoldKeys, the
+-- The game's own controls, kept from it (FasterMP after build 192). Unlike HoldKeys, the
 -- chat, menus and the rest of the keyboard go on working.
 local FIGHT = { "attack", "aim", "punch", "grapple", "wheel", "jump", "enter" }
 local WALK = { "INPUT_MOVE_UD", "INPUT_MOVE_LR", "INPUT_MOVE_UP_ONLY" }

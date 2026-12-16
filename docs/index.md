@@ -1,8 +1,8 @@
 # XEL
 
-XEL is a roleplay framework for servers of [sixm](https://github.com/traidy2222/sixm), a multiplayer mod
+XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2222/FasterMP) (formerly FasterMP), a multiplayer mod
 scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
-object, `XEL`, to build on. It does on sixm what ESX and QBCore do on FiveM.
+object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 
 ![An inventory, with a stash beside it](images/inventory.jpg)
 
@@ -37,10 +37,10 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 
 ## Status
 
-Version 0.4.1, for build 193 of sixm. It runs on 192 too, without what is new in 193. It is tested on a real sixm server with scripted players, who join over
+Version 0.4.1, for build 193 of FasterMP. It runs on 192 too, without what is new in 193. It is tested on a real FasterMP server with scripted players, who join over
 the network, trade, work, get hurt and leave in the middle of it, and played in the game since 15 December 2026.
 It is young: the newest parts, such as gestures and getting up after a fall, may still need fixing.
 
 What the platform itself can't do yet is in [Limits](limits.md).
 
-XEL is not affiliated with sixm, nor with the makers of the game.
+XEL is not affiliated with FasterMP, nor with the makers of the game.

@@ -248,7 +248,7 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 end
 
 -- The game paints each car it makes as it likes. What it looks like is read off the first
--- time (sixm build 193), and put back on every time it comes out.
+-- time (FasterMP build 193), and put back on every time it comes out.
 local function remember_looks(v): boolean
 	if not v.object or type(car_looks) ~= "function" then
 		return false

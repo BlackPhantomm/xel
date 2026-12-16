@@ -3,7 +3,7 @@
 How the pieces of XEL talk to each other. Script authors don't need this page: they use the
 [SDK](../xel_core/server/functions.md). It is for people changing the core, the page or the SDK itself.
 
-Platform: [sixm](https://github.com/traidy2222/sixm) build 192 or later. A resource is one sandboxed
+Platform: [FasterMP](https://github.com/traidy2222/FasterMP) build 192 or later. A resource is one sandboxed
 Luau VM per side. There are no exports between resources, so everything below is events.
 
 - Server `emit(name, ...)` reaches every server resource, in order, after the running handler. Players can't send these.
