@@ -418,6 +418,22 @@ function Characters.setGroup(c, group: any)
 	return true
 end
 
+function Characters.setModel(c, model: any)
+	if type(model) ~= "string" or not model:match("^%x+$") or #model > 16 then
+		return nil, "unknown_model"
+	end
+	model = model:lower()
+	if c.model ~= model then
+		c.model = model
+		save(c)
+		Characters.update(c, "model")
+		if c.source then
+			net.emit(c.source, "xel:body:look", model)
+		end
+	end
+	return true
+end
+
 function Characters.setMeta(c, key: any, value: any)
 	if type(key) ~= "string" or #key < 1 or #key > 60 then
 		return nil, "invalid_metadata"

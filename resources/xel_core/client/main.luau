@@ -77,7 +77,9 @@ on("tick", function()
 end)
 
 on("tick", function()
-	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen() then
+	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen()
+		and not (type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen())
+	then
 		net.emit("xel:inv:open")
 	end
 end)

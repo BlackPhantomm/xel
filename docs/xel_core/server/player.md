@@ -51,6 +51,7 @@ end
 |---|---|
 | Money | [`getMoney`](#getmoney), [`addMoney`](#addmoney), [`removeMoney`](#removemoney), [`setMoney`](#setmoney), [`transferMoney`](#transfermoney), [`moveMoney`](#movemoney), [`getTransactions`](#gettransactions) |
 | Job, gang, staff | [`setJob`](#setjob), [`setDuty`](#setduty), [`hasJob`](#hasjob), [`setGang`](#setgang), [`hasGang`](#hasgang), [`setGroup`](#setgroup), [`can`](#can), [`isAtLeast`](#isatleast) |
+| Look | [`setModel`](#setmodel) |
 | Data | [`getMeta`](#getmeta), [`setMeta`](#setmeta), [`addMeta`](#addmeta) |
 | Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`openStash`](#openstash) |
 | Vehicles | [`getVehicles`](#getvehicles), [`giveVehicle`](#givevehicle), [`buyVehicle`](#buyvehicle) |
@@ -534,6 +535,32 @@ Reads a value. If it is a table, change a copy (`table.clone`), then save the co
 XEL.on("playerLoaded", function(player)
 	local visits = (player:getMeta("visits") or 0) + 1
 	player:setMeta("visits", visits)
+end)
+```
+
+### setModel
+
+```luau
+player:setModel(model: string): (true?, string?)
+```
+
+Waits. Gives the character another body, for good. `player.model` has the one they have.
+
+**Parameters**
+
+- `model`: `string`. The hash of a person of the game, in hex: those of [`config/models.luau`](../configuration/looks.md) and [`config/peds.luau`](../configuration/peds.md)
+
+**Returns**
+
+- `true`, or `nil` and a reason
+
+**Reasons:** `unknown_model`
+
+**Example**
+
+```lua
+XEL.registerCommand("biker", { playersOnly = true }, function(ctx)
+	ctx.player:setModel("3276f5c8fe1c1571")
 end)
 ```
 

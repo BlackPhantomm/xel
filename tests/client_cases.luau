@@ -97,6 +97,14 @@ case("places: prompt in reach, for my job only, key sends it, marks on the map",
 	eq(#HOST.marks, 2, "marks")
 	eq(HOST.marks[1].kind, "after", "a point, not the flag of a race")
 	assert(#HOST.marks[2].label <= 32, "label too long for the platform")
+	-- The game's own map is open: no prompt over it, and its keys are its own.
+	local map_before = IsTitleOverlayOpen
+	IsTitleOverlayOpen = function() return true end
+	HOST.press("e")
+	HOST.wait(0.5)
+	eq(HOST.shown("prompt").visible, false) eq(HOST.last("xel:place:use"), nil)
+	IsTitleOverlayOpen = map_before
+	HOST.wait(0.5)
 	HOST.press("e")
 	eq(HOST.last("xel:place:use")[1], 1)
 	HOST.pos = { x = 500, y = 50, z = 10 }

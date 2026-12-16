@@ -21,6 +21,7 @@ Config.models = {
 		{ id = "country", label = "Country", model = "54f0eec696d2072b" },
 		{ id = "fisher", label = "Fishing", model = "cb89fe8d3efff135" },
 		{ id = "retired", label = "Retired", model = "ba0d6adb776db4e3" },
+		{ id = "own", label = "Your own clothes", model = "fbf1dae41545b75d" }, -- the one xel_clothing can dress
 	},
 	f = {
 		{ id = "casual", label = "Casual", model = "2bca866ce8670f3e" },
@@ -39,5 +40,6 @@ Config.models = {
 		{ id = "fisher", label = "Fishing", model = "acbc61bd43e88850" },
 		{ id = "hiker", label = "Outdoors", model = "dd02db0f61e4bb6f" },
 		{ id = "artist", label = "Gallery", model = "2ae01ab3bd591774" },
+		{ id = "own", label = "Your own clothes", model = "6b13b6b43f959856" }, -- the one xel_clothing can dress
 	},
 }

@@ -7,7 +7,13 @@ For the sixm that comes after build 192. On build 192 everything goes on as befo
 - A weapon leaves the hand when its item leaves the pockets, and when the player changes character.
 - Handcuffs keep the player from aiming and fighting, not only from using things. They can still walk, and chat.
 - Places have a mark on the ground, and shops and dealerships someone who stands there. `/place` has a setting for who.
+- `xel_clothing`: a clothes shop. About 4,000 pieces, tried on at once and paid at the end, for the new look "Your own clothes".
 - Any resource can ask the core about a player with `call("xel_core", "getPlayer", source)`, without the SDK.
+
+On every version of sixm:
+
+- With the game's own map or menu open, the prompt of a place is gone and its key does nothing.
+- `player:setModel(model)` gives a character another body.
 
 ## 0.3.1
 

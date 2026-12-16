@@ -114,6 +114,7 @@ coming from FiveM get wrong.
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of sixm's chat |
 | [`xel_emotes`](docs/addons/xel_emotes.md) | 337 gestures, in a menu or by name |
+| [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
@@ -137,6 +138,7 @@ XEL is under the [LGPL-3.0-or-later](LICENSE). Scripts built on it may have any 
   none of its code. Only the test player in `tests/client` links its network library, and is GPL-3.0-or-later for that
   reason.
 - The hashes of vehicles and people come from [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT).
+- The names of the clothes come from the community hash database of [NotHGM](https://github.com/NotHGM) (MIT).
 - The interface uses the fonts [Figtree](https://github.com/erikdkennedy/figtree),
   [Bungee](https://github.com/djrrb/Bungee) and [Barlow Condensed](https://github.com/jpt/barlow), under the SIL Open Font
   License. Their licences are next to them, in `resources/xel_core/ui/fonts`.

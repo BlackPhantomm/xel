@@ -43,6 +43,7 @@ name.
 | [`dealerdelivery`](../addons/xel_garage.md#places) | `xel_garage` | Collect a new vehicle |
 | [`vehiclespawn`](../addons/xel_garage.md#places) | `xel_garage` | Nothing: it says where vehicles appear |
 | [`shop`](../addons/xel_shops.md#places) | `xel_shops` | Buy items |
+| [`clothing`](../addons/xel_clothing.md) | `xel_clothing` | Try clothes on and buy them |
 | [`dealership`](../addons/xel_shops.md#places) | `xel_shops` | Buy vehicles |
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |

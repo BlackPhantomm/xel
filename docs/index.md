@@ -29,6 +29,7 @@ object, `XEL`, to build on. It does on sixm what ESX and QBCore do on FiveM.
 | [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](addons/xel_chat.md) | Speech by distance, `/me`, `/do`, whispers |
 | [`xel_emotes`](addons/xel_emotes.md) | 337 gestures, in a menu or by name |
+| [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.

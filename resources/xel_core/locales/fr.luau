@@ -339,6 +339,7 @@ Locales.fr = {
 		["Local"] = "Du coin",
 		["Bohemian"] = "Bohème",
 		["Outdoors"] = "Randonnée",
+		["Your own clothes"] = "Vêtements au choix",
 		["Gallery"] = "Galerie",
 	},
 }

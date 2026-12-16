@@ -2,7 +2,7 @@
 // together, people buy, sell, work, get hurt. `node tests/evening.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_template'];
+const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_template'];
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }',
@@ -14,7 +14,7 @@ const s = await new Server({
   },
 }).start();
 let ann, bob, cop, doc;
-const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10] };
+const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10], clothes: [450, 0, 10] };
 
 const go = async (p, where) => { p.move(at[where]); await sleep(150); };
 const use = async (p, type) => {
@@ -51,6 +51,7 @@ await test('the admin builds the map by walking it', async () => {
     ['shop', 'shop corner Corner shop', ['stock general']], ['dealer', 'dealership north North cars'],
     ['office', 'office police Police office', ['job police']], ['duty', 'duty station Front desk', ['job police']],
     ['armoury', 'armoury station Armoury', ['job police']], ['stand', 'flyerstand first Flyers'],
+    ['clothes', 'clothing main Wardrobe'],
   ]) {
     await go(ann, where);
     const from = ann.events.length;
@@ -62,7 +63,7 @@ await test('the admin builds the map by walking it', async () => {
       await ann.told(/= /, f);
     }
   }
-  await until('bob to have the map', () => bob.places?.length === 9);
+  await until('bob to have the map', () => bob.places?.length === 10);
 });
 
 await test('bank: in, out, to someone else, and what happened', async () => {
@@ -270,6 +271,39 @@ await test('gestures: the menu, a name, a word; eating has its own', async () =>
   bob.emit('xel:inv:close');
 });
 
+await test('clothes: tried on at once, paid once, put back when not paid', async () => {
+  await go(bob, 'clothes');
+  let from = bob.events.length;
+  await use(bob, 'clothing'); await bob.told(/can't change clothes yet/, from);
+  bob.emit('xel_clothing:hello', true);
+  // A look from the street needs another body first.
+  from = bob.events.length;
+  await use(bob, 'clothing'); await bob.fill({});
+  await bob.next('xel:body:look', l => l[0] === 'fbf1dae41545b75d', 3000, from);
+  const cash = bob.data.money.cash;
+  const worn = () => bob.events.filter(e => e.name === 'xel_clothing:wear').at(-1)?.args;
+  await bob.choose('^Tops'); await bob.choose('^T-shirt 1$');
+  await until('a T-shirt', () => worn()?.[1].length === 1);
+  const tee = worn()[1][0];
+  await bob.choose('^Colour 3'); await until('another colour', () => worn()[1][0] !== tee && worn()[1].length === 1);
+  const third = worn()[1][0];
+  await close(bob); await close(bob);
+  await bob.choose('^Trousers'); await bob.choose('^Jeans 1$'); await until('jeans', () => worn()[1].length === 2);
+  await close(bob); await close(bob);
+  await bob.choose('^Pay \\$95'); await bob.fill({ account: 'cash' });
+  await until('the money', () => bob.data.money.cash === cash - 95);
+  if (bob.data.metadata.clothes.top !== third) throw new Error(JSON.stringify(bob.data.metadata.clothes));
+  // A hat, not paid: everything as before, and the body set again to take it off.
+  await use(bob, 'clothing'); await bob.choose('^Hats'); await bob.choose('^Cap 1$'); await until('a cap', () => worn()[1].length === 3);
+  await close(bob); await close(bob); await close(bob);
+  await until('the cap gone', () => worn()[1].length === 2 && worn()[2] === true);
+  if (bob.data.money.cash !== cash - 95) throw new Error('charged for a hat that was put back');
+  // Taking off is free, and kept.
+  await use(bob, 'clothing'); await bob.choose('^Tops'); await bob.choose('^Take off'); await close(bob);
+  await bob.choose('^Keep it'); await until('no top', () => bob.data.metadata.clothes.top === undefined && bob.data.metadata.clothes.legs);
+  if (bob.data.money.cash !== cash - 95) throw new Error('charged for taking off');
+});
+
 await test('a boss sees the company money, and a call to 911 reaches its caller on duty', async () => {
   let mark = bob.events.length;
   await s.run(`setjob ${bob.id} police 4`, /police/);
@@ -306,6 +340,7 @@ await test('two characters never have the same name; weapons and needs are there
 });
 
 await test('a car left somewhere is fetched by the impound, for money', async () => {
+  await go(bob, 'garage');
   await use(bob, 'garage');
   await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
   const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
@@ -506,7 +541,7 @@ await test('resources restart alone and find everyone again', async () => {
   }
   bob.data = null; bob.places = null; bob.characters = null;
   bob.emit('xel:hello:player', false);
-  await until('bob to go on', () => bob.data && bob.places?.length === 9);
+  await until('bob to go on', () => bob.data && bob.places?.length === 10);
   await go(bob, 'bank');
   await use(bob, 'bank');
   await bob.choose('^Deposit'); await bob.fill({ amount: 1 });

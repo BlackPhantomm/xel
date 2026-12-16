@@ -508,6 +508,11 @@ function Player:isAtLeast(group: string): boolean
 	return mine ~= nil and wanted ~= nil and mine.level >= wanted.level
 end
 
+-- Who they look like from now on: the hash of a person of the game, in hex.
+function Player:setModel(model: string, cb)
+	return call("model.set", self.citizenid, model, cb)
+end
+
 -- Anything you want kept with the character. Values: text, numbers, booleans, tables.
 function Player:getMeta(key: string)
 	return self.metadata[key]

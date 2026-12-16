@@ -38,8 +38,13 @@ local function set_near(place)
 	end
 end
 
+-- The game's own map and menus are over everything: its keys are its own there.
+local function title_menu(): boolean
+	return type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen() == true
+end
+
 set_interval(200, function()
-	local at = XEL.player and not Body.down and not Page.isOpen() and position()
+	local at = XEL.player and not Body.down and not Page.isOpen() and not title_menu() and position()
 	if not at then
 		return set_near(nil)
 	end
@@ -54,7 +59,7 @@ set_interval(200, function()
 end)
 
 on("tick", function()
-	if near and Page.pressed("interact") then
+	if near and Page.pressed("interact") and not title_menu() then
 		net.emit("xel:place:use", near.id)
 	end
 end)
