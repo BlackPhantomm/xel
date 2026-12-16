@@ -136,3 +136,40 @@ function Pieces.list(sex: string, look): { string }
 	end
 	return out
 end
+
+-- The choices of these parts, for the page. A message to a page has a limit (32 KiB), so they go in
+-- several: {part = text}, one choice after the other with "|" between. A choice is its hashes, then
+-- ";colour" or ";;tag"; nothing for one nobody may choose, so that the others keep their picture.
+local FULL = 24000
+function Pieces.stock(sex: string, parts: { string }, drop): { { [string]: string } }
+	local out, now, size = {}, {}, 0
+	for _, part in parts do
+		local list = part == "face" and Looks[sex].faces or Looks[sex].parts[part]
+		local texts = {}
+		for _, option in list or {} do
+			local hash = hash_of(option)
+			if drop and drop[hash] then
+				table.insert(texts, "")
+			elseif type(option) ~= "table" then
+				table.insert(texts, option)
+			elseif part == "face" then
+				table.insert(texts, `{hash};;{option[8]}`)
+			else
+				table.insert(texts, `{hash};{option[2]}`)
+			end
+		end
+		local text = table.concat(texts, "|")
+		if size > 0 and size + #text > FULL then
+			table.insert(out, now)
+			now, size = {}, 0
+		end
+		if #texts > 0 then
+			now[part] = text
+			size += #text + 24
+		end
+	end
+	if size > 0 then
+		table.insert(out, now)
+	end
+	return out
+end

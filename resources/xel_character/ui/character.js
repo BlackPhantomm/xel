@@ -2,6 +2,8 @@
 // to choose, and hears what was chosen.
 //
 // To the page:    {action: 'open', catalogue, look, name, sub, strings, theme, ready}
+//                 {action: 'stock', parts: {part: text}}   the choices, in as many messages as it takes, before 'open':
+//                   'id;colour;tag' one after the other with '|' between, 'id id id' for the colours of a style
 //                 {action: 'look', look, waiting}   what the character wears now; waiting: a part being made
 //                 {action: 'close'}
 //                 leave: the label of a way out without a change; pay: 'Pay {price}', in a shop, where parts have {price}
@@ -22,7 +24,7 @@
     turn: 'Turn', zoom: 'Zoom', drag: 'Drag', wheel: 'Wheel', shaping: 'Shaping the face', coloring: 'Putting the colour on', choose: 'Choose', step: '{n} of {max}',
     less: 'Less', more: 'More', variant: 'Colour', natural: 'Natural', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', title: 'New character',
   };
-  let s = STRINGS, catalogue = [], look = {}, first = {}, past = [], waiting = null;
+  let s = STRINGS, stock = {}, catalogue = [], look = {}, first = {}, past = [], waiting = null;
   let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '';
 
   const t = (key, vars = {}) => (s[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
@@ -246,9 +248,16 @@
 
   // ---------------------------------------------------------------- messages
 
+  // One left out keeps its place, so that the others keep their picture.
+  const unpack = (text) => text.split('|').map((x, at) => {
+    const [ids, color, tag] = x.split(';'), all = ids.split(' ');
+    return ids && { id: all[0], at, color: color || undefined, tag: tag || undefined, all: all.length > 1 ? all : undefined };
+  }).filter(Boolean);
+
   function start(m) {
     s = { ...STRINGS, ...(m.strings && typeof m.strings === 'object' ? m.strings : {}) };
-    catalogue = list(m.catalogue).map((c) => ({ ...c, parts: list(c.parts).map((p) => ({ ...p, options: list(p.options) })).filter((p) => p.options.length) })).filter((c) => c.parts.length);
+    catalogue = list(m.catalogue).map((c) => ({ ...c, parts: list(c.parts).map((p) => ({ ...p, options: p.options ? list(p.options) : unpack(stock[p.id] ?? '') })).filter((p) => p.options.length) })).filter((c) => c.parts.length);
+    stock = {};
     look = { ...(m.look ?? {}) }; first = { ...look }; past = []; waiting = null; cat = null;
     for (const name of ['accent', 'surface']) if (HEX.test(m.theme?.[name])) document.documentElement.style.setProperty(`--${name}`, m.theme[name]);
     if (!catalogue.length) return;
@@ -274,6 +283,7 @@
     const m = e.data;
     if (!m || typeof m !== 'object') return;
     if (m.action === 'open') start(m);
+    else if (m.action === 'stock') Object.assign(stock, m.parts);
     else if (m.action === 'close') { open = false; before(false); $('creator').hidden = true; }
     else if (m.action === 'look' && open) {
       if (m.look && typeof m.look === 'object') look = { ...m.look };

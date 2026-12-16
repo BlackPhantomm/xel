@@ -182,34 +182,22 @@ end)
 -- The screen
 ---------------------------------------------------------------------------
 
-local function catalogue(sex: string, words, drop, prices)
-	local tabs, sheets = {}, type(Sheets) == "table" and Sheets[sex] or {}
+-- The tabs and what is in each. The choices themselves are sent before, see Pieces.stock.
+local function catalogue(sex: string, words, prices)
+	local tabs, names, sheets = {}, {}, type(Sheets) == "table" and Sheets[sex] or {}
 	for _, tab in Pieces.tabs do
 		local parts = {}
 		for _, part in (not tab.only or tab.only == sex) and (not prices or tab.id == "outfit" or tab.id == "extras") and tab.parts or {} do
-			local list = part == "face" and Looks[sex].faces or Looks[sex].parts[part]
-			local options = {}
-			for i, option in list or {} do
-				local hash = Pieces.hash(option)
-				if not (drop and drop[hash]) then
-					table.insert(options, {
-						id = hash,
-						at = sheets[part] and i - 1 or nil,
-						tag = part == "face" and option[8] or nil,
-						all = type(option) == "string" and #option > 8 and option:split(" ") or nil,
-						color = part ~= "face" and type(option) == "table" and option[2] or nil,
-					})
-				end
-			end
-			if #options > 0 then
-				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or nil, price = prices and (prices[part] or 0) or nil, options = options, sheet = sheets[part] })
+			if part == "face" or Looks[sex].parts[part] then
+				table.insert(names, part)
+				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or nil, price = prices and (prices[part] or 0) or nil, sheet = sheets[part] })
 			end
 		end
 		if #parts > 0 then
 			table.insert(tabs, { id = tab.id, label = words[tab.id], icon = tab.icon, focus = tab.focus, short = tab.short, parts = parts })
 		end
 	end
-	return tabs
+	return tabs, names
 end
 
 -- `kept`: what they chose is being made, and the one who stands in stays until then.
@@ -242,7 +230,11 @@ net.on("xel_character:open", function(m)
 		ped.hide(true)
 		look_at_them()
 		SetNuiPersistent(true)
-		SendNUIMessage({ action = "open", catalogue = catalogue(m.sex, m.words, m.drop, m.prices), look = m.look, name = m.name, ready = m.ready, leave = m.leave, pay = m.prices and m.words.pay or nil, strings = m.words.page, theme = m.theme })
+		local tabs, names = catalogue(m.sex, m.words, m.prices)
+		for _, parts in Pieces.stock(m.sex, names, m.drop) do
+			SendNUIMessage({ action = "stock", parts = parts })
+		end
+		SendNUIMessage({ action = "open", catalogue = tabs, look = m.look, name = m.name, ready = m.ready, leave = m.leave, pay = m.prices and m.words.pay or nil, strings = m.words.page, theme = m.theme })
 		SetNuiFocus(true, true)
 		follow()
 	end)
