@@ -6,6 +6,9 @@ Waits for a version of sixm that can make people (`skin.make`).
 
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
+- 558 styles of clothes with their colours, from the clothes shop, and a tab for hats, glasses, watches and jewellery.
+- The body has twelve measures for women and ten for men, each in steps from least to most.
+- The clothes shop dresses people with a face of their own: on the character screen, at the shop's prices.
 - A new look, "Your own face", first in the list. Players whose sixm can't make one don't see it.
 
 ## 0.4.1
