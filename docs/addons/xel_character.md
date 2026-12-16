@@ -14,6 +14,8 @@ It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no release
 - The look stays with the character: after a death, after coming back, on every restart.
 - Nobody is ever undressed: underwear, a top, trousers and shoes are always there. A dress takes the place of the top and the trousers.
 - A garment has one picture, for its style. When it has other colours, a bar at the bottom offers them.
+- Nails, and tattoos on the hands, can be chosen too. Toenails only show in open shoes.
+- Some tops can only be worn one way or another: outside the trousers, tucked in, open. They are worn outside and closed where they can be.
 
 ## The body
 

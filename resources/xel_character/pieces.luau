@@ -11,21 +11,21 @@ Pieces.tabs = {
 	{ id = "beard", icon = "beard", focus = "face", parts = { "beard", "beardcolor" } },
 	{ id = "makeup", icon = "makeup", focus = "face", parts = { "lips", "liner", "shadow", "blush" }, only = "f" },
 	{ id = "body", icon = "body", focus = "body", parts = { "weight", "muscle", "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" } },
-	{ id = "tattoos", icon = "tattoo", focus = "body", short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
+	{ id = "tattoos", icon = "tattoo", focus = "body", short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
 	{ id = "outfit", icon = "outfit", focus = "body", parts = { "top", "jacket", "dress", "legs", "shoes", "gloves" } },
-	{ id = "extras", icon = "extras", focus = "face", short = true, parts = { "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" } },
+	{ id = "extras", icon = "extras", focus = "face", short = true, parts = { "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring", "nails", "toenails" } },
 }
 -- What is bought in a clothes shop.
 Pieces.garments = { "top", "jacket", "dress", "legs", "shoes", "gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
 -- Seen on the hands, not on the head.
-Pieces.low = { watch = true, bracelet = true, ring = true }
+Pieces.low = { watch = true, bracelet = true, ring = true, nails = true, toenails = true }
 Pieces.kind = { skin = "tones", haircolor = "tones", browscolor = "tones", beardcolor = "tones", weight = "steps", muscle = "steps" }
 -- A part of the body made bigger or smaller by itself. Without one it is as weight and muscle make it.
 local SHAPES = { "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" }
 for _, part in SHAPES do
 	Pieces.kind[part] = "steps"
 end
-local OPTIONAL = { jacket = true, dress = true, gloves = true, hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, hair = true, beard = true, lips = true, liner = true, shadow = true, blush = true }
+local OPTIONAL = { jacket = true, dress = true, gloves = true, hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, nails = true, toenails = true, hair = true, beard = true, lips = true, liner = true, shadow = true, blush = true }
 for _, part in SHAPES do
 	OPTIONAL[part] = true
 end
@@ -113,7 +113,9 @@ function Pieces.list(sex: string, look): { string }
 	local add = function(hash)
 		if hash and not have[hash] then
 			have[hash] = true
-			table.insert(out, hash)
+			-- Some pieces are worn one way or another, tucked in or out, and have no plain state.
+			local state = one.states[hash]
+			table.insert(out, state and `{hash}:{state}` or hash)
 		end
 	end
 	for i = 1, 6 do
