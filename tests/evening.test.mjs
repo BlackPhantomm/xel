@@ -613,11 +613,15 @@ await test('the template works as it stands, callback included', async () => {
 });
 
 await test('resources restart alone and find everyone again', async () => {
+  let mark = 0;
   for (const name of ['xel_banking', 'xel_jobs', 'xel_core']) {
+    mark = bob.events.length;
     const n = s.lines.length;
     await s.run('restart ' + name);
     await s.line(name === 'xel_core' ? /XEL .* ready/ : new RegExp(name), 10000, n);
   }
+  // A game whose scripts did not change is not started again: it waits to be told.
+  await bob.next('xel:client:again', () => true, 5000, mark);
   bob.data = null; bob.places = null; bob.characters = null;
   bob.emit('xel:hello:player', false);
   await until('bob to go on', () => bob.data && bob.places?.length === 10);

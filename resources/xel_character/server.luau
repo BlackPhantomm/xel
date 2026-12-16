@@ -86,7 +86,7 @@ local function keep(source, look)
 				end
 			end
 			if not account then
-				return player:notify(say("poor"), "error")
+				return net.emit(source, "xel_character:note", say("poor"))
 			end
 		end
 	end
@@ -96,7 +96,7 @@ local function keep(source, look)
 		if account then
 			player:addMoney(account, total, say("bought"))
 		end
-		return player:notify(say("failed"), "error")
+		return net.emit(source, "xel_character:note", say("failed"))
 	end
 	choosing[source] = nil
 	net.emit(source, "xel_character:close", sex, kept)

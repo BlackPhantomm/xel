@@ -240,6 +240,13 @@ net.on("xel_character:open", function(m)
 	end)
 end)
 
+-- Said on the screen itself: it covers the notifications.
+net.on("xel_character:note", function(text)
+	if editing and type(text) == "string" then
+		SendNUIMessage({ action = "note", text = text })
+	end
+end)
+
 net.on("xel_character:close", function(sex, look)
 	close(sex ~= nil and look ~= nil)
 	if sex and look then

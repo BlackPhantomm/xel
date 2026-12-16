@@ -5,6 +5,7 @@
 //                 {action: 'stock', parts: {part: text}}   the choices, in as many messages as it takes, before 'open':
 //                   'id;colour;tag' one after the other with '|' between, 'id id id' for the colours of a style
 //                 {action: 'look', look, waiting}   what the character wears now; waiting: a part being made
+//                 {action: 'note', text}   said above the button, for a few seconds
 //                 {action: 'close'}
 //                 leave: the label of a way out without a change; pay: 'Pay {price}', in a shop, where parts have {price}
 // From the page:  leave {}   change {look, part}   turn {by}   zoom {by}   focus {on}   before {on}   done {look}
@@ -254,7 +255,15 @@
     return ids && { id: all[0], at, color: color || undefined, tag: tag || undefined, all: all.length > 1 ? all : undefined };
   }).filter(Boolean);
 
+  let noted = 0;
+  function note(text) {
+    clearTimeout(noted);
+    $('note').textContent = text || ''; $('note').hidden = !text;
+    if (text) noted = setTimeout(note, 5000);
+  }
+
   function start(m) {
+    note('');
     s = { ...STRINGS, ...(m.strings && typeof m.strings === 'object' ? m.strings : {}) };
     catalogue = list(m.catalogue).map((c) => ({ ...c, parts: list(c.parts).map((p) => ({ ...p, options: p.options ? list(p.options) : unpack(stock[p.id] ?? '') })).filter((p) => p.options.length) })).filter((c) => c.parts.length);
     stock = {};
@@ -283,6 +292,7 @@
     const m = e.data;
     if (!m || typeof m !== 'object') return;
     if (m.action === 'open') start(m);
+    else if (m.action === 'note' && open) note(m.text);
     else if (m.action === 'stock') Object.assign(stock, m.parts);
     else if (m.action === 'close') { open = false; before(false); $('creator').hidden = true; }
     else if (m.action === 'look' && open) {
