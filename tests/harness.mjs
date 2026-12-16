@@ -147,6 +147,7 @@ export class Player {
     else if (e.name === 'xel:ui:dialog') this.ui = { kind: 'dialog', id: a, def: b };
     else if (e.name === 'xel:client:places') this.places = Array.isArray(a) ? a : [];
     else if (e.name === 'xel:client:spawn') this.emit('xel:spawned');
+    else if (e.name === 'xel:body:clearStreet' && e.args[2]) this.emit('xel:street:cleared', e.args[2], this.street ?? 0);
     // What a game does; `stays` is one that doesn't.
     else if (e.name === 'xel:body:getOut' && !this.stays) this.order({ do: 'seat', object: 0 });
     else if (e.name === 'xel:body:lift') setTimeout(() => this.order({ do: 'respawned' }), 200);

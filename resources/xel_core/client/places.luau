@@ -28,6 +28,8 @@ local function set_near(place)
 		return
 	end
 	near = place
+	-- The key of places is the game's own for taking cover: they would run off to a wall.
+	Body.block("place", { "INPUT_COVER" }, place ~= nil and Page.settings.keys.interact == "e")
 	if place then
 		Page.show("prompt", { visible = true, key = Page.settings.keys.interact:upper(), text = place.prompt })
 		if not Page.works then

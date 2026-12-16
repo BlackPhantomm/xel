@@ -2,8 +2,8 @@
 
 A clothes shop: about 4,000 pieces to try on, and buy. Tops, jackets, trousers, dresses, shoes, hats, glasses, masks, watches and necklaces.
 
-::: warning Needs a newer sixm
-Changing clothes came to sixm after build 192. Before that, the shop says so and nothing else happens.
+::: warning Needs sixm build 193
+Before that, the shop says so and nothing else happens.
 :::
 
 ## Opening a shop

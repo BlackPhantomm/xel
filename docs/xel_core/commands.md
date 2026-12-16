@@ -400,7 +400,7 @@ another, leave, or type `/dv`. You have one at a time, your own included: yours 
 Takes away the vehicle you sit in, or the nearest one within 10 metres. With a radius in metres, all of them around you.
 People inside are put down first. One with papers isn't lost: it goes back to its garage.
 
-It finds the vehicles of players and scripts. The game's own traffic isn't the server's to take.
+With a radius, the game's own traffic and parked cars go too, up to 100 metres around you (sixm build 193). New traffic comes as usual.
 
 **Who may:** mod
 

@@ -91,6 +91,13 @@ if not NO_PAGE then
 		HOST.people_at, HOST.people, HOST.people_asked = clock, list, HOST.people_asked + 1
 		return true
 	end }
+	HOST.street = 40
+	car = { clear_street = function(radius, at)
+		assert(radius >= 1 and radius <= 100 and at.x and at.y and at.z)
+		local n = math.min(HOST.street, 32)
+		HOST.street -= n
+		return n
+	end }
 	weapon = { remove = function(hash)
 		if HOST.in_car then return false, "in car" end
 		table.insert(HOST.removed, hash)

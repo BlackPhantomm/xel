@@ -9,7 +9,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-larp-net = { git = "https://github.com/traidy2222/sixm", rev = "c1e23a55e1de1540045ca8bffa54ebec4e169a9e" }
+larp-net = { git = "https://github.com/traidy2222/sixm", rev = "8b253d1184728660d5cd8cdd1dc79a36f7f18540" }
 serde_json = "1"
 
 [profile.release]

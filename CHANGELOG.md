@@ -1,18 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
-For the sixm that comes after build 192. On build 192 everything goes on as before.
+For sixm build 193. On build 192 XEL works as before, without what is new there.
+
+New with build 193:
 
 - A weapon leaves the hand when its item leaves the pockets, and when the player changes character.
 - Handcuffs keep the player from aiming and fighting, not only from using things. They can still walk, and chat.
 - Places have a mark on the ground, and shops and dealerships someone who stands there. `/place` has a setting for who.
 - `xel_clothing`: a clothes shop. About 4,000 pieces, tried on at once and paid at the end, for the new look "Your own clothes".
+- `/dv` with a radius also takes the game's own traffic and parked cars away.
 - Any resource can ask the core about a player with `call("xel_core", "getPlayer", source)`, without the SDK.
 
 On every version of sixm:
 
 - With the game's own map or menu open, the prompt of a place is gone and its key does nothing.
+- The key of a place no longer sends the player running to the nearest wall: it is also the game's own for taking cover (needs build 193).
 - `player:setModel(model)` gives a character another body.
 
 ## 0.3.1

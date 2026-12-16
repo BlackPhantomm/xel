@@ -72,7 +72,7 @@ the console lists it at each start
 Start the server. The console should show a line such as:
 
 ```text
-[xel_core] XEL 0.3.1 ready: 0 places
+[xel_core] XEL 0.4.0 ready: 0 places
 ```
 
 Type `xel` in that console. It says how many are playing, and `Database: working`. Type `resources` to see that

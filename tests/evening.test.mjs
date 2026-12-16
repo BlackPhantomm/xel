@@ -206,6 +206,8 @@ await test('/car, /dv with a radius, /kill, /openinv me', async () => {
   await until('both to be gone', () => !ann.objects.has(next.id));
   mark = ann.events.length;
   ann.say('/dv 50'); await ann.told(/No car here/, mark);
+  mark = ann.events.length; ann.street = 7;
+  ann.say('/dv 50'); await ann.told(/^7 vehicles taken away/, mark); ann.street = 0;
   ann.say('/kill'); await ann.next('xel:body:kill', () => true, 4000, mark);
   mark = ann.events.length;
   ann.say('/ped nobody_at_all'); await ann.told(/Nobody is called/, mark);

@@ -48,7 +48,7 @@ node tools/sdk.mjs C:\my-server\resources
 
 ### Without the SDK
 
-On a sixm newer than build 192, any server script can ask the core directly. The answer is there at once, as a copy:
+On sixm build 193 or later, any server script can ask the core directly. The answer is there at once, as a copy:
 
 ```lua
 local p = call("xel_core", "getPlayer", source)

@@ -76,7 +76,7 @@ end)
 A weapon is an item. Using it puts it in the player's hand, through the platform's `weapons` resource, which
 must be running.
 
-On a sixm newer than build 192, a weapon also leaves the hand when its item leaves the pockets, and when the player changes character.
+On sixm build 193 or later, a weapon also leaves the hand when its item leaves the pockets, and when the player changes character.
 
 The game hands out weapons by itself too. So the server looks at each hit:
 one made with a weapon that isn't in the attacker's pockets is cancelled

@@ -107,9 +107,10 @@ case("places: prompt in reach, for my job only, key sends it, marks on the map",
 	HOST.wait(0.5)
 	HOST.press("e")
 	eq(HOST.last("xel:place:use")[1], 1)
+	assert(HOST.blocked.INPUT_COVER, "the key also takes cover")
 	HOST.pos = { x = 500, y = 50, z = 10 }
 	HOST.wait(0.5)
-	eq(HOST.shown("prompt").visible, false)
+	eq(HOST.shown("prompt").visible, false) eq(HOST.blocked.INPUT_COVER, nil)
 	local n = HOST.count("xel:place:use")
 	HOST.press("e")
 	eq(HOST.count("xel:place:use"), n, "used from afar")
@@ -148,6 +149,16 @@ case("weapons that left the pockets are taken back, once out of the car", functi
 	HOST.wait(4)
 	eq(HOST.removed[1], "13a8dc79") eq(#HOST.removed, 1)
 	HOST.server("xel:body:disarm", "nonsense")
+end)
+
+case("/dv with a radius: the game's own cars go too, and the server hears how many", function()
+	HOST.server("xel:body:clearStreet", { x = 1, y = 2, z = 3 }, 300, "q1")
+	HOST.wait(1.5)
+	eq(HOST.last("xel:street:cleared")[1], "q1") eq(HOST.last("xel:street:cleared")[2], 40)
+	local n = HOST.count("xel:street:cleared")
+	HOST.server("xel:body:clearStreet", { x = 1, y = 2, z = 3 }, 10)
+	HOST.wait(1)
+	eq(HOST.count("xel:street:cleared"), n, "only who asked answers")
 end)
 
 case("handcuffs: no fighting, but walking; on the ground neither", function()

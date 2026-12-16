@@ -263,6 +263,13 @@ staff("dv", "Take cars away: yours or the nearest one, or all of them around you
 		return
 	end
 	local count, last = Core.vehicles.takeAway(ctx.source, a.radius)
+	if a.radius then
+		-- The game's own traffic and parked cars, where the platform can (build 193).
+		local street = Core.life.clearStreet(ctx.source, a.radius)
+		if street > 0 then
+			count = (count or 0) + street
+		end
+	end
 	if not count then
 		return ctx.reply(L("error." .. tostring(last)))
 	end

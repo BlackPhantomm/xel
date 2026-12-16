@@ -65,7 +65,7 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
-| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, or `none`. Shops and dealerships have someone unless you write `none`. They look the way you looked when you put the place down. Needs a sixm newer than build 192 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, or `none`. Shops and dealerships have someone unless you write `none`. They look the way you looked when you put the place down. Needs sixm build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
 
 The settings that belong to one type (`stock`, `category`, `grade`, ...) are on the page of its resource.
 

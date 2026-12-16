@@ -72,7 +72,7 @@ local FIGHT = { "attack", "aim", "punch", "grapple", "wheel", "jump", "enter" }
 local WALK = { "INPUT_MOVE_UD", "INPUT_MOVE_LR", "INPUT_MOVE_UP_ONLY" }
 local reasons = {} -- control -> {why = true}
 
-local function block(why: string, controls, on_: boolean)
+function Body.block(why: string, controls, on_: boolean)
 	if type(input.block) ~= "function" then
 		return
 	end
@@ -90,22 +90,22 @@ end
 -- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
 local function lie()
 	HoldKeys("down", true)
-	block("down", WALK, true)
-	block("down", FIGHT, true)
+	Body.block("down", WALK, true)
+	Body.block("down", FIGHT, true)
 	Anim.play("down")
 end
 
 local function stand()
 	HoldKeys("down", false)
-	block("down", WALK, false)
-	block("down", FIGHT, false)
+	Body.block("down", WALK, false)
+	Body.block("down", FIGHT, false)
 	Anim.stop()
 end
 
 -- In handcuffs: they walk, and that is all.
 local function follow_cuffs()
 	local p = XEL.player
-	block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed == true)
+	Body.block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed == true)
 end
 XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
@@ -127,6 +127,28 @@ net.on("xel:body:disarm", function(hashes)
 			end
 		end
 	end)
+end)
+
+net.on("xel:body:clearStreet", function(at, radius, id)
+	local count = 0
+	if type(car) == "table" and type(car.clear_street) == "function" and type(radius) == "number" then
+		XEL.thread(function()
+			-- 32 at most each time, and 100 metres.
+			for _ = 1, 6 do
+				local called, n = pcall(car.clear_street, math.clamp(radius, 1, 100), at)
+				if not called or type(n) ~= "number" or n == 0 then
+					break
+				end
+				count += n
+				XEL.wait(200)
+			end
+			if id then
+				net.emit("xel:street:cleared", id, count)
+			end
+		end)
+	elseif id then
+		net.emit("xel:street:cleared", id, 0)
+	end
 end)
 
 net.on("xel:body:heading", function(id)
@@ -235,7 +257,7 @@ end)
 XEL.on("playerUnloaded", function()
 	Body.down, Body.placed, respawn_at = false, false, nil
 	stand()
-	block("cuffs", FIGHT, false)
+	Body.block("cuffs", FIGHT, false)
 	hold(false)
 	Page.dismiss()
 	Page.hide("death", { visible = false })

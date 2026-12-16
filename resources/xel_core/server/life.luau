@@ -221,6 +221,43 @@ function Life.heal(source: any)
 	return true
 end
 
+-- Takes the game's own vehicles away around a player. Each game has its own traffic and
+-- shows the others': everyone near is asked. Waits; how many went in that player's game.
+local clearing = {} -- player number -> {id, resolve}
+
+function Life.clearStreet(source: number, radius: number): number
+	local who = player(source)
+	local at = who and who.pos
+	if not at then
+		return 0
+	end
+	return XEL.await(function(resolve)
+		local id = XEL.resource .. tostring(now()) .. "-" .. source
+		clearing[source] = { id = id, resolve = resolve }
+		for _, p in players() do
+			if p.id ~= source and p.zone == who.zone and p.pos and XEL.distance(p.pos, at) < 400 then
+				net.emit(p.id, "xel:body:clearStreet", at, radius)
+			end
+		end
+		net.emit(source, "xel:body:clearStreet", at, radius, id)
+		set_timeout(3000, function()
+			local c = clearing[source]
+			if c and c.id == id then
+				clearing[source] = nil
+				resolve(0)
+			end
+		end)
+	end)
+end
+
+net.on("xel:street:cleared", function(source, id, count)
+	local c = clearing[source]
+	if c and c.id == id then
+		clearing[source] = nil
+		c.resolve(XEL.int(count, 0, 1000) or 0)
+	end
+end)
+
 function Life.teleport(source: any, position: any)
 	local s = type(source) == "number" and Core.sessions[source]
 	if not s or not s.character then

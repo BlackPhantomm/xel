@@ -17,8 +17,7 @@ end)
 ```
 
 ::: warning Not on build 192
-sixm doesn't let scripts choose an icon yet. Until it does, places are plain points, and the icons appear by themselves
-with the version that has it.
+Scripts choose icons since build 193 of sixm. Before that, places are plain points.
 :::
 
 ## Seen on the map
