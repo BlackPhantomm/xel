@@ -2,7 +2,7 @@
 -- what a player's game sends is read through Pieces.checked and never worn as it came.
 
 local able = {} -- player number -> their game can make faces; nil: not heard yet
-local choosing = {} -- player number -> {citizenid, fresh}
+local choosing = {} -- player number -> {citizenid, prices: in a shop, what a new piece of each part costs}
 
 local function texts()
 	return Config.text[XEL.language(Config.locale)] or Config.text.en
@@ -29,8 +29,8 @@ local function wear(player)
 	end
 end
 
--- The screen, for a player who is in the city. True, or false and why.
-local function open(player, fresh: boolean): (boolean, string?)
+-- The screen, for a player who is in the city. `prices`: only their clothes, to buy. True, or false and why.
+local function open(player, fresh: boolean, prices): (boolean, string?)
 	local source = player.source
 	if not source or able[source] ~= true then
 		return false, "old"
@@ -42,7 +42,7 @@ local function open(player, fresh: boolean): (boolean, string?)
 			return false, why
 		end
 	end
-	choosing[source] = { citizenid = player.citizenid, fresh = fresh }
+	choosing[source] = { citizenid = player.citizenid, prices = prices }
 	local words = table.clone(Config.text.en)
 	for key, text in texts() do
 		words[key] = text
@@ -52,7 +52,9 @@ local function open(player, fresh: boolean): (boolean, string?)
 		look = Pieces.checked(sex, player:getMeta("look"), Config.drop),
 		name = `{player.firstname} {player.lastname}`,
 		words = words,
-		ready = say(fresh and "ready" or "keep"),
+		ready = say(fresh and "ready" or prices and "leave" or "keep"),
+		leave = not fresh and say("leave") or nil,
+		prices = prices,
 		drop = Config.drop,
 	})
 	return true
@@ -65,9 +67,35 @@ local function keep(source, look)
 	end
 	local sex = sex_of(player)
 	local kept = Pieces.checked(sex, look, Config.drop)
+	local total, account = 0, nil
+	if c.prices then
+		-- A shop changes clothes, whatever else was sent.
+		local before = Pieces.checked(sex, player:getMeta("look"), Config.drop)
+		local bought = table.clone(before)
+		for _, part in Pieces.garments do
+			bought[part] = kept[part]
+			if kept[part] and kept[part] ~= before[part] then
+				total += c.prices[part] or 0
+			end
+		end
+		kept = bought
+		if total > 0 then
+			for _, name in { "cash", "bank" } do
+				if not account and player:removeMoney(name, total, say("bought")) then
+					account = name
+				end
+			end
+			if not account then
+				return player:notify(say("poor"), "error")
+			end
+		end
+	end
 	local ok, why = player:setMeta("look", kept)
 	if not ok then
 		print(`look of {player.citizenid} not saved: {why}`)
+		if account then
+			player:addMoney(account, total, say("bought"))
+		end
 		return player:notify(say("failed"), "error")
 	end
 	choosing[source] = nil
@@ -76,6 +104,25 @@ local function keep(source, look)
 end
 net.on("xel_character:done", function(source, look)
 	XEL.thread(keep, source, look)
+end)
+
+-- Away without a change.
+net.on("xel_character:leave", function(source)
+	local c, player = choosing[source], XEL.getPlayer(source)
+	if c and player and player:getMeta("look") then
+		choosing[source] = nil
+		net.emit(source, "xel_character:close")
+	end
+end)
+
+-- For a clothes shop: `call("xel_character", "shop", source, {top = 35, ...})`. Nil for someone this
+-- resource doesn't dress; else whether the screen opened.
+provide("shop", function(source, prices)
+	local player = XEL.getPlayer(source)
+	if not player or not player:getMeta("look") or not ours(player) then
+		return nil
+	end
+	return (open(player, false, type(prices) == "table" and prices or {}))
 end)
 
 local function begin(player)

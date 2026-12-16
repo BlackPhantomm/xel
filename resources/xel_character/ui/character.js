@@ -4,10 +4,12 @@
 // To the page:    {action: 'open', catalogue, look, name, sub, strings, theme, ready}
 //                 {action: 'look', look, waiting}   what the character wears now; waiting: a part being made
 //                 {action: 'close'}
-// From the page:  change {look, part}   turn {by}   zoom {by}   focus {on}   before {on}   done {look}
+//                 leave: the label of a way out without a change; pay: 'Pay {price}', in a shop, where parts have {price}
+// From the page:  leave {}   change {look, part}   turn {by}   zoom {by}   focus {on}   before {on}   done {look}
 //
 // catalogue: [{id, label, icon, focus, parts: [{id, label, kind, none, options}]}]
 //   kind 'tiles': options {id, label, thumb, tag}    'tones': {id, color}    'steps': {id}, in order
+//   An option of 'tiles' may have {all: [ids]}: the colours of one style, its own id first.
 //   A part of kind 'tones' after a 'tiles' one is its colour. A part may have {sheet: {src, cols, rows}}: one
 //   picture with all its thumbnails, and then each option {at}: which one is its own, from 0.
 // look: {part id: option id}; a part left out wears nothing.
@@ -18,10 +20,10 @@
   const STRINGS = {
     all: 'All', none: 'None', undo: 'Undo', random: 'Random', before: 'Before', done: 'Done', random_this: 'Random {what}',
     turn: 'Turn', zoom: 'Zoom', drag: 'Drag', wheel: 'Wheel', shaping: 'Shaping the face', coloring: 'Putting the colour on', choose: 'Choose', step: '{n} of {max}',
-    less: 'Less', more: 'More', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', title: 'New character',
+    less: 'Less', more: 'More', variant: 'Colour', natural: 'Natural', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', title: 'New character',
   };
   let s = STRINGS, catalogue = [], look = {}, first = {}, past = [], waiting = null;
-  let cat = null, tab = null, tag = null, open = false;
+  let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '';
 
   const t = (key, vars = {}) => (s[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
   const list = (value) => (Array.isArray(value) ? value.filter((v) => v && typeof v === 'object') : []); // Luau's empty table is {}
@@ -55,7 +57,8 @@
   const mains = (c) => c.parts.filter((p, i) => !colourOf(c, i));
   const colourOf = (c, i) => c.parts[i].kind === 'tones' && i > 0 && c.parts[i - 1].kind === 'tiles';
   const colour = (c, part) => { const i = c.parts.indexOf(part) + 1; return c.parts[i] && colourOf(c, i) ? c.parts[i] : null; };
-  const option = (part) => part.options.find((o) => o.id === look[part.id]) ?? null;
+  const has = (o, id) => o.id === id || Boolean(o.all?.includes(id));
+  const option = (part) => part.options.find((o) => has(o, look[part.id])) ?? null;
   const label = (part, o) => o.label || `${part.options.indexOf(o) + 1}`;
 
   // ---------------------------------------------------------------- changes
@@ -81,7 +84,8 @@
     const changes = {};
     for (const c of cats) for (const p of c.parts) {
       if (!p.options.length || p.random === false) continue;
-      changes[p.id] = p.none && Math.random() < 0.6 ? null : p.options[Math.floor(Math.random() * p.options.length)].id;
+      const o = p.options[Math.floor(Math.random() * p.options.length)], ids = o.all ?? [o.id];
+      changes[p.id] = p.none && Math.random() < 0.6 ? null : ids[Math.floor(Math.random() * ids.length)];
     }
     set(changes, null);
   }
@@ -89,7 +93,7 @@
   // ---------------------------------------------------------------- drawing
 
   function choice(part, o, extra) {
-    const on = () => (o ? look[part.id] === o.id : look[part.id] === undefined);
+    const on = () => (o ? has(o, look[part.id]) : look[part.id] === undefined);
     const b = extra(h('button', { 'aria-pressed': 'false', title: o ? label(part, o) : t('none'), onclick: () => set({ [part.id]: o ? o.id : null }, part.id) }));
     b.sync = () => { b.setAttribute('aria-pressed', String(on())); b.toggleAttribute('data-waiting', Boolean(waiting === part.id && on())); };
     b.sync();
@@ -124,10 +128,11 @@
     steps.addEventListener('pointermove', (e) => { if (held) pick(e); });
     for (const end of ['pointerup', 'pointercancel']) steps.addEventListener(end, () => { held = false; });
     steps.addEventListener('click', (e) => { if (e.detail === 0 && e.target.dataset.id) set({ [part.id]: e.target.dataset.id }, part.id); }); // the keyboard
-    const el = h('div', { class: 'measure' }, h('span', {}, part.label), value, steps, h('div', { class: 'ends' }, h('span', {}, part.less || t('less')), h('span', {}, part.more || t('more'))));
+    const el = h('div', { class: 'measure' }, h('span', {}, part.label), value, steps, part.bare ? null : h('div', { class: 'ends' }, h('span', {}, part.less || t('less')), h('span', {}, part.more || t('more'))));
+    if (part.none) value.addEventListener('click', () => set({ [part.id]: null }, part.id)); // back to what weight and muscle make
     el.sync = () => {
       const at = part.options.findIndex((o) => o.id === look[part.id]);
-      value.textContent = at < 0 ? '' : t('step', { n: at + 1, max: part.options.length });
+      value.textContent = at < 0 ? t('natural') : t('step', { n: at + 1, max: part.options.length });
       bars.forEach((b, i) => { b.toggleAttribute('data-on', i < at); b.setAttribute('aria-pressed', String(i === at)); });
     };
     el.sync();
@@ -143,10 +148,12 @@
     tag = null;
     $('title').textContent = c.label;
     $('tabs').replaceChildren(...(stepped || ms.length < 2 ? [] : ms.map((p) => h('button', { class: 'chip', role: 'tab', 'aria-selected': String(p === tab), onclick: () => show(c, p) }, p.label))));
-    if (moved) tell('focus', { on: c.focus || 'face' });
+    const on = (!stepped && tab.focus) || c.focus || 'face';
+    if (moved || on !== focus) tell('focus', { on });
+    focus = on;
     fill(stepped ? ms : null);
-    const col = !stepped && colour(c, tab);
-    $('extras').replaceChildren(...(col ? [h('div', { class: 'extra' }, h('h3', {}, col.label), tones(col))] : []));
+    extra = undefined;
+    extras(stepped);
     for (const b of $('rail').children) b.setAttribute('aria-current', String(b.dataset.id === c.id));
     sync();
   }
@@ -170,11 +177,22 @@
     if (at) box.scrollTop = Math.max(0, at.offsetTop - box.offsetTop - box.clientHeight / 2);
   }
 
+  // Under the tiles: the colours a hair or a beard can have, or those of the style that is worn.
+  function extras(stepped) {
+    const col = !stepped && tab && colour(cat, tab), o = !stepped && tab?.kind === 'tiles' ? option(tab) : null;
+    const now = col ? col.id : o?.all?.length > 1 ? `${tab.id} ${o.id}` : null;
+    if (now === extra) return;
+    extra = now;
+    $('extras').replaceChildren(...(col ? [h('div', { class: 'extra' }, h('h3', {}, col.label), tones(col))]
+      : now ? [h('div', { class: 'extra' }, measure({ id: tab.id, label: t('variant'), options: o.all.map((id) => ({ id })), bare: true }))] : []));
+  }
+
   function sync() {
-    for (const el of document.querySelectorAll('#scroll button, #scroll .measure, #extras button')) el.sync?.();
+    for (const el of document.querySelectorAll('#scroll button, #scroll .measure, #extras button, #extras .measure')) el.sync?.();
   }
 
   function paint() {
+    if (cat) extras(mains(cat).every((p) => p.kind === 'steps'));
     sync();
     for (const b of $('rail').children) {
       const c = catalogue.find((x) => x.id === b.dataset.id);
@@ -194,6 +212,12 @@
     $('wait').hidden = !waiting;
     $('wait').textContent = t(/color$/.test(waiting ?? '') ? 'coloring' : 'shaping');
     $('done').disabled = Boolean(waiting);
+    if (pay) {
+      const total = catalogue.flatMap((c) => c.parts).reduce((sum, p) => sum + (p.price && look[p.id] !== undefined && look[p.id] !== first[p.id] ? p.price : 0), 0);
+      const same = JSON.stringify(look) === JSON.stringify(first);
+      $('done').textContent = total ? pay.replace('{price}', `$${total.toLocaleString('en-US')}`) : same ? ready : t('done');
+      $('done').onclick = () => (same ? tell('leave', {}) : tell('done', { look }));
+    }
   }
 
   // ---------------------------------------------------------------- the character: turn, come closer
@@ -236,7 +260,9 @@
       h('button', { id: 'random', title: t('random'), onclick: (e) => random(e.shiftKey && cat ? [cat] : catalogue.filter((c) => c.random !== false)) }, icon('dice'), t('random')),
       h('button', { id: 'before', onpointerdown: () => before(true) }, icon('before'), t('before')));
     $('done').textContent = m.ready || t('done');
+    pay = m.pay || null; ready = m.ready || t('done');
     $('done').onclick = () => tell('done', { look });
+    $('leave').hidden = !m.leave; $('leave').textContent = m.leave || ''; $('leave').onclick = () => tell('leave', {});
     $('hints').replaceChildren(h('span', {}, t('turn'), h('b', {}, t('drag'))), h('span', {}, t('zoom'), h('b', {}, t('wheel'))));
     $('creator').hidden = false;
     open = true;

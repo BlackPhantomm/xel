@@ -1,6 +1,8 @@
 // Every resource together, as on an evening of play: an admin puts the map
 // together, people buy, sell, work, get hurt. `node tests/evening.test.mjs [part of a name]`
-import { Server, test, finish, until, sleep } from './harness.mjs';
+import { Server, test, finish, until, sleep, root } from './harness.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_template'];
 const s = await new Server({
@@ -326,6 +328,38 @@ await test('a face of one\'s own: chosen once, checked by the server, worn again
   const kept = (await eve.next('xel_character:close', l => l[1], 5000, from)).args[1];
   if (kept.top !== open.look.top || kept.beard || kept.zzz || typeof kept.skin !== 'string') throw new Error(JSON.stringify(kept));
   await until('the look', () => eve.data.metadata.look?.face === kept.face);
+  // Any colour of a style is one of its choices, a part of the body may be left as it is, and a dress keeps
+  // the top for when it comes off.
+  const [first, second] = readFileSync(join(root, 'resources/xel_character/looks.luau'), 'utf8').split('\n\tf = {')[1].match(/top = \{.*?"([0-9a-f]{8}) ([0-9a-f]{8})/).slice(1);
+  if (!first) throw new Error('no style');
+  from = eve.events.length;
+  await s.run('face ' + eve.id); await eve.next('xel_character:open', () => true, 5000, from);
+  await sleep(1100);
+  from = eve.events.length;
+  eve.emit('xel_character:done', { ...kept, top: second, butt: 'deadbeef' });
+  const coloured = (await eve.next('xel_character:close', l => l[1], 5000, from)).args[1];
+  if (coloured.top !== second || coloured.butt) throw new Error(JSON.stringify(coloured));
+  // The clothes shop keeps their face: it opens the same screen, for clothes only, and they pay for what is new.
+  await go(eve, 'clothes');
+  eve.emit('xel_clothing:hello', true);
+  const shop = async () => { from = eve.events.length; await use(eve, 'clothing'); const o = (await eve.next('xel_character:open', () => true, 5000, from)).args[0]; await sleep(1100); return o; };
+  const visit = await shop();
+  if (visit.prices?.top !== 35 || visit.look.face !== kept.face) throw new Error(JSON.stringify(visit.prices));
+  const cash = eve.data.money.cash;
+  from = eve.events.length;
+  eve.emit('xel_character:done', { ...coloured, top: first, hair: undefined });
+  const bought = (await eve.next('xel_character:close', l => l[1], 5000, from)).args[1];
+  if (bought.top !== first || bought.hair !== coloured.hair) throw new Error('a shop changed more than clothes');
+  await until('the money', () => eve.data.money.cash === cash - 35);
+  // Out again without a thing: nothing changed, nothing paid, and what comes after is not listened to.
+  await shop();
+  from = eve.events.length;
+  eve.emit('xel_character:leave');
+  await eve.next('xel_character:close', l => !l[1], 5000, from);
+  eve.emit('xel_character:done', { ...bought, top: second });
+  await sleep(400);
+  if (eve.data.metadata.look.top !== first || eve.data.money.cash !== cash - 35) throw new Error('changed after leaving');
+  await go(eve, 'bank');
   // Nobody asked for the screen: nothing more is taken.
   await sleep(1100);
   eve.emit('xel_character:done', { ...kept, hair: undefined });

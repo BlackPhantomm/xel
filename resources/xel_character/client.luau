@@ -182,11 +182,11 @@ end)
 -- The screen
 ---------------------------------------------------------------------------
 
-local function catalogue(sex: string, words, drop)
+local function catalogue(sex: string, words, drop, prices)
 	local tabs, sheets = {}, type(Sheets) == "table" and Sheets[sex] or {}
 	for _, tab in Pieces.tabs do
 		local parts = {}
-		for _, part in (not tab.only or tab.only == sex) and tab.parts or {} do
+		for _, part in (not tab.only or tab.only == sex) and (not prices or tab.id == "outfit" or tab.id == "extras") and tab.parts or {} do
 			local list = part == "face" and Looks[sex].faces or Looks[sex].parts[part]
 			local options = {}
 			for i, option in list or {} do
@@ -196,12 +196,13 @@ local function catalogue(sex: string, words, drop)
 						id = hash,
 						at = sheets[part] and i - 1 or nil,
 						tag = part == "face" and option[8] or nil,
+						all = type(option) == "string" and #option > 8 and option:split(" ") or nil,
 						color = part ~= "face" and type(option) == "table" and option[2] or nil,
 					})
 				end
 			end
 			if #options > 0 then
-				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), options = options, sheet = sheets[part] })
+				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or nil, price = prices and (prices[part] or 0) or nil, options = options, sheet = sheets[part] })
 			end
 		end
 		if #parts > 0 then
@@ -241,7 +242,7 @@ net.on("xel_character:open", function(m)
 		ped.hide(true)
 		look_at_them()
 		SetNuiPersistent(true)
-		SendNUIMessage({ action = "open", catalogue = catalogue(m.sex, m.words, m.drop), look = m.look, name = m.name, ready = m.ready, strings = m.words.page, theme = m.theme })
+		SendNUIMessage({ action = "open", catalogue = catalogue(m.sex, m.words, m.drop, m.prices), look = m.look, name = m.name, ready = m.ready, leave = m.leave, pay = m.prices and m.words.pay or nil, strings = m.words.page, theme = m.theme })
 		SetNuiFocus(true, true)
 		follow()
 	end)
@@ -292,6 +293,9 @@ if can then
 	hear("focus", function(e, data)
 		e.view, e.zoom = VIEWS[data.on] and data.on or "face", 1
 		look_at_them()
+	end)
+	hear("leave", function()
+		net.emit("xel_character:leave")
 	end)
 	hear("done", function(e, data)
 		net.emit("xel_character:done", Pieces.checked(e.sex, data.look))
