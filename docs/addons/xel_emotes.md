@@ -28,7 +28,7 @@ The menu: by group, by a word, or among their last ones. It stays open, so that 
 /e [name]
 ```
 
-Plays one by its name, which the menu shows at the end of each row. `/e stop` ends it. `/e` alone opens the menu.
+Plays one by its name, which the menu shows under each label. `/e stop` ends it. `/e` alone opens the menu.
 
 **Who may:** everyone
 

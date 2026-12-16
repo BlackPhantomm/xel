@@ -1,5 +1,5 @@
 description = "XEL framework: characters, money, jobs, items, vehicles"
-version = "0.3.0"
+version = "0.3.1"
 server_scripts = [
     "sdk/xel.luau",
     "config/config.luau",

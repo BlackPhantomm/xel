@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+Played through in the game with real key presses: characters, gestures, places, garage, chat, going down and the hospital.
+
+- Menus and the inventory take the keyboard even when the browser hasn't got it, as forms already did.
+- The key that opens the chat no longer lands in the line.
+- The names of gestures are readable in the menu; "Hospital" has its name in French.
+
 ## 0.3.0
 
 - **Gestures:** `xel_emotes`, 337 of them in a menu (`/emotes`), by name (`/e dance_rock_high`) or by a word. Eating and

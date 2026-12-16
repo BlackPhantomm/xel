@@ -74,6 +74,7 @@ Locales.fr = {
 
 	["ped.unknown"] = "Personne ne s'appelle \"{name}\". Les noms sont dans la documentation, page Looks.",
 
+	hospital = "Hôpital",
 	["death.fee"] = "L'hôpital vous a facturé {amount}.",
 	["weapon.blocked"] = "Cette arme n'est pas dans vos poches : elle ne fait rien ici.",
 

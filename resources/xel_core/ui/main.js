@@ -531,6 +531,8 @@ const UI = (() => {
       else if (c === '\x1b') act('back');
       else if (c === '\b') { if (el) write(el, '', true); }
       else if (c >= ' ' && el) write(el, c, false);
+      else if (c === ' ') act('secondary');
+      else if (c > ' ') front?.letter?.(c);
     }
     for (const key of list(message.keys)) {
       const el = field();

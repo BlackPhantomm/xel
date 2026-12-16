@@ -35,7 +35,7 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 
 ## Status
 
-Version 0.3.0, for build 192 of sixm. It is tested on a real sixm server with scripted players, who join over
+Version 0.3.1, for build 192 of sixm. It is tested on a real sixm server with scripted players, who join over
 the network, trade, work, get hurt and leave in the middle of it, and played in the game since 15 December 2026.
 It is young: the newest parts, such as gestures and getting up after a fall, may still need fixing.
 

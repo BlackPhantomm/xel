@@ -55,6 +55,6 @@ Staff groups by name: `{name, label, level, permissions}`. `level` counts from 1
 
 | Field | What it is |
 |---|---|
-| `XEL.version` | The version of the SDK, `"0.3.0"` |
+| `XEL.version` | The version of the SDK, `"0.3.1"` |
 | `XEL.resource` | The name of your resource |
 | `XEL.isReady` | Server: `true` once the core has answered. Game: `true` once a character has been loaded |

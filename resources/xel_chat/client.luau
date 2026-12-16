@@ -11,7 +11,7 @@ local lines = {} -- {message, at}, oldest first
 local works, given_up = false, type(SendNUIMessage) ~= "function"
 
 local opened = false
-local fresh = false -- the first look at the keyboard after opening: the key that opened it
+local opener, opened_at = nil, 0 -- the key that opened it, whose letter comes a moment later
 local letters = {} -- the line being typed, one entry per character
 local caret = 0 -- how many of them are before it
 local anchor = nil -- where the chosen part begins or ends, the caret being its other end
@@ -170,7 +170,8 @@ local function open(start: string)
 	if input.overlay_busy() and not down then
 		return -- a menu, the console, another page
 	end
-	opened, fresh = true, true
+	opened = true
+	opener, opened_at = start == "/" and "/" or "t", now()
 	input.capture(true)
 	input.text(true)
 	letters, caret, anchor, recall, draft, picked = {}, 0, nil, nil, nil, 1
@@ -399,9 +400,12 @@ on("tick", function()
 		return
 	end
 	local text = input.typed()
-	if fresh then
-		fresh = false
-		return
+	-- That letter isn't for the line, whatever frame it comes in. Nobody types one so soon.
+	if opener and text ~= "" then
+		if now() - opened_at < 0.15 then
+			text = text:sub((utf8.offset(text, 2)) or #text + 1)
+		end
+		opener = nil
 	end
 	for _, code in utf8.codes(text) do
 		type_in(code)

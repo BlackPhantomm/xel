@@ -9,8 +9,7 @@ Page = {
 local state = {} -- action -> the last message, for those that stay on screen
 local hud = { visible = false }
 local modal = {} -- which of the screens that take the mouse are open
-local TYPES = { characters = true, dialog = true } -- those of them with text fields
-local typing, fresh = false, false
+local typing, typing_since = false, 0
 local has_page = type(SendNUIMessage) == "function"
 
 local function send(message)
@@ -20,11 +19,12 @@ local function send(message)
 end
 
 -- A page can have the screen and still not get the keyboard: on build 192 it only does
--- the first time. So while a screen with text fields is open, this side reads the keys
--- too and hands them over; the page uses them when it has none of its own.
+-- the first time, and anyone can lose it by switching windows. So while a screen is open,
+-- this side reads the keys too and hands them over; the page uses them when it has none
+-- of its own.
 local function set_typing(on_: boolean)
 	if typing ~= on_ then
-		typing, fresh = on_, on_
+		typing, typing_since = on_, now()
 		HoldKeys("form", on_)
 		input.text(on_)
 	end
@@ -35,23 +35,17 @@ local function focus()
 		return
 	end
 	local want = Page.works and next(modal) ~= nil
-	local types = false
-	for action in modal do
-		types = types or TYPES[action] == true
-	end
 	if want ~= IsNuiFocused() then
 		set_typing(false)
 		if want and type(input.overlay_busy) == "function" and input.overlay_busy() then
 			return -- the console or a menu of the platform is open: later
 		end
 		if want then
-			SetNuiFocusKeepInput(types)
+			SetNuiFocusKeepInput(true) -- so that this side can read the keys
 		end
 		SetNuiFocus(want, want)
-	elseif want and types ~= typing then
-		SetNuiFocusKeepInput(types)
 	end
-	set_typing(want and types)
+	set_typing(want)
 end
 
 local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
@@ -60,9 +54,8 @@ on("tick", function()
 		return
 	end
 	local text, pressed = input.typed(), {}
-	if fresh then
-		fresh = false -- the key that opened the screen
-		return
+	if now() - typing_since < 0.15 then
+		return -- the key that opened the screen, and its letter a moment later
 	end
 	for _, key in HANDED do
 		if input.pressed(key) then

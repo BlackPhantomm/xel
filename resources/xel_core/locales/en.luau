@@ -78,6 +78,7 @@ Locales.en = {
 
 	["ped.unknown"] = "Nobody is called \"{name}\". The names are in the documentation, under Looks.",
 
+	hospital = "Hospital",
 	["death.fee"] = "The hospital charged you {amount}.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 

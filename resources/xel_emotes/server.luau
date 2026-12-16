@@ -94,7 +94,7 @@ local function browse(player, title: string, list)
 	while player.source do
 		local items = {}
 		for i, e in list do
-			items[i] = { label = label(e), right = e.name, value = i }
+			items[i] = { label = label(e), description = e.name, value = i }
 		end
 		local choice = player:menu({ title = title, items = items, at = at })
 		if not choice then
