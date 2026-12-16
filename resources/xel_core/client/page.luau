@@ -363,6 +363,18 @@ end)
 
 net.on("xel:client:characters", function(message)
 	if message.open then
+		-- A face of one's own needs a version of sixm that can make people.
+		if not (type(skin) == "table" and type(skin.make) == "function") then
+			for sex, list in message.models do
+				local left = {}
+				for _, m in list do
+					if not m.made then
+						table.insert(left, m)
+					end
+				end
+				message.models[sex] = left
+			end
+		end
 		Page.hud({ visible = false })
 		Page.show("characters", message, true)
 		if Page.given_up then

@@ -1,0 +1,42 @@
+description = "XEL character: a face, a body and clothes of one's own"
+version = "0.5.0"
+server_scripts = ["xel.luau", "config.luau", "looks.luau", "pieces.luau", "server.luau"]
+client_scripts = ["xel.luau", "looks.luau", "sheets.luau", "pieces.luau", "client.luau"]
+ui_page = "ui/index.html"
+files = [
+    "ui/index.html",
+    "ui/character.css",
+    "ui/character.js",
+    "ui/icons.js",
+    "ui/sheets/f_blush.webp",
+    "ui/sheets/f_brows.webp",
+    "ui/sheets/f_face.webp",
+    "ui/sheets/f_hair.webp",
+    "ui/sheets/f_legs.webp",
+    "ui/sheets/f_liner.webp",
+    "ui/sheets/f_lips.webp",
+    "ui/sheets/f_shadow.webp",
+    "ui/sheets/f_shoes.webp",
+    "ui/sheets/f_tattoochest.webp",
+    "ui/sheets/f_tattooleft.webp",
+    "ui/sheets/f_tattooneck.webp",
+    "ui/sheets/f_tattooright.webp",
+    "ui/sheets/f_top.webp",
+    "ui/sheets/m_beard.webp",
+    "ui/sheets/m_blush.webp",
+    "ui/sheets/m_brows.webp",
+    "ui/sheets/m_face.webp",
+    "ui/sheets/m_hair.webp",
+    "ui/sheets/m_legs.webp",
+    "ui/sheets/m_shoes.webp",
+    "ui/sheets/m_tattoochest.webp",
+    "ui/sheets/m_tattooleft.webp",
+    "ui/sheets/m_tattooneck.webp",
+    "ui/sheets/m_tattooright.webp",
+    "ui/sheets/m_top.webp",
+    "ui/fonts/barlow-condensed-600.woff2",
+    "ui/fonts/barlow-condensed-600-ext.woff2",
+    "ui/fonts/barlow-condensed-700.woff2",
+    "ui/fonts/barlow-condensed-700-ext.woff2",
+    "ui/fonts/barlow-condensed-OFL.txt",
+]

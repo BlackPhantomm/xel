@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Waits for a version of sixm that can make people (`skin.make`).
+
+- `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
+  outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
+- A new look, "Your own face", first in the list. Players whose sixm can't make one don't see it.
+
 ## 0.4.1
 
 - An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).

@@ -144,7 +144,7 @@ local function show_characters(source: number, s)
 	for sex, models_of in Config.models do
 		models[sex] = {}
 		for i, m in models_of do
-			models[sex][i] = { id = m.id, label = Core.name(m.label), model = m.model }
+			models[sex][i] = { id = m.id, label = Core.name(m.label), model = m.model, made = m.made }
 		end
 	end
 	net.emit(source, "xel:client:characters", {

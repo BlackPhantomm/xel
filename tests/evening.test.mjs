@@ -2,7 +2,7 @@
 // together, people buy, sell, work, get hurt. `node tests/evening.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_template'];
+const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_template'];
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
@@ -309,6 +309,38 @@ await test('clothes: tried on at once, paid once, put back when not paid', async
   await use(bob, 'clothing'); await bob.choose('^Tops'); await bob.choose('^Take off'); await close(bob);
   await bob.choose('^Keep it'); await until('no top', () => bob.data.metadata.clothes.top === undefined && bob.data.metadata.clothes.legs);
   if (bob.data.money.cash !== cash - 95) throw new Error('charged for taking off');
+});
+
+await test('a face of one\'s own: chosen once, checked by the server, worn again after coming back', async () => {
+  const eve = await s.join('eve', at.bank);
+  await eve.hello();
+  let from = eve.events.length;
+  await eve.create('Eve', 'Stone', { sex: 'f', model: 'face' });
+  eve.emit('xel_character:hello', true);
+  const open = (await eve.next('xel_character:open', () => true, 5000, from)).args[0];
+  if (open.sex !== 'f' || open.name !== 'Eve Stone' || !open.look.face || !open.look.top) throw new Error(JSON.stringify(open.look));
+  // A piece of nobody's list, a man's part and nonsense: what stays is whole and dressed.
+  await sleep(1100);
+  from = eve.events.length;
+  eve.emit('xel_character:done', { ...open.look, top: 'deadbeef', beard: 'deadbeef', skin: 12, zzz: 'a' });
+  const kept = (await eve.next('xel_character:close', l => l[1], 5000, from)).args[1];
+  if (kept.top !== open.look.top || kept.beard || kept.zzz || typeof kept.skin !== 'string') throw new Error(JSON.stringify(kept));
+  await until('the look', () => eve.data.metadata.look?.face === kept.face);
+  // Nobody asked for the screen: nothing more is taken.
+  await sleep(1100);
+  eve.emit('xel_character:done', { ...kept, hair: undefined });
+  await sleep(400);
+  if (eve.data.metadata.look.hair !== kept.hair) throw new Error('changed with no screen open');
+  // Away and back.
+  eve.say('/logout');
+  await until('the list', () => eve.characters && !eve.data);
+  await sleep(1100);
+  from = eve.events.length;
+  await eve.select();
+  eve.emit('xel_character:hello', true);
+  const worn = (await eve.next('xel_character:wear', () => true, 5000, from)).args;
+  if (worn[0] !== 'f' || worn[1].face !== kept.face) throw new Error(JSON.stringify(worn));
+  await eve.leave();
 });
 
 await test('a boss sees the company money, and a call to 911 reaches its caller on duty', async () => {

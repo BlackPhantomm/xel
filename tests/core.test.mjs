@@ -320,7 +320,8 @@ await test('one setting puts the whole server in French', async () => {
     await t.line(/XEL .* ready/);
     const p = await t.join('zoe');
     await p.hello();
-    if (p.characters.models.m[0].label !== 'Décontracté') throw new Error(p.characters.models.m[0].label);
+    const casual = p.characters.models.m.find(m => m.id === 'casual').label;
+    if (casual !== 'Décontracté') throw new Error(casual);
     await p.create('Zoé', 'Dale');
     await t.run(`setgroup ${p.id} admin`, /group admin/);
     p.emit('xel:inv:open');
