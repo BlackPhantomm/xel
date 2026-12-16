@@ -76,7 +76,9 @@ end)
 A weapon is an item. Using it puts it in the player's hand, through the platform's `weapons` resource, which
 must be running.
 
-The game also hands out weapons by itself, and no script can take one back. So the server looks at each hit:
+On a sixm newer than build 192, a weapon also leaves the hand when its item leaves the pockets, and when the player changes character.
+
+The game hands out weapons by itself too. So the server looks at each hit:
 one made with a weapon that isn't in the attacker's pockets is cancelled
 ([`weapons.enforce`](configuration/main.md#weapons)). A thrown weapon still counts for two minutes after it
 left the pockets. There is no ammunition. More in [limits](../limits.md).

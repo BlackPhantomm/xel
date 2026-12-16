@@ -1,7 +1,8 @@
 -- Weapons are items. Using one puts it in the player's hand through the platform's
--- own `weapons` resource (the only one players' games take a weapon from). The
--- platform has no way to take a weapon back, and the game hands them out itself;
--- so the server decides what a weapon can do: a hit with one that isn't in the
+-- own `weapons` resource (the only one players' games take a weapon from). One that
+-- leaves their pockets is taken back, where the platform can (after build 192). The
+-- game hands weapons out itself too, and a player's game can't be trusted: so the
+-- server decides what a weapon can do, and a hit with one that isn't in the
 -- attacker's pockets is cancelled.
 
 local Weapons = {}
@@ -76,6 +77,44 @@ end
 function Weapons.drawn(c, weapon: any): boolean
 	local drawn = c and c.metadata.weapons
 	return type(drawn) == "table" and drawn[weapon] == true
+end
+
+local function take_back(source: number, list)
+	local hashes = {}
+	for weapon in list do
+		local w = Config.weaponHashes[weapon]
+		if w then
+			table.insert(hashes, w.hash)
+		end
+	end
+	if #hashes > 0 then
+		net.emit(source, "xel:body:disarm", hashes)
+	end
+end
+
+-- Their pockets changed: the weapons taken out that aren't in them any more.
+function Weapons.check(c)
+	local drawn = c.metadata.weapons
+	if type(drawn) ~= "table" or not c.source then
+		return
+	end
+	local kept, gone = {}, {}
+	for weapon in drawn do
+		local list = owns(c, weapon) and kept or gone
+		list[weapon] = true
+	end
+	if next(gone) then
+		Core.characters.setMeta(c, "weapons", kept)
+		take_back(c.source, gone)
+	end
+end
+
+-- The character leaves and the player stays: the next one starts with empty hands.
+-- What was out is remembered, and comes back with them.
+function Weapons.leave(source: number, c)
+	if type(c.metadata.weapons) == "table" then
+		take_back(source, c.metadata.weapons)
+	end
 end
 
 -- A character just came into the game: the weapons they had taken out, if they still

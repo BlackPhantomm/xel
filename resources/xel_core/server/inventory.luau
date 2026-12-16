@@ -181,6 +181,7 @@ local function changed(inv)
 		end)
 	end
 	if inv.owner then
+		Core.weapons.check(inv.owner)
 		Core.characters.update(inv.owner, "items")
 	end
 	for source in inv.viewers do

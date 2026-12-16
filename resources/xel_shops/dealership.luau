@@ -124,6 +124,7 @@ XEL.registerPlaceType("dealership", {
 	label = function() return say("dealership") end,
 	prompt = function() return say("dealershipPrompt") end,
 	icon = "blip_car",
+	ped = "s_m_x_aa_shopkeepercarsales_00",
 	radius = 3,
 	fields = {
 		category = "to sell only one: " .. table.concat(ids, ", "),

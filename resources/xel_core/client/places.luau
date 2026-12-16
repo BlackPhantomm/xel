@@ -75,6 +75,17 @@ local function mark(p, style: string)
 	return m
 end
 
+set_interval(1000, function()
+	local at = XEL.player and position()
+	local list = {}
+	for _, place in at and all or {} do
+		if mine(place) then
+			table.insert(list, place)
+		end
+	end
+	World.draw(list, at)
+end)
+
 set_interval(2000, function()
 	if type(map) ~= "table" or type(map.marks) ~= "function" or not Page.settings then
 		return

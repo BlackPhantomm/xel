@@ -38,13 +38,38 @@ console of the game.
 
 ### The SDK
 
-There are no exports between resources on sixm. So each resource carries a copy of the SDK,
+Calls that change something wait for the core. So each resource carries a copy of the SDK,
 `resources/xel_core/sdk/xel.luau`, and the copy talks to the core. After an update of XEL, this brings every
 copy in a folder up to date:
 
 ```text
 node tools/sdk.mjs C:\my-server\resources
 ```
+
+### Without the SDK
+
+On a sixm newer than build 192, any server script can ask the core directly. The answer is there at once, as a copy:
+
+```lua
+local p = call("xel_core", "getPlayer", source)
+if p and p.job.name == "police" then
+	print(p.fullname, p.money.cash)
+end
+```
+
+A resource written for FiveM writes `exports.xel_core:getPlayer(source)`.
+
+| Function | Answer |
+|---|---|
+| `getPlayer(source)` | The character they play, as in [player data](../xel_core/shared/data.md), or nil |
+| `getPlayerByCitizenId(citizenid)` | The same, if that character is being played |
+| `getSources(job?, onDuty?)` | The numbers of everyone playing a character, or only those with that job |
+| `getItemCount(source, item)` | How many of an item they carry |
+| `hasPermission(source, permission)` | Whether their staff group allows it, such as `"command.setjob"` |
+| `getPlaces(type?)` | The places, or those of one type |
+| `isReady()`, `version()` | Whether the core has started, and which version it is |
+
+They only read. To give money, take an item or change anything, use the SDK: those calls wait for the core, and a direct call can't wait.
 
 ### The two sides
 

@@ -279,10 +279,11 @@ local function place_fields(type_: string, place)
 		{ name = "label", label = L("admin.place_label"), type = "text", max = 60, default = place and place.ownLabel or "" },
 		{ name = "job", label = L("admin.place_job"), type = "select", options = jobs, default = data.job or "" },
 		{ name = "radius", label = L("admin.place_radius"), type = "text", max = 5, default = data.radius and tostring(data.radius) or "" },
+		{ name = "ped", label = L("admin.place_ped"), type = "text", max = 80, default = data.ped or "" },
 	}
 	local own = {}
 	for name, help in Core.places.types[type_] and Core.places.types[type_].fields or {} do
-		if name ~= "job" and name ~= "radius" then
+		if name ~= "job" and name ~= "radius" and name ~= "ped" then
 			table.insert(own, { name = name, label = `{name}: {help}`, type = "text", max = 60, default = data[name] ~= nil and tostring(data[name]) or "" })
 		end
 	end
@@ -326,6 +327,30 @@ local function free_name(type_: string): string
 	return tostring(n)
 end
 
+-- Which way they look: only their own game knows. Waits; 0 without an answer.
+local waiting = {}
+local function heading_of(p): number
+	local source = p.source
+	return XEL.await(function(resolve)
+		local id = tostring(now()) .. "-" .. source
+		waiting[source] = { id = id, resolve = resolve }
+		net.emit(source, "xel:body:heading", id)
+		set_timeout(2000, function()
+			if waiting[source] and waiting[source].id == id then
+				waiting[source] = nil
+				resolve(0)
+			end
+		end)
+	end)
+end
+net.on("xel:heading", function(source, id, heading)
+	local w = waiting[source]
+	if w and w.id == id then
+		waiting[source] = nil
+		w.resolve(type(heading) == "number" and heading == heading and heading % 360 or 0)
+	end
+end)
+
 local function new_place(p)
 	local items = {}
 	for type_, t in Core.places.types do
@@ -345,7 +370,7 @@ local function new_place(p)
 	if not at then
 		return
 	end
-	local place, why = Core.places.add({ type = type_, name = form.name, label = form.label, x = at.x, y = at.y, z = at.z })
+	local place, why = Core.places.add({ type = type_, name = form.name, label = form.label, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
 	if not place then
 		return p:notify(L("error." .. tostring(why)), "error")
 	end
@@ -400,6 +425,9 @@ local function one_place(p, id: number)
 				local at = may(p, "place") and p:position()
 				if at then
 					local ok, why = Core.places.change(id, at, nil)
+					if ok then
+						ok, why = Core.places.turn(id, heading_of(p))
+					end
 					tell(ok, why, "moved")
 				end
 			end })

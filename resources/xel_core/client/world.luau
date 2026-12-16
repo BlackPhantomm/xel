@@ -1,0 +1,108 @@
+-- What XEL puts in the world around the player: a mark on the ground at places, and the
+-- people who stand there. Both are new in sixm after build 192: without them nothing is
+-- drawn here, and the prompt on the screen does its work as before.
+
+World = {}
+
+local has_markers = type(marker) == "table" and type(marker.set) == "function" and type(marker.clear) == "function"
+local has_people = type(peds) == "table" and type(peds.place) == "function"
+local MARKS, PEOPLE = 16, 16 -- what the game draws at once
+
+local drawn = {} -- the ids of the marks on the ground
+local standing = "" -- who stands where, as one text
+local asked_at = -10
+
+-- The `most` nearest of `list` within `reach` metres.
+local function nearest(list, at, reach: number, most: number)
+	local near = {}
+	for _, place in list do
+		local d = XEL.distance(place, at)
+		if d <= reach then
+			table.insert(near, { place = place, distance = d })
+		end
+	end
+	table.sort(near, function(a, b)
+		return a.distance < b.distance
+	end)
+	local out = {}
+	for i = 1, math.min(#near, most) do
+		out[i] = near[i].place
+	end
+	return out
+end
+
+local function mark(list, at)
+	local style = Page.settings.markers
+	local wanted = {}
+	if style and style.enabled then
+		for _, place in nearest(list, at, style.distance, MARKS) do
+			-- Where someone stands, they are the mark.
+			if not (has_people and place.ped) then
+				local id = "place" .. place.id
+				wanted[id] = true
+				-- A place is where an admin stood: the ground is a metre lower.
+				local ok = pcall(marker.set, id, {
+					x = place.x,
+					y = place.y,
+					z = place.z - 0.95,
+					kind = style.kind,
+					colour = style.colour,
+					scale = style.scale,
+				})
+				if not ok then
+					wanted[id] = nil
+				end
+			end
+		end
+	end
+	for id in drawn do
+		if not wanted[id] then
+			marker.clear(id)
+		end
+	end
+	drawn = wanted
+end
+
+local function stand(list, at)
+	local people = {}
+	for _, place in list do
+		if place.ped then
+			table.insert(people, place)
+		end
+	end
+	people = nearest(people, at, 150, PEOPLE)
+	-- In the order of their ids: walking past must not change the list, the game makes
+	-- everyone in it again when it does.
+	table.sort(people, function(a, b)
+		return a.id < b.id
+	end)
+	local out, key = {}, ""
+	for i, place in people do
+		out[i] = { x = place.x, y = place.y, z = place.z, heading = (place.heading or 0) % 360, model = place.ped }
+		key ..= `{place.x},{place.y},{place.z},{place.heading},{place.ped};`
+	end
+	if key == standing or now() - asked_at < 1.5 then
+		return
+	end
+	asked_at = now()
+	local called, ok = pcall(peds.place, out)
+	if called and ok then
+		standing = key
+	elseif not called then
+		standing = key -- a bad value stays bad: don't ask again for it
+		print("people at places: " .. tostring(ok))
+	end
+end
+
+-- Called with the places this player may use.
+function World.draw(list, at)
+	if not Page.settings then
+		return
+	end
+	if has_markers then
+		mark(at and list or {}, at)
+	end
+	if has_people then
+		stand(at and list or {}, at)
+	end
+end

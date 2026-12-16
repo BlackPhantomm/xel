@@ -64,6 +64,7 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, or `none`. Shops and dealerships have someone unless you write `none`. They look the way you looked when you put the place down. Needs a sixm newer than build 192 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
 
 The settings that belong to one type (`stock`, `category`, `grade`, ...) are on the page of its resource.
 
@@ -118,6 +119,7 @@ name nobody else uses.
 | `label` | string | The name on the map, for places that have none of their own |
 | `prompt` | string | What the player reads next to the key |
 | `radius` | number | Metres, 0.5 to 50. 2 unless you say otherwise |
+| `ped` | string | Who stands at such a place, unless the place has its own. Nobody if you leave it out |
 | `icon` | string | The game's own [icon](map-icons.md) on the map. One place can have another: `/place set <number> icon <name>` |
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |

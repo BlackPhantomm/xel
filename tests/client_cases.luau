@@ -107,6 +107,58 @@ case("places: prompt in reach, for my job only, key sends it, marks on the map",
 	eq(HOST.count("xel:place:use"), n, "used from afar")
 end)
 
+case("the world: a mark at places near, someone where a place has one, for my job only", function()
+	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local list = {
+		{ id = 1, type = "bank", label = "Bank", prompt = "x", x = 104, y = 50, z = 10, radius = 2 },
+		{ id = 2, type = "shop", label = "Shop", prompt = "x", x = 108, y = 50, z = 10, radius = 2, heading = -90, ped = "0c612b03bf8bde40" },
+		{ id = 3, type = "duty", label = "Desk", prompt = "x", x = 102, y = 50, z = 10, radius = 2, job = "ambulance" },
+		{ id = 4, type = "bank", label = "Far", prompt = "x", x = 160, y = 50, z = 10, radius = 2 },
+	}
+	HOST.server("xel:client:places", list)
+	HOST.wait(2)
+	assert(HOST.marker.place1 and not HOST.marker.place2 and not HOST.marker.place3 and not HOST.marker.place4, "which marks")
+	assert(HOST.marker.place1.z < 10, "a mark floats at the height of the player")
+	eq(#HOST.people, 1) eq(HOST.people[1].heading, 270) eq(HOST.people[1].model, "0c612b03bf8bde40")
+	local asked = HOST.people_asked
+	HOST.pos = { x = 150, y = 50, z = 10 }
+	HOST.wait(4)
+	assert(not HOST.marker.place1 and HOST.marker.place4, "the marks follow the player")
+	eq(HOST.people_asked, asked, "people made again while walking")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
+	eq(next(HOST.marker), nil) eq(#HOST.people, 0)
+end)
+
+case("weapons that left the pockets are taken back, once out of the car", function()
+	HOST.in_car = true
+	HOST.server("xel:body:disarm", { "13a8dc79" })
+	HOST.wait(1)
+	eq(#HOST.removed, 0)
+	HOST.in_car = false
+	HOST.wait(4)
+	eq(HOST.removed[1], "13a8dc79") eq(#HOST.removed, 1)
+	HOST.server("xel:body:disarm", "nonsense")
+end)
+
+case("handcuffs: no fighting, but walking; on the ground neither", function()
+	local function cuffed(v)
+		local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v
+		HOST.server("xel:client:update", "metadata", metadata)
+	end
+	cuffed(true)
+	assert(HOST.blocked.aim and HOST.blocked.attack and not HOST.blocked.INPUT_MOVE_UD, "cuffed")
+	HOST.server("xel:client:death", { visible = true, seconds = 5 })
+	HOST.server("xel:body:lift")
+	HOST.wait(3)
+	assert(HOST.blocked.INPUT_MOVE_UD and HOST.blocked.aim, "down")
+	HOST.server("xel:client:death", { visible = false })
+	assert(HOST.blocked.aim and not HOST.blocked.INPUT_MOVE_UD, "up again, still cuffed")
+	cuffed(nil)
+	eq(next(HOST.blocked), nil)
+end)
+
 case("menus: one at a time, the newest wins, no blink between two", function()
 	HOST.server("xel:ui:menu", "a", { title = "One", items = { { label = "x" } } })
 	eq(HOST.focus, true)

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+For the sixm that comes after build 192. On build 192 everything goes on as before.
+
+- A weapon leaves the hand when its item leaves the pockets, and when the player changes character.
+- Handcuffs keep the player from aiming and fighting, not only from using things. They can still walk, and chat.
+- Places have a mark on the ground, and shops and dealerships someone who stands there. `/place` has a setting for who.
+- Any resource can ask the core about a player with `call("xel_core", "getPlayer", source)`, without the SDK.
+
 ## 0.3.1
 
 Played through in the game with real key presses: characters, gestures, places, garage, chat, going down and the hospital.

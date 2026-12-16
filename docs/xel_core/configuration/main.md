@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -120,6 +120,18 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | `blips.enabled` | boolean | `true` | Places are marked on the map |
 | `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../map-icons.md) for each kind of place, and a plain point while sixm doesn't let scripts choose one (build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
 | `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
+
+### markers
+
+A mark on the ground where a place is. It needs a sixm newer than build 192; before that, nothing is drawn and the prompt on the screen does its work.
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `markers.enabled` | boolean | `true` | Places are marked on the ground, unless [someone stands there](../places.md#settings-any-place-can-have) |
+| `markers.distance` | number | `25` | From how far they are seen, in metres. 75 at most |
+| `markers.kind` | string | `"cylinder"` | `"cylinder"`, `"chevron"` or `"pink_cylinder"` |
+| `markers.colour` | string | `"blue"` | A colour name of the game, such as `"red"` or `"green"` |
+| `markers.scale` | number | `0.5` | The size, 0.1 to 10 |
 
 ## Characters
 
@@ -236,5 +248,5 @@ Each person can have one vehicle out at a time. That is the platform's rule, not
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and no script can take one back: this is what makes weapon items worth something |
+| `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and a changed game could do the same: this is what makes weapon items worth something |
 | `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |

@@ -66,16 +66,74 @@ set_interval(3000, function()
 	end
 end)
 
+-- The game's own controls, kept from it (sixm after build 192). Unlike HoldKeys, the
+-- chat, menus and the rest of the keyboard go on working.
+local FIGHT = { "attack", "aim", "punch", "grapple", "wheel", "jump", "enter" }
+local WALK = { "INPUT_MOVE_UD", "INPUT_MOVE_LR", "INPUT_MOVE_UP_ONLY" }
+local reasons = {} -- control -> {why = true}
+
+local function block(why: string, controls, on_: boolean)
+	if type(input.block) ~= "function" then
+		return
+	end
+	for _, control in controls do
+		local r = reasons[control] or {}
+		local before = next(r) ~= nil
+		r[why] = on_ or nil
+		reasons[control] = r
+		if before ~= (next(r) ~= nil) then
+			pcall(input.block, control, not before)
+		end
+	end
+end
+
 -- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
 local function lie()
 	HoldKeys("down", true)
+	block("down", WALK, true)
+	block("down", FIGHT, true)
 	Anim.play("down")
 end
 
 local function stand()
 	HoldKeys("down", false)
+	block("down", WALK, false)
+	block("down", FIGHT, false)
 	Anim.stop()
 end
+
+-- In handcuffs: they walk, and that is all.
+local function follow_cuffs()
+	local p = XEL.player
+	block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed == true)
+end
+XEL.on("playerLoaded", follow_cuffs)
+XEL.on("playerUpdated", follow_cuffs)
+
+-- Weapons that left their pockets. The game refuses in a car or while they are dead, so
+-- it is asked again for a while; the server doesn't let such a weapon hurt anyone.
+net.on("xel:body:disarm", function(hashes)
+	if type(weapon) ~= "table" or type(weapon.remove) ~= "function" or type(hashes) ~= "table" then
+		return
+	end
+	XEL.thread(function()
+		for _, hash in hashes do
+			for _ = 1, 20 do
+				local called, ok, why = pcall(weapon.remove, hash)
+				if not called or ok or why == "not carried" or why == "bare hands" then
+					break
+				end
+				XEL.wait(3000)
+			end
+		end
+	end)
+end)
+
+net.on("xel:body:heading", function(id)
+	local self = me()
+	local p = self and player(self.id)
+	net.emit("xel:heading", id, p and p.heading)
+end)
 
 -- They just died: up again before the game does it its own way, and on the ground for us.
 net.on("xel:body:lift", function()
@@ -177,6 +235,7 @@ end)
 XEL.on("playerUnloaded", function()
 	Body.down, Body.placed, respawn_at = false, false, nil
 	stand()
+	block("cuffs", FIGHT, false)
 	hold(false)
 	Page.dismiss()
 	Page.hide("death", { visible = false })

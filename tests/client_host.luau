@@ -78,6 +78,25 @@ anim = {
 	stop = function() HOST.anim = nil return true end,
 	playing = function() return HOST.anim ~= nil end,
 }
+-- What sixm has after build 192; the text cases run without it.
+if not NO_PAGE then
+	HOST.blocked, HOST.marker, HOST.removed, HOST.people_asked = {}, {}, {}, 0
+	input.block = function(control, v) HOST.blocked[control] = v or nil end
+	marker = {
+		set = function(id, spot) assert(spot.x and spot.y and spot.z) HOST.marker[id] = spot return true end,
+		clear = function(id) HOST.marker[id] = nil return true end,
+	}
+	peds = { place = function(list)
+		if clock - (HOST.people_at or -9) < 1 then return false, "changed less than a second ago" end
+		HOST.people_at, HOST.people, HOST.people_asked = clock, list, HOST.people_asked + 1
+		return true
+	end }
+	weapon = { remove = function(hash)
+		if HOST.in_car then return false, "in car" end
+		table.insert(HOST.removed, hash)
+		return true
+	end }
+end
 map = { marks = function(list) HOST.marks = list return true end }
 
 if not NO_PAGE then

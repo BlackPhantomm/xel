@@ -34,6 +34,12 @@ local function radius_of(p, t): number
 	return own and math.clamp(own, 0.5, 50) or t.radius
 end
 
+-- Who stands there: the model as the game wants it, or nil for nobody.
+local function ped_of(p, t): string?
+	local name = p.data.ped or t.ped
+	return Config.peds[name] or (type(name) == "string" and name:match("^%x+$") and #name <= 16 and name:lower()) or nil
+end
+
 -- What players' games need: nothing a script keeps in `data` but who may use it.
 local function for_clients()
 	local list = {}
@@ -49,6 +55,8 @@ local function for_clients()
 				y = p.y,
 				z = p.z,
 				radius = radius_of(p, t),
+				heading = p.heading,
+				ped = ped_of(p, t),
 				blip = t.blip,
 				icon = type(p.data.icon) == "string" and p.data.icon or t.icon,
 				job = p.data.job,
@@ -123,6 +131,7 @@ function Places.register(type_: any, def: any)
 		prompt = def.prompt or def.label or type_,
 		radius = math.clamp(tonumber(def.radius) or 2, 0.5, 50),
 		blip = def.blip ~= false,
+		ped = type(def.ped) == "string" and def.ped or nil, -- who stands there, unless the place says otherwise
 		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
@@ -166,6 +175,24 @@ local function save(p)
 	tell_all()
 end
 
+-- Which way someone looks there.
+function Places.turn(id: any, heading: any)
+	local p = all[id]
+	if not p then
+		return nil, "not_found"
+	end
+	if id < 0 then
+		return nil, "in_config"
+	end
+	heading = tonumber(heading)
+	if not heading or heading ~= heading or math.abs(heading) > 100000 then
+		return nil, "invalid_place"
+	end
+	p.heading = heading % 360
+	save(p)
+	return true
+end
+
 -- Puts it somewhere else, or gives it another label ("" goes back to its type's own).
 function Places.change(id: any, at: any, label: any)
 	local p = all[id]
@@ -201,6 +228,12 @@ function Places.setData(id: any, key: string, value: any)
 		value = tonumber(value)
 		if not value or value < 0.5 or value > 50 then
 			return nil, "invalid_radius"
+		end
+	end
+	if key == "ped" and value ~= nil then
+		value = tostring(value):lower()
+		if value ~= "none" and not Config.peds[value] and not (value:match("^%x+$") and #value <= 16) then
+			return nil, "unknown_ped"
 		end
 	end
 	p.data[key] = value

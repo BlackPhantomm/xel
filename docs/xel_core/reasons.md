@@ -78,6 +78,7 @@ end)
 | `not_impounded` | It isn't in the impound |
 | `not_out` | It isn't out |
 | `invalid_radius` | A place's radius is a number from 0.5 to 50 |
+| `unknown_ped` | Neither `none`, nor a name of [`config/peds.luau`](./configuration/peds.md), nor a hash in hex |
 | `too_many_out` | Somebody sits in the vehicle this player took out before. One at a time for each person |
 | `no_space` | The game's server refused to make the car: too far from the player, no position known yet, or too many objects for one player |
 | `not_in_vehicle` | The player isn't in a vehicle |

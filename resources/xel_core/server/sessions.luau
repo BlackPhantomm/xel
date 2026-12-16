@@ -111,6 +111,7 @@ local function send_init(source: number, s)
 		hudShift = Config.hudShift,
 		death = Config.death.enabled,
 		blips = Config.blips,
+		markers = Config.markers,
 	})
 end
 
@@ -452,6 +453,7 @@ function Sessions.logout(source: number)
 		return nil, "offline"
 	end
 	Sessions.locate(source, s)
+	Core.weapons.leave(source, s.character)
 	Sessions.release(source, s, "logout")
 	net.emit(source, "xel:client:unload")
 	XEL.thread(show_characters, source, s)

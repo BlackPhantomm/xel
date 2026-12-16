@@ -84,7 +84,7 @@ Config = {
 
 	weapons = {
 		-- The server cancels the damage of a weapon that isn't in the attacker's
-		-- pockets: the game itself gives weapons away, and no script can take one back.
+		-- pockets: the game itself gives weapons away.
 		enforce = true,
 		blockUnknown = false, -- also cancel weapons this server has no item for
 	},
@@ -95,9 +95,12 @@ Config = {
 	pad = { inventory = "rb+down", interact = "right" },
 
 	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
-	-- the game's own icon for each kind of place (a plain point until sixm lets scripts choose
-	-- one); "dot", always a plain point; or "race", the race flag with a ring on the ground.
+	-- the game's own icon for each kind of place (a plain point on sixm build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
 	blips = { enabled = true, max = 12, style = "icon" },
+
+	-- A mark on the ground at places within `distance` metres (75 at most), and none where
+	-- someone stands. After sixm build 192. kind: "cylinder", "chevron" or "pink_cylinder".
+	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 },
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }
