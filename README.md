@@ -119,7 +119,7 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 0.4.0, for **build 193** of sixm (it runs on 192 too, without what is new in 193). It is young: expect changes before 1.0.
+Version 0.4.1, for **build 193** of sixm (it runs on 192 too, without what is new in 193). It is young: expect changes before 1.0.
 
 - Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave and send
   rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.

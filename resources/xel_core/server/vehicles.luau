@@ -20,7 +20,7 @@ local seats = {} -- player number -> shared car number they were last seen in
 local last_id = 0
 local taking = {} -- plates being given out right now
 
-local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note"
+local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note, looks"
 
 local function public(v)
 	return {
@@ -43,8 +43,8 @@ local function save(v)
 		if v.deleted then
 			return "DELETE FROM xel_vehicles WHERE id = ?", { v.id }
 		end
-		return "UPDATE xel_vehicles SET citizenid = ?, label = ?, garage = ?, state = ?, fee = ?, note = ? WHERE id = ?",
-			{ v.citizenid, v.label, v.garage, v.state, v.fee, Core.db.maybe(v.note), v.id }
+		return "UPDATE xel_vehicles SET citizenid = ?, label = ?, garage = ?, state = ?, fee = ?, note = ?, looks = ? WHERE id = ?",
+			{ v.citizenid, v.label, v.garage, v.state, v.fee, Core.db.maybe(v.note), Core.db.maybe(v.looks), v.id }
 	end)
 end
 
@@ -247,8 +247,55 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 	return public(v)
 end
 
+-- The game paints each car it makes as it likes. What it looks like is read off the first
+-- time (sixm build 193), and put back on every time it comes out.
+local function remember_looks(v): boolean
+	if not v.object or type(car_looks) ~= "function" then
+		return false
+	end
+	local looks = car_looks(v.object)
+	local ok, text = pcall(json.encode, looks)
+	if type(looks) ~= "table" or not looks.kit or not ok or #text > 12000 then
+		return false -- not read by the owner's game yet
+	end
+	v.looks = text
+	return true
+end
+
+local function put_looks(v)
+	if type(set_car_looks) ~= "function" then
+		return
+	end
+	local object = v.object
+	if v.looks then
+		local ok, looks = pcall(json.decode, v.looks)
+		if ok and type(looks) == "table" then
+			local done, why = set_car_looks(object, looks)
+			if not done then
+				Core.debug(`looks of vehicle {v.id}: {why}`)
+			end
+		end
+		return
+	end
+	-- New: their game needs a moment to read it.
+	local tries = 0
+	local function try()
+		tries += 1
+		if v.object ~= object or v.looks then
+			return
+		end
+		if remember_looks(v) then
+			save(v)
+		elseif tries < 6 then
+			set_timeout(5000, try)
+		end
+	end
+	set_timeout(4000, try)
+end
+
 local function bring_in(v, state: string, fee: number)
 	if v.object then
+		remember_looks(v)
 		remove_object(v.object)
 		out[v.object] = nil
 	end
@@ -308,6 +355,9 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 	end
 	options = type(options) == "table" and options or {}
 	local at = options.at and Core.point(options.at)
+	if before then
+		remember_looks(before) -- the platform takes it away with the next line
+	end
 	local object
 	if at then
 		object = spawn_car(source, v.model, {
@@ -329,6 +379,7 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 	local p = player(source)
 	v.position = at or (p and Core.point(p.pos)) or nil
 	out[object], known[v.id] = v, v
+	put_looks(v)
 	save(v)
 	return public(v)
 end
@@ -362,6 +413,9 @@ function Vehicles.spawn(source: number, model: any)
 			end
 			before = v
 		end
+	end
+	if before then
+		remember_looks(before)
 	end
 	local object = spawn_car(source, hash, { handoff = true })
 	if not object then

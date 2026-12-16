@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
 
+- An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).
 - Ready for PostgreSQL, for the version of sixm that will have it. Nothing changes on SQLite.
 
 ## 0.4.0

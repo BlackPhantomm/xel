@@ -5,7 +5,12 @@ import { Server, test, finish, until, sleep } from './harness.mjs';
 const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_template'];
 const s = await new Server({
   ours: ALL,
-  config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }',
+  config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
+    // The test players don't read the paint of a car as a game does: each new one has its own here.
+    + `
+local paint = {}
+car_looks = function(object) return paint[object] or { kit = "5", parts = { { "fdb508cb", string.format("%x", object) } } } end
+set_car_looks = function(object, looks) paint[object] = looks print("LOOKS " .. object .. " " .. looks.parts[1][2]) return true end`,
   stocks: ['weapons'], // xel_chat takes the place of the platform's chat
   files: {
     'xel_template/resource.toml': t => t.replace('autostart = false', 'autostart = true'),
@@ -354,6 +359,12 @@ await test('a car left somewhere is fetched by the impound, for money', async ()
   await bob.choose('bank');
   await until('the old one to be gone', () => !bob.objects.has(car.id));
   if (bob.data.money.bank + bob.data.money.cash >= money) throw new Error('free of charge');
+});
+
+await test('a car keeps its paint from one outing to the next', async () => {
+  // The same car came out of the garage, and again from the impound.
+  const seen = s.lines.filter(l => /LOOKS /.test(l)).map(l => l.match(/LOOKS (\d+) (\w+)/).slice(1)).slice(-2);
+  if (seen.length !== 2 || seen[0][1] !== seen[1][1] || seen[0][0] === seen[1][0]) throw new Error(JSON.stringify(seen));
 });
 
 await test('company: hiring, the account, and no acting above one\'s grade', async () => {

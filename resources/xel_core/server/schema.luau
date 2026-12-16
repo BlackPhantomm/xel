@@ -79,6 +79,9 @@ local STEPS = {
 			name TEXT PRIMARY KEY,
 			balance INTEGER NOT NULL CHECK(balance >= 0))]],
 	},
+	{
+		"ALTER TABLE xel_vehicles ADD COLUMN looks TEXT",
+	},
 }
 
 -- The steps are written for SQLite. On PostgreSQL its names for whole numbers and
