@@ -13,7 +13,7 @@ end
 
 local function journal(holder: string, account: string, delta: number, balance: number, reason: string, source: string)
 	Core.db.append(
-		"INSERT OR IGNORE INTO xel_transactions(id, holder, account, delta, balance, reason, source, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+		"INSERT INTO xel_transactions(id, holder, account, delta, balance, reason, source, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
 		{ Core.uniqueId(), holder, account, delta, balance, reason, source, os.time() }
 	)
 end
@@ -146,12 +146,12 @@ function Money.history(holder: string, account: any, limit: any)
 	end
 	if account then
 		return Core.db.all(
-			"SELECT account, delta, balance, reason, at FROM xel_transactions WHERE holder = ? AND account = ? ORDER BY at DESC, rowid DESC LIMIT ?",
+			`SELECT account, delta, balance, reason, at FROM xel_transactions WHERE holder = ? AND account = ? ORDER BY at DESC, {Core.db.row} DESC LIMIT ?`,
 			{ holder, account, most }
 		)
 	end
 	return Core.db.all(
-		"SELECT account, delta, balance, reason, at FROM xel_transactions WHERE holder = ? ORDER BY at DESC, rowid DESC LIMIT ?",
+		`SELECT account, delta, balance, reason, at FROM xel_transactions WHERE holder = ? ORDER BY at DESC, {Core.db.row} DESC LIMIT ?`,
 		{ holder, most }
 	)
 end
@@ -166,8 +166,8 @@ function Money.prune()
 	pruning = true
 	XEL.thread(function()
 		local before = os.time() - Config.money.keepDays * 86400
-		while Core.db.scalar("SELECT count(*) FROM (SELECT 1 FROM xel_transactions WHERE at < ? LIMIT 1)", { before }) == 1 do
-			Core.db.append("DELETE FROM xel_transactions WHERE rowid IN (SELECT rowid FROM xel_transactions WHERE at < ? LIMIT 5000)", { before })
+		while Core.db.scalar("SELECT count(*) FROM (SELECT 1 FROM xel_transactions WHERE at < ? LIMIT 1) AS old", { before }) == 1 do
+			Core.db.append(`DELETE FROM xel_transactions WHERE {Core.db.row} IN (SELECT {Core.db.row} FROM xel_transactions WHERE at < ? LIMIT 5000)`, { before })
 			XEL.wait(500)
 		end
 		pruning = false

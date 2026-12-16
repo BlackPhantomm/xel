@@ -158,7 +158,7 @@ function Places.add(def: any)
 	last_id += 1
 	local id = last_id
 	Core.db.append(
-		"INSERT OR IGNORE INTO xel_places(id, type, name, label, x, y, z, heading, data, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		"INSERT INTO xel_places(id, type, name, label, x, y, z, heading, data, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
 		{ id, def.type, name, label, at.x, at.y, at.z, heading, next(data) == nil and "{}" or json.encode(data), os.time() }
 	)
 	local p = { id = id, type = def.type, name = name, label = label, x = at.x, y = at.y, z = at.z, heading = heading, data = data }

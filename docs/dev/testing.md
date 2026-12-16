@@ -46,6 +46,8 @@ Say where the server program and its resources are:
 | `SIXM_RESOURCES` | The folder `sixm/apps/sixm-server/resources` |
 | `TESTCLIENT` | Only if the test player is somewhere else than `tests/client/target/release/` |
 | `LUAU` | The `luau` program, for `client.test.mjs` |
+| `XEL_TEST_POSTGRES` | To run the server tests on PostgreSQL: the address of a superuser, without a database, such as `postgres://me:secret@127.0.0.1:5432`. Each test server gets a database of its own, taken away at the end. Needs a sixm with `[database] url` |
+| `PSQL` | Only with the above, if `psql` isn't on the path |
 | `LUAU_COMPILE` | The `luau-compile` program, for `check-docs.mjs` |
 | `VERBOSE` | `1`: shows everything the server writes |
 

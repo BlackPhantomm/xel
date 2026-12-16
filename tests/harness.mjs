@@ -1,6 +1,6 @@
 // Runs a real sixm server with the framework on it, and players who join it over
 // the network. Nothing is faked but the game itself: the tests play its part.
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, appendFileSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -20,6 +20,12 @@ if (!existsSync(clientExe)) {
   console.error('Build the test player first: cargo build --release in tests/client');
   process.exit(2);
 }
+
+// With XEL_TEST_POSTGRES (a superuser's address, without a database name) every server
+// of the tests gets a PostgreSQL database of its own instead of a SQLite file.
+const postgres = process.env.XEL_TEST_POSTGRES;
+const psql = (base, sql) => execFileSync(process.env.PSQL || 'psql', [`${postgres}/${base}`, '-AtqX', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
+let bases = 0;
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -45,6 +51,11 @@ export class Server {
       writeFileSync(join(to, file), change(readFileSync(join(to, file), 'utf8')));
     }
     appendFileSync(join(to, ours[0], 'config/config.luau'), '\n' + config + '\n');
+    if (postgres) {
+      this.base = `xt_${process.pid}_${++bases}`;
+      psql('postgres', `CREATE DATABASE ${this.base}`);
+      writeFileSync(join(this.dir, 'server.toml'), `[database]\nurl = "${postgres}/${this.base}"\n`);
+    }
   }
   async start() {
     this.lines.length = 0;
@@ -85,6 +96,16 @@ export class Server {
     p.move(at);
     return p;
   }
+  // What is saved, read without the server: {get(sql), all(sql)}.
+  async disk() {
+    if (this.base) {
+      const all = sql => JSON.parse(psql(this.base, `SET search_path TO res_xel_core; SELECT coalesce(json_agg(t), '[]') FROM (${sql}) t`));
+      return { all, get: sql => all(sql)[0], close() {} };
+    }
+    const { DatabaseSync } = await import('node:sqlite');
+    const db = new DatabaseSync(this.dir + '/data/db/xel_core.db', { readOnly: true });
+    return { all: sql => db.prepare(sql).all(), get: sql => db.prepare(sql).get(), close: () => db.close() };
+  }
   // Stops the framework as a server shutting down does, then the server.
   async stop() {
     await this.run('stop xel_core', /xel_core stopped/);
@@ -102,6 +123,11 @@ export class Server {
     for (const p of this.players) p.kill();
     if (this.process.exitCode === null && this.process.signalCode === null) await this.crash();
     await sleep(200);
+    if (this.base) {
+      const roles = psql('postgres', `SELECT quote_ident(rolname) FROM pg_roles WHERE rolname LIKE '${this.base}.%'`).split('\n').filter(Boolean);
+      psql('postgres', `DROP DATABASE ${this.base} WITH (FORCE)`);
+      for (const role of roles) psql('postgres', `DROP ROLE ${role}`);
+    }
     rmSync(this.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }

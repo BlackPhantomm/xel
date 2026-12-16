@@ -46,6 +46,27 @@ Don't write in them while the server runs: XEL works from its memory and would w
 UPDATE xel_characters SET deleted_at = NULL WHERE citizenid = 'K7RM2QXA';
 ```
 
+## PostgreSQL
+
+::: warning Not in a released sixm yet
+sixm keeps its data in SQLite files. PostgreSQL is [proposed there](https://github.com/traidy2222/sixm/pull/377), and XEL is
+ready for it: this section is for the version that has it.
+:::
+
+For servers that already run PostgreSQL, or want its backups and tools. In the `server.toml` of the server:
+
+```text
+[database]
+url = "postgres://sixm:password@localhost/sixm"
+```
+
+Nothing changes in XEL. It asks the platform which database it has, and makes its tables there, in the schema `res_xel_core`.
+To look at them: `SET search_path TO res_xel_core;`.
+
+- **An existing server starts empty there.** Nothing moves the data of the SQLite file yet.
+- The tables are the same, with one column more: `xel_transactions.seq`, the order of the lines.
+- Back up with `pg_dump`.
+
 ## Your own data
 
 Another resource can't open XEL's file. A script has three places for what it wants to keep:

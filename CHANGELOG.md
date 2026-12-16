@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Ready for PostgreSQL, for the version of sixm that will have it. Nothing changes on SQLite.
+
 ## 0.4.0
 
 For sixm build 193. On build 192 XEL works as before, without what is new there.

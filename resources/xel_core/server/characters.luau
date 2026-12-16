@@ -260,9 +260,9 @@ function Characters.create(user, name: string, who)
 	c.inventory = Core.inventory.fresh("player:" .. citizenid, { label = c.fullname, owner = c })
 	Core.db.atomic(function()
 		Core.db.append(
-			[[INSERT OR IGNORE INTO xel_characters(id, user_id, citizenid, firstname, lastname, dob, sex, nationality, model,
+			[[INSERT INTO xel_characters(id, user_id, citizenid, firstname, lastname, dob, sex, nationality, model,
 				job, job_grade, on_duty, gang, gang_grade, metadata, created_at)
-				VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)]],
+				VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING]],
 			{
 				row.id,
 				row.user_id,

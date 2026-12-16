@@ -1,6 +1,7 @@
--- Saving and loading. The platform gives each resource one SQLite file, a queue
--- of 64 jobs and transactions of 64 statements. A busy server makes more changes
--- than that, so changes are written in groups:
+-- Saving and loading. The platform gives each resource one SQLite file, or a schema on
+-- the owner's PostgreSQL server ([database] url in server.toml), a queue of 64 jobs and
+-- transactions of 64 statements. A busy server makes more changes than that, so changes
+-- are written in groups:
 --
 -- - A change is noted the moment it happens, with its value at that moment, in one
 --   list kept in order.
@@ -14,6 +15,10 @@
 --   straight back reads what was just saved.
 
 local Db = { healthy = true, lost = 0 }
+-- SQL in XEL is written for both. What differs is here and in schema.luau: the order in
+-- which rows were added, which SQLite numbers by itself.
+Db.postgres = db.dialect == "postgres"
+Db.row = if Db.postgres then "seq" else "rowid"
 Core.db = Db
 
 local MOST = 60 -- statements in one transaction (the platform's limit is 64)

@@ -81,6 +81,16 @@ local STEPS = {
 	},
 }
 
+-- The steps are written for SQLite. On PostgreSQL its names for whole numbers and
+-- fractions are too small, and the journal numbers its lines in a column of its own.
+local function for_this(sql: string): string
+	if not Core.db.postgres then
+		return sql
+	end
+	sql = sql:gsub("INTEGER", "BIGINT"):gsub("REAL", "DOUBLE PRECISION")
+	return (sql:gsub("(CREATE TABLE xel_transactions%()", "%1seq BIGINT GENERATED ALWAYS AS IDENTITY, "))
+end
+
 -- Waits. True when the database is ready to use.
 function Core.migrate(): boolean
 	local _, reason = db.run.await("CREATE TABLE IF NOT EXISTS xel_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
@@ -100,7 +110,10 @@ function Core.migrate(): boolean
 		return false
 	end
 	for step = version + 1, #STEPS do
-		local list = table.clone(STEPS[step])
+		local list = {}
+		for i, sql in STEPS[step] do
+			list[i] = for_this(sql)
+		end
 		table.insert(list, {
 			query = "INSERT INTO xel_meta(key, value) VALUES('schema', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
 			values = { tostring(step) },

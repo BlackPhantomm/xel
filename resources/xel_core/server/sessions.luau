@@ -44,7 +44,7 @@ local function fetch_user(s)
 		last_user += 1
 		user = { id = last_user, staff = Core.registry.lowest }
 		Core.db.append(
-			"INSERT OR IGNORE INTO xel_users(id, license, name, staff, created_at, last_seen) VALUES(?, ?, ?, ?, ?, ?)",
+			"INSERT INTO xel_users(id, license, name, staff, created_at, last_seen) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
 			{ user.id, p.key, p.name, user.staff, t, t }
 		)
 	end

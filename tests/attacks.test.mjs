@@ -1,7 +1,6 @@
 // Every way in that was once found open, kept shut. `node tests/attacks.test.mjs [part of a name]`
 // Each of these worked against an earlier version.
 import { mkdirSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { Server, test, finish, until, sleep, root } from './harness.mjs';
 
 // A server, with a resource of the test's own beside the framework's if `probe` is given.
@@ -36,7 +35,6 @@ const on = (options, fn) => async () => {
   try { await fn(s); } finally { await s.remove(); }
 };
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
-const disk = s => new DatabaseSync(s.dir + '/data/db/xel_core.db', { readOnly: true });
 
 await test('coming back before the old connection has timed out', on({}, async s => {
   const ann = await play(s, 'ann');
@@ -156,8 +154,8 @@ end)`,
 }, async s => {
   const ann = await play(s, 'ann'), bob = await play(s, 'bob');
   await sleep(600);
-  const db = disk(s);
-  const total = db.prepare("SELECT sum(balance) AS n FROM xel_accounts WHERE account = 'bank'");
+  const db = await s.disk();
+  const total = { get: () => db.get("SELECT sum(balance) AS n FROM xel_accounts WHERE account = 'bank'") };
   const seen = new Set();
   for (let i = 0; i < 6; i++) {
     s.process.stdin.write(`busy ${ann.id} ${bob.id}\n`);
@@ -183,7 +181,7 @@ end)`,
   const bob = await play(s, 'bob');
   await s.run(`deep ${bob.id}`, /paid true/);
   if (s.lines.some(l => /deep true|GAVE UP/.test(l))) throw new Error('taken');
-  await until('it to be saved', () => { const db = disk(s); try { return db.prepare("SELECT balance AS n FROM xel_accounts WHERE account = 'bank'").get().n === 3611; } finally { db.close(); } });
+  await until('it to be saved', async () => { const db = await s.disk(); try { return db.get("SELECT balance AS n FROM xel_accounts WHERE account = 'bank'").n === 3611; } finally { db.close(); } });
 }));
 
 await test('two scripts on one parked vehicle: the papers stay true', on({
@@ -219,11 +217,11 @@ await test('killed while a character is made: all of them or nothing', on({}, as
     p.emit('xel:char:create', { firstname: 'Ann', lastname: 'Dale', dob: '1990-05-17', sex: 'm', nationality: 'American', model: 'casual' });
     await sleep(25 + i * 15);
     await s.crash();
-    const db = disk(s);
-    const made = db.prepare('SELECT citizenid FROM xel_characters').all();
+    const db = await s.disk();
+    const made = db.all('SELECT citizenid FROM xel_characters');
     for (const { citizenid } of made) {
-      const money = db.prepare('SELECT count(*) AS n FROM xel_accounts WHERE citizenid = ?').get(citizenid).n;
-      const things = db.prepare('SELECT count(*) AS n FROM xel_inventories WHERE id = ?').get('player:' + citizenid).n;
+      const money = db.get(`SELECT count(*) AS n FROM xel_accounts WHERE citizenid = '${citizenid}'`).n;
+      const things = db.get(`SELECT count(*) AS n FROM xel_inventories WHERE id = 'player:${citizenid}'`).n;
       if (money !== 2 || things !== 1) throw new Error(`half a character: ${money} accounts, ${things} inventories`);
     }
     db.close();

@@ -232,7 +232,7 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 			end
 		end
 		Core.db.append(
-			"INSERT OR IGNORE INTO xel_vehicles(id, plate, citizenid, model, label, garage, state, fee, created_at) VALUES(?, ?, ?, ?, ?, ?, 'stored', 0, ?)",
+			"INSERT INTO xel_vehicles(id, plate, citizenid, model, label, garage, state, fee, created_at) VALUES(?, ?, ?, ?, ?, ?, 'stored', 0, ?) ON CONFLICT DO NOTHING",
 			{ v.id, v.plate, v.citizenid, v.model, v.label, v.garage, os.time() }
 		)
 		return true

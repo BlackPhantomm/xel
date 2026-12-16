@@ -193,9 +193,8 @@ await test('vehicles: owned, taken out, driven, put away', async () => {
   await s.run(`givevehicle ${ann.id} Thrax`, /owns Thrax, plate .* \(number 2\)/);
   await s.run(`givevehicle ${ann.id} coquette_4 Sunday car`, /owns Sunday car, plate .* \(number 3\)/);
   await sleep(200);
-  const { DatabaseSync } = await import('node:sqlite');
-  const db = new DatabaseSync(s.dir + '/data/db/xel_core.db', { readOnly: true });
-  const models = db.prepare('SELECT model FROM xel_vehicles ORDER BY id').all().map(r => r.model);
+  const db = await s.disk();
+  const models = db.all('SELECT model FROM xel_vehicles ORDER BY id').map(r => r.model);
   db.close();
   if (models.join() !== '3d45e1e69ec09232,98616824b640027a,96f79e5e3405b7e9') throw new Error(models.join());
 });
