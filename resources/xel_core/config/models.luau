@@ -5,6 +5,7 @@
 
 Config.models = {
 	m = {
+		{ id = "face", label = "Your own face", model = "f696e2e66386f821", made = true }, -- xel_character makes it, right after
 		{ id = "casual", label = "Casual", model = "1daa0fb76a94fc2c" },
 		{ id = "city", label = "City", model = "13bb5f7616899f6d" },
 		{ id = "cuban", label = "Guayabera", model = "66ec502f0bddff4b" },
@@ -24,6 +25,7 @@ Config.models = {
 		{ id = "own", label = "Your own clothes", model = "fbf1dae41545b75d" }, -- the one xel_clothing can dress
 	},
 	f = {
+		{ id = "face", label = "Your own face", model = "f78bb15d0a04c78b", made = true }, -- xel_character makes it, right after
 		{ id = "casual", label = "Casual", model = "2bca866ce8670f3e" },
 		{ id = "city", label = "City", model = "359c45c3dc9c9e9c" },
 		{ id = "cuban", label = "Summer", model = "a2ba3ccb97f41210" },

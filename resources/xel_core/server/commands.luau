@@ -109,13 +109,17 @@ XEL.registerCommand("char", {
 		if not first then
 			return ctx.reply("/char new First Last YYYY-MM-DD m|f")
 		end
+		local model -- one that is whole as it is: nobody chooses a face in a chat
+		for _, m in Config.models[sex] do
+			model = model or (not m.made and m.id) or nil
+		end
 		return Core.sessionsApi.create(ctx.source, {
 			firstname = first,
 			lastname = last,
 			dob = dob,
 			sex = sex,
 			nationality = "American",
-			model = Config.models[sex][1].id,
+			model = model or Config.models[sex][1].id,
 		})
 	end
 	for i, c in s.list do
