@@ -42,27 +42,6 @@ for sex, one in Looks do
 	end
 end
 
--- Whether one piece takes the place of another by itself: those of one kind do, but a shirt goes over
--- a t-shirt. `kinds` in looks.luau says where in a part each kind ends.
-function Pieces.alike(sex: string, part: string, a: string?, b: string?): boolean
-	local kinds = Looks[sex].kinds[part]
-	local function kind(hash)
-		local at = 0
-		for i, option in Looks[sex].parts[part] do
-			if hash_of(option) == hash then
-				at = i
-			end
-		end
-		for k, till in kinds or {} do
-			if at <= till then
-				return k
-			end
-		end
-		return 0
-	end
-	return a ~= nil and b ~= nil and kind(a) == kind(b)
-end
-
 function Pieces.model(sex: string): string
 	return Looks[sex].model
 end

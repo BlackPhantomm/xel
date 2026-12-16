@@ -1,13 +1,14 @@
--- The screen, the camera before it, and the person it makes. A face only gets its shape when a person
--- is made, and the platform makes one every 8 seconds at most: other choices are put on at once, and
--- everything is made again, whole, at the end.
+-- The screen, the camera before it, and the person it shows. A look is only whole when a person is made
+-- with it: someone stands in for the player while they choose, made again at each choice, and the player
+-- is made once, at the end.
 
-local can = type(skin) == "table" and type(skin.make) == "function" and type(skin.made) == "function" and type(skin.outfit) == "function"
+local can = type(skin) == "table" and type(skin.make) == "function" and type(skin.made) == "function"
+	and type(peds) == "table" and type(peds.place) == "function" and type(peds.states) == "function" and type(ped.hide) == "function"
 	and type(camera) == "table" and type(camera.set) == "function" and type(SendNUIMessage) == "function"
 local EYES = { m = 0.655, f = 0.535 } -- from the body's own point up to the eyes, in metres
 local VIEWS = { -- how far, how high the camera and what it looks at are from the eyes, how wide
 	face = { far = 1.55, up = 0.02, at = -0.03, fov = 26 },
-	body = { far = 3.7, up = -0.35, at = -0.78, fov = 38 },
+	body = { far = 2.6, up = -0.3, at = -0.72, fov = 50 },
 }
 
 local editing = nil -- {sex, look, shown, first, view, zoom, yaw, from}
@@ -58,43 +59,19 @@ local function make(sex: string, look, still_wanted): boolean
 	return state == "made"
 end
 
--- What the game only reads when it makes someone: the shape of a head, and the colour of what grows.
-local AT_BIRTH = { face = true, haircolor = true, beardcolor = true, browscolor = true }
--- What can be put on over what is there, or nil when they have to be made again.
-local function added(sex: string, from, to)
-	if not from then
-		return nil
-	end
-	for part, hash in to do
-		if from[part] ~= hash and (AT_BIRTH[part] or (Looks[sex].kinds[part] and not Pieces.alike(sex, part, from[part], hash))) then
-			return nil
-		end
-	end
-	local list = {}
-	for part, hash in from do
-		if to[part] == nil then
-			return nil
-		end
-	end
-	for part, hash in to do
-		if from[part] ~= hash then
-			table.insert(list, hash)
-		end
-	end
-	return list
+---------------------------------------------------------------------------
+-- The one who stands in for them
+---------------------------------------------------------------------------
+
+-- Asks for the stand-in as they should be now. The same person facing another way is only turned.
+local function stand(e): (boolean, string?)
+	return peds.place({ {
+		x = e.at.x, y = e.at.y, z = e.at.z, heading = e.yaw,
+		model = Pieces.model(e.sex), pieces = Pieces.list(e.sex, e.standing),
+	} })
 end
 
-local function put_on(list): boolean
-	for _ = 1, 10 do
-		if skin.outfit({ items = list }) then
-			return true
-		end
-		XEL.wait(150)
-	end
-	return false
-end
-
--- The person in the world follows the choices, one change at a time and always towards the last one.
+-- They follow the choices, one at a time and always towards the last one.
 local function follow()
 	if making then
 		return
@@ -104,46 +81,60 @@ local function follow()
 		while editing and not same(editing.shown or {}, editing.before and editing.first or editing.look) do
 			local e = editing
 			local want = table.clone(e.before and e.first or e.look)
-			local list = added(e.sex, e.shown, want)
-			local ok
-			if list then
-				ok = put_on(list)
-			else
-				local part = "face"
-				for name in AT_BIRTH do
-					if e.shown and e.shown.face == want.face and e.shown[name] ~= want[name] then
-						part = name
-					end
+			e.standing = want
+			-- One person a second at most: the last choice by then is the one that counts.
+			while editing == e and not stand(e) do
+				XEL.wait(50)
+				want = table.clone(e.before and e.first or e.look)
+				e.standing = want
+			end
+			local since, told = now(), false
+			while editing == e do
+				XEL.wait(50)
+				local states, missing = peds.states()
+				if states[1] == "here" then
+					break
+				elseif states[1] == "failed" or now() - since > 12 then
+					print(`nobody to show: {missing[1] and table.concat(missing[1], " ") or states[1]}`)
+					break
+				elseif not told and now() - since > 0.6 then
+					told = true
+					SendNUIMessage({ action = "look", waiting = "face" })
 				end
-				SendNUIMessage({ action = "look", waiting = part })
-				ok = make(e.sex, want, function()
-					return editing == e
-				end)
-				if ok and editing == e then
-					ped.face(e.yaw)
-				end
+			end
+			if told then
 				SendNUIMessage({ action = "look" })
 			end
-			if not ok then
-				XEL.wait(1000)
-			end
-			-- Asked for or not, it isn't asked for again for ever.
+			-- Here or not, they aren't asked for again for ever.
 			e.shown = want
 		end
 		making = false
 	end)
 end
 
+local function stand_down()
+	peds.clear()
+	ped.hide(false)
+end
+
 -- Out of the screen: who they are, made whole.
 local function become(sex: string, look)
 	dressed = { sex = sex, look = look }
 	local mine = dressed
+	local function still()
+		return dressed == mine and not editing
+	end
 	XEL.thread(function()
 		for _ = 1, 3 do
-			if dressed ~= mine or editing or make(sex, look, function() return dressed == mine and not editing end) then
-				return
+			if not still() or make(sex, look, still) then
+				break
 			end
 			XEL.wait(3000)
+		end
+		-- The one who stood in goes when they are there themselves.
+		if still() then
+			stand_down()
+			camera.clear(400)
 		end
 	end)
 end
@@ -166,7 +157,7 @@ local function look_at_them()
 	local v, eyes = VIEWS[e.view] or VIEWS.face, e.at.z + EYES[e.sex]
 	local rad = math.rad(e.from)
 	local fx, fy = -math.sin(rad), math.cos(rad) -- the way they faced when it opened
-	local fov = math.clamp(v.fov * e.zoom, 14, 50)
+	local fov = math.clamp(v.fov * e.zoom, 14, 60)
 	-- The free part of the screen is a little right of its middle.
 	local aside = 0.076 * 2 * v.far * math.tan(math.rad(fov / 2)) * 16 / 9
 	local sx, sy = fy * aside, -fx * aside
@@ -175,14 +166,15 @@ local function look_at_them()
 		{ x = e.at.x + sx, y = e.at.y + sy, z = eyes + v.at }, fov, 250)
 end
 
--- Someone just made takes a moment to come down on their feet, and a heavier one stands
--- elsewhere: the camera goes where they are.
+-- The camera goes where they are, should something have moved them.
 set_interval(300, function()
 	local e = editing
 	local at = e and here()
 	if at and (not e.at or math.abs(at.x - e.at.x) + math.abs(at.y - e.at.y) + math.abs(at.z - e.at.z) > 0.12) then
 		e.at = at
 		look_at_them()
+		e.shown = nil
+		follow()
 	end
 end)
 
@@ -219,7 +211,8 @@ local function catalogue(sex: string, words, drop)
 	return tabs
 end
 
-local function close()
+-- `kept`: what they chose is being made, and the one who stands in stays until then.
+local function close(kept: boolean?)
 	if not editing then
 		return
 	end
@@ -227,8 +220,10 @@ local function close()
 	SendNUIMessage({ action = "close" })
 	SetNuiFocus(false, false)
 	SetNuiPersistent(false)
-	camera.clear(300)
-	anim.stop()
+	if not kept then
+		camera.clear(300)
+		stand_down()
+	end
 end
 
 net.on("xel_character:open", function(m)
@@ -242,7 +237,9 @@ net.on("xel_character:open", function(m)
 			return
 		end
 		dressed = nil
-		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), view = "face", zoom = 1, yaw = heading or 0, from = heading or 0 }
+		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = heading or 0, from = heading or 0 }
+		ped.hide(true)
+		look_at_them()
 		SetNuiPersistent(true)
 		SendNUIMessage({ action = "open", catalogue = catalogue(m.sex, m.words, m.drop), look = m.look, name = m.name, ready = m.ready, strings = m.words.page, theme = m.theme })
 		SetNuiFocus(true, true)
@@ -251,7 +248,7 @@ net.on("xel_character:open", function(m)
 end)
 
 net.on("xel_character:close", function(sex, look)
-	close()
+	close(sex ~= nil and look ~= nil)
 	if sex and look then
 		become(sex, look)
 	elseif not sex then
@@ -284,7 +281,9 @@ if can then
 	end)
 	hear("turn", function(e, data)
 		e.yaw = (e.yaw + (tonumber(data.by) or 0)) % 360
-		ped.face(e.yaw)
+		if e.standing then
+			stand(e)
+		end
 	end)
 	hear("zoom", function(e, data)
 		e.zoom = math.clamp(e.zoom * (tonumber(data.by) == 1 and 1.12 or 0.89), 0.5, 1.4)
@@ -315,7 +314,9 @@ on("resource_started", function()
 		hello()
 	end)
 end)
-on("resource_stopping", close)
+on("resource_stopping", function()
+	close()
+end)
 XEL.on("playerLoaded", function()
 	XEL.thread(function()
 		-- The core puts them in the city and in their body first.

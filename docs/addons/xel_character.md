@@ -3,16 +3,20 @@
 The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos and an outfit, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
 ::: warning Needs a version of sixm that can make people
-It uses `skin.make`, which no released build of sixm has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
+It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of sixm has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
 :::
 
 ## How it works
 
 - A new character whose look is **Your own face** starts on this screen. The button at the bottom ends it.
-- A face, or a colour of hair, beard or eyebrows, takes a few seconds: the person is made again. Everything else is put on at once.
+- The player is out of sight meanwhile, and someone stands in for them: made again at each choice, in about a second. The player is made once, at the end.
 - Drag to turn the person, use the wheel to zoom. **Before** shows who they were when the screen opened, **Undo** goes one step back, **Random** picks someone.
 - The look stays with the character: after a death, after coming back, on every restart.
 - Nobody is ever undressed: underwear, a top, trousers and shoes are always there.
+
+## Where it happens
+
+Where the character stands: for a new one, the place of a first arrival, set with [`/setspawn`](../xel_core/commands.md#setspawn). Pick an open spot, with three metres free in front of the player for the camera.
 
 ## Commands
 
