@@ -1,6 +1,6 @@
 # Platform limits
 
-What sixm doesn't let a script do today, and what XEL does about it. sixm moves fast, and several of these are
+What FasterMP doesn't let a script do today, and what XEL does about it. FasterMP moves fast, and several of these are
 being worked on there. This page is about build 193; on build 192,
 clothes, marks on the ground, people at places, icons on the map and taking weapons back are missing too.
 
@@ -12,13 +12,13 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **Choosing the colour of a car** | The game picks one when a vehicle is new. It keeps it from then on (build 193), but nobody can choose another yet |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
 | **Locking a car** | Anyone can get in. `vehicleEntered` tells a script who did |
-| **Two vehicles out for one person** | When a script gives a player another car, sixm takes the empty one before away. XEL sends it back to its garage |
+| **Two vehicles out for one person** | When a script gives a player another car, FasterMP takes the empty one before away. XEL sends it back to its garage |
 | **Reading a player's health on the server** | The server knows "down" and "not down", because the player's game says so. It can ask for full health, not read it |
 | **Trusting who hurt whom** | The player's own game reports it. XEL passes it on as a hint |
 | **More than one page per resource**, or adding to another resource's page | Menus and forms from the server, so that most scripts need no page |
-| **Being hurt by the people of the game** | sixm stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
+| **Being hurt by the people of the game** | FasterMP stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
 | **More than 20 marks on the map**, for all resources together | XEL shows the nearest places, 12 unless you change `blips.max` |
-| **Names of characters** over heads and in the player list | Those are sixm's and show the name in sixm. XEL shows the character's name in its chat, menus and messages |
+| **Names of characters** over heads and in the player list | Those are FasterMP's and show the name in FasterMP. XEL shows the character's name in its chat, menus and messages |
 
 ## Limits worth knowing as an author
 
@@ -31,7 +31,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | What one resource sends to players (scripts, page, pictures) | 6 MB |
 | Vehicles and objects made for one player | 16 |
 
-They come from [sixm's reference](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md).
+They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md).
 
 ## Limits of XEL itself, for now
 

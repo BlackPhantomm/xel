@@ -1,6 +1,6 @@
 # Database
 
-XEL needs no database server. sixm gives each resource a file of its own, and everything XEL knows is in one:
+XEL needs no database server. FasterMP gives each resource a file of its own, and everything XEL knows is in one:
 `data/db/xel_core.db`, in your server's folder. It is made at the first start and brought up to date by
 itself when a new version needs it.
 
@@ -28,7 +28,7 @@ For looking things up, with any program that opens SQLite files. Stop the server
 
 | Table | What is in it |
 |---|---|
-| `xel_users` | People: their key, name in sixm, staff group, first and last visit |
+| `xel_users` | People: their key, name in FasterMP, staff group, first and last visit |
 | `xel_characters` | Characters: names, job, gang, position, metadata |
 | `xel_accounts` | Money: one line per character and account |
 | `xel_transactions` | Every movement of money: who, how much, why, which resource. Kept for `money.keepDays` days |
@@ -48,8 +48,8 @@ UPDATE xel_characters SET deleted_at = NULL WHERE citizenid = 'K7RM2QXA';
 
 ## PostgreSQL
 
-::: warning Not in a released sixm yet
-sixm keeps its data in SQLite files. PostgreSQL is [proposed there](https://github.com/traidy2222/sixm/pull/377), and XEL is
+::: warning Not in a released FasterMP yet
+FasterMP keeps its data in SQLite files. PostgreSQL is [proposed there](https://github.com/traidy2222/FasterMP/pull/377), and XEL is
 ready for it: this section is for the version that has it.
 :::
 
@@ -74,7 +74,7 @@ Another resource can't open XEL's file. A script has three places for what it wa
 | What | Where |
 |---|---|
 | A few values about a character | [`player:setMeta`](server/player.md#setmeta) |
-| A list, a history, something to search | The platform's [`db`](https://github.com/traidy2222/sixm/blob/main/docs/modding/database.md), a file of your own |
+| A list, a history, something to search | The platform's [`db`](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/database.md), a file of your own |
 | A handful of settings | The platform's `store.get` and `store.set` |
 
 In your own tables, use `player.citizenid` as the key. Always give values apart from the SQL, never glued

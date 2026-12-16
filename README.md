@@ -5,7 +5,7 @@
   <img src="docs/images/xel-light.svg" alt="XEL" width="320">
 </picture>
 
-**A roleplay framework for [sixm](https://github.com/traidy2222/sixm) servers**
+**A roleplay framework for [FasterMP](https://github.com/traidy2222/FasterMP) servers** (formerly sixm)
 
 Characters, money, jobs, items and vehicles for your server,<br>and one object, `XEL`, to build your scripts on.
 
@@ -62,7 +62,7 @@ in French. The inventory, the characters and the shop are the real interface wit
 
 ## Install
 
-You need a [sixm server](https://github.com/traidy2222/sixm/blob/main/apps/sixm-server/HOSTING.md) and
+You need a [FasterMP server](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) and
 [Node.js](https://nodejs.org) 22. Download this repository, then in its folder:
 
 ```text
@@ -113,7 +113,7 @@ coming from FiveM get wrong.
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
-| [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of sixm's chat |
+| [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of FasterMP's chat |
 | [`xel_emotes`](docs/addons/xel_emotes.md) | 337 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
@@ -121,9 +121,9 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 0.4.1, for **build 193** of sixm (it runs on 192 too, without what is new in 193). It is young: expect changes before 1.0.
+Version 0.4.1, for **build 193** of FasterMP (it runs on 192 too, without what is new in 193). It is young: expect changes before 1.0.
 
-- Tested on a real sixm server, with scripted players who join over the network, trade, work, get hurt, leave and send
+- Tested on a real FasterMP server, with scripted players who join over the network, trade, work, get hurt, leave and send
   rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
   cars, the chat, police, and restarting the framework while playing. Controllers, and servers with many real
@@ -136,7 +136,7 @@ Version 0.4.1, for **build 193** of sixm (it runs on 192 too, without what is ne
 
 XEL is under the [LGPL-3.0-or-later](LICENSE). Scripts built on it may have any licence.
 
-- Built for [sixm](https://github.com/traidy2222/sixm) by traidy2222 and contributors (GPL-3.0-or-later). XEL contains
+- Built for [FasterMP](https://github.com/traidy2222/FasterMP) by traidy2222 and contributors (GPL-3.0-or-later). XEL contains
   none of its code. Only the test player in `tests/client` links its network library, and is GPL-3.0-or-later for that
   reason.
 - The hashes of vehicles and people come from [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT).
@@ -145,4 +145,4 @@ XEL is under the [LGPL-3.0-or-later](LICENSE). Scripts built on it may have any 
   [Bungee](https://github.com/djrrb/Bungee) and [Barlow Condensed](https://github.com/jpt/barlow), under the SIL Open Font
   License. Their licences are next to them, in `resources/xel_core/ui/fonts`.
 
-XEL is not affiliated with sixm, nor with the makers of the game.
+XEL is not affiliated with FasterMP, nor with the makers of the game.

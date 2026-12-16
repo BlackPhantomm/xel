@@ -2,7 +2,7 @@
 
 A clothes shop: about 4,000 pieces to try on, and buy. Tops, jackets, trousers, dresses, shoes, hats, glasses, masks, watches and necklaces.
 
-::: warning Needs sixm build 193
+::: warning Needs FasterMP build 193
 Before that, the shop says so and nothing else happens.
 :::
 

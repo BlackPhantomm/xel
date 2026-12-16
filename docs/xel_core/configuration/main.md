@@ -110,7 +110,7 @@ shows in the same place on your server. Each player can also move their whole HU
 | `pad.interact` | string | `"right"` | The same on a controller: uses a place. The game keeps its own use of the button |
 
 Keyboard keys: a letter, a digit, `f1` to `f12`, `tab`, `space`, `insert`, `home` and so on. The
-[platform's list](https://github.com/traidy2222/sixm/blob/main/docs/modding/reference.md#input) has them all.
+[platform's list](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md#input) has them all.
 Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Escape.
 
 ### blips
@@ -123,7 +123,7 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 
 ### markers
 
-A mark on the ground where a place is. It needs sixm build 193; before that, nothing is drawn and the prompt on the screen does its work.
+A mark on the ground where a place is. It needs FasterMP build 193; before that, nothing is drawn and the prompt on the screen does its work.
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
@@ -193,7 +193,7 @@ Players are warned below 20, and reminded at zero.
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `death.enabled` | boolean | `true` | Someone who dies stays down until somebody helps, or until they give up. `false`: the game's own respawn. Then there is nobody to rescue, no bill, and no call to the ambulance |
-| `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes sixm gets people up by itself |
+| `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes FasterMP gets people up by itself |
 | `death.fee` | number | `500` | What that costs. If they have less, all they have. Getting up without help in any other way costs the same: only a rescue, `/revive` or a script's revive is free |
 | `death.account` | string | `"bank"` | Where it is taken |
 | `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets. Being rescued doesn't |

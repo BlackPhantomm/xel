@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-Waits for a version of sixm that can make people (`skin.make`).
+Waits for a version of FasterMP (the new name of sixm) that can make people (`skin.make`).
 
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
-- A new look, "Your own face", first in the list. Players whose sixm can't make one don't see it.
+- A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 
 ## 0.4.1
 

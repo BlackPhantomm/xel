@@ -1,9 +1,9 @@
 # xel_chat
 
 The chat, made for roleplay: what people say is heard by those around them, under their character's name. It takes
-the place of sixm's own `chat`.
+the place of FasterMP's own `chat`.
 
-Press `T` to speak, `/` for a command, and type: there is nothing to click. Both keys are sixm's own, and each player
+Press `T` to speak, `/` for a command, and type: there is nothing to click. Both keys are FasterMP's own, and each player
 can change them in its settings.
 
 | While typing | |
@@ -85,7 +85,7 @@ Answers the last one who whispered to you.
 /players
 ```
 
-Who is here, with their numbers. In the server's console, this word is sixm's own.
+Who is here, with their numbers. In the server's console, this word is FasterMP's own.
 
 **Who may:** everyone
 
@@ -144,7 +144,7 @@ Its colours follow the [theme](../xel_core/configuration/main.md#theme) of `xel_
 
 ## For scripts
 
-Lines travel as sixm's own event, so whatever wrote in its chat writes in this one:
+Lines travel as FasterMP's own event, so whatever wrote in its chat writes in this one:
 
 ```lua
 net.emit(player.source, "chat:add", { kind = "system", text = "The shop closes in five minutes." })
@@ -164,8 +164,8 @@ FiveM scripts that use `chat:addMessage` work too. A command made with
 
 ## Good to know
 
-- Don't run it beside sixm's `chat`: both would open. The [installer](../getting-started/installation.md) switches
-  sixm's off.
-- sixm leaves it to the chat to keep players in story mode apart from those in free roam. This one does it as well.
-- sixm's chat also has `/zone` and `/tag`, for admins. This one doesn't.
+- Don't run it beside FasterMP's `chat`: both would open. The [installer](../getting-started/installation.md) switches
+  FasterMP's off.
+- FasterMP leaves it to the chat to keep players in story mode apart from those in free roam. This one does it as well.
+- FasterMP's chat also has `/zone` and `/tag`, for admins. This one doesn't.
 - Where the page can't open (no WebView2, some Linux setups), the chat is drawn as plain text.

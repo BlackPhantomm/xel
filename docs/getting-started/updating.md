@@ -2,7 +2,7 @@
 
 ## Backups
 
-sixm makes a copy of each resource's database once a day and keeps seven. They are in `data/backups/`. For one
+FasterMP makes a copy of each resource's database once a day and keeps seven. They are in `data/backups/`. For one
 right now, in the server's console:
 
 ```text
@@ -54,12 +54,12 @@ What changed is in `CHANGELOG.md`, in the repository.
 **By hand:** put your own `config` files aside, copy the new `xel_...` folders over the old ones, then copy your
 changes into the new config files.
 
-## Updating sixm
+## Updating FasterMP
 
 Type `restart` in the server's console. It tells the players, waits 30 seconds, and takes the latest release
-if there is one. sixm changes fast: read what is new before you do it on a busy evening, and make a backup.
+if there is one. FasterMP changes fast: read what is new before you do it on a busy evening, and make a backup.
 Details are in
-[sixm's guide](https://github.com/traidy2222/sixm/blob/main/docs/hosting/updates.md).
+[FasterMP's guide](https://github.com/traidy2222/FasterMP/blob/main/docs/hosting/updates.md).
 
 ## Restarting a resource
 
@@ -75,7 +75,7 @@ Read the server's console first: it names the resource, the file and the line.
 | `xel_core not started: config/config.luau: ...:7: Expected ','` | You changed a setting, and a comma or a quote is missing at line 7 or the one above |
 | `nobody can play until this is fixed` | The database can't be opened. The line above says why: often a full disk, or a file copied from a newer version |
 | `CAN'T SAVE` | The disk refuses. Nothing is lost while the server runs: make room, and wait for `saving works again` |
-| Players see "This server is for free roam" | They are in story mode. They have to switch to free roam in sixm |
+| Players see "This server is for free roam" | They are in story mode. They have to switch to free roam in FasterMP |
 | The interface doesn't open | After 20 seconds the player is told to type `/char`. Their PC lacks WebView2, or it was blocked |
 | Weapon items say that weapons are switched off | The platform's `weapons` resource isn't running: `start weapons` |
 | "There is no garage to deliver to yet" at a dealership | Put down a `garage` without a `job` |

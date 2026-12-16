@@ -400,7 +400,7 @@ another, leave, or type `/dv`. You have one at a time, your own included: yours 
 Takes away the vehicle you sit in, or the nearest one within 10 metres. With a radius in metres, all of them around you.
 People inside are put down first. One with papers isn't lost: it goes back to its garage.
 
-With a radius, the game's own traffic and parked cars go too, up to 100 metres around you (sixm build 193). New traffic comes as usual.
+With a radius, the game's own traffic and parked cars go too, up to 100 metres around you (FasterMP build 193). New traffic comes as usual.
 
 **Who may:** mod
 
@@ -508,9 +508,9 @@ When two resources have a command of the same name, only one of them gets it:
 2. On the server, the first resource in alphabetical order has it. The platform's resources (`car`, `chat`,
    `moderation`, ...) come before `xel_...`, so **the platform's names win**.
 
-The commands of `xel_chat` replace those of sixm's `chat`, and `/car` and `/dv` those of its `car`: both are switched off. No
+The commands of `xel_chat` replace those of FasterMP's `chat`, and `/car` and `/dv` those of its `car`: both are switched off. No
 other command of XEL has the name of a stock command today. If you add one, avoid the
-[platform's names](https://github.com/traidy2222/sixm/blob/main/docs/players/commands.md): `tp`, `goto`,
+[platform's names](https://github.com/traidy2222/FasterMP/blob/main/docs/players/commands.md): `tp`, `goto`,
 `bring`, `kick`, `ban`, `time` and so on. In the server's console, its own words (`players`,
 `stop`, `restart`, `remove`, `time`, ...) go before any resource.
 
