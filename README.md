@@ -14,7 +14,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 [Writing a script](docs/getting-started/scripting.md) ·
 [Coming from ESX or QBCore](docs/from-fivem.md)
 
-<img src="docs/images/hero.jpg" alt="In the game at night: a sports car with its lights on at a garage, hunger and thirst under the game's own bars, money and job at the top right, and the prompt to open the garage" width="100%">
+<img src="docs/images/hero.jpg" alt="In the game by day: a character in clothes from the shop beside a sports car, hunger and thirst at the top left, bank, cash and job at the top right, a notification, the mark of a garage on the ground and the prompt to open it" width="100%">
 
 </div>
 
@@ -29,6 +29,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 | **Vehicles** | Papers, garages, an impound, dealerships |
 | **Police and ambulance** | Handcuffs, searches, fines, licences, rescues, calls for help |
 | **A map you build by walking** | Banks, shops and garages go where you stand, with `/place`. No coordinates to look for |
+| **Clothes** | A shop with about 4,000 pieces, tried on at once and paid at the end |
 | **Chat** | Speech by distance under the character's name, `/me`, `/do`, `/ooc`, whispers |
 | **Menus and forms** | Asked from the server: most scripts need no HTML and no client side |
 | **Safe money** | A payment is whole or doesn't happen, even if the server is killed in the middle |
@@ -56,8 +57,8 @@ or runs low, then leaves. The inventory keeps your character in view.
 Colours, name and logo are yours to set, and there is a second style in smoked glass. See
 [theme](docs/xel_core/configuration/main.md#theme).
 
-<sub>The three with a car were taken while playing, two of them in French. The inventory, the characters and the shop are
-the real interface with sample data, over captures of the game.</sub>
+<sub>The first picture was set up in the game, with the HUD kept on. The two with a car below it were taken while playing,
+in French. The inventory, the characters and the shop are the real interface with sample data, over captures of the game.</sub>
 
 ## Install
 
