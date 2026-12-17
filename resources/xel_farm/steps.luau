@@ -135,7 +135,7 @@ end
 Kinds.turn = {
 	fields = fields(HAND, { "recipes", "batch" }),
 	defaults = { pick = "free", seconds = 6 },
-	own = true, -- the count is of batches, and 0 is as long as there is something to turn
+	open = true, -- the count is of batches, and 0 is as long as there is something to turn
 	missing = function(step)
 		for _, r in step.recipes do
 			if #r.take == 0 then
@@ -186,7 +186,7 @@ Kinds.load = {
 Kinds.unload = {
 	fields = fields(HAND, { "cargo", "per", "into" }),
 	defaults = { pick = "free", gesture = "putdown" },
-	own = true, -- 0 is until nothing is left
+	open = true, -- 0 is until nothing is left
 	missing = Kinds.load.missing,
 	pending = function(round, _, step)
 		return cargo_of(round, step) > 0
@@ -302,7 +302,7 @@ end
 Kinds.sell = {
 	fields = fields({ "prompt", "prices" }),
 	defaults = { pick = "free" },
-	own = true,
+	open = true,
 	menu = true, -- a list of prices in place of a bar
 	missing = function(step)
 		return #step.prices == 0 and "noPrices" or nil
@@ -343,7 +343,7 @@ if type(provide) == "function" then
 			fields = fields(HAND),
 			resource = def.resource,
 			label = tostring(def.label or def.name):sub(1, 60),
-			own = def.untilDone == true, -- the count doesn't end the step: their answer {done = true} does
+			open = def.untilDone == true, -- the count doesn't end the step: their answer {done = true} does
 			ownFields = own,
 			act = function(round, member, step, spot)
 				local ok, more = call(def.resource, "farmStep", {
