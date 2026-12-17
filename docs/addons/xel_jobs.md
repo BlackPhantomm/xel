@@ -75,7 +75,7 @@ refuse.
 /licence remove <player> <type>
 ```
 
-Gives or takes a licence, from any distance: `weapon` or `driver`.
+Gives or takes a licence, from any distance: `weapon`, `driver`, `bike` or `truck`.
 
 **Who may:** `law`, from the grade of the licence (2 for `weapon`, 1 for `driver`)
 

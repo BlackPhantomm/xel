@@ -73,13 +73,19 @@ local function papers_of(player)
 		fields = { name, dob, { say("sex"), named("sexes", player.sex) }, { say("nationality"), player.nationality }, id },
 	} }
 	for _, paper in Config.papers do
-		if type(held) == "table" and held[paper.licence] == true then
+		local good = {}
+		for _, licence in paper.licences do
+			if type(held) == "table" and held[licence] == true then
+				table.insert(good, named("licenceNames", licence))
+			end
+		end
+		if #good > 0 then
 			table.insert(papers, {
 				kind = paper.kind,
-				title = named("paperNames", paper.licence),
-				issuer = named("paperIssuers", paper.licence),
+				title = named("paperNames", paper.kind),
+				issuer = named("paperIssuers", paper.kind),
 				code = code(paper.letters),
-				fields = { name, dob, id },
+				fields = { name, dob, id, #paper.licences > 1 and { say("categories"), table.concat(good, ", ") } or nil },
 			})
 		end
 	end

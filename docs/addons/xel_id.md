@@ -43,7 +43,7 @@ New characters don't have one with the default setup. Choose one of these, or se
 | `seconds` | number | `20` | How long the card stays on the other's screen. They can close it before |
 | `pause` | number | `5` | Seconds between two cards shown by the same player |
 | `lookPause` | number | `10` | Seconds before someone can be shown another card, by anyone |
-| `Config.papers` | list | driving, weapon | The licences with a paper of their own: `licence` (its id), `kind` (how it looks: `driver` or `weapon`), `letters` (the start of its last line) |
+| `Config.papers` | list | driving, weapon | The papers beside the card: `licences` (one of these is enough), `kind` (how it looks: `driver` or `weapon`), `letters` (the start of its last line) |
 | `Config.text` | table | | Every text players read, by language. The names of licences are there too, under `licenceNames` |
 
 ## Good to know

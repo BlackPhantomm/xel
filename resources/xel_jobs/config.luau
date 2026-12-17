@@ -27,6 +27,8 @@ Config = {
 	licences = {
 		weapon = { grade = 2 },
 		driver = { grade = 1 },
+		bike = { grade = 1 },
+		truck = { grade = 1 },
 	},
 
 	-- What an "armoury" place hands out, for free, to people on duty. The place names
@@ -144,7 +146,7 @@ Config.text = {
 		youGotLicence = "You were given a licence: {licence}",
 		youLostLicence = "You lost a licence: {licence}",
 		licenceSame = "Nothing to change.",
-		licences = { weapon = "weapons", driver = "driving" },
+		licences = { weapon = "weapons", driver = "driving", bike = "motorbikes", truck = "trucks" },
 
 		-- Armoury
 		armoury = "Armoury",
@@ -272,7 +274,7 @@ Config.text = {
 		youGotLicence = "On vous a donné un permis : {licence}",
 		youLostLicence = "On vous a retiré un permis : {licence}",
 		licenceSame = "Rien à changer.",
-		licences = { weapon = "armes", driver = "conduite" },
+		licences = { weapon = "armes", driver = "conduite", bike = "moto", truck = "camion" },
 
 		armoury = "Armurerie",
 		armouryPrompt = "Prendre votre équipement",

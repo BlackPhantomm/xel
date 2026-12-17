@@ -11,10 +11,10 @@ Config = {
 	lookPause = 10, -- seconds before someone can be shown another card, by anyone
 }
 
--- Licences with a paper of their own beside the card. kind: how it looks ("driver" or "weapon").
+-- Papers beside the card, for whoever holds one of their licences. kind: how it looks ("driver" or "weapon").
 Config.papers = {
-	{ licence = "driver", kind = "driver", letters = "DL" },
-	{ licence = "weapon", kind = "weapon", letters = "WL" },
+	{ licences = { "driver", "bike", "truck" }, kind = "driver", letters = "DL" },
+	{ licences = { "weapon" }, kind = "weapon", letters = "WL" },
 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.
@@ -42,7 +42,8 @@ Config.text = {
 		licences = "Licences",
 		noLicence = "None",
 		-- The ids of xel_jobs' licences. One without a name here is shown by its id.
-		licenceNames = { weapon = "weapons", driver = "driving" },
+		licenceNames = { weapon = "weapons", driver = "car", bike = "motorbike", truck = "truck" },
+		categories = "Good for",
 
 		noCard = "You don't have your ID card on you.",
 		notYours = "This is the ID card of {name}.",
@@ -77,7 +78,8 @@ Config.text = {
 		citizenid = "Identifiant",
 		licences = "Permis",
 		noLicence = "Aucun",
-		licenceNames = { weapon = "armes", driver = "conduite" },
+		licenceNames = { weapon = "armes", driver = "voiture", bike = "moto", truck = "camion" },
+		categories = "Valable pour",
 
 		noCard = "Vous n'avez pas votre carte d'identité sur vous.",
 		notYours = "C'est la carte d'identité de {name}.",

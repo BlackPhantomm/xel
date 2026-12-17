@@ -129,6 +129,7 @@ coming from FiveM get wrong.
 | [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |
 | [`xel_jail`](docs/addons/xel_jail.md) | Sentences: the police send someone to jail for some minutes |
 | [`xel_jobcenter`](docs/addons/xel_jobcenter.md) | Take a public job, or apply to the companies people run |
+| [`xel_school`](docs/addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
