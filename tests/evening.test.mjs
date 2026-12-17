@@ -601,7 +601,7 @@ await test('a player who sends rubbish breaks nothing', async () => {
   const eve = await s.join('eve', at.bank);
   await eve.hello();
   await eve.create('Eve', 'Moss');
-  const names = ['xel:inv:move', 'xel:inv:use', 'xel:inv:give', 'xel:inv:destroy', 'xel:place:use', 'xel:ui:result', 'xel:char:select', 'xel:char:create', 'xel:char:delete', 'xel:respawn', 'xel:spawned', 'xel:hello:player', 'xel:client:hello', 'xel:cb:xel_template', 'xel:cb:xel_core', 'xel:cb:xel_jobs', 'xel_chat:say', 'xel_chat:hello', 'sixm:mode', 'sixm:scene'];
+  const names = ['xel:inv:move', 'xel:inv:use', 'xel:inv:give', 'xel:inv:destroy', 'xel:place:use', 'xel:ui:result', 'xel:char:select', 'xel:char:create', 'xel:char:delete', 'xel:respawn', 'xel:spawned', 'xel:body:heading', 'xel:body:trace', 'xel:hello:player', 'xel:client:hello', 'xel:cb:xel_template', 'xel:cb:xel_core', 'xel:cb:xel_jobs', 'xel_chat:say', 'xel_chat:hello', 'sixm:mode', 'sixm:scene'];
   const junk = [null, -1, 1.5, 1e300, '', 'x'.repeat(5000), {}, [], [[[]]], { slot: 1 }, true, '\u0000', -0];
   let n = 0;
   for (const name of names) for (let i = 0; i < junk.length; i++) {

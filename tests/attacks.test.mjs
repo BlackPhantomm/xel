@@ -86,6 +86,24 @@ await test('deleting one character and choosing another in the same breath', on(
   if (ann.data?.citizenid === two.citizenid) throw new Error('plays a deleted character');
 }));
 
+await test('/logout is no way out: it takes standing still, then a wait before playing again', on({ config: 'Config.characters.logoutSeconds = 2\nConfig.characters.switchSeconds = 3' }, async s => {
+  const ann = await play(s, 'ann');
+  const id = ann.data.citizenid;
+  ann.say('/logout');
+  const bar = await ann.next('xel:ui:progress', () => true, 5000, 0);
+  await sleep(1000);
+  if (!ann.data || ann.characters?.list?.length) throw new Error('out before the time was up');
+  await sleep(1100);
+  ann.emit('xel:ui:result', bar.args[0], true); // the bar filled, standing still
+  await until('the list', () => ann.characters && !ann.data);
+  ann.emit('xel:char:select', id);
+  await sleep(1000);
+  if (ann.data) throw new Error('playing again before switchSeconds');
+  await sleep(2500);
+  ann.emit('xel:char:select', id);
+  await until('playing again', () => ann.data?.citizenid === id);
+}));
+
 await test('starting money only once for each place in the list', on({ config: 'Config.characters.slots = 1' }, async s => {
   const ann = await play(s, 'ann');
   same(ann.data.money.cash, 500, 'first');

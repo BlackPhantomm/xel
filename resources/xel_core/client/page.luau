@@ -18,6 +18,13 @@ local function send(message)
 	end
 end
 
+-- The black loading screen over everything, with a spinner (the move to the scene, a spawn).
+-- Kept with the rest, so that a page that only now got ready shows it too (joining).
+function Page.loading(on_: boolean)
+	state.loading = { action = "loading", on = on_ }
+	send(state.loading)
+end
+
 -- A page can have the screen and still not get the keyboard: on build 192 it only does
 -- the first time, and anyone can lose it by switching windows. So while a screen is open,
 -- this side reads the keys too and hands them over; the page uses them when it has none
@@ -258,25 +265,26 @@ if has_page then
 		everything()
 	end)
 	route("characterSelect", function(d)
+		Body.leaving()
 		net.emit("xel:char:select", d.citizenid)
 	end)
 	route("characterCreate", function(d)
+		Body.leaving()
 		net.emit("xel:char:create", d)
 	end)
-	-- The look someone is choosing, or the character they point at: shown on them at once.
-	local look, looking = nil, false
+	-- The look someone is choosing, or the character they point at: shown as a person on
+	-- the scene's spot, or put on them as soon as the platform allows (Body.point).
 	route("characterLook", function(d)
-		look = type(d.model) == "string" and #d.model <= 16 and d.model:match("^%x+$") and d.model:lower() or nil
-		if not look or looking or not skin then
+		if not modal.characters then
 			return
 		end
-		looking = true
-		set_timeout(350, function() -- the last one, when they go through the list
-			looking = false
-			if look and modal.characters and skin.current() ~= string.rep("0", 16 - #look) .. look then
-				skin.set(look)
-			end
-		end)
+		local look = type(d.model) == "string" and #d.model <= 16 and d.model:match("^%x+$") and d.model:lower() or nil
+		local preset = type(d.preset) == "string" and #d.preset == 8 and d.preset:match("^%x+$") and d.preset:lower() or nil
+		-- `roll`: a new character's outfit at random, a new one for each number.
+		local roll = type(d.roll) == "number" and d.roll >= 1 and d.roll < 2 ^ 31 and math.floor(d.roll) or nil
+		if look then
+			Body.point(look, preset, roll)
+		end
 	end)
 	route("characterDelete", function(d)
 		net.emit("xel:char:delete", d.citizenid)
@@ -426,6 +434,8 @@ net.on("xel:client:characters", function(message)
 			end
 		end
 		Page.hud({ visible = false })
+		-- The loading screen first, so the list never shows over the trip to the scene.
+		Body.scene(message.scene)
 		Page.show("characters", message, true)
 		if Page.given_up then
 			ui.notify("Type /char in chat to choose a character.", 15000)
@@ -436,6 +446,7 @@ net.on("xel:client:characters", function(message)
 end)
 
 net.on("xel:client:charactersError", function(text)
+	Body.stay()
 	if Page.works then
 		send({ action = "charactersError", text = text })
 	else
@@ -456,6 +467,30 @@ end)
 
 -- Focus can be lost to the console, or refused while it is open.
 set_interval(700, focus)
+
+-- While the list is open: whether the character pointed at stands there yet, and how
+-- long before the next look can be put on. Said when it changes.
+local told_look = ""
+set_interval(250, function()
+	if not modal.characters then
+		told_look = ""
+		return
+	end
+	-- With people shown nothing waits: their own look changes once, under the loading screen.
+	local ready, wait, coming = true, 0, false
+	if not Preview.on() then
+		ready, wait = Look.status()
+	else
+		coming = Preview.waiting()
+	end
+	local outfits = Preview.outfits()
+	local read = Preview.read
+	local key = `{ready}:{wait}:{outfits}:{read and read.roll or ""}:{coming}`
+	if key ~= told_look then
+		told_look = key
+		send({ action = "characterState", ready = ready, wait = wait, outfits = outfits, read = read, coming = coming })
+	end
+end)
 
 on("resource_stopping", function()
 	set_typing(false)

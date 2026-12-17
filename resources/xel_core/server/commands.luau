@@ -71,11 +71,56 @@ XEL.registerCommand("givecash", {
 	a.player:notify(L("cash.got", { amount = XEL.money(a.amount), name = ctx.player.fullname }), "info")
 end)
 
+-- Back to the list, standing still for a few seconds first: nobody leaves a fight,
+-- a car or an arrest with a word.
+local logging_out = {}
+
 XEL.registerCommand("logout", { help = "Back to your characters", playersOnly = true }, function(ctx)
-	if ctx.player.metadata.isDead then
-		return ctx.reply(L("error.is_down"))
+	local source, me = ctx.source, ctx.player
+	local s = Core.sessions[source]
+	local c = s and s.character
+	if not c or logging_out[source] then
+		return
 	end
-	Core.sessionsApi.logout(ctx.source)
+	local function why_not(): string?
+		local p = player(source)
+		if me.metadata.isDead then
+			return L("error.is_down")
+		elseif p and type(p.car) == "table" then
+			return L("error.not_in_car")
+		elseif Core.sessionsApi.fightLeft(s) > 0 then
+			return L("logout.fight", { seconds = Core.sessionsApi.fightLeft(s) })
+		end
+		return nil
+	end
+	local no = why_not()
+	if no then
+		return ctx.reply(no)
+	end
+	local seconds = math.max(0, tonumber(Config.characters.logoutSeconds) or 0)
+	if seconds > 0 then
+		local from = me:position()
+		-- Standing still is the only way: no key stops it, a step does, at once.
+		local function moved()
+			local at = me:position()
+			return from ~= nil and at ~= nil and XEL.distance(from, at) > 0.5
+		end
+		logging_out[source] = true
+		local done = me:progress({ label = L("logout.progress"), ms = seconds * 1000, cancel = false, stop = moved })
+		logging_out[source] = nil
+		-- A long wait: still them, still the same character, still where they were?
+		if Core.sessions[source] ~= s or s.character ~= c then
+			return
+		end
+		if not done or moved() then
+			return
+		end
+		no = why_not()
+		if no then
+			return me:notify(no, "warning")
+		end
+	end
+	Core.sessionsApi.logout(source)
 end)
 
 XEL.registerCommand("hudzone", {
@@ -347,6 +392,51 @@ staff("coords", "Where you stand, ready to paste in a config", {}, function(ctx)
 	end
 end)
 
+-- The server knows where they stand, their game the way they face: asked for it.
+local spot_asked = {} -- source -> until when the answer is taken
+
+staff("startspot", "Players choosing a character stand where you stand, facing your way", {}, function(ctx)
+	if not ctx.isConsole then
+		spot_asked[ctx.source] = now() + 10
+		net.emit(ctx.source, "xel:body:askHeading")
+	end
+end)
+
+net.on("xel:body:heading", function(source, heading)
+	local until_ = spot_asked[source]
+	spot_asked[source] = nil
+	local p = player(source)
+	local at = p and Core.point(p.pos)
+	local me = XEL.getPlayer(source)
+	heading = tonumber(heading)
+	if not until_ or now() > until_ or not at or not me or not me:can("command.startspot") then
+		return
+	end
+	if not heading or heading ~= heading or math.abs(heading) > 720 then
+		return
+	end
+	Core.startSpot = { at = at, heading = heading % 360 }
+	Core.setSetting("startspot", Core.startSpot)
+	print(string.format("#%d %s put the character screen at %.2f, %.2f, %.2f facing %.1f", source, me.name, at.x, at.y, at.z, heading % 360))
+	me:notify("The character screen is here now.", "success")
+end)
+
+staff("startwait", "Players choosing a character wait where you stand, out of the camera's picture; /startwait clear: behind the camera again", {
+	{ name = "clear", type = "string", optional = true, help = "clear" },
+}, function(ctx, a)
+	if a.clear == "clear" then
+		Core.startWait = nil
+		Core.setSetting("startwait", nil)
+		return answer(ctx, true, nil, "players choosing wait behind the camera again")
+	end
+	local at = not ctx.isConsole and ctx.player:position()
+	if at then
+		Core.startWait = { x = at.x, y = at.y, z = at.z }
+		Core.setSetting("startwait", Core.startWait)
+		answer(ctx, true, nil, "players choosing a character wait here")
+	end
+end)
+
 staff("setspawn", "New characters start where you stand", {}, function(ctx)
 	local at = not ctx.isConsole and ctx.player:position()
 	if at then
@@ -461,15 +551,17 @@ staff("ped", "Look like anyone in the game; with nothing, like yourself again", 
 	if ctx.isConsole then
 		return
 	end
-	local model = character(ctx.player).model
+	local own = character(ctx.player)
+	local model, preset = own.model, own.preset
 	if a.name then
+		preset = nil
 		local hex = a.name:lower():gsub("^0x", "")
 		model = Config.peds[a.name:lower()] or (#hex == 16 and hex:match("^%x+$"))
 	end
 	if not model then
 		return ctx.reply(L("ped.unknown", { name = (a.name or ""):sub(1, 60) }))
 	end
-	net.emit(ctx.source, "xel:body:look", model)
+	net.emit(ctx.source, "xel:body:look", model, preset)
 end)
 
 XEL.registerCommand("admin", {
