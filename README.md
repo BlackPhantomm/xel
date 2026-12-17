@@ -14,7 +14,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 [Writing a script](docs/getting-started/scripting.md) ·
 [Coming from ESX or QBCore](docs/from-fivem.md)
 
-<img src="docs/images/hero.jpg" alt="In the game by day: a character in clothes from the shop beside a sports car, hunger and thirst at the top left, bank, cash and job at the top right, a notification, the mark of a garage on the ground and the prompt to open it" width="100%">
+<img src="docs/images/hero.jpg" alt="In the game by day, in a park: a character with a helmet, an open shirt and tattoos, health, hunger and thirst at the top left, bank, cash and job at the top right, and the map" width="100%">
 
 </div>
 

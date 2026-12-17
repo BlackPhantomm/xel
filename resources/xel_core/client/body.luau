@@ -79,6 +79,12 @@ local function near(at, p): boolean
 	return p ~= nil and math.abs(p.x - at.x) < 6 and math.abs(p.y - at.y) < 6 and math.abs(p.z - at.z) < 4
 end
 
+-- A trip long enough for the clouds. Shorter, they are there at once.
+local function far(at): boolean
+	local p = here()
+	return p == nil or math.abs(p.x - at.x) > 60 or math.abs(p.y - at.y) > 60
+end
+
 -- Whether the view is on them again. A direct move holds the view still where they
 -- left until they stand at the end, and no camera of ours shows before it hands back.
 local function view_on_them(): boolean
@@ -416,7 +422,8 @@ function Body.scene(sc)
 	-- No new look while they are moved and the camera is set: a ped made in between
 	-- left the picture black.
 	Look.paused = true
-	Page.loading(true)
+	-- A step away (after a /logout): a blink, and no words.
+	Page.loading(true, Body.gen > 0 and not far(sc.at))
 	XEL.thread(function()
 		fade(1, 250)
 		XEL.wait(300)
@@ -433,7 +440,7 @@ function Body.scene(sc)
 		local tried = can_preview and teleport ~= nil
 		-- From the clouds: black only until the move begins, the list kept out of sight.
 		-- Not right after joining: the game takes the view back for itself at that time.
-		local sky = sc.sky and Body.gen > 0 and function()
+		local sky = sc.sky and Body.gen > 0 and far(sc.at) and function()
 			Page.loading(true, true)
 			fade(0, 400)
 		end or nil
@@ -510,7 +517,11 @@ end
 net.on("xel:client:spawn", function(where)
 	Body.gen += 1
 	scene_gen += 1 -- a scene still being set up stops too
-	local sky = scene_on and scene_now ~= nil and scene_now.sky == true and where.position ~= nil
+	local step = scene_on and where.position ~= nil and not far(where.position)
+	local sky = scene_on and scene_now ~= nil and scene_now.sky == true and where.position ~= nil and not step
+	if step then
+		Page.loading(true, true)
+	end
 	local function leave_scene()
 		Look.paused, scene_now = false, nil
 		previewing, preview_wanted, pointed = false, nil, nil

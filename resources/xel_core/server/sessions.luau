@@ -77,7 +77,7 @@ end
 -- Waits. The character list, as the page shows it.
 local function list_characters(s)
 	local rows, why = Core.db.all(
-		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.model, c.preset, c.metadata, c.job, c.job_grade, c.last_played,
+		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.model, c.preset, c.metadata, c.job, c.job_grade, c.last_played, c.x, c.y, c.z,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'cash') AS cash,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'bank') AS bank
 			FROM xel_characters c WHERE c.user_id = ? AND c.deleted_at IS NULL ORDER BY c.id LIMIT ?]],
@@ -103,6 +103,7 @@ local function list_characters(s)
 			model = row.model,
 			preset = row.preset,
 			pieces = ok and pieces_of(row.sex, row.model, metadata) or nil,
+			place = row.x and row.y and row.z and { x = row.x, y = row.y, z = row.z } or nil,
 		}
 	end
 	return out
@@ -138,6 +139,17 @@ local function start_over(source: number, s, why: any)
 	end
 end
 
+-- Where the character in front was last: the one just left, else the first of the list. The way they
+-- face is only known for the one just left.
+local function front(s, list)
+	for _, c in list do
+		if c.citizenid == s.lastCharacter then
+			return c.place, s.lastHeading
+		end
+	end
+	return list[1] and list[1].place
+end
+
 -- Waits. Nothing can be chosen while the list is being read: what comes back would
 -- be about a list that isn't true any more.
 local function show_characters(source: number, s)
@@ -163,7 +175,7 @@ local function show_characters(source: number, s)
 	end
 	net.emit(source, "xel:client:characters", {
 		open = true,
-		scene = Sessions.scene(),
+		scene = Sessions.scene(front(s, list)),
 		wait = s.playAfter and math.max(0, math.ceil(s.playAfter - now())) or 0,
 		max = Config.characters.slots,
 		canDelete = Config.characters.canDelete,
@@ -176,12 +188,16 @@ end
 
 -- Where someone choosing stands and the camera on them, as their game uses it; nil:
 -- where they are, with the game's camera. `/startspot` wins over the config.
-function Sessions.scene()
+function Sessions.scene(last, facing: number?)
 	local scene = Config.characters.scene
 	if type(scene) ~= "table" then
 		return nil
 	end
 	local spot = Core.startSpot or scene
+	local there = scene.lastPlace == true and Core.point(last)
+	if there then
+		spot = { at = there, heading = facing or spot.heading }
+	end
 	local at, cam = Core.point(spot.at), type(scene.camera) == "table" and scene.camera or {}
 	if not at then
 		return nil
@@ -191,7 +207,7 @@ function Sessions.scene()
 	end
 	-- Where their own player waits while the characters are shown as people (`/startwait`):
 	-- nil, a couple of metres behind the camera.
-	local wait = Core.point(Core.startWait or scene.wait)
+	local wait = not there and Core.point(Core.startWait or scene.wait) or nil
 	return {
 		at = at,
 		wait = wait,
@@ -566,6 +582,8 @@ function Sessions.logout(source: number)
 		return nil, "offline"
 	end
 	Sessions.locate(source, s)
+	local p = player(source)
+	s.lastCharacter, s.lastHeading = s.character.citizenid, p and tonumber(p.heading)
 	Core.weapons.leave(source, s.character)
 	Sessions.release(source, s, "logout")
 	local wait = math.max(0, tonumber(Config.characters.switchSeconds) or 0)

@@ -24,14 +24,16 @@ local Defaults = {
 		maxAge = 90,
 		spawn = nil,
 		scene = {
+			lastPlace = true,
 			at = { x = -1502.90, y = 166.93, z = 17.51 },
 			heading = 123.2,
 			camera = { distance = 4, height = -0.5, side = 0.7, fov = 40 },
 		},
 		skyCamera = true,
-		logoutSeconds = 10,
+		logoutSeconds = 0,
+		logoutBar = true,
 		fightSeconds = 60,
-		switchSeconds = 30,
+		switchSeconds = 0,
 	},
 	money = {
 		max = 1000000000000,
