@@ -127,6 +127,7 @@ coming from FiveM get wrong.
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
