@@ -137,6 +137,12 @@ await test('/ads: the newest first, only the last ones, and how to reach them', 
   same((await open(bob, '^Ann Dale')).def.items[1].label, 'They are not here now.', 'away');
 });
 
+await test('/ads: one step back, and all of it closed', async () => {
+  await open(bob, '^Mechanic');
+  same((await bob.back()).def.title, 'Ads', 'one step back');
+  await bob.choose('^Ann Dale'); await bob.shut();
+});
+
 await test('only the staff, or who wrote it, takes one down', async () => {
   let ui = await open(bob, '^Mechanic');
   for (const lie of [3, 1, 'remove', { value: 'remove' }]) bob.emit('xel:ui:result', ui.id, lie);

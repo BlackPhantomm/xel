@@ -391,7 +391,7 @@ staff("repair", "Repair the vehicle you drive", {}, function(ctx)
 		return ctx.reply(L("error.offline"))
 	end
 	net.emit(ctx.source, "xel:body:repair", { done = L("repair.done"), no = L("repair.no") })
-	log(ctx, "repaired their vehicle")
+	log(ctx, "asked to repair the vehicle they drive")
 end)
 
 staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)

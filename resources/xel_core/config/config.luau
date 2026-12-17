@@ -24,6 +24,17 @@ Config = {
 	hud = "auto",
 	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
+	-- What is shown at the wheel: speed, fuel (with xel_fuel), lights, and what is wrong. Part of the HUD:
+	-- with hud = "off" there is none.
+	speedometer = {
+		enabled = true,
+		style = "dial", -- "dial": round, with the fuel at its foot. "bars": the number over straight bars
+		side = "map", -- "map": beside the mini-map. "right": above the button prompts
+		unit = "kmh", -- "kmh" or "mph". Boats and aircraft show knots
+		passengers = true, -- false: only the driver sees it
+		full = { car = 260, boat = 120, air = 500, pedal = 60 }, -- km/h at which the band is full, by kind of vehicle
+	},
+
 	-- What a new character starts with.
 	start = {
 		money = { cash = 500, bank = 2500, dirty = 0 },

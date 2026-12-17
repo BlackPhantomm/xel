@@ -20,7 +20,7 @@ local seats = {} -- player number -> shared car number they were last seen in
 local last_id = 0
 local taking = {} -- plates being given out right now
 
-local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note, looks"
+local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note, looks, odometer"
 
 local function public(v)
 	return {
@@ -34,6 +34,7 @@ local function public(v)
 		fee = v.fee,
 		note = v.note,
 		object = v.object,
+		odometer = math.floor(v.odometer or 0), -- metres
 		position = v.position and table.clone(v.position) or nil, -- where somebody last sat in it
 	}
 end
@@ -43,8 +44,8 @@ local function save(v)
 		if v.deleted then
 			return "DELETE FROM xel_vehicles WHERE id = ?", { v.id }
 		end
-		return "UPDATE xel_vehicles SET citizenid = ?, label = ?, garage = ?, state = ?, fee = ?, note = ?, looks = ? WHERE id = ?",
-			{ v.citizenid, v.label, v.garage, v.state, v.fee, Core.db.maybe(v.note), Core.db.maybe(v.looks), v.id }
+		return "UPDATE xel_vehicles SET citizenid = ?, label = ?, garage = ?, state = ?, fee = ?, note = ?, looks = ?, odometer = ? WHERE id = ?",
+			{ v.citizenid, v.label, v.garage, v.state, v.fee, Core.db.maybe(v.note), Core.db.maybe(v.looks), v.odometer, v.id }
 	end)
 end
 
@@ -222,6 +223,7 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 		garage = Core.cleanText(options.garage, 1, 40) or "central",
 		state = "stored",
 		fee = 0,
+		odometer = 0,
 	}
 	local ok
 	ok, why = Core.db.atomic(function()
@@ -250,7 +252,7 @@ end
 -- The game paints each car it makes as it likes. What it looks like is read off the first
 -- time (FasterMP build 193), and put back on every time it comes out.
 local function remember_looks(v): boolean
-	if not v.object or type(car_looks) ~= "function" then
+	if not v.object or v.held or type(car_looks) ~= "function" then
 		return false
 	end
 	local looks = car_looks(v.object)
@@ -259,6 +261,26 @@ local function remember_looks(v): boolean
 		return false -- not read by the owner's game yet
 	end
 	v.looks = text
+	return true
+end
+
+-- While a script tries colours and parts on a vehicle that is out, what it looks like isn't
+-- kept: put away in the middle of it, it comes back as it was before. Let go of, it is kept
+-- as it is then. False for a vehicle without papers.
+function Vehicles.holdLooks(object: any, on: boolean): boolean
+	local v = out[object]
+	if not v then
+		return false
+	end
+	if not on then
+		v.held = nil
+	end
+	if remember_looks(v) then
+		save(v)
+	end
+	if on then
+		v.held = true
+	end
 	return true
 end
 
@@ -300,7 +322,7 @@ local function bring_in(v, state: string, fee: number)
 		out[v.object] = nil
 	end
 	known[v.id] = nil
-	v.object, v.holder, v.position = nil, nil, nil
+	v.object, v.holder, v.position, v.held, v.last = nil, nil, nil, nil, nil
 	v.state, v.fee = state, fee
 	save(v)
 end
@@ -585,6 +607,36 @@ function Vehicles.delete(id)
 	return true
 end
 
+-- How far it has gone, the way the server sees its driver go. Nothing their game says about it is asked for.
+local FASTEST = 150 -- metres a second: someone further away than that was moved, and didn't drive
+local function drive(v, p)
+	local last, pos = v.last, Core.point(p.pos)
+	v.last = pos and { source = p.id, zone = p.zone, pos = pos, at = now() } or nil
+	if not pos or not last or last.source ~= p.id or last.zone ~= p.zone then
+		return
+	end
+	local way = XEL.distance(last.pos, pos)
+	if way < 0.3 or way > FASTEST * (now() - last.at) + 5 then
+		return
+	end
+	v.odometer += way
+	v.unsaved = (v.unsaved or 0) + way
+	if v.unsaved > 1000 then
+		v.unsaved = 0
+		save(v)
+	end
+end
+
+-- Those in it see it on their screen, to a tenth of a kilometre.
+local shown = {} -- player number -> the last they were told
+local function show_way(source: number, v)
+	local way = v and math.floor(v.odometer / 100) / 10 or false
+	if shown[source] ~= way and (way or shown[source] ~= nil) then
+		shown[source] = way or nil
+		net.emit(source, "xel:client:vehicle", { odometer = way })
+	end
+end
+
 -- Who sits in what: once a second.
 function Vehicles.watch()
 	local here = {}
@@ -593,6 +645,9 @@ function Vehicles.watch()
 			local v = out[p.car.object]
 			if v and p.pos then
 				v.position = Core.point(p.pos) or v.position
+				if p.car.driver then
+					drive(v, p)
+				end
 			elseif loose[p.car.object] and p.pos then
 				loose[p.car.object].position = Core.point(p.pos) or loose[p.car.object].position
 			end
@@ -601,9 +656,14 @@ function Vehicles.watch()
 		if s and s.character then
 			local object = type(p.car) == "table" and p.car.object or nil
 			here[p.id] = object
+			show_way(p.id, object and out[object])
 			local before = seats[p.id]
 			if object ~= before then
 				if before and out[before] then
+					if out[before].unsaved then
+						out[before].unsaved = nil
+						save(out[before])
+					end
 					emit("xel:vehicleLeft", p.id, public(out[before]))
 				end
 				if object and out[object] then
@@ -613,6 +673,11 @@ function Vehicles.watch()
 		end
 	end
 	seats = here
+	for source in shown do
+		if not here[source] then
+			shown[source] = nil -- they left
+		end
+	end
 end
 
 -- Whoever took it out has gone. The platform leaves a car to those still in it and

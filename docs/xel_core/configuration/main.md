@@ -98,6 +98,22 @@ when they change.
 shows in the same place on your server. Each player can also move their whole HUD in from the edges with
 [`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
 
+### speedometer
+
+What players see in a vehicle: [what it shows](../speedometer.md).
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `speedometer.enabled` | boolean | `true` | `false`: none |
+| `speedometer.style` | string | `"dial"` | `"dial"`: round. `"bars"`: the number over straight bars, like hunger and thirst |
+| `speedometer.side` | string | `"map"` | `"map"`: beside the mini-map. `"right"`: above the button prompts |
+| `speedometer.unit` | string | `"kmh"` | `"kmh"` or `"mph"`. Boats and aircraft show knots |
+| `speedometer.passengers` | boolean | `true` | `false`: only the driver sees it |
+| `speedometer.full.car` | number | `260` | The speed at which the band is full, in km/h, for cars and motorbikes |
+| `speedometer.full.boat` | number | `120` | The same for boats |
+| `speedometer.full.air` | number | `500` | The same for aircraft |
+| `speedometer.full.pedal` | number | `60` | The same for bicycles |
+
 ### keys
 
 | Setting | Type | Default | What it does |

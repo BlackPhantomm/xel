@@ -27,7 +27,7 @@ A vehicle is in one of three states:
 
 ## Papers
 
-What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, object, position}`.
+What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, odometer, object, position}`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -40,6 +40,7 @@ What these functions return: `{id, plate, citizenid, model, label, garage, state
 | `state` | string | See above |
 | `fee` | number | What the impound asks |
 | `note` | string | Why it is in the impound |
+| `odometer` | number | How far it has gone, in metres, as the server saw its drivers go |
 | `object` | number | While it is out: its number in the shared world |
 | `position` | `{x, y, z}` | While it is out: where somebody last sat in it |
 

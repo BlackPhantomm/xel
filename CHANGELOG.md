@@ -42,6 +42,10 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 - Documentation: 1,539 [blips](docs/xel_core/blips.md) of the game, each with its picture, 497 with their name, to search and copy, and why some shrink to a square when you zoom out.
 
+- A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
+  looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
+- The papers of a vehicle have an `odometer`, in metres.
+
 New scripts for everyday roleplay, each in a folder of its own, to take or leave:
 
 - `xel_id`: the ID card, drawn as a card with the character's face, and a paper for each licence. New characters are born with one.

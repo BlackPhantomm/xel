@@ -167,6 +167,7 @@ Locales.fr = {
 	["ui.hud_id"] = "ID {id}",
 	["ui.hud_hunger"] = "Faim",
 	["ui.hud_thirst"] = "Soif",
+	["ui.hud_height"] = "Altitude",
 	["ui.progress_cancel"] = "Annuler",
 	["ui.death_title"] = "Vous êtes à terre",
 	["ui.death_wait"] = "Quelqu'un peut encore vous relever.",

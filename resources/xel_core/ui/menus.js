@@ -38,14 +38,13 @@
     shown.place = h('span', { class: 'place' });
     shown.error = h('p', { class: 'error', role: 'alert', hidden: true });
     menu.replaceChildren(
-      h('header', {}, h('h1', { id: 'menu-title' }, text(message.title)), text(message.subtitle) ? h('p', {}, text(message.subtitle)) : null),
+      h('header', {}, h('h1', { id: 'menu-title' }, text(message.title)), shown.place, text(message.subtitle) ? h('p', {}, text(message.subtitle)) : null),
       h('div', { class: 'rows', role: 'listbox', tabindex: 0, 'aria-labelledby': 'menu-title' },
         items.length ? shown.rows : h('p', { class: 'say' }, t('menu_empty'))),
       shown.error,
       h('footer', {}, UI.hint('accept', t('menu_select')),
         shown.back ? h('button', { tabindex: -1, 'aria-label': `${t('menu_back')} (${t('key_erase_long')})`, onclick: goBack }, UI.cap('erase'), icon('left'), t('menu_back')) : null,
-        h('button', { tabindex: -1, onclick: closeMenu }, shown.back ? UI.cap('escape', t('key_back')) : UI.cap('back'), icon('cross'), t('menu_close')),
-        shown.place));
+        h('button', { tabindex: -1, onclick: closeMenu }, shown.back ? UI.cap('escape', t('key_back')) : UI.cap('back'), icon('cross'), t('menu_close'))));
     menuLayer.show();
     if (!shown.free && document.activeElement !== menu.querySelector('.rows') && UI.isFront(menuLayer)) UI.focus(menu.querySelector('.rows'));
     const start = [keep, number(message.at, 0) - 1].find((i) => i >= 0 && isOpen(i));

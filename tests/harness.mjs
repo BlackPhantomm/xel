@@ -218,6 +218,21 @@ export class Player {
     this.emit('xel:ui:result', ui.id, values);
     return ui;
   }
+  // Leaves a menu: one step back, for one that says another came before, or all of them at once.
+  async back(title) {
+    const ui = await until(`${this.name} to get the menu ${title ?? ''}`, () => this.ui.kind === 'menu' && (!title || this.ui.def.title === title) && this.ui);
+    if (ui.def.back !== true) throw new Error(`no way back from "${ui.def.title}"`);
+    this.ui = {};
+    this.emit('xel:ui:result', ui.id, 'back');
+    return until(`${this.name} to be back`, () => this.ui.kind === 'menu' && this.ui);
+  }
+  async shut() {
+    const ui = await until(`${this.name} to get a menu`, () => this.ui.kind === 'menu' && this.ui);
+    this.ui = {};
+    this.emit('xel:ui:result', ui.id, false);
+    await sleep(500);
+    if (this.ui.id) throw new Error(`"${this.ui.def.title}" came back after "${ui.def.title}" was closed`);
+  }
   leave() {
     this.order({ do: 'close' });
     return until(this.name + ' to be gone', () => this.process.exitCode !== null);

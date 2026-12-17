@@ -44,6 +44,20 @@ await test('without the theory test no licence, and it is paid for each time', a
   if (ann.data.money.cash !== 900) throw new Error('cash ' + ann.data.money.cash);
 });
 
+await test('one step back, and all of it closed; a question has nothing before it', async () => {
+  await desk(ann, '^Theory');
+  const cash = ann.data.money.cash;
+  await ann.back(); await ann.choose('^Theory'); await ann.shut();
+  if (ann.data.money.cash !== cash) throw new Error('paid');
+  await desk(ann, '^Theory'); await ann.choose('^Pay in cash');
+  for (let n = 1; n <= 3; n++) {
+    const ui = await until(`question ${n}`, () => ann.ui.kind === 'menu' && ann.ui.def.title === `Question ${n} of 3` && ann.ui);
+    if (ui.def.back || ui.def.reach !== 10) throw new Error(JSON.stringify([ui.def.back, ui.def.reach]));
+    ann.ui = {}; ann.emit('xel:ui:result', ui.id, false);
+  }
+  await ann.told(/0 out of 3/);
+});
+
 await test('two right answers out of three: passed', async () => {
   const from = ann.events.length;
   await theory(ann, true, false, true);

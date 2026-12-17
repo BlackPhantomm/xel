@@ -234,7 +234,8 @@ local function beginning(text: string): string
 	return cut and cut <= #text and text:sub(1, cut - 1) .. "..." or text
 end
 
-local function look(r, staff)
+-- False when they step back to the list.
+local function look(r, staff): boolean
 	while may_act(r, staff) do
 		local owner = owner_of(r)
 		local items = {
@@ -250,14 +251,17 @@ local function look(r, staff)
 		table.insert(items, { label = say("answer"), icon = "send", value = "answer", disabled = not owner })
 		table.insert(items, { label = say("close"), icon = "check", value = "close" })
 		local choice = staff:menu({ title = say("report", { id = r.id }), items = items })
-		if not choice or not may_act(r, staff) then
-			return
+		if not choice then
+			return false
+		elseif not may_act(r, staff) then
+			return true
 		end
 		ACTIONS[choice](r, staff)
 		if choice ~= "answer" then
-			return -- moved away from the menu, or nothing left to do
+			return true -- moved away from the menu, or nothing left to do
 		end
 	end
+	return true
 end
 
 XEL.registerCommand("reports", {
@@ -270,20 +274,20 @@ XEL.registerCommand("reports", {
 	if #reports == 0 then
 		return staff:notify(say("none"))
 	end
-	local items = {}
-	for _, r in reports do
-		table.insert(items, {
-			label = `#{r.id} {r.name}`,
-			right = r.by and r.byName or age(r),
-			description = beginning(r.text),
-			icon = r.by and "check" or "alert",
-			value = r,
-		})
-	end
-	local r = staff:menu({ title = say("title"), subtitle = tostring(#reports), items = items })
-	if r then
-		look(r, staff)
-	end
+	local chosen
+	repeat
+		local items = {}
+		for _, r in reports do
+			table.insert(items, {
+				label = `#{r.id} {r.name}`,
+				right = r.by and r.byName or age(r),
+				description = beginning(r.text),
+				icon = r.by and "check" or "alert",
+				value = r,
+			})
+		end
+		chosen = staff:menu({ title = say("title"), subtitle = tostring(#reports), items = items })
+	until not chosen or look(chosen, staff)
 end)
 
 -- Reports sent while no staff was here.

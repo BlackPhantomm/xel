@@ -107,6 +107,8 @@ await test('the staff reads, goes there and closes; a player may not', async () 
   await bob.choose('Ann Moss');
   await until('the report', () => bob.ui.kind === 'menu' && /^B\d+$/.test(bob.ui.def.title));
   const id = bob.ui.def.title;
+  await bob.back(); await bob.choose('Ann Moss'); await bob.shut();
+  bob.say('/bugs'); await bob.choose('Ann Moss');
   from = bob.events.length;
   await bob.choose('Close it');
   await bob.told(new RegExp(id + ' is closed'), from);

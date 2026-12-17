@@ -266,7 +266,8 @@ local function remove(player, ad)
 	end
 end
 
-local function look(player, ad)
+-- False when they step back to the list.
+local function look(player, ad): boolean
 	local source = number_of(ad)
 	local items = {
 		{ label = ad.name, description = ad.text, right = age(ad), icon = "paper", disabled = true },
@@ -275,9 +276,11 @@ local function look(player, ad)
 	if ad.citizenid == player.citizenid or is_staff(player) then
 		table.insert(items, { label = say("remove"), icon = "trash", value = "remove" })
 	end
-	if player:menu({ title = say("title"), items = items }) == "remove" and here(player) then
+	local choice = player:menu({ title = ad.name, subtitle = say("title"), items = items })
+	if choice == "remove" and here(player) then
 		remove(player, ad)
 	end
+	return choice ~= nil
 end
 
 XEL.registerCommand("ads", { help = function() return say("helpAds") end, playersOnly = true }, function(ctx)
@@ -287,20 +290,20 @@ XEL.registerCommand("ads", { help = function() return say("helpAds") end, player
 	elseif #ads == 0 then
 		return player:notify(say("none"))
 	end
-	local items = {}
-	for i = #ads, 1, -1 do
-		local ad = ads[i]
-		local source = number_of(ad)
-		table.insert(items, {
-			label = source and say("author", { name = ad.name, source = source }) or ad.name,
-			description = ad.text,
-			right = age(ad),
-			icon = "paper",
-			value = ad,
-		})
-	end
-	local ad = player:menu({ title = say("title"), items = items })
-	if ad and here(player) then
-		look(player, ad)
-	end
+	local ad
+	repeat
+		local items = {}
+		for i = #ads, 1, -1 do
+			local one = ads[i]
+			local source = number_of(one)
+			table.insert(items, {
+				label = source and say("author", { name = one.name, source = source }) or one.name,
+				description = one.text,
+				right = age(one),
+				icon = "paper",
+				value = one,
+			})
+		end
+		ad = player:menu({ title = say("title"), items = items })
+	until not ad or not here(player) or look(player, ad)
 end)

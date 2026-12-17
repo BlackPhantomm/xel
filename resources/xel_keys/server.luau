@@ -73,6 +73,13 @@ local function wheel(player): number?
 	return p and type(p.car) == "table" and p.car.driver == true and p.car.object or nil
 end
 
+-- The engine's light on their dashboard, while we keep it off.
+local function light(source: number, hold: boolean)
+	if type(call) == "function" then
+		call("xel_core", "vehicleHud", source, { engine = not hold })
+	end
+end
+
 -- Tells their game to keep the engine off, or to let go of it.
 local function follow(player)
 	local source = player.source
@@ -81,6 +88,7 @@ local function follow(player)
 	if not seat or seat.object ~= object then
 		if seat and seat.held then
 			net.emit(source, "xel_keys:hold", false)
+			light(source, false)
 		end
 		seat = object and { object = object, held = false, sent = 0 } or nil
 		seats[source] = seat
@@ -93,6 +101,9 @@ local function follow(player)
 	if hold and not seat.told then
 		seat.told = true
 		player:notify(say("noKey"), "warning")
+	end
+	if hold ~= seat.held then
+		light(source, hold)
 	end
 	-- Again every second: a game that let go between two seats takes it up again.
 	if hold ~= seat.held or (hold and now() - seat.sent >= 1) then
@@ -269,21 +280,24 @@ XEL.registerCommand(Config.command, { help = function() return say("help") end, 
 	if not able(player) then
 		return player:notify(say("unable"), "error")
 	end
-	local list = player:getVehicles()
-	if not list then
-		return player:notify(say("failed"), "error")
-	end
-	local items = {}
-	for _, v in list do
-		if v.state == "out" then
-			table.insert(items, { label = v.label, right = v.plate, value = v.id })
+	while able(player) do
+		local list = player:getVehicles()
+		if not list then
+			return player:notify(say("failed"), "error")
 		end
-	end
-	if #items == 0 then
-		items[1] = { label = say("noneOut"), disabled = true }
-	end
-	local id = player:menu({ title = say("title"), subtitle = say("pickOne"), items = items })
-	if id then
+		local items = {}
+		for _, v in list do
+			if v.state == "out" then
+				table.insert(items, { label = v.label, right = v.plate, value = v.id })
+			end
+		end
+		if #items == 0 then
+			items[1] = { label = say("noneOut"), disabled = true }
+		end
+		local id = player:menu({ title = say("title"), subtitle = say("pickOne"), items = items })
+		if not id then
+			return
+		end
 		one_vehicle(player, id)
 	end
 end)

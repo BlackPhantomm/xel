@@ -32,6 +32,7 @@ const DEFAULT_STRINGS = {
   "hud_id": "ID {id}",
   "hud_hunger": "Hunger",
   "hud_thirst": "Thirst",
+  "hud_height": "Altitude",
 
   "progress_cancel": "Cancel",
 
@@ -1000,6 +1001,7 @@ const UI = (() => {
   // ---------------------------------------------------------------- start
 
   let lastLook = '';
+  let lastDash = '';
 
   handlers.init = (message) => {
     if (message.keys && typeof message.keys === 'object') keys = { ...keys, ...message.keys };
@@ -1020,7 +1022,10 @@ const UI = (() => {
     const root = document.documentElement.style;
     root.setProperty('--safe', `${Math.max(0, Math.min(1, number(message.safeZone))) * 10}vh`);
     root.setProperty('--shift', `calc(var(--u) * ${Math.max(0, Math.min(800, number(message.hudShift)))})`);
+    const dash = JSON.stringify(message.drive ?? null);
     if (fresh) buildHud();
+    if (fresh || dash !== lastDash) UI.drive?.(message.drive);
+    lastDash = dash;
     drawHud();
     if (fresh) for (const redraw of onInit) redraw();
   };
@@ -1047,7 +1052,7 @@ const UI = (() => {
 
   return {
     t, has, list, number, text, count, money, weight, date, h, cap, picture, hint, post, errorText, handlers, onInit,
-    layer, focus, stops, step, choice, notify, setInput,
+    layer, focus, stops, step, choice, notify, setInput, svg,
     isFront: (l) => front === l,
     get keys() { return keys; },
     isKey,

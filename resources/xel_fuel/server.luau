@@ -99,10 +99,6 @@ local function save(only: number?)
 	flush()
 end
 
-on("resource_stopping", function()
-	save()
-end)
-
 local function learn(v)
 	if v.state == "out" and v.object and not Config.without[v.model:lower()] then
 		cars[v.object] = v
@@ -226,9 +222,24 @@ local function follow(player)
 	end
 end
 
+-- The gauge on the screen of everyone in the vehicle: told to the core when it moves by a percent.
+local gauges = {} -- player number -> the last percent they were shown
+local function gauge(source: number)
+	local p = record(source)
+	local v = p and type(p.car) == "table" and cars[p.car.object] or nil
+	local tank = v and tanks[v.id]
+	-- The last drops are still something: 0 is an empty tank.
+	local level = tank and math.ceil(tank.level / Config.tank * 100) or nil
+	if gauges[source] ~= level and type(call) == "function" then
+		gauges[source] = level
+		call("xel_core", "vehicleHud", source, { fuel = level or false })
+	end
+end
+
 set_interval(1000, function()
 	for _, player in XEL.getPlayers() do
 		follow(player)
+		gauge(player.source)
 	end
 end)
 
@@ -271,10 +282,19 @@ end)
 -- The core started again: every vehicle is back in its garage.
 XEL.on("ready", function()
 	table.clear(cars)
+	table.clear(gauges)
+end)
+
+on("resource_stopping", function()
+	save()
+	for source in gauges do
+		call("xel_core", "vehicleHud", source, { fuel = false })
+	end
 end)
 
 XEL.on("playerUnloaded", function(_, _, source)
 	leave(source)
+	gauges[source] = nil
 end)
 
 net.on("xel_fuel:old", function(source)
@@ -354,11 +374,14 @@ local function at_pump(player, place): boolean
 	return no == nil
 end
 
-local function fill(player, place, v, litres: number, price: number)
+-- Waits, as buy_can does. False when they step back to the menu before.
+local function fill(player, place, v, litres: number, price: number): boolean?
 	local total = math.ceil(litres * price)
 	local title = say("fill", { litres = litres })
 	local account = account_for(player, title, total)
-	if not account or not at_pump(player, place) then
+	if not account then
+		return false
+	elseif not at_pump(player, place) then
 		return
 	end
 	alone(player, v, function()
@@ -386,23 +409,20 @@ local function fill(player, place, v, litres: number, price: number)
 	end)
 end
 
-local function buy_can(player, place)
+local function buy_can(player, place): boolean?
 	local price = Config.jerrycan.price
 	local account = account_for(player, say("buyCan"), price)
-	if not account or not at_pump(player, place) then
+	if not account then
+		return false
+	elseif not at_pump(player, place) then
 		return
 	end
 	local ok, reason = player:buy({ { name = "jerrycan", count = 1, price = price } }, account, say("can"))
 	player:notify(ok and say("bought") or why(reason), ok and "success" or "error")
 end
 
-XEL.registerPlaceType("fuel", {
-	label = function() return say("place") end,
-	prompt = function() return say("prompt") end,
-	icon = "blip_store_gas_station",
-	radius = 6,
-	fields = { price = "what a litre costs here (else pump.price)" },
-}, function(player, place)
+-- Waits. False when they step back from what they chose: then it is asked again.
+local function serve(player, place): boolean?
 	local price = tonumber(place.data.price)
 	if not price or price ~= price or price <= 0 or price > 1000000 then
 		price = Config.pump.price
@@ -448,12 +468,25 @@ XEL.registerPlaceType("fuel", {
 			title = say("some"),
 			fields = { { name = "litres", label = say("litres", { price = each }), type = "number", min = 1, max = room, default = math.min(10, room), required = true } },
 		})
-		if not form or not at_pump(player, place) then
+		if not form then
+			return false
+		elseif not at_pump(player, place) then
 			return
 		end
 		litres = form.litres
 	end
-	fill(player, place, v, litres, price)
+	return fill(player, place, v, litres, price)
+end
+
+XEL.registerPlaceType("fuel", {
+	label = function() return say("place") end,
+	prompt = function() return say("prompt") end,
+	icon = "blip_store_gas_station",
+	radius = 6,
+	fields = { price = "what a litre costs here (else pump.price)" },
+}, function(player, place)
+	while serve(player, place) == false do
+	end
 end)
 
 ---------------------------------------------------------------------------

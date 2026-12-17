@@ -332,7 +332,8 @@ local function may_act(player): boolean
 	return true
 end
 
-local function look(player, one)
+-- False when they step back to the list.
+local function look(player, one): boolean
 	local items = { { label = one.name or one.resource, right = one.kind or one.side, description = one.text, icon = one.known and "alert" or "person", disabled = true } }
 	if one.known then
 		table.insert(items, { label = say("times", { count = one.count, players = #one.players }), right = one.version, icon = "clock", disabled = true })
@@ -342,13 +343,16 @@ local function look(player, one)
 	end
 	table.insert(items, { label = say("close"), icon = "check", value = "close" })
 	local choice = player:menu({ title = one.id, items = items })
-	if not choice or not may_act(player) then
-		return
+	if not choice then
+		return false
+	elseif not may_act(player) then
+		return true
 	elseif choice == "where" then
 		player:teleport(one.position)
 	elseif close(one.id) then
 		player:notify(say("closed", { id = one.id }), "success")
 	end
+	return true
 end
 
 XEL.registerCommand("bugs", {
@@ -383,8 +387,8 @@ XEL.registerCommand("bugs", {
 			value = one,
 		})
 	end
-	local one = ctx.player:menu({ title = say("title"), subtitle = say("counts", { reports = reports, errors = errors }), items = items })
-	if one and may_act(ctx.player) then
-		look(ctx.player, one)
-	end
+	local one
+	repeat
+		one = ctx.player:menu({ title = say("title"), subtitle = say("counts", { reports = reports, errors = errors }), items = items })
+	until not one or not may_act(ctx.player) or look(ctx.player, one)
 end)

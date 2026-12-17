@@ -41,6 +41,11 @@ await test('a key lent, and taken back', async () => {
   getOut(ann); await sleep(700);
 });
 
+await test('/keys: one step back, and all of it closed', async () => {
+  await keysOf(bob); await bob.choose('^Lend'); await bob.back(); await bob.back();
+  await bob.choose('.'); await bob.choose('^Lend'); await bob.shut();
+});
+
 await test('only from close, only what is theirs', async () => {
   await keysOf(bob); await bob.choose('^Lend');
   await until('the list', () => bob.ui.def?.items.some(i => /^Ann/.test(i.label)));

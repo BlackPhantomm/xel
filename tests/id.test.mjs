@@ -47,6 +47,12 @@ await test('/id: what is on one\'s own card', async () => {
   if (got !== wanted) throw new Error(got);
 });
 
+await test('/id: one step back, and all of it closed', async () => {
+  ann.ui = {}; await pause(); ann.say('/id'); await ann.choose('^Look at it');
+  await ann.back('Ann Moss'); await ann.choose('^Show it'); await ann.back('Show it to whom?');
+  await ann.choose('^Show it'); await ann.shut();
+});
+
 await test('using the item opens it too, and licences are on it', async () => {
   await s.run(`meta ${ann.id} licences x`, /meta true/);
   await pause();

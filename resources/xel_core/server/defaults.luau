@@ -10,6 +10,14 @@ local Defaults = {
 	},
 	hud = "auto",
 	hudShift = 0,
+	speedometer = {
+		enabled = true,
+		style = "dial",
+		side = "map",
+		unit = "kmh",
+		passengers = true,
+		full = { car = 260, boat = 120, air = 500, pedal = 60 },
+	},
 	start = {
 		money = { cash = 500, bank = 2500, dirty = 0 },
 		items = { { name = "water", count = 2 }, { name = "bread", count = 2 }, { name = "phone", count = 1 }, { name = "idcard", count = 1 } },
