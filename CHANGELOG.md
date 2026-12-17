@@ -21,7 +21,7 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
   `characters.fightSeconds` of a hit; then `characters.switchSeconds` before playing again.
 - `player:progress` takes `stop`, a function: the bar goes at once when it gives true.
 - Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
-- Joining and pressing Play are quicker and quiet: every move XEL makes is one cut, never the game's sky camera.
+- Joining is quicker and quiet: that move is one cut.
 - With `characters.isolate`, a new player starts in a world of their own (`set_join_zone`), and joins the others only
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
