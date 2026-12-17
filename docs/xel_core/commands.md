@@ -16,7 +16,7 @@ everything.
 | | |
 |---|---|
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/hudzone`](#hudzone), [`/char`](#char) |
-| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
@@ -156,6 +156,16 @@ Takes you to them.
 **Who may:** helper
 
 **Example:** `/tpto 12`
+
+### /wp
+
+```text
+/wp
+```
+
+Takes you to the waypoint on your map, out of your vehicle first.
+
+**Who may:** mod
 
 ### /tphere
 

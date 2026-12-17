@@ -361,6 +361,7 @@ set_interval(250, function()
 	elseif done then
 		preview_shown = key
 		preview_placed = w
+		World.again()
 	end -- refused (changed less than a second ago): again on a later tick
 end)
 
@@ -751,6 +752,22 @@ net.on("xel:body:look", function(model, preset)
 			skin.set(model)
 		end
 	end
+end)
+
+-- `/wp`. `none`: what to say when there is no waypoint.
+net.on("xel:body:waypoint", function(none)
+	local x, y
+	if type(waypoint) == "function" then
+		x, y = waypoint()
+	end
+	if not x or not teleport then
+		return Page.notify({ text = tostring(none), type = "warning" })
+	end
+	XEL.thread(function()
+		if out_of_car() then
+			teleport.to(x, y, 0, true, { direct = true })
+		end
+	end)
 end)
 
 net.on("xel:body:heal", function()

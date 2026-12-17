@@ -378,6 +378,14 @@ staff("heal", "Full health, no hunger or thirst", { { name = "player", type = "p
 	answer(ctx, ok, why, `{p.fullname} healed`)
 end)
 
+-- Only their game knows where they put it.
+staff("wp", "Go to the waypoint on your map", {}, function(ctx)
+	if not ctx.player then
+		return ctx.reply(L("error.offline"))
+	end
+	net.emit(ctx.source, "xel:body:waypoint", L("error.no_waypoint"))
+end)
+
 staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
 	local at = a.player:position()
 	if not ctx.isConsole and at then

@@ -94,6 +94,12 @@ local function stand(list, at)
 	end
 end
 
+-- The character list shows its people with the same call, which replaces ours: once it is done,
+-- those of the places are asked for again.
+function World.again()
+	standing, there = "?", {}
+end
+
 -- Called with the places this player may use.
 function World.draw(list, at)
 	if not Page.settings then
@@ -102,7 +108,7 @@ function World.draw(list, at)
 	if has_markers then
 		mark(at and list or {}, at)
 	end
-	if has_people then
+	if has_people and not Preview.on() then
 		stand(at and list or {}, at)
 	end
 end

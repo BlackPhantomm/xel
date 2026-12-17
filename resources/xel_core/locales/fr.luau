@@ -103,6 +103,7 @@ Locales.fr = {
 	["error.unknown_society"] = "Compte d'entreprise inconnu.",
 	["error.unknown_weapon"] = "Cette arme n'est pas utilisable.",
 	["error.weapons_off"] = "Les armes sont désactivées sur ce serveur.",
+	["error.no_waypoint"] = "Posez d'abord un point sur votre carte.",
 	["error.not_in_car"] = "Pas depuis un véhicule.",
 	["error.too_far"] = "Trop loin.",
 	["error.not_allowed"] = "Ce n'est pas pour vous.",
