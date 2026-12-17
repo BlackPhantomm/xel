@@ -280,21 +280,24 @@ XEL.registerCommand(Config.command, { help = function() return say("help") end, 
 	if not able(player) then
 		return player:notify(say("unable"), "error")
 	end
-	local list = player:getVehicles()
-	if not list then
-		return player:notify(say("failed"), "error")
-	end
-	local items = {}
-	for _, v in list do
-		if v.state == "out" then
-			table.insert(items, { label = v.label, right = v.plate, value = v.id })
+	while able(player) do
+		local list = player:getVehicles()
+		if not list then
+			return player:notify(say("failed"), "error")
 		end
-	end
-	if #items == 0 then
-		items[1] = { label = say("noneOut"), disabled = true }
-	end
-	local id = player:menu({ title = say("title"), subtitle = say("pickOne"), items = items })
-	if id then
+		local items = {}
+		for _, v in list do
+			if v.state == "out" then
+				table.insert(items, { label = v.label, right = v.plate, value = v.id })
+			end
+		end
+		if #items == 0 then
+			items[1] = { label = say("noneOut"), disabled = true }
+		end
+		local id = player:menu({ title = say("title"), subtitle = say("pickOne"), items = items })
+		if not id then
+			return
+		end
 		one_vehicle(player, id)
 	end
 end)

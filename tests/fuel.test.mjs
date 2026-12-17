@@ -95,6 +95,8 @@ await test('a jerrycan by the road, on foot', async () => {
 await test('a pump: some litres, then full, paid by the litre', async () => {
   place(bob, 0); await sleep(1300); same(await gauge(), 15, 'on arrival');
   let cash = bob.data.money.cash, from = await pump();
+  await bob.choose('^Fill up'); await bob.back(); await bob.choose('^Fill up'); await bob.shut();
+  from = await pump(); await bob.choose('^Some'); await bob.fill(null); // the form cancelled: the menu again
   await bob.choose('^Some'); await bob.fill({ litres: 10 }); await bob.choose('cash'); await bar(bob, from); await bob.told(/10 litres for \$30/, from);
   await until('the money', () => bob.data.money.cash === cash - 30); same(await gauge(), 25, 'ten more');
   for (const litres of [-5, 0, 36, 1e9, 2.5, 'x', null]) { await pump(); await bob.choose('^Some'); await bob.fill({ litres }); await sleep(150); }

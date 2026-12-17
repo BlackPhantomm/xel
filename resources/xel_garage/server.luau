@@ -365,24 +365,25 @@ local function open_impound(player, place)
 	if #items == 0 then
 		items[1] = { label = say("nothingImpounded"), disabled = true }
 	end
-	local id, item = player:menu({ title = place.label, subtitle = say("impoundHelp"), items = items })
-	if not id or not here(player, place) then
-		return
-	end
-
-	local ways = {}
-	if item.fee == 0 then
-		ways[1] = { label = say("take"), value = Config.accounts[1] }
-	else
-		for _, account in Config.accounts do
-			local have = player:getMoney(account)
-			table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < item.fee, value = account })
+	while true do
+		local id, item = player:menu({ title = place.label, subtitle = say("impoundHelp"), items = items })
+		if not id or not here(player, place) then
+			return
 		end
-	end
-	local title = say("payTitle", { label = item.name, fee = item.right })
-	local account = player:menu({ title = title, items = ways })
-	if account then
-		pay(player, place, id, item.fee, account)
+		local ways = {}
+		if item.fee == 0 then
+			ways[1] = { label = say("take"), value = Config.accounts[1] }
+		else
+			for _, account in Config.accounts do
+				local have = player:getMoney(account)
+				table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < item.fee, value = account })
+			end
+		end
+		local title = say("payTitle", { label = item.name, fee = item.right })
+		local account = player:menu({ title = title, items = ways })
+		if account then
+			return pay(player, place, id, item.fee, account)
+		end
 	end
 end
 

@@ -45,8 +45,8 @@ end
 -- Paying
 ---------------------------------------------------------------------------
 
--- Waits. The account it was taken from, or nil.
-local function charge(player, place, title: string, price: number, reason: string): string?
+-- Waits. The account it was taken from, or nil; and true when they stepped back from choosing one.
+local function charge(player, place, title: string, price: number, reason: string): (string?, boolean?)
 	if price <= 0 then
 		return Config.accounts[1]
 	end
@@ -56,7 +56,9 @@ local function charge(player, place, title: string, price: number, reason: strin
 		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account })
 	end
 	local account = player:menu({ title = title, subtitle = XEL.money(price), items = ways })
-	if not account or not well(player) or not player:isNear(place, 6) then
+	if not account then
+		return nil, true
+	elseif not well(player) or not player:isNear(place, 6) then
 		return nil
 	end
 	if not player:removeMoney(account, price, reason) then
@@ -164,9 +166,9 @@ end
 
 local function theory(player, place)
 	local rule = Config.theory
-	local account = charge(player, place, say("theory"), rule.price, say("reasonTheory"))
+	local account, back = charge(player, place, say("theory"), rule.price, say("reasonTheory"))
 	if not account then
-		return
+		return back
 	end
 	local list = shuffled(Questions[XEL.language(Config.locale)] or Questions.en)
 	local count = math.min(rule.questions, #list)
@@ -199,6 +201,8 @@ local function theory(player, place)
 			subtitle = q[1],
 			items = shuffled(items),
 			timeout = rule.seconds,
+			back = false, -- nobody goes back to a question, and closing one leaves the next
+			reach = 10,
 		})
 		-- Closed or too late is a wrong answer; gone is the end.
 		if not well(player) or not player:isNear(place, 10) then
@@ -400,9 +404,9 @@ local function drive(player, place, licence)
 		return player:notify(say("noRoute"), "warning")
 	end
 	local reason = say("reasonTest")
-	local account = charge(player, place, name_of(licence.id), licence.price, reason)
+	local account, back = charge(player, place, name_of(licence.id), licence.price, reason)
 	if not account then
-		return
+		return back
 	end
 	-- Where the staff said, or in front of them.
 	local spot, least = nil, 200
@@ -519,15 +523,18 @@ local function desk(player, place)
 			value = licence,
 		})
 	end
-	local choice = player:menu({ title = place.label, items = items })
-	if not choice or not well(player) or not player:isNear(place, 6) then
-		return
-	end
-	if choice == "theory" then
-		theory(player, place)
-	else
-		drive(player, place, choice)
-	end
+	local back
+	repeat -- again when they step back from paying
+		local choice = player:menu({ title = place.label, items = items })
+		if not choice or not well(player) or not player:isNear(place, 6) then
+			return
+		end
+		if choice == "theory" then
+			back = theory(player, place)
+		else
+			back = drive(player, place, choice)
+		end
+	until back ~= true
 end
 
 XEL.registerPlaceType("driving_school", {

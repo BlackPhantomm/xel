@@ -443,7 +443,8 @@ local function written(player)
 	end)
 end
 
-local function owed(player)
+-- The bill they want to cancel, or nil when they step back.
+local function to_cancel(player)
 	local some = written(player)
 	local bill = player:menu({
 		title = say(player.job.grade.isBoss and "owedCompany" or "owedYou"),
@@ -453,7 +454,7 @@ local function owed(player)
 		end),
 	})
 	if not bill then
-		return
+		return nil
 	end
 	local title, from = headline(bill)
 	local choice = player:menu({
@@ -461,7 +462,11 @@ local function owed(player)
 		subtitle = from,
 		items = { { label = say("cancel"), description = say("cancelHelp", { name = bill.name }), icon = "cross", value = true } },
 	})
-	if not choice or not player.source then
+	return if choice then bill else to_cancel(player)
+end
+
+local function cancel(player, bill)
+	if not player.source then
 		return
 	elseif bills[bill.id] ~= bill or bill.busy or not table.find(written(player), bill) then
 		return player:notify(say("gone"), "warning")
@@ -477,6 +482,16 @@ local function owed(player)
 	tell(bill.citizenid, say("youCancelled", { company = company(bill.job), amount = XEL.money(bill.amount), what = bill.what }))
 end
 
+-- False when they step back.
+local function owed(player): boolean
+	local bill = to_cancel(player)
+	if not bill then
+		return false
+	end
+	cancel(player, bill)
+	return true
+end
+
 local function debts_of(citizenid: string)
 	return list(function(b)
 		return b.citizenid == citizenid
@@ -488,31 +503,36 @@ XEL.registerCommand("bills", { help = function() return say("helpBills") end, pl
 	if not loaded then
 		return player:notify(say("notReady"), "error")
 	end
-	local mine, theirs = debts_of(player.citizenid), written(player)
-	if #mine == 0 and #theirs == 0 then
-		return player:notify(say("nothing"))
-	end
-	local items = rows(mine, function(b)
-		return company(b.job)
-	end)
-	if #theirs > 0 then
-		table.insert(items, 1, {
-			label = say(player.job.grade.isBoss and "owedCompany" or "owedYou"),
-			right = total(theirs),
-			icon = "people",
-			value = "owed",
-		})
-	end
-	local choice = player:menu({ title = say("title"), subtitle = say("toPay", { amount = total(mine) }), items = items })
-	if choice == "owed" then
-		return owed(player)
-	elseif not choice then
-		return
-	end
-	local title, from = headline(choice)
-	local account = player:menu({ title = title, subtitle = from, items = ways(player, choice) })
-	if account and player.source then
-		pay(player, choice, account)
+	while player.source do
+		local mine, theirs = debts_of(player.citizenid), written(player)
+		if #mine == 0 and #theirs == 0 then
+			return player:notify(say("nothing"))
+		end
+		local items = rows(mine, function(b)
+			return company(b.job)
+		end)
+		if #theirs > 0 then
+			table.insert(items, 1, {
+				label = say(player.job.grade.isBoss and "owedCompany" or "owedYou"),
+				right = total(theirs),
+				icon = "people",
+				value = "owed",
+			})
+		end
+		local choice = player:menu({ title = say("title"), subtitle = say("toPay", { amount = total(mine) }), items = items })
+		if not choice then
+			return
+		elseif choice == "owed" then
+			if owed(player) then
+				return
+			end
+		else
+			local title, from = headline(choice)
+			local account = player:menu({ title = title, subtitle = from, items = ways(player, choice) })
+			if account then
+				return player.source and pay(player, choice, account)
+			end
+		end
 	end
 end)
 

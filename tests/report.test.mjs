@@ -71,6 +71,9 @@ await test('a helper goes to the player, and can\'t bring them', async () => {
   const ui = await open(help, 'Ann Moss');
   if (rows(ui).some(r => /Bring/.test(r))) throw new Error('a helper is offered to bring');
   const from = help.events.length, a = ann.events.length, m = mod.events.length;
+  if ((await help.back()).def.title !== 'Reports') throw new Error('not back to the list');
+  await help.choose('Ann Moss'); await help.shut();
+  await open(help, 'Ann Moss');
   await help.choose('Go to them');
   const e = await help.next('xel:body:teleport', () => true, 4000, from);
   if (Math.abs(e.args[0].x) > 1) throw new Error(JSON.stringify(e.args));

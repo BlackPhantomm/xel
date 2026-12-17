@@ -139,7 +139,8 @@ local function has_card(player): boolean
 	return false
 end
 
-local function show(player)
+-- False when they step back to the menu before.
+local function show(player): boolean?
 	local items = {}
 	for _, other in XEL.nearbyPlayers(player.source, Config.range) do
 		table.insert(items, { label = other.fullname, right = `#{other.source}`, icon = "person", value = other })
@@ -149,7 +150,9 @@ local function show(player)
 	end
 	local other = player:menu({ title = say("showTo"), items = items })
 	-- The list may have stayed open for minutes: the card, and who is close, again.
-	if not other or not able(player) or not has_card(player) or not able(player) then
+	if not other then
+		return false
+	elseif not able(player) or not has_card(player) or not able(player) then
 		return
 	end
 	if not other.source or not table.find(XEL.nearbyPlayers(player.source, Config.range), other) then
@@ -174,19 +177,23 @@ local function open(player)
 	if not XEL.cooldown(player.source, "open", 0.5) or not able(player) or not has_card(player) then
 		return
 	end
-	local choice = player:menu({
-		title = say("title"),
-		items = {
-			{ label = say("look"), icon = "id", value = "look" },
-			{ label = say("show"), description = say("showHelp"), icon = "people", value = "show" },
-		},
-	})
-	if not choice or not able(player) then
-		return
-	end
-	if choice == "show" then
-		show(player)
-	else
+	while true do
+		local choice = player:menu({
+			title = say("title"),
+			items = {
+				{ label = say("look"), icon = "id", value = "look" },
+				{ label = say("show"), description = say("showHelp"), icon = "people", value = "show" },
+			},
+		})
+		if not choice or not able(player) then
+			return
+		end
+		if choice == "show" then
+			if show(player) ~= false then
+				return
+			end
+			continue
+		end
 		if pages[player.source] then
 			local hints = { { "ESC", say("close") } }
 			local card = papers_of(player)
@@ -195,7 +202,10 @@ local function open(player)
 			end
 			return net.emit(player.source, "xel_id:card", card, true, nil, hints)
 		end
-		player:menu({ title = say("title"), items = card_of(player) })
+		local _, _, back = player:menu({ title = player.fullname, subtitle = say("title"), items = card_of(player) })
+		if not back then
+			return
+		end
 	end
 end
 
