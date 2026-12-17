@@ -24,8 +24,8 @@ Scripts choose blips since build 193 of FasterMP. Before that, places are plain 
 ## Which one to take
 
 - **On a pin**: `blip_store_gun`, `blip_garage`, `blip_activity_golf`. These are for places.
-- **Without a pin**: `blip_ambient_store_gun`, `blip_car`, the emojis. They are smaller, and **come out black today**: the
-  game multiplies the picture by a colour, and FasterMP gives scripts none yet. See [Colours](#colours).
+- **Without a pin**: `blip_ambient_store_gun`, `blip_car`, the emojis. They are smaller. Before FasterMP had
+  [colours](#colours) they came out black.
 - **Unnamed**: only the game's code for it is known. Give the code in place of a name, `0x` included.
 
 Many come as a pair: `blip_store_gun` is the pin, `blip_ambient_store_gun` the same drawing without it.
@@ -40,8 +40,34 @@ Many come as a pair: `blip_store_gun` is the pin, `blip_ambient_store_gun` the s
 
 ![The same two blips in each colour](../images/blip-colours.webp)
 
-The game colours its own blips: the first line is the colour of a pin, the second that of a drawing without one. A script can't
-choose yet. FasterMP needs a small addition for it, which we are working on; places will then take a colour here.
+The first line is the colour of a pin, the second that of a drawing without one. Give it to a kind of place, or to one place:
+
+```lua
+XEL.registerPlaceType("pawnshop", {
+	label = "Pawn shop",
+	prompt = "Sell something",
+	icon = "blip_store_pawn",
+	colour = "green",
+}, function(player, place)
+	player:notify(place.label)
+end)
+```
+
+```text
+/place set 12 colour red
+```
+
+| | Colours |
+|---|---|
+| On a pin | `white`, `black`, `blue`, `green`, `pink`, `purple`, `red`, `teal`, `yellow` |
+| Without a pin | `white`, `grey`, `blue`, `green`, `pink`, `purple`, `red`, `teal`, `yellow` |
+
+White is what you get without a colour, and what shows the emojis as they are. These are the game's own colours: no other can be
+made. XEL tells the two kinds apart by the name, so an unnamed blip without a pin stays black.
+
+::: warning After build 194
+Colours came to FasterMP on 17 December 2026, after build 194. Before that, pins are white and the others black, and nothing breaks.
+:::
 
 ## Zooming out
 

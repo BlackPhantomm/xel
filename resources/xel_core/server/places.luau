@@ -59,6 +59,7 @@ local function for_clients()
 				ped = ped_of(p, t),
 				blip = t.blip,
 				icon = type(p.data.icon) == "string" and p.data.icon or t.icon,
+				colour = type(p.data.colour) == "string" and p.data.colour:lower() or t.colour,
 				job = p.data.job,
 				gang = p.data.gang,
 			})
@@ -133,6 +134,7 @@ function Places.register(type_: any, def: any)
 		blip = def.blip ~= false,
 		ped = type(def.ped) == "string" and def.ped or nil, -- who stands there, unless the place says otherwise
 		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
+		colour = type(def.colour) == "string" and def.colour or nil, -- and its colour
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
 	}

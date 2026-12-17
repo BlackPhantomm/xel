@@ -133,6 +133,7 @@ name nobody else uses.
 | `radius` | number | Metres, 0.5 to 50. 2 unless you say otherwise |
 | `ped` | string | Who stands at such a place, unless the place has its own. Nobody if you leave it out |
 | `icon` | string | The game's own [icon](blips.md) on the map. One place can have another: `/place set <number> icon <name>` |
+| `colour` | string | The [colour](blips.md#colours) of that icon. One place can have another: `/place set <number> colour <name>` |
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
 | `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down |
