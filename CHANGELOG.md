@@ -4,6 +4,10 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `xel_farm`: staff make jobs in the game with `/farm`, from steps (go, do, find, turn, load, unload, deliver, sell), for
+  crews, with levels, a vehicle and its deposit, clothes; five templates: post, pizzas, a mine, the water company, baggage.
+  `player:exchange` gives and takes items, money, data and a company's part in one step. A client script can show XEL's
+  prompt and a task on the HUD (`prompt`, `task`), and ask for `vehicleModels` and a `gesture`.
 - A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
   looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
 - `call("xel_core", "clearScreen", name, true)` from a client script: the HUD, the speedometer and the prompts go while a screen of your

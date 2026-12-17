@@ -58,6 +58,7 @@ name.
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
+| [`farm`](../addons/xel_farm.md#places) | `xel_farm` | Begin a job made with `/farm`. `/farm` puts these down itself |
 | [`jobcenter`](../addons/xel_jobcenter.md#places) | `xel_jobcenter` | Take a public job, or apply to a company |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 
