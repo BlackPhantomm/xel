@@ -28,7 +28,7 @@ It depends on the vehicle:
 
 XEL knows boats, aircraft and bicycles by their model. A model it doesn't know is shown as a car.
 
-![A car, low on fuel and damaged, without a key; an aircraft, a boat, a bicycle](../images/speedometer-kinds.jpg)
+![A car with its lights and an indicator on, a motorbike, a helicopter, a boat](../images/speedometer-kinds.jpg)
 
 It comes and goes with the rest of the HUD: it is not there in the inventory, the character list, a loading screen or the
 game's map, and it moves with [`/hudzone`](commands.md#hudzone). With `hud = "off"` there is none.
