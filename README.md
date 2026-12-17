@@ -5,7 +5,7 @@
   <img src="docs/images/xel-light.svg" alt="XEL" width="320">
 </picture>
 
-**A roleplay framework for [FasterMP](https://github.com/traidy2222/FasterMP) servers** (formerly FasterMP)
+**A roleplay framework for [FasterMP](https://github.com/traidy2222/FasterMP) servers**
 
 Characters, money, jobs, items and vehicles for your server,<br>and one object, `XEL`, to build your scripts on.
 

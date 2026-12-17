@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Waits for a version of FasterMP (the new name of sixm) that can make people (`skin.make`).
+Waits for a version of FasterMP that can make people (`skin.make`).
 
 - A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
   looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
@@ -103,12 +103,12 @@ And in what was there:
 
 ## 0.4.1
 
-- An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).
-- Ready for PostgreSQL, for the version of sixm that will have it. Nothing changes on SQLite.
+- An owned vehicle keeps its colour and its parts each time it comes out (FasterMP build 193).
+- Ready for PostgreSQL, for the version of FasterMP that will have it. Nothing changes on SQLite.
 
 ## 0.4.0
 
-For sixm build 193. On build 192 XEL works as before, without what is new there.
+For FasterMP build 193. On build 192 XEL works as before, without what is new there.
 
 New with build 193:
 
@@ -119,7 +119,7 @@ New with build 193:
 - `/dv` with a radius also takes the game's own traffic and parked cars away.
 - Any resource can ask the core about a player with `call("xel_core", "getPlayer", source)`, without the SDK.
 
-On every version of sixm:
+On every version of FasterMP:
 
 - With the game's own map or menu open, the prompt of a place is gone and its key does nothing.
 - The key of a place no longer sends the player running to the nearest wall: it is also the game's own for taking cover (needs build 193).
@@ -157,12 +157,12 @@ What the first evening in the game asked for.
   coming back, and marked in your pockets.
 - **HUD:** bosses see the company's money; your gang is under your job.
 - **Chat:** held arrow keys go on by themselves, and Ctrl+V pastes.
-- **Map:** the game's own icons, by name, for when sixm lets scripts choose them.
+- **Map:** the game's own icons, by name, for when FasterMP lets scripts choose them.
 - `/kill`, `/openinv me`, and a call to 911 also reaches its caller when they are on duty.
 
 ## 0.1.0
 
-The first version. For build 192 of sixm. Tested on a real sixm server with scripted players, and played in the game
+The first version. For build 192 of FasterMP. Tested on a real FasterMP server with scripted players, and played in the game
 for the first time on 15 December 2026: see the status in the README for what is still to be tried.
 
 - **Chat:** `xel_chat`, speech by distance under the character's name, typed without a click.
