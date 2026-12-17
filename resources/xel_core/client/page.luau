@@ -199,7 +199,9 @@ local function ask(kind: string, id: any, def, as_text)
 			Page.hide(other)
 		end
 	end
-	closing = nil
+	if kind ~= "progress" then
+		closing = nil -- it takes the place of the one that was about to go. A bar takes nobody's
+	end
 	asking[kind] = id
 	local message = table.clone(def)
 	message.open, message.id = true, id
@@ -289,7 +291,7 @@ if has_page then
 		-- `roll`: a new character's outfit at random, a new one for each number.
 		local roll = type(d.roll) == "number" and d.roll >= 1 and d.roll < 2 ^ 31 and math.floor(d.roll) or nil
 		if look then
-			Body.point(look, preset, roll)
+			Body.point(look, preset, roll, type(d.pieces) == "table" and d.pieces or nil)
 		end
 	end)
 	route("characterDelete", function(d)
@@ -427,7 +429,7 @@ end)
 
 net.on("xel:client:characters", function(message)
 	if message.open then
-		-- A face of one's own needs a version of sixm that can make people.
+		-- A face of one's own needs a version of FasterMP that can make people.
 		if not (type(skin) == "table" and type(skin.make) == "function") then
 			for sex, list in message.models do
 				local left = {}

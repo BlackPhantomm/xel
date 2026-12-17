@@ -25,7 +25,9 @@ Stand where the counter should be:
 
 ## Who can change clothes
 
-The game lets scripts dress two bodies only: its two main characters. So a character who chooses their own clothes has one of those two faces. That is the look **Your own clothes** when a character is made.
+On a released FasterMP, the game lets scripts dress two bodies only: its two main characters. So a character who chooses their own clothes has one of those two faces. That is the look **Your own clothes** when a character is made.
+
+A character made on the [character screen](xel_character.md), with the look **Your own face**, can be dressed too. The shop opens that screen for them, with the clothes only and at the prices below.
 
 The other looks are people of the street, whose clothes can't be changed. When one of them comes to the shop, it offers the new look. The face changes too, and the shop has no way back: a script's [`setModel`](../xel_core/server/player.md#setmodel) does.
 

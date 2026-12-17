@@ -1,4 +1,4 @@
-// Puts XEL in a sixm server's folder, or updates it there.
+// Puts XEL in a FasterMP server's folder, or updates it there.
 //   node tools/install.mjs <server folder> [--keep-stock] [--template]
 //
 // - Files you changed are never written over: the new version is put beside yours

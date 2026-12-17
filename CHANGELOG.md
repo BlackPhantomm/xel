@@ -31,6 +31,25 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 
+New scripts for everyday roleplay, each in a folder of its own, to take or leave:
+
+- `xel_id`: the ID card, drawn as a card with the character's face, and a paper for each licence. New characters are born with one.
+- `xel_school`: a driving school. The theory test on a tablet, with 40 questions, then a driving test for cars, motorbikes and trucks.
+- `xel_fuel`: tanks that driving empties, pumps and jerrycans, for any vehicle, stolen ones too.
+- `xel_keys`: only those with a key start a vehicle, and keys can be lent.
+- `xel_repair`: a repair kit for the road, and a workshop that pays the mechanics.
+- `xel_radio`: a radio with frequencies, in the chat.
+- `xel_delivery` and `xel_fishing`: two ways to earn a living that anyone can start.
+- `xel_report`: players ask the staff for help, and the staff answer.
+- `xel_bug`: for test servers, `/bug` keeps what is needed to fix a problem. `tools/bugs.mjs` reads them.
+- `xel_ads` and `xel_dice`: adverts, dice and coins.
+
+And in what was there:
+
+- The creator: tattoos, each part of the body, every colour of a garment, and the clothes shop for characters made with it.
+- The character list shows a character from the creator as they are.
+- `/licence` knows `bike` and `truck`.
+
 ## 0.4.1
 
 - An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).

@@ -42,12 +42,20 @@ name.
 | [`impound`](../addons/xel_garage.md#places) | `xel_garage` | Pay to get a vehicle back |
 | [`dealerdelivery`](../addons/xel_garage.md#places) | `xel_garage` | Collect a new vehicle |
 | [`vehiclespawn`](../addons/xel_garage.md#places) | `xel_garage` | Nothing: it says where vehicles appear |
+| [`driving_school`](../addons/xel_school.md#opening-a-school) | `xel_school` | Pass the theory test, then a driving test |
+| [`driving_check`](../addons/xel_school.md#opening-a-school) | `xel_school` | No key: a point on the way of the driving test |
+| [`driving_start`](../addons/xel_school.md#opening-a-school) | `xel_school` | No key: where the test vehicles wait |
+| [`fuel`](../addons/xel_fuel.md#pumps) | `xel_fuel` | Fill their tank, buy a jerrycan |
+| [`repair_shop`](../addons/xel_repair.md#the-workshop) | `xel_repair` | Have their vehicle repaired, by a mechanic if there is one. |
 | [`shop`](../addons/xel_shops.md#places) | `xel_shops` | Buy items |
 | [`clothing`](../addons/xel_clothing.md) | `xel_clothing` | Try clothes on and buy them |
 | [`dealership`](../addons/xel_shops.md#places) | `xel_shops` | Buy vehicles |
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |
 | [`armoury`](../addons/xel_jobs.md#places) | `xel_jobs` | Take equipment for their job |
+| [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
+| [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
+| [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 
 A type exists once its resource has started. Without that resource, its places stay saved but players don't see them.
