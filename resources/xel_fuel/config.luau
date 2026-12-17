@@ -8,6 +8,8 @@ Config = {
 	tank = 60, -- litres in a full tank, the same for every vehicle
 	perKm = 1.5, -- litres used for each kilometre. Distances are short here: 40 km to a tank
 	fresh = 100, -- percent in the tank of a vehicle that was never driven with this resource
+	street = { 20, 90 }, -- percent in the tank of a car that is nobody's (stolen, from the street): at random between
+	-- these two, and forgotten once the car is gone. nil: those cars need no fuel
 	low = 15, -- percent: the driver is warned
 	fastest = 150, -- metres a second: someone further away than that was moved, and didn't drive
 

@@ -1,4 +1,4 @@
--- Fuel for owned vehicles. The tank is emptied by the way the server sees the driver go;
+-- Fuel for vehicles, owned or taken in the street. The tank is emptied by the way the server sees the driver go;
 -- nothing a player's game says about fuel is asked for or believed.
 --
 -- The core has no room for data of others in a vehicle's papers, so the levels are in this
@@ -42,6 +42,11 @@ local function tank_of(v)
 	if tank or reading[v.id] then
 		return tank
 	end
+	if v.street then
+		local low, high = Config.street[1], Config.street[2]
+		tanks[v.id] = { plate = "", level = Config.tank * math.random(low, high) / 100, street = true }
+		return tanks[v.id]
+	end
 	reading[v.id] = true
 	db.all("SELECT plate, level FROM xel_fuel WHERE id = ?", { v.id }, function(rows, problem)
 		reading[v.id] = nil
@@ -80,7 +85,7 @@ local function save(only: number?)
 		batch, now_saved = {}, {}
 	end
 	for id, tank in tanks do
-		if (only == nil or only == id) and (not tank.saved or math.abs(tank.level - tank.saved) > 0.01) then
+		if not tank.street and (only == nil or only == id) and (not tank.saved or math.abs(tank.level - tank.saved) > 0.01) then
 			table.insert(batch, {
 				query = "INSERT INTO xel_fuel(id, plate, level) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET plate = excluded.plate, level = excluded.level",
 				values = { id, tank.plate, tank.level },
@@ -109,6 +114,13 @@ end
 local function still_out(object: number): boolean
 	local old = cars[object]
 	if not old then
+		return false
+	end
+	if old.street then
+		if car_model(object) == old.model then
+			return true
+		end
+		cars[object], tanks[old.id] = nil, nil
 		return false
 	end
 	local v, reason = XEL.vehicles.get(old.id)
@@ -148,6 +160,21 @@ local function liters(level: number): string
 	return string.format("%d", math.floor(level + 0.5))
 end
 
+-- A car nobody owns, driven for two seconds: by then the core has said whose it is, if anyone's.
+local since = {} -- player number -> {object, at}
+local function stranger(source: number, object: number)
+	local s = since[source]
+	if not s or s.object ~= object then
+		since[source] = { object = object, at = now() }
+	elseif now() - s.at >= 2 and type(car_model) == "function" then
+		local model = car_model(object)
+		if model and not Config.without[model:lower()] then
+			-- A shared number is never the number of a papers' row: below zero, they can't meet.
+			cars[object] = { id = -object, street = true, object = object, model = model, plate = "" }
+		end
+	end
+end
+
 local function follow(player)
 	local source = player.source
 	local p = record(source)
@@ -156,6 +183,9 @@ local function follow(player)
 	if trip and trip.object ~= object then
 		leave(source)
 		trip = nil
+	end
+	if object and not cars[object] and Config.street then
+		stranger(source, object)
 	end
 	local v = object and cars[object]
 	if not v or (drivers[object] and drivers[object] ~= source) then
@@ -216,7 +246,7 @@ set_interval(60000, function()
 			end
 		end
 		for id, tank in table.clone(tanks) do
-			if not out[id] and tank.saved == tank.level then
+			if not out[id] and (tank.street or tank.saved == tank.level) then
 				tanks[id] = nil
 			end
 		end
@@ -224,7 +254,7 @@ set_interval(60000, function()
 end)
 
 XEL.on("vehicleEntered", function(_, v)
-	if not cars[v.object] then
+	if not cars[v.object] or cars[v.object].street then
 		learn(v)
 	end
 end)
@@ -232,7 +262,7 @@ end)
 -- After a restart of this resource, those already out are known by their owners.
 XEL.on("playerLoaded", function(player)
 	for _, v in player:getVehicles() or {} do
-		if v.object and not cars[v.object] then
+		if v.object and (not cars[v.object] or cars[v.object].street) then
 			learn(v)
 		end
 	end
