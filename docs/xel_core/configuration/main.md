@@ -118,7 +118,7 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `blips.enabled` | boolean | `true` | Places are marked on the map |
-| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../map-icons.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
+| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
 | `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
 
 ### markers
