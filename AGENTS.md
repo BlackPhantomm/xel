@@ -230,6 +230,7 @@ Before a pull request, all of these pass:
 node tools/sdk.mjs                copies sdk/xel.luau to the other resources
 node tools/defaults.mjs           after a change to config/config.luau
 node tools/names.mjs              after a change to config/vehicles.luau
+node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program
 node tests/core.test.mjs          needs SIXM_SERVER and SIXM_RESOURCES, as do the two below
