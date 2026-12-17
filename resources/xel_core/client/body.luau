@@ -74,9 +74,10 @@ local function jump(x: number, y: number, z: number, sky: boolean?)
 	end
 end
 
--- Whether they stand at `at`: a few metres across, and not still above it on the way.
-local function near(at, p): boolean
-	return p ~= nil and math.abs(p.x - at.x) < 6 and math.abs(p.y - at.y) < 6 and math.abs(p.z - at.z) < 4
+-- Whether they stand at `at`: a few metres across (`most`), and not still above it on the way.
+local function near(at, p, most: number?): boolean
+	local m = most or 6
+	return p ~= nil and math.abs(p.x - at.x) < m and math.abs(p.y - at.y) < m and math.abs(p.z - at.z) < 4
 end
 
 -- A trip long enough for the clouds. Shorter, they are there at once.
@@ -101,6 +102,10 @@ end
 -- `sky`: seen from the clouds; runs once the move has begun, so what hid the wait can go.
 local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?, sky: (() -> ())?): boolean
 	local most = tries or 3
+	-- A move of a few metres has to be seen too: from 6 metres away they would count as there already,
+	-- and stay in the picture when the platform refused the move (it is busy for a while after another).
+	local from = here()
+	local room = from and math.clamp(math.max(math.abs(from.x - at.x), math.abs(from.y - at.y)) * 0.4, 1, 6) or 6
 	for try = 1, most do
 		if still and not still() then
 			return false
@@ -114,10 +119,10 @@ local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?
 			sky()
 		end
 		wait_for(function()
-			return not teleport.busy() or (soon and near(at, here()) and view_on_them())
+			return not teleport.busy() or (soon and near(at, here(), room) and view_on_them())
 		end, 60)
 		local p = here()
-		if p and math.abs(p.x - at.x) < 6 and math.abs(p.y - at.y) < 6 then
+		if p and math.abs(p.x - at.x) < room and math.abs(p.y - at.y) < room then
 			return true
 		end
 		if try == 1 or try == most then
@@ -751,6 +756,17 @@ net.on("xel:body:look", function(model, preset)
 		else
 			skin.set(model)
 		end
+	end
+end)
+
+-- `/repair`: only the game of who drives can. `words`: what to say, by how it went.
+net.on("xel:body:repair", function(words)
+	local ok = false
+	if type(car) == "table" and type(car.repair) == "function" then
+		ok = car.repair() == true
+	end
+	if type(words) == "table" then
+		Page.notify({ text = tostring(ok and words.done or words.no), type = ok and "success" or "warning" })
 	end
 end)
 
