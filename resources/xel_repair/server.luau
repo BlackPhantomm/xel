@@ -403,7 +403,7 @@ end
 XEL.registerPlaceType("repair_shop", {
 	label = function() return say("place") end,
 	prompt = function() return say("prompt") end,
-	icon = "blip_car",
+	icon = "blip_store_mod_vehicle",
 	radius = 8,
 	fields = { company = "the job whose mechanics work here (else all of them)" },
 }, function(player, place)
