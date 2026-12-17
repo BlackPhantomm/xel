@@ -7,6 +7,8 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
+- Prompts and the death screen show the controller's button (`pad.*`) while a controller is in use, and the key
+  again once the keyboard is used.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 
 ## 0.4.1

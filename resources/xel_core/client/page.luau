@@ -334,6 +334,56 @@ function Page.init()
 	})
 end
 
+-- Which the player uses now, the keyboard or a controller: the last one pressed. The platform
+-- doesn't say, so watch a few buttons of each. Page.onInput(fn) runs fn when it changes.
+Page.onPad = false
+local changed = {}
+function Page.onInput(fn)
+	table.insert(changed, fn)
+end
+local PAD_BUTTONS = { "a", "b", "x", "y", "up", "down", "left", "right", "lb", "rb" }
+local KEYS = { "w", "a", "s", "d", "e", "f", "space", "shift", "enter", "escape" }
+local function set_pad(on: boolean)
+	if Page.onPad ~= on then
+		Page.onPad = on
+		for _, fn in changed do
+			fn()
+		end
+	end
+end
+on("tick", function()
+	if type(input.pad_pressed) == "function" then
+		for _, b in PAD_BUTTONS do
+			if input.pad_pressed(b) then
+				return set_pad(true)
+			end
+		end
+	end
+	for _, k in KEYS do
+		if input.pressed(k) then
+			return set_pad(false)
+		end
+	end
+end)
+
+-- What to show for one of our own keys: the keyboard's, or the controller's while that is in use.
+local PAD_LABEL = {
+	a = "A", b = "B", x = "X", y = "Y", lb = "LB", rb = "RB",
+	up = "\u{2191}", down = "\u{2193}", left = "\u{2190}", right = "\u{2192}",
+}
+function Page.keyLabel(name: string): string
+	local m = Page.settings
+	local pad = m and m.pad and m.pad[name]
+	if Page.onPad and pad ~= nil and pad ~= "" then
+		local parts = {}
+		for part in string.gmatch(pad, "[^+]+") do
+			table.insert(parts, PAD_LABEL[part] or part:upper())
+		end
+		return table.concat(parts, " ")
+	end
+	return m and m.keys[name] and m.keys[name]:upper() or ""
+end
+
 -- One of our own keys went down, on the keyboard or the controller.
 function Page.pressed(name: string): boolean
 	local m = Page.settings

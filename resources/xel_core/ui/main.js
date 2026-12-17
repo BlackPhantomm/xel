@@ -915,7 +915,7 @@ const UI = (() => {
       timer: h('b', { role: 'timer' }),
       line: h('p'),
       button: h('button', { class: 'button primary', onclick: respawn, hidden: true },
-        text(keys.interact) ? h('kbd', {}, text(keys.interact)) : null,
+        text(message.key) || text(keys.interact) ? h('kbd', {}, text(message.key) || text(keys.interact)) : null,
         fee > 0 ? t('death_respawn_fee', { fee: money(fee) }) : t('death_respawn')),
     };
     down.clock = h('div', { class: 'clock' }, h('span', {}, t('death_timer')), down.timer);

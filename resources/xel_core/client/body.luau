@@ -176,19 +176,33 @@ net.on("xel:body:lift", function()
 	end)
 end)
 
+-- The death screen as last shown: shown again with the other button when the player changes
+-- between the keyboard and a controller.
+local death_shown = nil
+
 net.on("xel:client:death", function(d)
 	if d.visible then
 		Body.down = true
 		respawn_at = now() + d.seconds
+		d.key = Page.keyLabel("interact")
+		death_shown = d
 		Page.dismiss()
 		Page.show("death", d)
 		if not Page.works then
 			ui.notify("You are down. Wait for help.", 8000)
 		end
 	else
-		Body.down, respawn_at = false, nil
+		Body.down, respawn_at, death_shown = false, nil, nil
 		stand()
 		Page.hide("death", { visible = false })
+	end
+end)
+
+Page.onInput(function()
+	if death_shown and respawn_at then
+		death_shown.key = Page.keyLabel("interact")
+		death_shown.seconds = math.max(0, respawn_at - now())
+		Page.show("death", death_shown)
 	end
 end)
 
