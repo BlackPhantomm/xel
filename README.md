@@ -127,6 +127,7 @@ coming from FiveM get wrong.
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |
 | [`xel_jail`](docs/addons/xel_jail.md) | Sentences: the police send someone to jail for some minutes |
+| [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status

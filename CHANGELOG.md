@@ -32,6 +32,8 @@ On every version of FasterMP:
   ones, to pay or to cancel. A fine paid on the spot stays `/fine`.
 - `xel_jail`: `/jail` sends someone in handcuffs to a place of the type `jail` for some minutes. Only the time they play counts, and
   the server brings back whoever walks away. `/unjail` for the police and the staff, `/jailtime` for the prisoner.
+- `xel_taxi`: `/taxi` calls a driver, `/fares` shows drivers who waits. The meter counts the way the server sees the vehicle go, and
+  the customer pays at the end. With no customer around, drivers take fares between the places of the map, for less.
 
 ## 0.4.1
 

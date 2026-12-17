@@ -99,6 +99,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_delivery', link: '/addons/xel_delivery' },
       { text: 'xel_bills', link: '/addons/xel_bills' },
       { text: 'xel_jail', link: '/addons/xel_jail' },
+      { text: 'xel_taxi', link: '/addons/xel_taxi' },
       { text: 'xel_template', link: '/addons/xel_template' },
     ],
   },

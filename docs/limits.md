@@ -35,7 +35,7 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 
 ## Limits of XEL itself, for now
 
-- Taxi drivers and car dealers have a job, but no work to do yet.
+- Car dealers have a job, but no work to do yet except writing [bills](addons/xel_bills.md).
 - Phones and ropes are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
 - Handcuffs stop fighting, aiming and using things, not walking or driving. The way out of a vehicle
