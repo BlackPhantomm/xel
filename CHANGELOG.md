@@ -43,6 +43,8 @@ On every version of FasterMP:
   FasterMP build 194 in the game of the person who is moved.
 - `xel_bills`: `/bill` gives someone near you a bill for your company. They pay now or later, or refuse; `/bills` lists the unpaid
   ones, to pay or to cancel. A fine paid on the spot stays `/fine`.
+- `xel_jobcenter`: a job center. Public jobs are taken at once, companies are applied to, and their boss answers with `/applications`.
+  Two new public jobs, `fisher` and `courier`: their work fills the company account, and they can be given an owner later.
 - `xel_jail`: `/jail` sends someone in handcuffs to a place of the type `jail` for some minutes. Only the time they play counts, and
   the server brings back whoever walks away. `/unjail` for the police and the staff, `/jailtime` for the prisoner.
 - `xel_taxi`: `/taxi` calls a driver, `/fares` shows drivers who waits. The meter counts the way the server sees the vehicle go, and

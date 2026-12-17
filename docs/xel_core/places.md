@@ -55,6 +55,7 @@ name.
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
+| [`jobcenter`](../addons/xel_jobcenter.md#places) | `xel_jobcenter` | Take a public job, or apply to a company |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 
 A type exists once its resource has started. Without that resource, its places stay saved but players don't see them.

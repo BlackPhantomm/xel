@@ -20,6 +20,9 @@ Config = {
 	reach = 4, -- metres from the mark to hand a parcel over, on foot
 	seconds = 3, -- handing over takes this long
 	minutes = 45, -- for a whole round. The deposit of what is left is lost after that
+	-- Anyone may do this work. For someone on duty in this job, the company gets this much more, in percent of
+	-- what they are paid: nothing is taken from them. nil: no company.
+	company = { job = "courier", percent = 10 },
 	perHour = 6, -- rounds one character gets in an hour. 0: no limit
 }
 
@@ -29,6 +32,7 @@ Config.types = { "bank", "atm", "shop", "garage", "clothing", "dealership", "imp
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
 	en = {
+		companyReason = "Parcel delivered",
 		depot = "Parcel depot",
 		depotPrompt = "Deliver parcels",
 		item = "Parcel",
@@ -79,6 +83,7 @@ Config.text = {
 		},
 	},
 	fr = {
+		companyReason = "Colis livré",
 		depot = "Dépôt de colis",
 		depotPrompt = "Livrer des colis",
 		item = "Colis",

@@ -46,10 +46,14 @@ people have the job.
 | `ambulance` | `medical` | Trainee 400, Paramedic 600, Doctor 850, Head doctor 1,100 (boss) |
 | `mechanic` | `mechanic` | Apprentice 300, Mechanic 500, Garage owner 750 (boss) |
 | `taxi` | | Driver 350, Owner 600 (boss) |
+| `fisher` | | Deckhand 250, Owner 500 (boss) |
+| `courier` | | Courier 250, Owner 500 (boss) |
 | `dealer` | | Salesperson 350, Owner 650 (boss) |
 
-Only the police and the ambulance have work to do in this version. Mechanics, taxi drivers and car dealers have
-a salary, duty and a company; their work is up to you. `dealer` also receives a part of each vehicle sale.
+The work is in the addons: [`xel_jobs`](../../addons/xel_jobs.md) for the police and the ambulance,
+[`xel_repair`](../../addons/xel_repair.md), [`xel_taxi`](../../addons/xel_taxi.md), [`xel_fishing`](../../addons/xel_fishing.md) and
+[`xel_delivery`](../../addons/xel_delivery.md). `dealer` receives a part of each vehicle sale. Players take a public job or apply at the
+[job center](../../addons/xel_jobcenter.md).
 
 ## Removing a job
 

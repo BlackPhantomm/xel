@@ -56,6 +56,8 @@ What is left of one's round: each place with its distance and direction, and the
 | `reach` | number | `4` | Metres from the mark to hand over |
 | `seconds` | number | `3` | How long handing over takes |
 | `minutes` | number | `45` | For the whole round |
+| `company.job` | string | `"courier"` | For someone on duty in this job, the company gets a part on top of what they are paid. `company = nil`: no company |
+| `company.percent` | number | `10` | That part, in percent of what they are paid |
 | `perHour` | number | `6` | Rounds one character gets in an hour. `0`: no limit |
 | `Config.types` | list | banks, shops, garages... | The types of place that get parcels |
 | `Config.text` | table | | Every text players read, by language |

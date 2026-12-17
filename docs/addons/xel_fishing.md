@@ -31,6 +31,8 @@ Put several spots down if you like. More on that: [Places](../xel_core/places.md
 | `reach` | number | `6` | Metres. Someone who walks further away is done. A place with a bigger `radius` goes by that |
 | `minSeconds`, `maxSeconds` | number | `10`, `22` | How long a try takes: drawn between the two each time |
 | `pause` | number | `2` | Seconds between two tries |
+| `company.job` | string | `"fisher"` | For someone on duty in this job, the company gets a part on top of what they are paid. `company = nil`: no company |
+| `company.percent` | number | `10` | That part, in percent of what they are paid |
 | `perHour` | number | `60` | Tries one character gets in an hour, whatever comes of them. `0`: no limit |
 | `market.drop` | number | `1` | Percent each fish sold takes off the price of its kind |
 | `market.lowest` | number | `60` | The lowest a price goes, in percent |
