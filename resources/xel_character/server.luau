@@ -30,6 +30,12 @@ local function wear(player)
 end
 
 -- The screen, for a player who is in the city. `prices`: only their clothes, to buy. True, or false and why.
+-- The screen goes, and whoever stands at the place they are in may be seen again.
+local function shut(source: number, ...)
+	net.emit(source, "xel:client:alone", false)
+	net.emit(source, "xel_character:close", ...)
+end
+
 local function open(player, fresh: boolean, prices): (boolean, string?)
 	local source = player.source
 	if not source or able[source] ~= true then
@@ -47,6 +53,7 @@ local function open(player, fresh: boolean, prices): (boolean, string?)
 	for key, text in texts() do
 		words[key] = text
 	end
+	net.emit(source, "xel:client:alone", true)
 	net.emit(source, "xel_character:open", {
 		sex = sex,
 		look = Pieces.checked(sex, player:getMeta("look"), Config.drop),
@@ -99,7 +106,7 @@ local function keep(source, look)
 		return net.emit(source, "xel_character:note", say("failed"))
 	end
 	choosing[source] = nil
-	net.emit(source, "xel_character:close", sex, kept)
+	shut(source, sex, kept)
 	player:notify(say("saved"), "success")
 end
 net.on("xel_character:done", function(source, look)
@@ -111,7 +118,7 @@ net.on("xel_character:leave", function(source)
 	local c, player = choosing[source], XEL.getPlayer(source)
 	if c and player and player:getMeta("look") then
 		choosing[source] = nil
-		net.emit(source, "xel_character:close")
+		shut(source)
 	end
 end)
 
@@ -149,7 +156,7 @@ net.on("xel_character:hello", function(source, can)
 end)
 XEL.on("playerUnloaded", function(_, _, source)
 	choosing[source] = nil
-	net.emit(source, "xel_character:close")
+	shut(source)
 end)
 on("player_left", function(p)
 	able[p.id], choosing[p.id] = nil, nil

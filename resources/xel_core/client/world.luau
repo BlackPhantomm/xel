@@ -11,6 +11,10 @@ local MARKS, PEOPLE = 16, 16 -- what the game draws at once
 local drawn = {} -- the ids of the marks on the ground
 local standing = "" -- who stands where, as one text
 local asked_at = -10
+local alone = false -- a screen shows the player from near: nobody stands in the picture
+net.on("xel:client:alone", function(on)
+	alone = on == true
+end)
 
 -- The `most` nearest of `list` within `reach` metres.
 local function nearest(list, at, reach: number, most: number)
@@ -66,7 +70,7 @@ end
 local function stand(list, at)
 	local people = {}
 	for _, place in list do
-		if place.ped then
+		if place.ped and not (alone and XEL.distance(place, at) < 5) then
 			table.insert(people, place)
 		end
 	end

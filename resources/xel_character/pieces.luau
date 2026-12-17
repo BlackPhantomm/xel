@@ -10,10 +10,20 @@ Pieces.tabs = {
 	{ id = "hair", icon = "hair", focus = "face", parts = { "hair", "haircolor", "brows", "browscolor" } },
 	{ id = "beard", icon = "beard", focus = "face", parts = { "beard", "beardcolor" } },
 	{ id = "makeup", icon = "makeup", focus = "face", parts = { "lips", "liner", "shadow", "blush" }, only = "f" },
-	{ id = "body", icon = "body", focus = "body", parts = { "weight", "muscle", "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" } },
-	{ id = "tattoos", icon = "tattoo", focus = "body", short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
+	{ id = "body", icon = "body", focus = "body", light = true, parts = { "weight", "muscle", "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" } },
+	{ id = "tattoos", icon = "tattoo", focus = "body", light = true, short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
 	{ id = "outfit", icon = "outfit", focus = "body", parts = { "top", "jacket", "dress", "legs", "shoes", "gloves" } },
 	{ id = "extras", icon = "extras", focus = "face", short = true, parts = { "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring", "nails", "toenails" } },
+}
+-- Where a part is on somebody: how far they turn for it to be seen, in degrees.
+Pieces.side = { tattooback = 180, tattooleft = -65, tattoohandl = -65, tattooright = 65, tattoohandr = 65, tattoolegl = -20, tattoolegr = 20 }
+function Pieces.sideOf(sex: string, part: string, hash: string?): number?
+	return Pieces.side[part] and (Looks[sex].sides[hash or ""] or Pieces.side[part])
+end
+-- Worn instead of their clothes while the body and tattoos are chosen, so that these can be seen.
+local LIGHT = {
+	m = { legs = "8303b5e0", shoes = "a7fbf1d5" },
+	f = { top = "056aadfa", legs = "3aa10747", shoes = "56e9bac8" },
 }
 -- What is bought in a clothes shop.
 Pieces.garments = { "top", "jacket", "dress", "legs", "shoes", "gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
@@ -102,6 +112,15 @@ function Pieces.checked(sex: string, look, drop)
 		elseif Pieces.optional(part) then
 			out[part] = nil
 		end
+	end
+	return out
+end
+
+-- The same person in light clothes. Underwear is added by Pieces.list, as always.
+function Pieces.light(sex: string, look)
+	local out = table.clone(look)
+	for _, part in { "top", "jacket", "dress", "legs", "shoes", "gloves" } do
+		out[part] = LIGHT[sex][part]
 	end
 	return out
 end
