@@ -28,6 +28,8 @@ On every version of FasterMP:
   distance, against a deposit. `/delivery` says what is left.
 - `xel_jobs`: `/putin` and `/takeout`, for the police and the ambulance, put someone into a vehicle and take them out. Needs
   FasterMP build 194 in the game of the person who is moved.
+- `xel_bills`: `/bill` gives someone near you a bill for your company. They pay now or later, or refuse; `/bills` lists the unpaid
+  ones, to pay or to cancel. A fine paid on the spot stays `/fine`.
 
 ## 0.4.1
 
