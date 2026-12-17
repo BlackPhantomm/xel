@@ -9,12 +9,14 @@ net.on("xel_emotes:keys", function(k)
 	end
 end)
 
-net.on("xel_emotes:play", function(dict, clip)
+-- ms: for what is done one time, such as a wave; without it, again and again until something ends it.
+net.on("xel_emotes:play", function(dict, clip, ms)
 	if not able then
 		return net.emit("xel_emotes:hello", false)
 	end
 	if type(dict) == "string" and type(clip) == "string" then
-		anim.play(dict, clip, { mode = "loop", cancel_on_move = true })
+		local once = type(ms) == "number"
+		anim.play(dict, clip, { mode = if once then "once" else "loop", duration = if once then ms else nil, cancel_on_move = true })
 	end
 end)
 

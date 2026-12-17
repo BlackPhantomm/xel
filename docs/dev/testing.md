@@ -26,6 +26,7 @@ players join it over the network and send what their games would.
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/seats.test.mjs` | `/putin` and `/takeout` of `xel_jobs`: who may, from where, and games that don't do as asked | The same; `LUAU` for its last test |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
+| `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
 
@@ -75,6 +76,7 @@ node tests/core.test.mjs
 node tests/core.test.mjs money
 node tests/attacks.test.mjs
 LUAU=path/to/luau node tests/client.test.mjs
+node tests/emotes.test.mjs
 VERBOSE=1 node tests/evening.test.mjs
 ```
 

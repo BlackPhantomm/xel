@@ -4,6 +4,10 @@
 
 Waits for a version of FasterMP (the new name of sixm) that can make people (`skin.make`).
 
+- `xel_emotes`: 2,000 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
+  eating and drinking, machines, jobs, cars, drunk, hurt, scared, held up. The names you know haven't changed. Big groups
+  open on their parts, a search takes several words, and a wave is done once instead of again and again. The names come
+  from a public list: only a few were tried in the game.
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
 - 558 styles of clothes with their colours, from the clothes shop, and a tab for hats, glasses, watches, jewellery and nails.

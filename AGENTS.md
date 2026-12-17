@@ -233,6 +233,7 @@ node tools/names.mjs              after a change to config/vehicles.luau
 node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program
+node tests/emotes.test.mjs
 node tests/core.test.mjs          needs SIXM_SERVER and SIXM_RESOURCES, as do the two below
 node tests/evening.test.mjs
 node tests/attacks.test.mjs

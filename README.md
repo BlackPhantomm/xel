@@ -117,7 +117,7 @@ coming from FiveM get wrong.
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of FasterMP's chat |
-| [`xel_emotes`](docs/addons/xel_emotes.md) | 337 gestures, in a menu or by name |
+| [`xel_emotes`](docs/addons/xel_emotes.md) | 2,000 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
 | [`xel_id`](docs/addons/xel_id.md) | The ID card: look at yours, show it to someone close |
