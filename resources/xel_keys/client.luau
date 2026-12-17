@@ -6,7 +6,7 @@
 -- would start an engine that another resource keeps off.
 
 local able = type(car) == "table" and type(car.engine) == "function"
-local held = false
+local held, again = false, false
 
 local function let_go()
 	if held then
@@ -21,13 +21,20 @@ net.on("xel_keys:hold", function(on_)
 			net.emit("xel_keys:old")
 		end
 	elseif on_ == true then
-		held = true
+		-- The platform switches it off once and doesn't look again, and the game may start it after
+		-- that, as when the driver has just sat down. Letting go for a frame makes it a new order.
+		held, again = true, held
 	else
 		let_go()
 	end
 end)
 
 on("tick", function()
+	if again then
+		again = false
+		car.engine()
+		return
+	end
 	-- False: they left the seat. The next car may be anyone's, and the server says it
 	-- again every second if it has to.
 	if held and not car.engine(false) then
