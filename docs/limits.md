@@ -36,6 +36,6 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 ## Limits of XEL itself, for now
 
 - Mechanics, taxi drivers and car dealers have a job, but no work to do yet.
-- Phones, radios, lockpicks, ropes and repair kits are items without a use. Scripts can give them one.
+- Phones, lockpicks, ropes and repair kits are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
 - Handcuffs stop fighting, aiming and using things, not walking or driving.

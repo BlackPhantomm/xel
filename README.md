@@ -118,6 +118,7 @@ coming from FiveM get wrong.
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
 | [`xel_id`](docs/addons/xel_id.md) | The ID card: look at yours, show it to someone close |
+| [`xel_radio`](docs/addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status

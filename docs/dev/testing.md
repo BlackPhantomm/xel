@@ -9,6 +9,7 @@ players join it over the network and send what their games would.
 | `tests/attacks.test.mjs` | Every way in that was once found open: things had twice, rights kept too long, a server killed at any instant with a look at what is on the disk | The same, and Node.js with SQLite inside: 22.13 or later, or 24 |
 | `tests/evening.test.mjs` | Every resource together, as on an evening of play: an admin builds the map, people buy, work, get hurt, and one sends rubbish | The same |
 | `tests/id.test.mjs` | `xel_id`: what the card says, who can be shown it | The same |
+| `tests/radio.test.mjs` | `xel_radio`: who hears what, and when a radio goes off | The same |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
