@@ -1,5 +1,4 @@
 // Writes docs/xel_core/map-icons.md from tools/map-icons.json and the pictures of docs/images/map-icons.
-// `colours`: "game" when the pictures show the game's own places, "ours" when they show icons a script put there.
 // `--check`: only says if the page is old. An icon without its picture gets an empty frame until
 // docs/images/map-icons/<name>.webp (or 0x<hash>.webp) is there: 64 x 64, a few kilobytes at most.
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -8,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8').replaceAll('\r\n', '\n');
-const { colours, groups, styles, icons } = JSON.parse(read('tools/map-icons.json'));
+const { groups, icons } = JSON.parse(read('tools/map-icons.json'));
 const folder = 'docs/images/map-icons';
 
 // The game finds a name by this hash of it (joaat).
@@ -33,12 +32,11 @@ for (const f of readdirSync(join(root, folder))) {
 if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }
 
 const pictured = i => existsSync(join(root, folder, `${id(i)}.webp`));
-const picture = i => `<img src="../images/map-icons/${pictured(i) ? `${id(i)}.webp` : 'none.svg'}" width="40" height="40" loading="lazy" alt="${pictured(i) ? i.what || id(i) : 'No picture yet'}">`;
-const far = { picture: 'Picture', square: 'Small square' };
-const seen = i => far[i.far ?? styles[i.style]] ?? '?';
-const table = list => `| | Name | What it marks | The game's own, zoomed out |
-|---|---|---|---|
-${list.map(i => `| ${picture(i)} | \`${id(i)}\` | ${i.what || 'Not known'} | ${seen(i)} |`).join('\n')}`;
+const tile = 'background:#a9cfee;border-radius:8px;padding:5px;box-sizing:content-box';
+const picture = i => `<img src="../images/map-icons/${pictured(i) ? `${id(i)}.webp` : 'none.svg'}" width="36" height="36" loading="lazy" style="${tile}" alt="${pictured(i) ? i.what || id(i) : 'No picture yet'}">`;
+const table = list => `| | Name | What it shows |
+|---|---|---|
+${list.map(i => `| ${picture(i)} | \`${id(i)}\` | ${i.what || 'Not known'} |`).join('\n')}`;
 
 const missing = icons.filter(i => !pictured(i)).length;
 const file = 'docs/xel_core/map-icons.md';
@@ -64,18 +62,19 @@ end)
 Scripts choose icons since build 193 of FasterMP. Before that, places are plain points.
 :::
 
-The ${icons.length} icons below were read off the game's own map. The game has more: they are added as they are found.${missing ? `
-An empty frame means that the picture hasn't been taken yet.` : ''}
+${icons.length} icons, each one photographed on the game's map. ${icons.filter(i => i.name).length} have a name. For the others only the game's code for it is known: give that,
+\`0x\` included, in place of a name.${missing ? ` An empty frame means that the picture hasn't been taken yet.` : ''}
+
+Those on a white pin are the ones to pick for a place. The black ones are the small ones the game puts on things in the street.
+
+${Object.entries(groups).filter(([g]) => icons.some(i => i.group === g)).map(([g, title]) => `- [${title}](#${title.toLowerCase().replaceAll(' ', '-')})`).join('\n')}
 ${Object.entries(groups).filter(([g]) => icons.some(i => i.group === g)).map(([g, title]) => `
 ## ${title}
-
+${g === 'emojis' ? "\nThey come out black on the map.\n" : ''}
 ${table(icons.filter(i => i.group === g))}
 `).join('')}
-${colours === 'game' ? `The colours are those of the game's own places. On yours the background is white, and an icon without a background, such as
-the cash machine, is black.` : 'The pictures are as your places look. The colours of the game\'s own places vary.'}
-
-Where the name isn't known, give what is in the table instead: \`0x\` and the hash. In the last column, \`?\` means that nobody
-has looked yet.
+"What it shows" is what we see in the picture, or what the name says: the game doesn't explain its icons. Most names were found
+by trying words until their code was the right one.
 
 ## Zooming out
 
@@ -88,6 +87,8 @@ It isn't the icon that decides. Each mark has a **style** too, which gives its c
 | \`blip_style_store\` | Small square | Bars, petrol stations |
 | \`blip_style_store_robbable\` | Small square | Food, convenience stores |
 | \`blip_style_activity\` | Small square | Races |
+| \`blip_style_mission\` | Picture, pink | Missions |
+| \`blip_style_center\` | Picture, on black | |
 
 FasterMP puts every icon of a script on \`blip_style_store\`. So **all of your places are small squares zoomed out**, whatever
 their icon, and a script can't choose another style today.
