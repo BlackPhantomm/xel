@@ -37,7 +37,7 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio` and `xel_report` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair` and `xel_fuel` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
 2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line

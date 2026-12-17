@@ -15,6 +15,10 @@ New, on every version:
 - `xel_radio`: the radio, in writing. `/radio 98.5` with the `radio` item, then `/rt` to speak. Frequencies 1 to 3.9 are kept for
   the police and the ambulance on duty.
 - `xel_report`: `/report` asks the staff for help. `/reports` shows them who waits: go there, bring them, answer, close.
+- `xel_keys`: an owned vehicle starts only for its owner and for those who were lent a key (`/keys`). Lockpicks have a use.
+- `xel_repair`: repair kits have a use, and mechanics have work: drivers stop at a workshop, a mechanic names a price, the company
+  gets its share.
+- `xel_fuel`: owned vehicles use fuel for the way they go, stop when the tank is empty, and are filled at pumps or from a jerrycan.
 
 ## 0.4.1
 
