@@ -122,6 +122,12 @@ net.on("xel_character:leave", function(source)
 	end
 end)
 
+-- For the core: what a character kept with `look` is made of. Nil for a body that isn't ours.
+provide("pieces", function(sex, model, look)
+	sex = sex == "f" and "f" or "m"
+	return same_model(model, Pieces.model(sex)) and Pieces.list(sex, Pieces.checked(sex, look, Config.drop)) or nil
+end)
+
 -- For a clothes shop: `call("xel_character", "shop", source, {top = 35, ...})`. Nil for someone this
 -- resource doesn't dress; else whether the screen opened.
 provide("shop", function(source, prices)

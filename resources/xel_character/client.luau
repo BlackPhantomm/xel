@@ -14,6 +14,7 @@ local VIEWS = { -- how far, how high the camera and what it looks at are from th
 local editing = nil -- {sex, look, shown, first, view, zoom, yaw, from}
 local dressed = nil -- {sex, look}: who they are when no screen is open
 local making = false
+local whole = false -- the core has made them, and nothing is left to do
 
 ---------------------------------------------------------------------------
 -- Making the person
@@ -266,6 +267,10 @@ end)
 
 net.on("xel_character:wear", function(sex, look)
 	if can and not editing and Looks[sex] then
+		if whole then
+			whole, dressed = false, { sex = sex, look = look }
+			return
+		end
 		become(sex, look)
 	end
 end)
@@ -350,7 +355,9 @@ on("resource_stopping", function()
 	close()
 end)
 -- They stand in the city: only now, for a new body on the way there would take them back.
-net.on("xel:client:placed", function()
+-- `made`: the core has made them whole already, with what `pieces` gave it.
+net.on("xel:client:placed", function(made)
+	whole = made == true
 	XEL.thread(function()
 		for _ = 1, 120 do
 			if not teleport.busy() then
