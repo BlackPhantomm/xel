@@ -39,7 +39,8 @@ An item used that way is gone, unless `keep` is `true`. For anything else, write
 | Care | `medkit` (full health for anyone), `bandage` and `defib` (for the ambulance) |
 | Police | `handcuffs` |
 | In hand | `pistol`, `rifle`, `bat`, `golfclub`, `sledgehammer`, `machete`, `knife`, `crowbar`, `molotov`, `stickybomb`, `grenade`, `flashbang`, `flashlight`, `binoculars`, `fishingrod` |
-| For your scripts: nothing happens yet when they are used | `phone`, `idcard`, `lighter`, `radio`, `lockpick`, `rope`, `repairkit`, `evidencebag`, `fish`, `scrap`, `weed`, `coke`, `goldwatch` |
+| With [`xel_keys`](../../addons/xel_keys.md) | `lockpick` |
+| For your scripts: nothing happens yet when they are used | `phone`, `idcard`, `lighter`, `radio`, `rope`, `repairkit`, `evidencebag`, `fish`, `scrap`, `weed`, `coke`, `goldwatch` |
 
 A weapon that doesn't stack gets a serial number of its own.
 
