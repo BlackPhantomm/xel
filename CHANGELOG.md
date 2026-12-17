@@ -12,6 +12,8 @@ On every version of FasterMP:
 
 - `xel_fishing`: a first honest job. Fishing spots and fish markets, both put down with `/place`. Prices go down a little
   when a lot is sold, and come back.
+- `xel_delivery`: rounds of 3 to 6 parcels from a depot to the places that are on the map already, for anyone. Paid by the
+  distance, against a deposit. `/delivery` says what is left.
 
 ## 0.4.1
 

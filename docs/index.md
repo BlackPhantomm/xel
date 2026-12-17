@@ -32,6 +32,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.
