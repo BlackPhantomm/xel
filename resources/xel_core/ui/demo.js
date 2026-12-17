@@ -109,6 +109,13 @@
       send({ action: 'notify', type: 'error', text: '<img src=x onerror=alert(1)> is not a place you can enter.', ms: 60000 });
       send({ action: 'notify', type: 'warning', text: 'This car is low on fuel.', ms: 60000 });
     },
+    // A round of work, with the money above it as it shows when it changes.
+    task() {
+      hud();
+      send({ action: 'task', open: true, title: 'Pizza delivery', text: 'Deliver the pizzas', note: 'Pizzas: 3', done: 2, count: 5, seconds: 154 });
+      send({ action: 'prompt', visible: true, key: 'E', text: 'Hand over the pizza' });
+      setTimeout(() => send({ action: 'hud', cash: 3026 }), 50);
+    },
     prompt() { send({ action: 'prompt', visible: true, key: 'E', text: 'Open the trunk' }); },
     progress() {
       send({ action: 'progress', open: true, id: 'p1', label: 'Bandaging Marcus Webb', ms: 8000, cancel: true });
@@ -149,7 +156,7 @@
 
   function reset() {
     for (const action of ['menu', 'dialog', 'characters', 'inventory', 'progress']) send({ action, open: false });
-    for (const action of ['death', 'prompt']) send({ action, visible: false });
+    for (const action of ['death', 'prompt', 'task']) send({ action, visible: false });
     hud();
   }
 

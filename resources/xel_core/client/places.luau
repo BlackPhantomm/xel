@@ -5,6 +5,31 @@ Places = {}
 local all = {}
 local near = nil
 
+-- A spot of another resource's own, such as the next door of a round: it asks for our prompt while the player
+-- stands there, says it again at least once a second, and hears whether the key was pressed meanwhile.
+local guest = nil -- {name, till, pressed, place}
+if type(provide) == "function" then
+	provide("prompt", function(name, text)
+		if type(name) ~= "string" or name == "" or #name > 64 then
+			return false
+		end
+		local here = guest and now() < guest.till and guest or nil
+		if here and here.name ~= name then
+			return false -- another one has it
+		elseif type(text) ~= "string" or text == "" then
+			guest = nil
+			return false
+		end
+		if not here or here.place.prompt ~= text:sub(1, 200) then
+			here = { name = name, till = 0, pressed = here ~= nil and here.pressed, place = { prompt = text:sub(1, 200), guest = true } }
+		end
+		local pressed = here.pressed
+		here.till, here.pressed = now() + 1, false
+		guest = here
+		return pressed
+	end)
+end
+
 net.on("xel:client:places", function(list)
 	all = type(list) == "table" and list or {}
 	Places.redraw = true
@@ -61,6 +86,9 @@ set_interval(200, function()
 	if not at then
 		return set_near(nil)
 	end
+	if guest and now() < guest.till then
+		return set_near(guest.place) -- what they are busy with comes before what is there for everyone
+	end
 	local best, least = nil, math.huge
 	for _, place in all do
 		local d = XEL.distance(place, at)
@@ -73,7 +101,11 @@ end)
 
 on("tick", function()
 	if near and Page.pressed("interact") and not title_menu() and not Page.clear() then
-		net.emit("xel:place:use", near.id)
+		if not near.guest then
+			net.emit("xel:place:use", near.id)
+		elseif guest then
+			guest.pressed = true
+		end
 	end
 end)
 

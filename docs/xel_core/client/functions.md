@@ -48,6 +48,33 @@ resource, and say it again at least every three seconds: if your script stops, e
 
 Menus, forms and messages still show. The game's own mini-map does too: FasterMP has no way to hide it.
 
+## A prompt and a task of your own
+
+A round of work, a race: what your script asks of a player can look like the rest of XEL. On FasterMP build 193 or later,
+a client script shows XEL's own prompt, and a task under the money on the HUD:
+
+```lua
+set_interval(100, function()
+	local pressed = call("xel_core", "prompt", "my_job", near_the_door and "Knock" or false)
+	if pressed then
+		net.emit("my_job:knock") -- the server looks where they are before it believes it
+	end
+end)
+
+set_interval(1000, function()
+	call("xel_core", "task", "my_job", { title = "Night watch", text = "Try the doors", done = 2, count = 5, seconds = 90 })
+end)
+```
+
+`prompt` shows the text beside the key of places, and answers `true` once after the key was pressed. Say it again at least
+once a second while it should stay; `false` takes it away at once. It goes before the prompt of a place, and only one
+resource has it at a time.
+
+`task` shows a few lines in the HUD's own hand. `title` and `text` are what it is and what to do now; `note` is a line
+more; `done` of `count` fills a bar; `seconds` counts down to nothing. Say it again at least every three seconds; `false`
+takes it away. It answers `false` when the player's game can't show the page: tell them another way. The time runs on the
+page, so the same values again change nothing.
+
 ## Functions
 
 ### isLoaded

@@ -342,6 +342,26 @@ body:has(:is(#characters, #inventory, #loading):not([hidden])) #hud { visibility
 .line[data-line="id"] { height: calc(var(--u) * 24); padding-inline-end: calc(var(--u) * 43); }
 .line[data-line="id"] .caps { font-size: calc(var(--u) * 19); font-weight: 600; }
 
+/* The work in hand: the lines of the money go on, below the last of them. */
+#task {
+  position: fixed;
+  right: calc(var(--u) * 29.5 + var(--safe));
+  top: calc(var(--u) * 338 + var(--safe) + var(--shift));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--hud-text);
+  pointer-events: none;
+}
+body:has(.screen:not([hidden])) #task { visibility: hidden; }
+#task .line { padding-inline-end: calc(var(--u) * 43); gap: calc(var(--u) * 12); }
+#task .what { padding: 0; gap: calc(var(--u) * 10); }
+#task .now, #task .far { height: auto; min-height: calc(var(--u) * 28); }
+#task .now .caps { font-size: calc(var(--u) * 22); max-width: calc(var(--u) * 460); white-space: normal; text-align: end; line-height: 1.12; }
+#task .far .caps { font-size: calc(var(--u) * 19); font-weight: 600; }
+#task .gauge-bar { width: calc(var(--u) * 110); height: calc(var(--u) * 12); --tone: var(--hud-job); }
+#task [data-late] { color: color-mix(in srgb, var(--hud-dirty) 88%, white); }
+
 /* ------------------------------------------------------------------ the vehicle
 
    Beside the mini-map and as tall as it, or above the button prompts (data-side="right"). The bands are the bars of

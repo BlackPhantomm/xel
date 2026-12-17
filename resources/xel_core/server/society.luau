@@ -71,6 +71,8 @@ local function check(name: any, delta: number)
 	return true
 end
 
+Society.check = check
+
 function Society.balance(name: any)
 	if not name_ok(name) then
 		return nil, "unknown_society"

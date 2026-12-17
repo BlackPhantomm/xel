@@ -364,8 +364,8 @@ local function take(inv, slot: number, count: number)
 	end
 end
 
--- Takes `count` of an item, from `slot` only if given.
-function Inventory.remove(inv, name, count, slot)
+-- Out of `inv`, or nil and why not. Nobody is told and nothing saved yet.
+local function pull(inv, name, count, slot)
 	local n = good_count(count)
 	if not n then
 		return nil, "invalid_amount"
@@ -397,6 +397,47 @@ function Inventory.remove(inv, name, count, slot)
 			end
 		end
 	end
+	return true
+end
+
+-- Takes `count` of an item, from `slot` only if given.
+function Inventory.remove(inv, name, count, slot)
+	local ok, why = pull(inv, name, count, slot)
+	if ok then
+		changed(inv)
+	end
+	return ok, why
+end
+
+-- Some things out and others in, all or nothing: what leaves makes room for what comes.
+-- takes = {{name, count, slot?}}, gives = {{name, count, metadata?}}.
+function Inventory.exchange(inv, takes, gives)
+	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items) }
+	for _, entry in takes do
+		local ok, why = pull(trial, entry.name, entry.count, entry.slot)
+		if not ok then
+			return nil, why
+		end
+	end
+	for _, entry in gives do
+		local n = good_count(entry.count)
+		if not n then
+			return nil, "invalid_amount"
+		end
+		if not good_metadata(entry.metadata) then
+			return nil, "invalid_metadata"
+		end
+		local metadata = entry.metadata
+		if metadata and next(metadata) == nil then
+			metadata = nil
+		end
+		local steps, why = plan(trial, entry.name, n, metadata)
+		if not steps then
+			return nil, why
+		end
+		place(trial, entry.name, steps)
+	end
+	inv.items = trial.items
 	changed(inv)
 	return true
 end

@@ -4,13 +4,21 @@
 local able = type(skin) == "table" and type(skin.outfit) == "function" and type(skin.outfit_done) == "function"
 local body, items = nil, nil -- the 16 hex digits of the body they are for, and the clothes
 local stripped_at = -100
+-- Another resource dresses them for a while (a uniform): it says so at least every three seconds.
+local lent_till = -1
+if type(provide) == "function" then
+	provide("lend", function(on_)
+		lent_till = on_ == true and now() + 3 or -1
+		return true
+	end)
+end
 
 local function full(model: string): string
 	return string.rep("0", 16 - #model) .. model:lower()
 end
 
 local function dress()
-	if not able or not items or #items == 0 or not XEL.isLoaded() or now() - stripped_at < 0.7 then
+	if not able or not items or #items == 0 or not XEL.isLoaded() or now() < lent_till or now() - stripped_at < 0.7 then
 		return
 	end
 	if skin.current() == body then

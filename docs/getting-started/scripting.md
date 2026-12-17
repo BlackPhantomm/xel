@@ -68,10 +68,12 @@ A resource written for FiveM writes `exports.xel_core:getPlayer(source)`.
 | `hasPermission(source, permission)` | Whether their staff group allows it, such as `"command.setjob"` |
 | `getPlaces(type?)` | The places, or those of one type |
 | `holdLooks(object, on)` | For a script that tries colours and parts on an owned vehicle. While it is held, XEL doesn't keep what the vehicle looks like: put away in the middle of it, it comes back as it was. `false` lets go, and keeps what it looks like then. Answers false for a vehicle without papers. `object` is the platform's number of the vehicle |
+| `vehicleModels()` | Every vehicle of [`config/vehicles.luau`](../xel_core/configuration/vehicles.md): name -> `{model, label}`, for a menu of staff |
+| `gesture(source, name)` | Plays a gesture of [`config/anims.luau`](../xel_core/configuration/anims.md) on someone, such as `"eat"`. False for a name it doesn't have |
 | `vehicleHud(source, values)` | Puts fuel, a seatbelt and the like on someone's [speedometer](../xel_core/speedometer.md#from-your-own-script) |
 | `isReady()`, `version()` | Whether the core has started, and which version it is |
 
-The others only read. To give money, take an item or change anything, use the SDK: those calls wait for the core, and a direct call can't wait.
+The others only read, but for `gesture`. To give money, take an item or change anything, use the SDK: those calls wait for the core, and a direct call can't wait.
 
 ### The two sides
 

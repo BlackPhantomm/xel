@@ -441,7 +441,8 @@ function Characters.setModel(c, model: any)
 	return true
 end
 
-function Characters.setMeta(c, key: any, value: any)
+-- Whether it can be kept: true, or nil and why not.
+function Characters.checkMeta(key: any, value: any)
 	if type(key) ~= "string" or #key < 1 or #key > 60 then
 		return nil, "invalid_metadata"
 	end
@@ -451,6 +452,14 @@ function Characters.setMeta(c, key: any, value: any)
 	local ok, text = pcall(json.encode, { value })
 	if not ok or #text > 16000 then
 		return nil, "invalid_metadata"
+	end
+	return true
+end
+
+function Characters.setMeta(c, key: any, value: any)
+	local ok, why = Characters.checkMeta(key, value)
+	if not ok then
+		return nil, why
 	end
 	if Core.same(c.metadata[key], value) then
 		return true

@@ -3,7 +3,7 @@
 --
 --     local p = call("xel_core", "getPlayer", source)   -- in a FiveM resource: exports.xel_core:getPlayer(source)
 --
--- They read, but for holdLooks and vehicleHud. What changes something can wait for the database, and such a
+-- They read, but for holdLooks, vehicleHud and gesture. What changes something can wait for the database, and such a
 -- call can't wait: that is the SDK's work. The tables are copies.
 
 if type(provide) ~= "function" then
@@ -74,6 +74,22 @@ end)
 -- For a script that tries colours and parts on an owned vehicle: see Vehicles.holdLooks.
 provide("holdLooks", function(object, on)
 	return Core.ready == true and Core.vehicles.holdLooks(object, on == true)
+end)
+
+-- Every vehicle of config/vehicles.luau: name -> {model, label}. For a script that lets staff choose one.
+provide("vehicleModels", function()
+	local list = {}
+	for name, entry in Config.vehicleModels or {} do
+		if type(entry) == "table" then
+			list[name] = { model = entry.model, label = entry.label }
+		end
+	end
+	return list
+end)
+
+-- A gesture of config/anims.luau, such as "eat". False: there is none of that name.
+provide("gesture", function(source, kind)
+	return mirror(Core.sessions[source]) ~= nil and Core.anims.play(source, kind)
 end)
 
 -- What a script knows of the vehicle someone sits in, for the dashboard of their HUD: {fuel = 62},

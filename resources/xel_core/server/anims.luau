@@ -17,8 +17,10 @@ function Anims.sendTo(source: number)
 	net.emit(source, "xel:client:anims", known)
 end
 
-function Anims.play(source: number, kind: any)
-	if known[kind] then
-		net.emit(source, "xel:body:anim", kind)
+function Anims.play(source: number, kind: any): boolean
+	if not known[kind] then
+		return false
 	end
+	net.emit(source, "xel:body:anim", kind)
+	return true
 end

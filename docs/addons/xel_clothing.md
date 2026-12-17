@@ -67,4 +67,13 @@ XEL.registerCommand("hatless", { playersOnly = true }, function(ctx)
 end)
 ```
 
+A client script that dresses someone for a while, in a uniform of its own, asks the shop to wait: say it at least every
+three seconds while they wear it, and `false` when it is over. Their own clothes are put back by the shop after that.
+
+```lua
+set_interval(1000, function()
+	call("xel_clothing", "lend", in_uniform)
+end)
+```
+
 The list is `resources/xel_clothing/clothes.luau`, written by `tools/clothes.mjs`. The names come from the community hash database of NotHGM, MIT licence. Underwear, armour and nails are left out.
