@@ -2,6 +2,12 @@
 
 Where people look for work: they take a public job, or apply to a company that someone runs.
 
+## Places
+
+| Type | What players do there |
+|---|---|
+| `jobcenter` | Take a public job, apply to a company, or leave their job |
+
 ```text
 /place add jobcenter main Job center
 ```
