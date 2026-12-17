@@ -7,7 +7,7 @@ const s = await boot({
   ours: ['xel_core', 'xel_fuel', 'xel_keys'],
   settings: { xel_fuel: t => t.replace('perKm = 1.5', 'perKm = 200').replace('fresh = 100', 'fresh = 50').replace('ms = 150', 'ms = 20').replace('ms = 6000', 'ms = 600') },
   config: 'Config.paycheck.minutes = 0',
-  probe: 'XEL.on("ready", function() XEL.addPlace({ type = "fuel", name = "pier", x = 0, y = 0, z = 10 }) XEL.addPlace({ type = "fuel", name = "far", x = 5000, y = 0, z = 10, data = { price = 1.5 } }) end)\n',
+  probe: 'XEL.on("ready", function() XEL.addPlace({ type = "fuel", name = "pier", x = 0, y = 0, z = 10 }) XEL.addPlace({ type = "fuel", name = "far", x = 5000, y = 0, z = 10, data = { price = 1.5 } }) end)\ngo("t_street", function(w) return spawn_car(tonumber(w[1]), "3d45e1e69ec09232", { handoff = true }) end)\n',
 });
 const HOLD = 'xel_fuel:hold';
 const bob = await play(s, 'bob', [0, 0, 10]), ann = await play(s, 'ann', [3, 0, 10]);
@@ -126,6 +126,19 @@ await test('leaving while the tank is filled costs nothing', async () => {
   await bob.leave();
   const again = await s.join('bob', [5000, 0, 10]); await again.hello(); if (!again.data) await again.select(0);
   same(again.data.money.bank, bank, 'bank');
+});
+
+await test('a car of the street has a tank of its own, and anyone fills it', async () => {
+  const cat = await play(s, 'cat', [0, 0, 10]);
+  const object = Number((await s.run(`t_street ${cat.id}`, /t_street: (\d+)/))[1]);
+  await sleep(400);
+  sit(cat, { object }); await sleep(4200);
+  const level = await gauge(cat);
+  if (level < 12 || level > 54) throw new Error('level ' + level);
+  await pump(cat); await cat.choose('^Fill up'); const from = cat.events.length; await cat.choose('^Pay in cash'); await bar(cat, from);
+  await cat.told(/litres for/, from);
+  if (await gauge(cat) < 59) throw new Error('not full'); // whole litres are sold
+  getOut(cat);
 });
 
 await test('two resources hold one engine, and neither lets go for the other', () => engine(['xel_keys', 'xel_fuel'], `
