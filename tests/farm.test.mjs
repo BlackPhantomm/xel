@@ -87,7 +87,8 @@ const quit = async p => {
   await until('no work', () => !state(p));
 };
 const begin = async (p, label) => {
-  await quit(p); // what a test that failed left behind
+  // What a test that failed left behind. Asked of the server: after a restart of the resource, the last state is stale.
+  if ((await s.run(`t_about ${p.id}`, /about: (.*)/))[1].trim() !== 'nothing') await quit(p);
   p.move(START); await sleep(150);
   await use(p, label);
   const from = p.events.length;
