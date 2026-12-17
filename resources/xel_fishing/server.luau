@@ -236,6 +236,19 @@ local function carried(player, only: string?)
 end
 
 -- Fish first, then money; the fish come back if the money doesn't.
+-- The company's part, on top of what they were paid. Waits.
+local function for_company(player, paid: number)
+	local company = Config.company
+	local def = company and XEL.shared.jobs[company.job]
+	local part = math.floor(paid * (company and company.percent or 0) / 100)
+	if def and def.society and part > 0 and player.job.name == company.job and player.job.onDuty then
+		local ok, problem = XEL.society.add(company.job, part, say("companyReason"))
+		if not ok then
+			print(`{company.job}: {part} not given to the company: {problem}`)
+		end
+	end
+end
+
 local function sell(player, list, sum: number)
 	for _, line in list do
 		add_sold(line.name, line.count) -- before any wait: the next seller sees it
@@ -253,7 +266,8 @@ local function sell(player, list, sum: number)
 	if not why then
 		paid, why = player:addMoney("cash", sum, say("reason"))
 		if paid then
-			return player:notify(say("sold", { price = XEL.money(sum) }), "success")
+			player:notify(say("sold", { price = XEL.money(sum) }), "success")
+			return for_company(player, sum)
 		elseif why == "timeout" then
 			return player:notify(say("failed"), "error") -- not a no: the money may have arrived
 		end

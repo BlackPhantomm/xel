@@ -30,6 +30,7 @@ everything.
 | Parcels, from `xel_delivery` | [`/delivery`](../addons/xel_delivery.md#delivery) |
 | Bills, from `xel_bills` | [`/bill`](../addons/xel_bills.md#bill), [`/bills`](../addons/xel_bills.md#bills) |
 | Jail, from `xel_jail` | [`/jail`](../addons/xel_jail.md#jail), [`/unjail`](../addons/xel_jail.md#unjail), [`/jailtime`](../addons/xel_jail.md#jailtime) |
+| Applications, from `xel_jobcenter` | [`/applications`](../addons/xel_jobcenter.md#applications) |
 | Taxi, from `xel_taxi` | [`/taxi`](../addons/xel_taxi.md#taxi), [`/fares`](../addons/xel_taxi.md#fares) |
 | Small ads, from `xel_ads` | [`/ad`](../addons/xel_ads.md#ad), [`/announce`](../addons/xel_ads.md#announce), [`/ads`](../addons/xel_ads.md#ads) |
 | Chance, from `xel_dice` | [`/roll`](../addons/xel_dice.md#roll), [`/coin`](../addons/xel_dice.md#coin) |

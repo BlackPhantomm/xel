@@ -50,6 +50,24 @@ Config.jobs = {
 			{ name = "owner", label = "Owner", salary = 600, isBoss = true },
 		},
 	},
+	-- Anyone takes these two at the job center (xel_jobcenter). Their work fills the company account,
+	-- which waits for an owner.
+	fisher = {
+		label = "Fisher",
+		society = true,
+		grades = {
+			{ name = "deckhand", label = "Deckhand", salary = 250 },
+			{ name = "owner", label = "Owner", salary = 500, isBoss = true },
+		},
+	},
+	courier = {
+		label = "Courier",
+		society = true,
+		grades = {
+			{ name = "courier", label = "Courier", salary = 250 },
+			{ name = "owner", label = "Owner", salary = 500, isBoss = true },
+		},
+	},
 	dealer = {
 		label = "Car dealer",
 		society = true,

@@ -7,6 +7,9 @@ Config = {
 	minSeconds = 10, -- one try takes between these two, drawn each time
 	maxSeconds = 22,
 	pause = 2, -- seconds between two tries
+	-- Anyone may do this work. For someone on duty in this job, the company gets this much more, in percent of
+	-- what they are paid: nothing is taken from them. nil: no company.
+	company = { job = "fisher", percent = 10 },
 	perHour = 60, -- tries one character gets in an hour, whatever comes of them. 0: no limit
 
 	-- What each fish sold takes off the price of its kind, for everyone, in percent;
@@ -32,6 +35,7 @@ Config.catches = {
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
 	en = {
+		companyReason = "Fish sold",
 		spot = "Fishing spot",
 		spotPrompt = "Fish",
 		market = "Fish market",
@@ -67,6 +71,7 @@ Config.text = {
 		},
 	},
 	fr = {
+		companyReason = "Poisson vendu",
 		spot = "Coin de pêche",
 		spotPrompt = "Pêcher",
 		market = "Marché aux poissons",

@@ -126,6 +126,19 @@ local function fare(round, stop): (number, number)
 	return math.min(Config.maxPay, math.floor(Config.base + meters / 1000 * Config.perKm)), meters
 end
 
+-- The company's part, on top of what they were paid. Waits.
+local function for_company(player, paid: number)
+	local company = Config.company
+	local def = company and XEL.shared.jobs[company.job]
+	local part = math.floor(paid * (company and company.percent or 0) / 100)
+	if def and def.society and part > 0 and player.job.name == company.job and player.job.onDuty then
+		local ok, problem = XEL.society.add(company.job, part, say("companyReason"))
+		if not ok then
+			print(`{company.job}: {part} not given to the company: {problem}`)
+		end
+	end
+end
+
 local function hand_over(player, round, i: number)
 	local stop, l = round.stops[i], live_of(round)
 	local function there(): boolean
@@ -170,6 +183,7 @@ local function hand_over(player, round, i: number)
 		player:notify(why(reason), "error") -- no answer: the money may have arrived
 	else
 		player:notify(say(fast and "tooFast" or "delivered", { label = stop.label, price = XEL.money(pay) }), fast and "warning" or "success")
+		for_company(player, pay)
 	end
 	if round.over then
 		return -- given up at this very moment: the others went then
