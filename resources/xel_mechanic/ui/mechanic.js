@@ -1,168 +1,256 @@
-// The job sheet as the server tells it. {sheet: {...}, state: {...}} opens it, {state} changes it, {colours: {line, list}}
-// when a colour was noted, {pad: "a"} a button of the controller, {close: true}. Every word comes with the sheet.
-// Nothing is worked out here: what is pressed goes to the server, and what it answers is drawn.
+// The job sheet as the server tells it. Nothing is worked out here: what is pressed goes to the server, what it answers is drawn.
+//
+// To the page:    {sheet, state} opens it, {state} changes it, {pad: "a"} a button of the controller, {close: true}
+// From the page:  do {id, what, a, b}: pick (line, option), repair (on), labour (amount), quote, withdraw, end
+//                 and for the camera: view (name), turn (degrees, degrees), zoom (1 or -1), fold
+//
+// sheet.lines: [{id, drawer, label, price, own, count, under, view, first, swatches, names, hex, tags}]
+//   Its options are numbered from 1. first: the label of option 1 when it is what the vehicle came with and nothing else is.
+//   swatches: "3-250 260-262", places in sheet.swatches; names and hex: one for each; tags: [{label, count}], in order.
+//   under: the line it is shown below, as a finish under its paint.
+// sheet.swatches: {names: "a|b", hexes: "a|b", groups: [{label, from}], paints}. Pictures: window.SHEETS[line.id] = {src, cols, rows}.
 'use strict';
 (() => {
-  const shop = document.getElementById('shop'), chest = document.getElementById('chest'), card = document.getElementById('card');
+  const $ = (id) => document.getElementById(id);
+  const shop = $('shop'), stage = $('stage');
   const str = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
-  const list = (v) => (Array.isArray(v) ? v : []);
-  const h = (tag, attrs, ...children) => {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs || {})) {
-      if (v === null || v === undefined || v === false) continue;
-      if (k === 'onclick') el.addEventListener('click', v); else if (k === 'style') el.style.cssText = v; else el.setAttribute(k, v === true ? '' : v);
-    }
-    el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
-    return el;
-  };
+  const list = (v) => (Array.isArray(v) ? v : []); // Luau's empty table is {}
+  const resource = typeof GetParentResourceName === 'function' ? GetParentResourceName() : null;
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const COLUMNS = { named: 4, tones: 8, tiles: 5, rows: 1 };
 
-  let sheet = null, state = {}, drawer = 'repair', row = 0, naming = -1, sure = false, pad = false, timer = 0, late = null;
-  const post = (what, a, b) => {
-    if (!sheet || typeof GetParentResourceName !== 'function') return;
-    fetch(`https://${GetParentResourceName()}/do`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sheet.id, what, a, b }) }).catch(() => {});
+  function h(tag, props = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, '');
+      else if (v !== false && v !== null && v !== undefined) el.setAttribute(k, v);
+    }
+    el.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+    return el;
+  }
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'icon'); svg.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', ICONS[name] ?? ICONS.repair); path.setAttribute('fill-rule', 'evenodd');
+    svg.append(path);
+    return svg;
+  }
+
+  let sheet = null, state = {}, drawer = null, line = null, tag = null, sure = false, pad = false, timer = 0, late = null, drawn = '';
+  const tell = (what, a, b) => {
+    if (!sheet) return;
+    if (resource) fetch(`https://${resource}/do`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sheet.id, what, a, b }) }).catch(() => {});
+    else dispatchEvent(new CustomEvent('told', { detail: { what, a, b } }));
   };
   const word = (key) => str(sheet.words?.[key]);
-  const fill = (text, n) => text.replace('{n}', () => n);
-  const tin = (id) => list(sheet.palette).find((c) => c.id === id);
-  // "#rrggbb" or nothing: it goes in a style.
-  const hex = (c) => (c && /^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '');
 
-  // The rows of the open drawer: the numbers of its lines, or 'repair' and 'labour' in the first one.
-  const rows = () => (drawer === 'repair' ? (sheet.repairPrice ? ['repair', 'labour'] : ['labour'])
-    : list(sheet.lines).map((l, i) => i).filter((i) => sheet.lines[i].drawer === drawer));
-  const here = () => rows()[row];
-  const line = (i) => sheet.lines[i];
-  const at = (i) => list(state.at)[i] || line(i).own;
-  const changes = (id) => (id === 'repair' ? (state.repair ? 1 : 0) : list(sheet.lines).filter((l, i) => l.drawer === id && at(i) !== l.own).length);
-  const called = (i, n) => {
-    const c = line(i).colours && tin(line(i).colours[n - 1]);
-    return (c ? str(c.label) : fill(word('option'), n)) + (n === line(i).own ? ` (${word('own').toLowerCase()})` : '');
-  };
+  // ---------------------------------------------------------------- what the server sent, unpacked
 
-  function flush() { clearTimeout(timer); if (late) post('pick', late[0] + 1, late[1]); late = null; }
-  function pick(i, n) {
-    if (state.waiting || n < 1 || n > line(i).count || n === at(i)) return;
-    if (late && late[0] !== i) flush();
-    state.at[i] = n; late = [i, n]; draw();
-    clearTimeout(timer); timer = setTimeout(flush, 90); // going through a row sends only where it ends
+  function unpack(l) {
+    const options = [];
+    if (l.first) options.push({ name: str(l.first) });
+    if (l.swatches) {
+      for (const run of str(l.swatches).split(' ')) { const [a, b] = run.split('-').map(Number); for (let i = a; i <= b; i++) options.push({ name: sheet.names[i - 1], hex: sheet.hexes[i - 1], group: sheet.groupOf[i - 1] }); }
+    } else if (l.names) list(l.names).forEach((name, i) => options.push({ name: str(name), hex: list(l.hex)[i] }));
+    let at = options.length && l.first ? 1 : 0;
+    for (const t of list(l.tags)) for (let n = 1; n <= t.count; n++, at++) {
+      options[at] = options[at] ? { ...options[at], group: str(t.label) } : { name: list(l.tags).length > 1 ? `${str(t.label)} ${n}` : String(n), group: str(t.label) };
+    }
+    while (options.length < l.count) options.push({ name: String(options.length + 1) });
+    options.forEach((o, i) => { o.n = i + 1; });
+    return { ...l, options, kind: l.named || l.hex ? 'named' : l.swatches ? 'tones' : l.steps ? 'steps' : l.names ? 'chips' : 'tiles' };
+  }
+
+  const linesOf = (id) => sheet.lines.filter((l) => l.drawer === id && !l.under);
+  const under = (l) => sheet.lines.find((x) => l && x.under === l.id) ?? null;
+  const at = (l) => list(state.at)[l.i] || l.own;
+  const changed = (l) => at(l) !== l.own;
+
+  // ---------------------------------------------------------------- pressing
+
+  function flush() { clearTimeout(timer); if (late) tell('pick', late[0] + 1, late[1]); late = null; }
+  function pick(l, n) {
+    if (state.waiting || n < 1 || n > l.options.length || n === at(l)) return;
+    if (late && late[0] !== l.i) flush();
+    state.at[l.i] = n; late = [l.i, n];
+    clearTimeout(timer); timer = setTimeout(flush, 90); // going along a row sends only where it ends
+    sync();
   }
   function labour(by) {
-    const rule = sheet.labour || {}, n = Math.max(rule.min, Math.min(rule.max, Number(state.labour) + by * rule.step));
-    if (!state.waiting && n !== state.labour) post('labour', n);
+    const r = sheet.labour, n = Math.max(r.min, Math.min(r.max, Number(state.labour) + by * r.step));
+    if (!state.waiting && n !== state.labour) tell('labour', n);
   }
-  const repair = () => { if (!state.waiting && sheet.repairPrice) post('repair', !state.repair); };
-  const fold = () => post('fold');
-  const send = () => { flush(); post(state.waiting ? 'withdraw' : 'quote'); };
-  function end() { if (sure) post('end'); else { sure = true; draw(); setTimeout(() => { sure = false; if (sheet) draw(); }, 3000); } }
-  function open(id) { drawer = id; row = 0; naming = -1; draw(); }
-  function note() { const i = here(); if (sheet.naming && typeof i === 'number' && line(i).colours) { naming = 0; draw(); } }
-  function noted(n) { post('name', here() + 1, sheet.palette[n].id); naming = -1; draw(); }
-  function change(by) {
-    const i = here();
-    if (i === 'repair') repair(); else if (i === 'labour') labour(by); else if (i !== undefined) pick(i, (at(i) - 1 + by + line(i).count) % line(i).count + 1);
-  }
+  const repair = () => { if (!state.waiting && sheet.repairPrice) tell('repair', !state.repair); };
+  const send = () => { flush(); tell(state.waiting ? 'withdraw' : 'quote'); };
+  function end() { if (sure) return tell('end'); sure = true; foot(); setTimeout(() => { sure = false; if (sheet) foot(); }, 3000); }
 
-  const item = (i, n) => {
-    const l = line(i), c = l.colours && tin(l.colours[n - 1]), paint = hex(c);
-    return h('button', { class: ['item', l.colours && 'tin', l.colours && !paint && 'blank', n === l.own && 'own', n === at(i) && 'at'].filter(Boolean).join(' '),
-      style: paint && `--c:${paint}`, title: called(i, n), tabindex: -1, onclick: () => pick(i, n) }, String(n));
-  };
-  function drawLine(i, k) {
-    const on = k === row, l = line(i);
-    return h('div', { class: `line${on ? ' on' : ''}${at(i) !== l.own ? ' changed' : ''}` },
-      h('button', { tabindex: -1, onclick: () => { row = k; draw(); } }, h('span', {}, str(l.label)), h('span', { class: 'now' }, called(i, at(i))), h('span', { class: 'price' }, str(l.price))),
-      on && h('div', { class: 'tray' }, Array.from({ length: l.count }, (_, n) => item(i, n + 1))),
-      on && l.colours && sheet.naming && h('div', { class: 'foot' }, h('span', {}, tin(l.colours[at(i) - 1]) ? '' : word('unknown')), h('button', { class: 'small', tabindex: -1, onclick: note }, word('note'))));
+  // ---------------------------------------------------------------- drawing
+
+  function show(id, l) {
+    drawer = list(sheet.drawers).find((d) => d.id === id);
+    line = l ?? linesOf(id)[0] ?? null;
+    tag = null; drawn = '';
+    tell('view', line?.view || drawer.view || 'front34');
+    draw();
   }
-  function liner() {
-    if (naming >= 0) {
-      return h('div', { class: 'liner' }, h('div', { class: 'palette' }, h('h2', {}, word('colourTitle')),
-        list(sheet.palette).map((c, n) => h('button', { class: n === naming && 'on', tabindex: -1, onclick: () => noted(n) }, h('span', { class: 'item tin', style: `--c:${hex(c)}` }), str(c.label))),
-        h('button', { class: 'small', tabindex: -1, onclick: () => { naming = -1; draw(); } }, word('cancel'))));
-    }
-    if (drawer === 'repair') {
-      return h('div', { class: 'liner' }, rows().map((id, k) => h('div', { class: `line${k === row ? ' on' : ''}${id === 'repair' && state.repair ? ' changed' : ''}` },
-        id === 'repair'
-          ? h('button', { tabindex: -1, onclick: () => { row = k; repair(); draw(); } }, h('span', {}, word('repairAll')), h('span', { class: 'now' }, state.repair ? '✓' : ''), h('span', { class: 'price' }, str(sheet.repairPrice)))
-          : [h('button', { tabindex: -1, onclick: () => { row = k; draw(); } }, h('span', {}, word('labour')), h('span'), h('span', { class: 'price' }, str(state.labourText))),
-            h('div', { class: 'step' }, h('button', { class: 'small', tabindex: -1, onclick: () => labour(-1) }, '−'), h('button', { class: 'small', tabindex: -1, onclick: () => labour(1) }, '+'))])),
-        !sheet.repairPrice && h('p', { class: 'empty' }, word(typeof sheet.body === 'number' ? 'whole' : 'unread')));
-    }
-    const all = rows();
-    return h('div', { class: 'liner' }, all.length ? all.map(drawLine) : h('p', { class: 'empty' }, word(sheet.readable ? 'none' : 'noLooks')));
+  function thumb(l, o) {
+    const s = window.SHEETS?.[l.id];
+    if (!s || (l.first && o.n === 1)) return null;
+    const n = o.n - (l.first ? 2 : 1), el = h('i', { class: 'thumb' });
+    el.style.backgroundImage = `url("${encodeURI(str(s.src))}")`; el.style.backgroundSize = `${s.cols * 100}% ${s.rows * 100}%`;
+    el.style.backgroundPosition = `${s.cols > 1 ? (n % s.cols) / (s.cols - 1) * 100 : 0}% ${s.rows > 1 ? Math.floor(n / s.cols) / (s.rows - 1) * 100 : 0}%`;
+    return el;
   }
-  function gauge(label, value, bad, share) {
-    return h('div', { class: bad ? 'gauge bad' : 'gauge' }, h('strong', {}, value), label, share !== undefined && h('i', {}, h('b', { style: `width:${share}%` })));
+  function choice(l, o) {
+    const props = { 'data-n': o.n, 'data-own': o.n === l.own, 'aria-pressed': 'false', title: o.name, tabindex: -1, onclick: () => pick(l, o.n) };
+    let b;
+    if (l.kind === 'steps') b = h('button', props, l.first && o.n === 1 ? '\u2013' : null);
+    else if (l.kind === 'chips') b = h('button', { ...props, class: 'chip' }, o.name);
+    else if (l.kind === 'tones') {
+      b = h('button', { ...props, class: HEX.test(o.hex) ? 'tone' : 'tone word' }, HEX.test(o.hex) ? icon('check') : o.name);
+      if (HEX.test(o.hex)) b.style.setProperty('--c', o.hex); // never into the markup
+    } else if (l.kind === 'named') {
+      b = h('button', { ...props, class: 'tile' }, HEX.test(o.hex) ? h('i', { class: 'thumb' }) : icon(l.first && o.n === 1 ? 'none' : 'paint'), h('span', { class: 'name' }, o.name));
+      if (HEX.test(o.hex)) b.firstChild.style.backgroundColor = o.hex;
+    } else b = h('button', { ...props, class: 'tile' }, thumb(l, o) ?? icon(l.first && o.n === 1 ? 'none' : drawer.icon), h('span', { class: 'name' }, o.name));
+    b.line = l;
+    return b;
   }
-  function hints() {
-    const key = (k, p, text) => h('span', {}, h('kbd', {}, pad ? p : k), word(text));
-    const i = here();
-    return h('div', { class: 'keys' }, key('Q E', 'LB RB', 'hintDrawer'), key('↑ ↓', '↑ ↓', 'hintMove'), key('← →', '← →', 'hintChange'),
-      sheet.naming && typeof i === 'number' && line(i).colours && key('C', 'X', 'note'), drawer === 'repair' && key('Del', 'X', 'end'),
-      key('Enter', 'Y', state.waiting ? 'withdraw' : 'hintSend'), key('Esc', 'B', 'hintFold'));
-  }
+  const SET = { named: 'tiles named', tones: 'tones', tiles: 'tiles', chips: 'set', steps: 'steps' };
+
   function draw() {
-    const tray = chest.querySelector('.liner')?.scrollTop || 0;
-    row = Math.max(0, Math.min(row, rows().length - 1));
-    shop.className = state.waiting ? 'waiting' : '';
-    const body = typeof sheet.body === 'number' ? sheet.body : null;
-    chest.replaceChildren(
-      h('div', { class: 'lid' }, h('h1', {}, str(sheet.vehicle) || word('sheet')), h('p', {}, h('span', {}, str(sheet.client)), sheet.papers && h('span', {}, str(sheet.papers))),
-        body !== null && h('div', { class: 'gauges' }, gauge(word('body'), `${body}%`, body < 100, body), gauge(word('windows'), str(sheet.windows), sheet.windows > 0), gauge(word('doors'), str(sheet.doors), sheet.doors > 0))),
-      h('div', { class: 'drawers' }, list(sheet.drawers).map((d) => h('div', { class: d.id === drawer ? 'drawer open' : 'drawer' },
-        h('button', { class: 'front', tabindex: -1, onclick: () => open(d.id) }, h('span', { class: 'tape' }, str(d.label)), changes(d.id) > 0 && h('em', {}, String(changes(d.id)))),
-        d.id === drawer && liner()))),
-      hints());
-    const now = chest.querySelector('.liner');
-    if (now) { now.scrollTop = tray; now.querySelector('.line.on, .palette .on')?.scrollIntoView({ block: 'nearest' }); now.querySelector('.item.at')?.scrollIntoView({ block: 'nearest' }); }
-    const bill = list(state.bill);
-    card.replaceChildren(
-      h('h2', {}, word('sheet')),
-      h('ul', {}, bill.length ? bill.map((b) => h('li', {}, h('span', {}, str(b.label)), h('span', {}, str(b.price)))) : h('li', { class: 'none' }, word('empty')),
-        bill.length > 0 && h('li', {}, h('span', {}, word('labour')), h('span', {}, str(state.labourText)))),
-      h('div', { class: 'total' }, word('total'), h('strong', {}, str(state.total))),
-      h('p', { class: state.told ? 'say told' : 'say' }, state.waiting ? word('waiting') : str(state.told) || (state.fitting ? word('fitting') : str(state.wheel))),
-      h('button', { class: 'go', tabindex: -1, disabled: !state.waiting && (!state.ready || state.fitting), onclick: send }, word(state.waiting ? 'withdraw' : 'send')),
-      h('div', { class: 'two' }, h('button', { tabindex: -1, onclick: fold }, word('fold')), h('button', { class: sure && 'sure', tabindex: -1, onclick: end }, word(sure ? 'sure' : 'end'))));
+    const key = `${drawer.id} ${line?.id} ${tag}`;
+    for (const b of $('rail').children) b.setAttribute('aria-current', String(b.dataset.id === drawer.id));
+    if (key !== drawn) {
+      drawn = key;
+      $('title').textContent = str(drawer.label);
+      const ls = linesOf(drawer.id);
+      $('tabs').replaceChildren(...(ls.length < 2 ? [] : ls.map((l) => h('button', { class: 'chip', role: 'tab', tabindex: -1, 'data-line': l.i, 'aria-selected': String(l === line), onclick: () => show(drawer.id, l) }, str(l.label)))));
+      const groups = line ? [...new Set(line.options.map((o) => o.group).filter(Boolean))] : [];
+      $('chips').replaceChildren(...(groups.length < 2 ? [] : [null, ...groups].map((g) => h('button', { class: 'chip', tabindex: -1, 'aria-pressed': String(g === tag), onclick: () => { tag = g; draw(); } },
+        g ?? word('all'), h('small', {}, String(g ? line.options.filter((o) => o.group === g).length : line.options.length))))));
+      const box = $('scroll');
+      if (drawer.id === 'repair') {
+        box.replaceChildren(h('div', { class: 'rows' }, sheet.repairPrice ? h('button', { class: 'row', id: 'fix', tabindex: -1, onclick: repair }, h('span', {}, word('repairAll')), h('span', {}, str(sheet.repairPrice)))
+          : h('p', { class: 'empty' }, word(typeof sheet.body === 'number' ? 'whole' : 'unread')), !sheet.readable && h('p', { class: 'empty' }, word('noLooks'))));
+      } else if (!line) box.replaceChildren(h('p', { class: 'empty' }, word('noLooks')));
+      else box.replaceChildren(h('div', { class: SET[line.kind] }, line.options.filter((o) => !tag || o.group === tag || (line.first && o.n === 1)).map((o) => choice(line, o))));
+      const more = under(line);
+      $('extras').replaceChildren(...(more ? [h('h3', {}, h('span', {}, str(more.label)), h('span', {}, h('b'), str(more.price))), h('div', { class: SET[more.kind] }, more.options.map((o) => choice(more, o)))] : []));
+      const on = box.querySelector(line ? `[data-n="${at(line)}"]` : '#none');
+      box.scrollTop = on ? Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight / 2) : 0;
+    }
+    sync();
   }
 
-  function press(k) {
-    if (naming >= 0) {
-      const n = list(sheet.palette).length, by = { left: -1, right: 1, up: -4, down: 4 }[k];
-      if (by) { naming = Math.max(0, Math.min(n - 1, naming + by)); draw(); } else if (k === 'a' || k === 'enter') noted(naming); else if (k === 'b') { naming = -1; draw(); }
-      return;
-    }
-    const ids = list(sheet.drawers).map((d) => d.id), d = ids.indexOf(drawer);
-    if (k === 'b') return fold();
-    if (k === 'y' || k === 'enter') return send();
-    if (state.waiting) return;
-    if (k === 'lb' || k === 'rb') open(ids[(d + (k === 'rb' ? 1 : ids.length - 1)) % ids.length]);
-    else if (k === 'up' || k === 'down') { row += k === 'down' ? 1 : -1; draw(); }
-    else if (k === 'left' || k === 'right') change(k === 'right' ? 1 : -1);
-    else if (k === 'a') { if (here() === 'repair') repair(); }
-    else if (k === 'x') { if (drawer === 'repair') end(); else note(); }
-    else if (k === 'c') note();
-    else if (k === 'delete') end();
+  // What changes without the list being made again.
+  function sync() {
+    for (const b of document.querySelectorAll('[data-n]')) { b.setAttribute('aria-pressed', String(Number(b.dataset.n) === at(b.line))); if (b.line.kind === 'steps') b.toggleAttribute('data-on', Number(b.dataset.n) < at(b.line)); }
+    for (const b of $('tabs').children) b.toggleAttribute('data-changed', changed(sheet.lines[b.dataset.line]) || Boolean(under(sheet.lines[b.dataset.line]) && changed(under(sheet.lines[b.dataset.line]))));
+    for (const b of $('rail').children) b.toggleAttribute('data-changed', b.dataset.id === 'repair' ? state.repair === true : sheet.lines.some((l) => l.drawer === b.dataset.id && changed(l)));
+    $('fix')?.setAttribute('aria-pressed', String(state.repair === true));
+    $('chosen').replaceChildren(...(line ? [h('b', {}, line.options[at(line) - 1]?.name ?? ''), str(line.price)] : []));
+    const more = under(line), told = $('extras').querySelector('h3 b');
+    if (more && told) told.textContent = more.options[at(more) - 1]?.name ?? '';
+    shop.toggleAttribute('data-waiting', state.waiting === true); shop.toggleAttribute('data-fitting', state.fitting === true || Boolean(late));
+    foot();
   }
-  const KEYS = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', q: 'lb', e: 'rb', pageup: 'lb', pagedown: 'rb', enter: 'enter', escape: 'b', ' ': 'a', c: 'c', delete: 'delete' };
-  addEventListener('keydown', (e) => {
-    const k = KEYS[e.key.toLowerCase()];
-    if (!sheet || !k || (e.repeat && !k.match(/up|down|left|right/))) return;
-    e.preventDefault(); pad = false; press(k);
+
+  function foot() {
+    const fact = (label, value, bad) => h('li', { class: bad && 'bad' }, h('span', {}, label), h('b', {}, value));
+    const has = typeof sheet.body === 'number';
+    const bar = h('i'); bar.style.width = `${has ? Math.max(0, Math.min(100, sheet.body)) : 0}%`;
+    $('state').replaceChildren(...(has ? [fact(word('body'), `${sheet.body} %`, sheet.body < 100), h('li', { class: 'bar' }, bar), fact(word('windows'), str(sheet.windows), sheet.windows > 0), fact(word('doors'), str(sheet.doors), sheet.doors > 0)] : [h('li', {}, word('unread'))]));
+    const bill = list(state.bill);
+    $('bill').replaceChildren(...bill.map((b) => h('li', {}, h('button', { tabindex: -1, onclick: () => { const l = sheet.lines[b.line - 1]; if (l) show(l.drawer, l.under ? sheet.lines.find((x) => x.id === l.under) : l); else show('repair'); } }, h('span', {}, str(b.label)), h('span', {}, str(b.price))))));
+    $('labour').replaceChildren(word('labour'), h('div', {}, h('button', { tabindex: -1, onclick: () => labour(-1) }, '−'), h('b', {}, str(state.labourText)), h('button', { tabindex: -1, onclick: () => labour(1) }, '+')));
+    $('sum').replaceChildren(word('total'), h('strong', {}, str(state.total)));
+    $('note').toggleAttribute('data-told', Boolean(state.told) && !state.waiting);
+    $('note').textContent = state.waiting ? word('waiting') : str(state.told) || str(state.wheel);
+    $('done').textContent = word(state.waiting ? 'withdraw' : 'send');
+    $('done').disabled = !state.waiting && (!state.ready || state.fitting === true);
+    $('ways').replaceChildren(h('button', { tabindex: -1, onclick: () => tell('fold') }, word('fold')), h('button', { tabindex: -1, 'data-sure': sure, onclick: end }, word(sure ? 'sure' : 'end')));
+    const key = (what, keys) => h('span', {}, word(what), h('b', {}, keys));
+    $('hints').replaceChildren(...(pad ? [key('category', 'LB RB'), key('turn', 'A')] : [key('turn', word('drag')), key('zoom', word('wheelKey')), key('category', 'Tab')]), key(state.waiting ? 'withdraw' : 'hintSend', pad ? 'Y' : 'Enter'), key('hintFold', pad ? 'B' : 'Esc'));
+  }
+
+  // ---------------------------------------------------------------- the camera, keys, the controller
+
+  let held = null, by = [0, 0], queued = false;
+  stage.addEventListener('pointerdown', (e) => { held = [e.clientX, e.clientY]; stage.setPointerCapture(e.pointerId); stage.classList.add('turning'); });
+  stage.addEventListener('pointermove', (e) => {
+    if (!held) return;
+    by[0] -= (e.clientX - held[0]) / innerHeight * 240; by[1] += (e.clientY - held[1]) / innerHeight * 120; // degrees
+    held = [e.clientX, e.clientY];
+    if (!queued) { queued = true; setTimeout(() => { queued = false; tell('turn', by[0], by[1]); by = [0, 0]; }, 33); }
   });
+  for (const stop of ['pointerup', 'pointercancel']) stage.addEventListener(stop, () => { held = null; stage.classList.remove('turning'); });
+  stage.addEventListener('wheel', (e) => tell('zoom', Math.sign(e.deltaY)), { passive: true });
+
+  // Along what is shown, from what is chosen.
+  function move(step) {
+    if (drawer.id === 'repair') return repair();
+    if (!line) return;
+    const shown = [...$('scroll').querySelectorAll('[data-n]')], now = shown.findIndex((b) => Number(b.dataset.n) === at(line));
+    const b = shown[now < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, now + step))];
+    if (b) { pick(line, Number(b.dataset.n)); b.scrollIntoView({ block: 'nearest' }); }
+  }
+  function next(step, all, now, go) { if (all.length) go(all[(all.indexOf(now) + step + all.length) % all.length]); }
+  function press(k) {
+    if (k === 'fold') return tell('fold');
+    if (k === 'send') return send();
+    if (state.waiting) return;
+    const columns = line ? COLUMNS[line.kind] ?? 1 : 1;
+    if (k === 'left' || k === 'right') move(k === 'right' ? 1 : -1);
+    else if (k === 'up' || k === 'down') move(k === 'down' ? columns : -columns);
+    else if (k === 'before' || k === 'after') next(k === 'after' ? 1 : -1, list(sheet.drawers), drawer, (d) => show(d.id));
+    else if (k === 'line' || k === 'back') next(k === 'line' ? 1 : -1, linesOf(drawer.id), line, (l) => show(drawer.id, l));
+    else if (k === 'do') { if (drawer.id === 'repair') repair(); else tell('turn', 45, 0); }
+    else if (k === 'end') end();
+  }
+  const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyQ: 'back', KeyE: 'line', PageUp: 'back', PageDown: 'line', Tab: 'after', Enter: 'send', NumpadEnter: 'send', Escape: 'fold', Space: 'do', Delete: 'end' };
+  const TURN = { KeyA: ['turn', -8, 0], KeyD: ['turn', 8, 0], KeyW: ['turn', 0, 5], KeyS: ['turn', 0, -5], NumpadAdd: ['zoom', -1], NumpadSubtract: ['zoom', 1] };
+  const PAD = { a: 'do', b: 'fold', x: 'line', y: 'send', lb: 'before', rb: 'after', up: 'up', down: 'down', left: 'left', right: 'right' };
+  addEventListener('keydown', (e) => {
+    if (!sheet || e.ctrlKey || e.altKey) return;
+    if (TURN[e.code]) { e.preventDefault(); return tell(...TURN[e.code]); }
+    const k = e.code === 'Tab' && e.shiftKey ? 'before' : KEYS[e.code];
+    if (!k) return;
+    e.preventDefault();
+    if (e.repeat && !/^Arrow/.test(e.code)) return;
+    if (pad) { pad = false; foot(); }
+    press(k);
+  });
+
+  // ---------------------------------------------------------------- messages
+
+  function start(m) {
+    const before = sheet?.id ?? shop.dataset.id;
+    sheet = { ...m.sheet };
+    for (const name of ['accent', 'surface']) if (HEX.test(sheet.theme?.[name])) document.documentElement.style.setProperty(`--${name}`, sheet.theme[name]);
+    const s = sheet.swatches ?? {}, groups = list(s.groups);
+    sheet.names = str(s.names).split('|'); sheet.hexes = str(s.hexes).split('|').map((x) => x && `#${x}`);
+    sheet.groupOf = sheet.names.map((_, i) => (i < s.paints ? groups.findLast((g) => g.from <= i + 1)?.label : null));
+    sheet.lines = list(sheet.lines).map(unpack);
+    sheet.lines.forEach((l, i) => { l.i = i; });
+    state = m.state ?? {}; state.at = list(state.at);
+    $('who').textContent = str(sheet.vehicle) || word('title'); $('sub').textContent = str(sheet.papers);
+    $('rail').replaceChildren(...list(sheet.drawers).map((d) => h('button', { 'data-id': d.id, tabindex: -1, onclick: () => show(d.id) }, icon(d.icon), str(d.label))));
+    $('sheet').title = str(sheet.client);
+    shop.hidden = false; sure = false;
+    const same = String(before) === String(sheet.id) && drawer;
+    shop.dataset.id = sheet.id;
+    show(same ? drawer.id : list(sheet.drawers)[0].id, same && line ? sheet.lines.find((l) => l.id === line.id) : null);
+  }
   addEventListener('message', (e) => {
     const m = e.data;
     if (!m || typeof m !== 'object') return;
-    if (m.close) { flush(); sheet = null; shop.hidden = true; chest.replaceChildren(); card.replaceChildren(); return; }
-    if (m.sheet) {
-      if (shop.dataset.id !== String(m.sheet.id)) { drawer = 'repair'; row = 0; }
-      sheet = m.sheet; sheet.lines = list(sheet.lines); naming = -1; sure = false; shop.dataset.id = sheet.id; shop.hidden = false;
-    }
+    if (m.close) { flush(); sheet = null; shop.hidden = true; return; }
+    if (m.sheet) return start(m);
     if (!sheet) return;
-    if (m.colours && line(m.colours.line - 1)) line(m.colours.line - 1).colours = list(m.colours.list);
-    if (m.state) { state = m.state; state.at = list(state.at); if (late) state.at[late[0]] = late[1]; }
-    if (m.pad) { pad = true; press(m.pad); return; }
-    draw();
+    if (m.state) { state = m.state; state.at = list(state.at); if (late) state.at[late[0]] = late[1]; draw(); }
+    if (m.pad && PAD[m.pad]) { if (!pad) pad = true; press(PAD[m.pad]); if (sheet) foot(); }
   });
-  if (typeof GetParentResourceName === 'function') fetch(`https://${GetParentResourceName()}/ready`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+  if (resource) fetch(`https://${resource}/ready`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
 })();

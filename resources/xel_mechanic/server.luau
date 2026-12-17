@@ -30,65 +30,122 @@ local function plain(hash: any): string?
 end
 
 ---------------------------------------------------------------------------
--- What fits on what
+-- What there is to fit
 ---------------------------------------------------------------------------
 
--- No call of the platform lists the parts a model takes. But every car says what it wears, and the game gives
--- cars of one model different parts: so each car seen adds to what is known of its kit.
+-- The game numbers everything by its name.
+local function joaat(text: string): string
+	local h = 0
+	for i = 1, #text do
+		h = bit32.band(h + text:byte(i), 0xFFFFFFFF)
+		h = bit32.band(h + bit32.lshift(h, 10), 0xFFFFFFFF)
+		h = bit32.bxor(h, bit32.rshift(h, 6))
+	end
+	h = bit32.band(h + bit32.lshift(h, 3), 0xFFFFFFFF)
+	h = bit32.bxor(h, bit32.rshift(h, 11))
+	return string.format("%x", bit32.band(h + bit32.lshift(h, 15), 0xFFFFFFFF))
+end
 
-local named = {} -- slot -> true: those with a line of their own in parts.luau
+-- Every colour and material, once, as the page gets them: {id, hex, group}. The place in it is what an option says.
+local swatches, place_of = {}, {}
+for _, group in Colours do
+	for _, c in group.colours do
+		table.insert(swatches, { id = c[1], hex = Measured[c[1]] or c[2], group = group.id, fr = c[3] })
+		place_of[c[1]] = #swatches
+	end
+end
+local PAINTS = #swatches
+for _, f in Finishes do
+	table.insert(swatches, { id = f[1], hex = f[2], fr = f[3], en = f[4] })
+	place_of[f[1]] = #swatches
+end
+
+local function colour_name(at: number): string
+	local s = swatches[at]
+	if XEL.language(Config.locale) == "fr" then
+		return s.fr
+	end
+	return s.en or (s.id:gsub("_", " "):gsub("^%l", string.upper))
+end
+
+-- The options of a line that are the same for every car, made the first time they are needed. {h, x, c, hex, tag, n, label}:
+-- the part, the one that goes with it, its swatch or colour, its style, its number in that style, its name.
+local everywhere = {} -- line -> options
+local lines_by_id = {}
 for _, drawer in Drawers do
-	for _, part in drawer.parts do
-		part.slot = plain(part.slot)
-		named[part.slot] = true
+	for _, def in drawer.lines do
+		def.key = joaat(def.slot)
+		def.extraKey = def.extra and joaat(def.extra[1]) or nil
+		lines_by_id[def.id] = def
 	end
 end
 
-local MOST = 120 -- parts kept for one spot of a model
-local known = {} -- kit -> slot -> {part -> true}
-local sizes = {} -- the same, how many
-local refused = {} -- kit .. part -> {citizen id -> true}: whose game said that a car of that kit didn't take it
-local colours = table.clone(Colours) -- paint -> name of the palette
-local loaded = false
-local palette = {} -- name -> its place in Config.palette
-for i, c in Config.palette do
-	palette[c[1]] = i
-end
-
--- True when it wasn't known.
-local function note(kit: string, slot: string, item: string): boolean
-	known[kit] = known[kit] or {}
-	sizes[kit] = sizes[kit] or {}
-	local list = known[kit][slot] or {}
-	local n = sizes[kit][slot] or 0
-	if list[item] or n >= MOST then
-		return false
+local function add_parts(options, groups)
+	local counts = {}
+	for _, o in options do
+		counts[o.tag] = (counts[o.tag] or 0) + 1
 	end
-	list[item] = true
-	known[kit][slot], sizes[kit][slot] = list, n + 1
-	return true
-end
-
-for kit, slots in Known do
-	for slot, items in slots do
-		for _, item in items do
-			note(kit, slot, item)
+	for _, group in groups or {} do
+		for h in group[2]:gmatch("%x+") do
+			counts[group[1]] = (counts[group[1]] or 0) + 1
+			table.insert(options, { h = h, tag = group[1], n = counts[group[1]] })
 		end
 	end
 end
 
--- One player's word isn't enough to take a part off everybody's sheet.
-local function hopeless(kit: string, item: string): boolean
-	local who = refused[kit .. item]
-	return who ~= nil and next(who, next(who)) ~= nil
+local function options_everywhere(def)
+	local options = everywhere[def.id]
+	if options then
+		return options
+	end
+	options = {}
+	if def.colours then
+		for at = 1, PAINTS do
+			local id = swatches[at].id
+			table.insert(options, { h = joaat(def.name .. id), x = def.extra and joaat(def.extra[2] .. id) or nil, c = at })
+		end
+	elseif def.made then
+		local have = {}
+		for id in (Made[def.made] or ""):gmatch("[%w_]+") do
+			have[id] = true
+		end
+		for at = PAINTS + 1, #swatches do
+			if have[swatches[at].id] then
+				table.insert(options, { h = joaat(def.name .. swatches[at].id), c = at })
+			end
+		end
+	elseif def.wraps then
+		for _, finish in { "gloss", "matte", "met", "chrome", "flip" } do
+			for id in (Wraps[finish] or ""):gmatch("[%w_]+") do
+				if place_of[id] then
+					table.insert(options, { h = joaat(`{def.name}{finish}_{id}`), c = place_of[id], tag = finish })
+				end
+			end
+		end
+	elseif def.choices then
+		for i, choice in def.choices do
+			table.insert(options, { h = joaat(def.name .. choice[1]), hex = choice[2], n = i, label = not def.numbered and not choice[2] and name_of("choices", choice[1]) or nil })
+		end
+	else
+		add_parts(options, Common[def.parts])
+	end
+	everywhere[def.id] = options
+	return options
 end
 
-local function write(sql: string, values)
-	db.run(sql, values, function(_, problem)
-		if problem then
-			print(`database: {problem}`)
-		end
-	end)
+-- kit -> part -> {citizen id -> true}: whose game said that a vehicle of that kit didn't take it. One player's word isn't
+-- enough to take a part off everybody's sheet.
+local refused = {}
+local not_for = {} -- kit -> part -> true, from measured.luau
+for kit, list in Refused do
+	not_for[kit] = {}
+	for h in list:gmatch("%x+") do
+		not_for[kit][h] = true
+	end
+end
+local function hopeless(kit: string, h: string): boolean
+	local who = refused[kit] and refused[kit][h]
+	return not_for[kit] ~= nil and not_for[kit][h] == true or who ~= nil and next(who, next(who)) ~= nil
 end
 
 -- {kit, parts = {slot -> part}} of looks as the platform gives them; nil for rubbish.
@@ -107,62 +164,6 @@ local function read_looks(looks: any)
 		parts[slot] = parts[slot] or item
 	end
 	return { kit = kit, parts = parts }
-end
-
-local function learn(looks)
-	if not looks or not loaded then
-		return
-	end
-	for slot, item in looks.parts do
-		if (named[slot] or Config.unnamed.enabled) and note(looks.kit, slot, item) then
-			write("INSERT INTO xel_mechanic_parts(kit, slot, item) VALUES(?, ?, ?) ON CONFLICT DO NOTHING", { looks.kit, slot, item })
-		end
-	end
-end
-
-XEL.thread(function()
-	write("CREATE TABLE IF NOT EXISTS xel_mechanic_parts(kit TEXT NOT NULL, slot TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY(kit, slot, item))", {})
-	write("CREATE TABLE IF NOT EXISTS xel_mechanic_colours(item TEXT PRIMARY KEY, colour TEXT NOT NULL)", {})
-	local function all(sql: string)
-		return (XEL.await(function(resolve)
-			db.all(sql, {}, resolve)
-		end))
-	end
-	for _, row in all("SELECT kit, slot, item FROM xel_mechanic_parts") or {} do
-		note(row.kit, row.slot, row.item)
-	end
-	for _, row in all("SELECT item, colour FROM xel_mechanic_colours") or {} do
-		if palette[row.colour] then
-			colours[row.item] = row.colour
-		end
-	end
-	loaded = true
-end)
-
--- The vehicles around, a few at a time: those people sit in and, where the platform lists them (FasterMP after
--- build 194), all that stand or drive there.
-local cursor = 0
-if Config.learn > 0 and type(car_looks) == "function" then
-	set_interval(Config.learn * 1000, function()
-		local list = {}
-		if type(objects) == "function" then
-			for _, o in objects() do
-				if o.kind == "vehicle" then
-					table.insert(list, o.id)
-				end
-			end
-		else
-			for _, p in players() do
-				if type(p.car) == "table" then
-					table.insert(list, p.car.object)
-				end
-			end
-		end
-		for _ = 1, math.min(25, #list) do
-			cursor = cursor % #list + 1
-			learn(read_looks(car_looks(list[cursor])))
-		end
-	end)
 end
 
 ---------------------------------------------------------------------------
@@ -280,6 +281,30 @@ end)
 -- The job sheet
 ---------------------------------------------------------------------------
 
+local function word(key: string): string
+	return name_of("page", key)
+end
+
+-- "blue_50", "black_05": a colour, and how much light goes through.
+local function hue(id: string): string
+	local name, much = id:match("^(.-)_(%d+)$")
+	return name and `{name_of("hues", name)} {tonumber(much)} %` or name_of("hues", id)
+end
+
+local function option_name(line, at: number): string
+	local o = line.options[at]
+	if o.first then
+		return word(o.h == nil and line.def.parts and "none" or "own")
+	elseif o.c then
+		return o.tag and `{colour_name(o.c)}, {name_of("styles", o.tag):lower()}` or colour_name(o.c)
+	elseif o.hex then
+		return hue(line.def.choices[o.n][1])
+	elseif o.tag then
+		return `{name_of("styles", o.tag)} {o.n}`
+	end
+	return o.label or (word("option"):gsub("{n}", tostring(o.n)))
+end
+
 -- What is chosen and differs from what the vehicle came with, and the sum.
 local function bill(job): (any, number)
 	local lines, sum = {}, 0
@@ -288,12 +313,9 @@ local function bill(job): (any, number)
 		sum += job.repairPrice
 	end
 	for i, line in job.lines do
-		local at = job.at[i]
-		if at ~= line.own then
-			local colour = line.colour and colours[line.items[at]]
-			local what = colour and name_of("colours", colour) or name_of("page", "option"):gsub("{n}", tostring(at))
-			table.insert(lines, { label = say("line", { part = line.label, what = what }), price = line.price })
-			sum += line.price
+		if job.at[i] ~= line.own then
+			table.insert(lines, { line = i, label = say("line", { part = line.full, what = option_name(line, job.at[i]) }), price = line.def.price })
+			sum += line.def.price
 		end
 	end
 	return lines, sum
@@ -308,11 +330,11 @@ end
 local function wheel_text(job): string
 	local p, inside = wheel(job.object)
 	if not p then
-		return inside and say("needDriver", { name = job.client.fullname }) or name_of("page", "wheelNone")
+		return inside and say("needDriver", { name = job.client.fullname }) or word("wheelNone")
 	elseif p.id == job.m.source then
-		return name_of("page", "wheelYou")
+		return word("wheelYou")
 	elseif p.id == job.client.source then
-		return (name_of("page", "wheel"):gsub("{(name)}", { name = job.client.fullname }))
+		return (word("wheel"):gsub("{(name)}", { name = job.client.fullname }))
 	end
 	return say("other", { name = job.client.fullname })
 end
@@ -321,9 +343,10 @@ local function state(job)
 	local lines, sum = bill(job)
 	local shown = {}
 	for i, line in lines do
-		shown[i] = { label = line.label, price = XEL.money(line.price) }
+		shown[i] = { line = line.line, label = line.label, price = XEL.money(line.price) }
 	end
 	job.wheelText = wheel_text(job)
+	local p = wheel(job.object)
 	return {
 		at = job.at,
 		repair = job.repair,
@@ -335,6 +358,7 @@ local function state(job)
 		fitting = job.fitting == true,
 		waiting = job.quote ~= nil,
 		wheel = job.wheelText,
+		driver = p and p.id or nil,
 		told = job.told,
 	}
 end
@@ -343,16 +367,61 @@ local function update(job)
 	send(job, { state = state(job) })
 end
 
-local function may_name(player): boolean
-	return player:can(Config.naming) or player.job.grade.isBoss == true
-end
-
-local function colours_of(line)
-	local list = {}
-	for i, item in line.items do
-		list[i] = colours[item] or ""
+-- What the page needs of a line, small enough for one message: "3-250" for swatches that follow each other.
+local function public_line(line)
+	local def, options = line.def, line.options
+	local out = {
+		drawer = line.drawer,
+		label = line.label,
+		price = XEL.money(def.price),
+		own = line.own,
+		count = #options,
+		named = def.made ~= nil or nil, -- these look alike: their names are shown
+		under = def.under,
+		id = def.id,
+		view = def.view,
+		first = options[1].first and option_name(line, 1) or nil,
+	}
+	local start = options[1].first and 2 or 1
+	local o = options[start]
+	if o.c then
+		local runs, from, last = {}, nil, nil
+		for i = start, #options do
+			local c = options[i].c
+			if last and c == last + 1 then
+				last = c
+			else
+				if from then
+					table.insert(runs, `{from}-{last}`)
+				end
+				from, last = c, c
+			end
+		end
+		table.insert(runs, `{from}-{last}`)
+		out.swatches = table.concat(runs, " ")
+	elseif def.choices then
+		out.steps = def.numbered
+		out.names, out.hex = {}, o.hex and {} or nil
+		for i = start, #options do
+			table.insert(out.names, option_name(line, i))
+			if o.hex then
+				table.insert(out.hex, options[i].hex)
+			end
+		end
 	end
-	return list
+	if o.tag then
+		out.tags = {}
+		local before
+		for i = start, #options do
+			local tag = options[i].tag
+			if tag ~= before then
+				table.insert(out.tags, { label = name_of("styles", tag), count = 0 })
+				before = tag
+			end
+			out.tags[#out.tags].count += 1
+		end
+	end
+	return out
 end
 
 local function show(job)
@@ -361,30 +430,25 @@ local function show(job)
 		words[key] = text
 	end
 	words.waiting = words.waiting:gsub("{(name)}", { name = job.client.fullname })
-	local drawers, lines, tins = { { id = "repair", label = name_of("drawers", "repair") } }, {}, {}
+	local drawers, lines = { { id = "repair", icon = "repair", label = name_of("drawers", "repair") } }, {}
 	for _, d in Drawers do
-		table.insert(drawers, { id = d.id, label = name_of("drawers", d.id) })
-	end
-	if Config.unnamed.enabled then
-		table.insert(drawers, { id = "unnamed", label = name_of("drawers", "unnamed") })
+		table.insert(drawers, { id = d.id, icon = d.icon, view = d.view, label = name_of("drawers", d.id) })
 	end
 	for i, line in job.lines do
-		lines[i] = {
-			drawer = line.drawer,
-			label = line.label,
-			price = XEL.money(line.price),
-			own = line.own,
-			count = #line.items,
-			colours = line.colour and colours_of(line) or nil,
-		}
+		lines[i] = public_line(line)
 	end
-	for i, c in Config.palette do
-		tins[i] = { id = c[1], hex = c[2], label = name_of("colours", c[1]) }
+	local names, hexes, groups = {}, {}, {}
+	for i, s in swatches do
+		names[i], hexes[i] = colour_name(i), s.hex:sub(2)
+		if s.group and (#groups == 0 or groups[#groups].id ~= s.group) then
+			table.insert(groups, { id = s.group, label = name_of("groups", s.group), from = i })
+		end
 	end
 	send(job, {
 		sheet = {
 			id = job.id,
 			words = words,
+			theme = XEL.shared.config.theme,
 			vehicle = job.label,
 			papers = job.papers,
 			client = if job.client == job.m then words.self else (words.client:gsub("{(name)}", { name = job.client.fullname })),
@@ -393,65 +457,77 @@ local function show(job)
 			doors = job.doors,
 			repairPrice = job.repairPrice > 0 and XEL.money(job.repairPrice) or nil,
 			readable = job.kit ~= nil,
+			spot = job.spot,
 			drawers = drawers,
 			lines = lines,
-			palette = tins,
-			naming = may_name(job.m),
+			swatches = { names = table.concat(names, "|"), hexes = table.concat(hexes, "|"), groups = groups, paints = PAINTS },
 			labour = Config.labour,
 		},
 		state = state(job),
 	})
 end
 
--- The lines of the sheet: the spots this vehicle has, where something else is known to fit.
-local function lines_of(kit: string, own)
+-- On the bill, a line stands alone: "Main paint, finish".
+local function full_name(def, drawer: string): string
+	local id = def.under or def.id
+	local name = (texts().full or english.full)[id] or name_of("parts", id)
+	if def.under then
+		return `{name}, {name_of("parts", def.id):lower()}`
+	end
+	return drawer == "materials" and `{name}, {name_of("drawers", drawer):lower()}` or name
+end
+
+-- The lines of the sheet for this vehicle: `worn`: slot -> part. Colours, materials and finishes need a place that is there already;
+-- a part can go where there is none.
+local function lines_of(kit: string, worn)
 	local lines = {}
-	local function add(drawer: string, label: string, slot: string, price: number, part)
-		local item = own[slot]
-		if not item then
-			return -- nothing there now: the server couldn't take it off again
-		end
-		local set = { [item] = true }
-		for k, slots in known do
-			if k == kit or part.shared then
-				for other in slots[slot] or {} do
-					set[other] = true
+	for _, drawer in Drawers do
+		for _, def in drawer.lines do
+			local mine = worn[def.key]
+			if mine or not (def.colours or def.made or def.under) then
+				local all = options_everywhere(def)
+				local own = def.parts and Models[kit] and Models[kit][def.parts]
+				if own then
+					-- Its own parts first.
+					local list = {}
+					add_parts(list, own)
+					if #all > 0 then
+						local more = {}
+						for _, o in list do
+							more[o.tag] = (more[o.tag] or 0) + 1
+						end
+						for _, o in all do
+							o = table.clone(o)
+							o.n += more[o.tag] or 0
+							table.insert(list, o)
+						end
+					end
+					all = list
+				end
+				local options, at = {}, nil
+				for _, o in all do
+					if o.h == mine or not hopeless(kit, o.h) then
+						table.insert(options, o)
+						at = o.h == mine and #options or at
+					end
+				end
+				if #options > 0 and not at then
+					table.insert(options, 1, { first = true, h = mine })
+					at = 1
+				end
+				if #options > 1 then
+					local label = name_of("parts", def.id)
+					table.insert(lines, {
+						def = def,
+						drawer = drawer.id,
+						label = label,
+						full = full_name(def, drawer.id),
+						options = options,
+						own = at,
+						tried = {}, -- part -> true
+					})
 				end
 			end
-		end
-		local items = {}
-		for other in set do
-			if other == item or not hopeless(kit, other) then
-				table.insert(items, other)
-			end
-		end
-		-- Colours with a name come first, in the order of the palette.
-		local function rank(h: string): number
-			return part.colour and colours[h] and palette[colours[h]] or 1000
-		end
-		table.sort(items, function(a, b)
-			local x, y = rank(a), rank(b)
-			return if x ~= y then x < y else a < b
-		end)
-		if #items > 1 then
-			table.insert(lines, { drawer = drawer, label = label, slot = slot, price = price, items = items, own = table.find(items, item), colour = part.colour })
-		end
-	end
-	for _, drawer in Drawers do
-		for _, part in drawer.parts do
-			add(drawer.id, name_of("parts", part.id), part.slot, part.price or drawer.price, part)
-		end
-	end
-	if Config.unnamed.enabled then
-		local rest = {}
-		for slot in own do
-			if not named[slot] then
-				table.insert(rest, slot)
-			end
-		end
-		table.sort(rest)
-		for _, slot in rest do
-			add("unnamed", (name_of("parts", "unnamed"):gsub("{slot}", slot)), slot, Config.unnamed.price, {})
 		end
 	end
 	return lines
@@ -461,33 +537,81 @@ end
 -- On the vehicle, and off it again
 ---------------------------------------------------------------------------
 
--- {{slot, part}} of every spot that was changed at least once, as it should be now.
+-- What the vehicle should wear now, of everything that was touched: the parts to put on, {slot, part}, those to take off, and
+-- those that have to be on it for what was chosen to be sold.
 local function wanted(job)
-	local parts = {}
+	local put, off, must = {}, table.clone(job.off), {}
+	local taken = {} -- spots that have what they should
+	for i, line in job.lines do
+		if job.at[i] ~= line.own then
+			local o = line.options[job.at[i]]
+			local slot = line.real or line.def.key
+			taken[slot] = true
+			table.insert(put, { slot, o.h })
+			table.insert(must, o.h)
+			if o.x then
+				table.insert(put, { line.def.extraKey, o.x })
+			end
+		end
+	end
+	local back = {}
 	for i in job.touched do
 		local line = job.lines[i]
-		table.insert(parts, { line.slot, line.items[job.at[i]] })
+		local slot = line.real or line.def.key
+		-- Two lines can be about the same spot, as a wrap and a design: the one that was chosen counts.
+		if not taken[slot] then
+			if not job.worn[slot] then
+				for h in line.tried do
+					table.insert(off, h)
+				end
+			elseif not back[slot] then
+				back[slot] = true
+				table.insert(put, { slot, job.worn[slot] })
+				local x = line.def.extraKey
+				if x and job.worn[x] then
+					table.insert(put, { x, job.worn[x] })
+				end
+			end
+		end
 	end
-	return parts
+	return { what = "fit", kit = job.kit, put = put, off = off }, must
 end
 
--- Their game says these spots didn't take their part: back to the vehicle's own there.
-local function take_back(job, parts, left)
-	local slots = {}
-	for _, slot in type(left) == "table" and left or {} do
-		slots[slot] = true
+-- What their game found on the vehicle: the spot each part really has, and what is missing of `must`.
+local function heard(job, must, worn): any
+	local slots, missing = {}, {}
+	for _, pair in type(worn) == "table" and worn or {} do
+		local slot, h = type(pair) == "table" and plain(pair[1]), type(pair) == "table" and plain(pair[2])
+		if slot and h then
+			slots[h] = slot
+		end
 	end
-	for _, pair in parts do
-		for i in job.touched do
-			local line = job.lines[i]
-			-- Not if something else was chosen since, nor for its own part.
-			if slots[pair[1]] and line.slot == pair[1] and line.items[job.at[i]] == pair[2] and job.at[i] ~= line.own then
-				local key = job.kit .. pair[2]
-				refused[key] = refused[key] or {}
-				refused[key][job.client.citizenid] = true
-				job.at[i] = line.own
-				job.told, job.again = say("refusedPart"), true
-			end
+	for i in job.touched do
+		local line = job.lines[i]
+		local h = line.options[job.at[i]].h
+		if h and slots[h] and job.at[i] ~= line.own then
+			line.real = slots[h]
+		end
+	end
+	for _, h in must do
+		if not slots[h] then
+			missing[h] = true
+		end
+	end
+	return missing
+end
+
+-- What didn't take is off the bill, and its line is back at the vehicle's own.
+local function take_back(job, missing)
+	for i in job.touched do
+		local line = job.lines[i]
+		local h = line.options[job.at[i]].h
+		if h and missing[h] and job.at[i] ~= line.own then
+			refused[job.kit] = refused[job.kit] or {}
+			refused[job.kit][h] = refused[job.kit][h] or {}
+			refused[job.kit][h][job.client.citizenid] = true
+			job.at[i] = line.own
+			job.told, job.again = say("refusedPart"), true
 		end
 	end
 end
@@ -503,20 +627,20 @@ local function put_on(job)
 	XEL.thread(function()
 		repeat
 			job.again = false
-			local parts = wanted(job)
+			local order, must = wanted(job)
 			local source, no = hands(job)
 			if source then
-				local said, left = their_game(source, { what = "fit", kit = job.kit, parts = parts })
+				local said, worn = their_game(source, order)
 				if job.over then
 					return
 				elseif said == "ok" then
-					take_back(job, parts, left)
+					take_back(job, heard(job, must, worn))
 				else
 					job.told = say(said)
 				end
-			elseif select(2, wheel(job.object)) then
+			elseif select(2, wheel(job.object)) or #order.put == 0 then
 				job.told = say(no, { name = job.client.fullname })
-			elseif not set_car_looks(job.object, { kit = job.kit, parts = parts }) then
+			elseif not set_car_looks(job.object, { kit = job.kit, parts = order.put }) then
 				-- With nobody inside, the platform shows it to everyone by itself.
 				job.told = say("cant")
 			end
@@ -531,44 +655,66 @@ local function hold(object: number, on_: boolean): boolean
 	return call("xel_core", "holdLooks", object, on_) == true
 end
 
--- Everything that was changed goes back: by the game at the wheel, and in what the server keeps of the vehicle.
+-- Vehicles that get their own parts back: object -> {order, clean}. Asked again until the server has seen it done for a
+-- while: the game at the wheel may have been about to tell it what it wore a moment ago. Only then the core looks at them again.
+local restoring = {}
+
+local function put_back(object: number, order)
+	local p = wheel(object)
+	if p then
+		net.emit(p.id, "xel_mechanic:back", order)
+	end
+	if #order.put > 0 then
+		set_car_looks(object, { kit = order.kit, parts = order.put })
+	end
+end
+
+local function restored(object: number, order): boolean
+	local looks = read_looks(car_looks(object))
+	if not looks then
+		return true
+	end
+	for _, pair in order.put do
+		if looks.parts[pair[1]] ~= pair[2] then
+			return false
+		end
+	end
+	for _, item in looks.parts do
+		if table.find(order.off, item) then
+			return false
+		end
+	end
+	return true
+end
+
+set_interval(3000, function()
+	for object, r in table.clone(restoring) do
+		if not car_model(object) then
+			restoring[object] = nil
+		elseif restored(object, r.order) then
+			r.clean += 1
+			if r.clean >= 4 then
+				restoring[object] = nil
+				hold(object, false)
+			end
+		else
+			r.clean = 0
+			put_back(object, r.order)
+		end
+	end
+end)
+
 local function undo(job)
-	if next(job.touched) == nil then
+	if next(job.touched) == nil and #job.off == 0 then
 		hold(job.object, false)
 		return
 	end
-	local parts = {}
-	for i in job.touched do
-		local line = job.lines[i]
-		table.insert(parts, { line.slot, line.items[line.own] })
+	for i, line in job.lines do
+		job.at[i] = line.own
 	end
-	local function back()
-		local p = wheel(job.object)
-		if p then
-			net.emit(p.id, "xel_mechanic:back", { kit = job.kit, parts = parts })
-		end
-		set_car_looks(job.object, { kit = job.kit, parts = parts })
-	end
-	back()
-	-- Their game may have been about to tell the server what it wore a moment ago. The core looks at the vehicle
-	-- again only once that can't come any more.
-	for _, ms in { 3000, 12000 } do
-		set_timeout(ms, function()
-			if cars[job.object] then
-				return -- somebody works on it again
-			end
-			local now_ = read_looks(car_looks(job.object))
-			for _, pair in now_ and parts or {} do
-				if now_.parts[pair[1]] ~= pair[2] then
-					back()
-					break
-				end
-			end
-			if ms == 12000 then
-				hold(job.object, false)
-			end
-		end)
-	end
+	local order = wanted(job)
+	restoring[job.object] = { order = order, clean = 0 }
+	put_back(job.object, order)
 end
 
 local function let_go(job)
@@ -687,11 +833,11 @@ local function work(job, q, account: string)
 	end
 	-- On the vehicle for sure, before anybody pays.
 	local source, no = hands(job)
-	if source and #q.parts > 0 then
-		local said, left = their_game(source, { what = "fit", kit = job.kit, parts = q.parts })
+	if source and #q.must > 0 then
+		local said, worn = their_game(source, q.order)
 		if said ~= "ok" then
 			no = said
-		elseif type(left) == "table" and #left > 0 then
+		elseif next(heard(job, q.must, worn)) then
 			no = "refusedPart"
 		else
 			source, no = hands(job)
@@ -718,8 +864,9 @@ local function work(job, q, account: string)
 	end
 	-- Paid. Whatever happens from here on, the parts are theirs.
 	let_go(job)
-	if #q.parts > 0 then
-		set_car_looks(job.object, { kit = job.kit, parts = q.parts })
+	local order = wanted(job) -- with the spots their game named
+	if #order.put > 0 then
+		set_car_looks(job.object, { kit = job.kit, parts = order.put })
 	end
 	hold(job.object, false)
 	local parts, total = q.sum, q.total
@@ -745,7 +892,8 @@ local function quote(job)
 	if job.told then
 		return update(job)
 	end
-	local q = { total = sum + job.labour, sum = sum, labour = job.labour, repair = job.repair and job.repairPrice or 0, parts = wanted(job) }
+	local order, must = wanted(job)
+	local q = { total = sum + job.labour, sum = sum, labour = job.labour, repair = job.repair and job.repairPrice or 0, order = order, must = must }
 	job.quote = q
 	local items = {}
 	if q.labour > 0 then
@@ -826,7 +974,22 @@ local function open(m, client, place, object: number)
 			looks.parts[slot] = kept.parts[slot] or looks.parts[slot]
 		end
 	end
-	learn(looks)
+	-- Parts of another job that are still to come off aren't its own.
+	local off, before = {}, restoring[object]
+	if looks and before and before.order.kit == looks.kit then
+		off = before.order.off
+		for _, pair in before.order.put do
+			looks.parts[pair[1]] = pair[2]
+		end
+		for slot, item in looks.parts do
+			if table.find(off, item) then
+				looks.parts[slot] = nil
+			end
+		end
+	end
+	restoring[object] = nil
+	-- Where it stands and which way, for the mechanic's camera: what their game says, if it is where the server sees them.
+	local spot = { x = p.pos.x, y = p.pos.y, z = p.pos.z, heading = tonumber(data.heading) or 0 }
 	local rule = Config.repair
 	local body = tonumber(data.body)
 	body = body and body == body and math.clamp(body, 0, 1) or nil
@@ -848,8 +1011,11 @@ local function open(m, client, place, object: number)
 		company = m.job.name,
 		object = object,
 		kit = looks and looks.kit or nil,
+		worn = looks and looks.parts or {}, -- what it came with: slot -> part
+		off = off,
+		spot = spot,
 		lines = looks and lines_of(looks.kit, looks.parts) or {},
-		at = {}, -- line -> which of its items is chosen
+		at = {}, -- line -> which of its options is chosen
 		touched = {}, -- line -> true once it was changed
 		label = held and paper and paper.label or nil,
 		papers = if not held then say("noPapers") elseif paper then say("papers", { plate = paper.plate }) else nil,
@@ -940,10 +1106,20 @@ local press = {}
 
 function press.pick(job, i, at)
 	local line = type(i) == "number" and job.lines[i]
-	if not line or not XEL.int(at, 1, #line.items) or job.at[i] == at then
+	if not line or not XEL.int(at, 1, #line.options) or job.at[i] == at then
 		return
 	end
 	job.at[i], job.touched[i], job.told = at, true, nil
+	local h = line.options[at].h
+	if at ~= line.own then
+		line.tried[h] = true
+		-- One spot, one part: another line about it goes back to what was there.
+		for k, other in job.lines do
+			if k ~= i and (other.real or other.def.key) == (line.real or line.def.key) then
+				job.at[k] = other.own
+			end
+		end
+	end
 	put_on(job)
 end
 
@@ -958,24 +1134,6 @@ function press.labour(job, amount)
 		job.labour, job.told = n, nil
 		update(job)
 	end
-end
-
--- The platform gives no way to read the colour of a paint: somebody who sees it says which it is, once for all.
-function press.name(job, i, colour)
-	local line = type(i) == "number" and job.lines[i]
-	if not line or not line.colour or type(colour) ~= "string" or not palette[colour] or not may_name(job.m) then
-		return
-	end
-	local item = line.items[job.at[i]]
-	colours[item] = colour
-	write("INSERT INTO xel_mechanic_colours(item, colour) VALUES(?, ?) ON CONFLICT(item) DO UPDATE SET colour = excluded.colour", { item, colour })
-	job.told = say("namedColour", { colour = name_of("colours", colour) })
-	for n, other in job.lines do
-		if other.colour and table.find(other.items, item) then
-			send(job, { colours = { line = n, list = colours_of(other) } })
-		end
-	end
-	update(job)
 end
 
 function press.quote(job)

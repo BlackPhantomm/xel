@@ -231,6 +231,7 @@ node tools/sdk.mjs                copies sdk/xel.luau to the other resources
 node tools/defaults.mjs           after a change to config/config.luau
 node tools/names.mjs              after a change to config/vehicles.luau
 node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
+node tools/parts.mjs names.txt    only for new names of vehicle parts: writes xel_mechanic/parts.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program
 node tests/emotes.test.mjs
