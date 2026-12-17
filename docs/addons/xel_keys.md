@@ -9,7 +9,7 @@ stays off.
 
 Cars of the street and cars that staff bring with `/car` have no owner, so they need no key.
 
-Needs FasterMP build 194. Someone with an older one is told to update, and can drive everything meanwhile.
+Needs FasterMP build 193 or later. Someone with an older one is told to update, and can drive everything meanwhile.
 
 ## Commands
 

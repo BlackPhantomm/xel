@@ -2,7 +2,7 @@
 
 Broken vehicles get whole again: with a repair kit by the road, or at a workshop, where mechanics earn their living.
 
-Needs FasterMP build 194. Someone with an older one is told to update, and loses neither the kit nor any money.
+Needs FasterMP build 193 or later. Someone with an older one is told to update, and loses neither the kit nor any money.
 
 ## The repair kit
 

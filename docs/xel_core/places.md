@@ -42,6 +42,7 @@ name.
 | [`impound`](../addons/xel_garage.md#places) | `xel_garage` | Pay to get a vehicle back |
 | [`dealerdelivery`](../addons/xel_garage.md#places) | `xel_garage` | Collect a new vehicle |
 | [`vehiclespawn`](../addons/xel_garage.md#places) | `xel_garage` | Nothing: it says where vehicles appear |
+| [`fuel`](../addons/xel_fuel.md#pumps) | `xel_fuel` | Fill their tank, buy a jerrycan |
 | [`repair_shop`](../addons/xel_repair.md#the-workshop) | `xel_repair` | Have their vehicle repaired, by a mechanic if there is one |
 | [`shop`](../addons/xel_shops.md#places) | `xel_shops` | Buy items |
 | [`clothing`](../addons/xel_clothing.md) | `xel_clothing` | Try clothes on and buy them |

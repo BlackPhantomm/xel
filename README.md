@@ -112,6 +112,7 @@ coming from FiveM get wrong.
 | [`xel_garage`](docs/addons/xel_garage.md) | Garages and the impound |
 | [`xel_keys`](docs/addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
 | [`xel_repair`](docs/addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
+| [`xel_fuel`](docs/addons/xel_fuel.md) | Fuel for owned vehicles: a tank each, pumps, jerrycans |
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
