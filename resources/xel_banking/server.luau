@@ -191,7 +191,7 @@ local function open(player, place, atm: boolean)
 	end
 end
 
-XEL.registerPlaceType("bank", { icon = "blip_ambient_atm", label = function() return say("bank") end, prompt = function() return say("bankPrompt") end, radius = 2 }, function(player, place)
+XEL.registerPlaceType("bank", { icon = "blip_location_bank", label = function() return say("bank") end, prompt = function() return say("bankPrompt") end, radius = 2 }, function(player, place)
 	open(player, place, false)
 end)
 

@@ -1,16 +1,20 @@
 # xel_emotes
 
-Gestures: 2,000 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
+Gestures: 1,982 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
 sitting, lying down, leaning, eating, phoning, working out, playing, working, being drunk, hurt or scared.
 
 They play on the whole body, so walking ends them. Everyone around sees them.
 
 **[The list of all of them](xel_emotes-list.md)**, by group, with the command of each.
 
-::: warning New
-The names come from a public list of the game's clips. Only a few were tried in the game. If one does nothing, leave it out
-with `hidden` and [tell us](https://github.com/xel-framework/xel/issues).
+::: warning They hold still up to build 194
+`anim.play` of FasterMP kept the first frame of a gesture instead of playing it. The mend is
+[proposed](https://github.com/traidy2222/FasterMP/pull/638). Until it is in your players' version, a dance is a pose, and a
+gesture that begins standing looks like nothing. There is nothing to change here for it.
 :::
+
+The names come from a public list of the game's clips. Some 390 of them were played in the game: they do what they say. If
+one does nothing, leave it out with `hidden` and [tell us](https://github.com/xel-framework/xel/issues).
 
 ## Commands
 

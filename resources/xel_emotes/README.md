@@ -1,7 +1,7 @@
 # xel_emotes
 
-Gestures for XEL servers: 2,000 of the game's own, in a menu or by name. Needs `xel_core`.
-Their names come from a public list: only a few were tried in the game.
+Gestures for XEL servers: 1,982 of the game's own, in a menu or by name. Needs `xel_core`.
+Their names come from a public list: some 390 were tried in the game.
 
 `/emotes` opens the menu, `/e dance_rock_high` plays one, `x` or walking ends it.
 

@@ -98,6 +98,22 @@ when they change.
 shows in the same place on your server. Each player can also move their whole HUD in from the edges with
 [`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
 
+### speedometer
+
+What players see in a vehicle: [what it shows](../speedometer.md).
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `speedometer.enabled` | boolean | `true` | `false`: none |
+| `speedometer.style` | string | `"dial"` | `"dial"`: round. `"bars"`: the number over straight bars, like hunger and thirst |
+| `speedometer.side` | string | `"map"` | `"map"`: beside the mini-map. `"right"`: above the button prompts |
+| `speedometer.unit` | string | `"kmh"` | `"kmh"` or `"mph"`. Boats and aircraft show knots |
+| `speedometer.passengers` | boolean | `true` | `false`: only the driver sees it |
+| `speedometer.full.car` | number | `260` | The speed at which the band is full, in km/h, for cars and motorbikes |
+| `speedometer.full.boat` | number | `120` | The same for boats |
+| `speedometer.full.air` | number | `500` | The same for aircraft |
+| `speedometer.full.pedal` | number | `60` | The same for bicycles |
+
 ### keys
 
 | Setting | Type | Default | What it does |
@@ -118,7 +134,7 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `blips.enabled` | boolean | `true` | Places are marked on the map |
-| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../map-icons.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
+| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
 | `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
 
 ### markers
@@ -142,7 +158,7 @@ What a new character begins with.
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `start.money` | table | 500 cash, 2,500 bank, 0 dirty | Their money |
-| `start.items` | list | 2 water, 2 bread, 1 phone | What is in their pockets. An `idcard` in this list is filled in with their name, date of birth and identifier |
+| `start.items` | list | 2 water, 2 bread, 1 phone, 1 ID card | What is in their pockets. An `idcard` in this list is filled in with their name, date of birth and identifier |
 | `start.job` | table | `unemployed`, grade 0 | Their job. Also the one people play with while theirs doesn't exist |
 
 Money and items are given for as many characters as `characters.slots` allows, deleted ones included. So nobody gets

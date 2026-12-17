@@ -49,6 +49,12 @@ Luau VM per side. There are no exports between resources, so everything below is
 | `xel:client:shared` | `key, value` (jobs, gangs or items added while running) |
 | `xel:client:unload` | |
 
+`xel:client:alone` with `true` hides whoever stands at a place within 5 metres of the player, for a screen that shows
+them from near; `false` brings them back.
+
+`xel:client:vehicle` with a table (`{fuel = 62}`) says what the server knows of the vehicle a player sits in: `odometer`
+comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows.
+
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
 
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
@@ -79,11 +85,11 @@ The SDK wraps these: `player:menu`, `player:input`, `player:confirm`, `player:no
 | Event | Direction | Arguments |
 |---|---|---|
 | `xel:ui:notify` | to client | `{text, type, title?, ms?}` |
-| `xel:ui:menu` | to client | `requestId, def` |
+| `xel:ui:menu` | to client | `requestId, def`. With `back` (another menu led here), `hold`, and `near`, `reach` for a menu of a place |
 | `xel:ui:dialog` | to client | `requestId, def` |
 | `xel:ui:progress` | to client | `requestId, {label, ms, cancel}` |
 | `xel:ui:close` | to client | `requestId` |
-| `xel:ui:result` | to server | `requestId, value` (nil or false: closed) |
+| `xel:ui:result` | to server | `requestId, value` (nil or false: closed; `"back"`: one step back from a menu) |
 
 ## 6. The page (`resources/xel_core/ui`)
 
@@ -95,14 +101,16 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 
 | action | Fields |
 |---|---|
-| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines). It may come again at any time: what is open stays open. |
+| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`). It may come again at any time: what is open stays open. |
 | `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst` (needs from 0 to 100, 100 is full), `peek` (true while the player holds the show key) |
+| `drive` | What the HUD shows in a vehicle. A patch: `open, kind` (`car`, `boat`, `air`, `pedal`), `speed` (km/h), `body` and `fuel` (0 to 100), `odometer` (km), `height` (m), `headlights, beams, locked, engine, belt, peek` (booleans), `indicators` (`off`, `left`, `right`, `hazard`), `rpm` (0 to 1), `gear`. `false` for a number: not known, not shown. The speed comes ten times a second at most, and only when it changes |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |
-| `menu` | `open, id, title, subtitle?, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). |
+| `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
+| `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
 | `death` | `visible, seconds, fee, canRespawn` |
@@ -147,6 +155,7 @@ does the picture (`ITEM_WORDS` in `icons.js`).
 | `inventoryDestroy` | `{slot, count}` |
 | `inventoryClose` | `{}` |
 | `menuSelect` | `{id, index}` (from 1) |
+| `menuBack` | `{id}`: one step back |
 | `menuClose`, `dialogClose` | `{id}` |
 | `progressCancel` | `{id}`, only when the cancel key is pressed while a screen of the page has the keyboard |
 | `dialogSubmit` | `{id, values}` |
@@ -154,3 +163,11 @@ does the picture (`ITEM_WORDS` in `icons.js`).
 
 The page also receives `{type: "sixm-controller", action}` with `up, down, left, right, accept, back,
 secondary, tertiary` while it has focus.
+
+**The page never calls `window.focus()`.** `document.hasFocus()` then says it has the keyboard when it hasn't, and the
+keys of `typed` are lost.
+
+A menu that isn't held has no focus: `client/keys.luau` reads its keys, and keeps from the game only what they would do
+there. To the game Enter is A, Backspace is B and the arrows are the D-pad, so `input.hide_pad` hides those. Escape is
+the button of the game's own menu, which can't be hidden: `input.block` blocks what it does. Without these two
+functions, on an old version of the platform, every menu is held.

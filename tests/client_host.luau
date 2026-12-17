@@ -80,7 +80,8 @@ anim = {
 }
 -- What sixm has after build 192; the text cases run without it.
 if not NO_PAGE then
-	HOST.blocked, HOST.marker, HOST.removed, HOST.people_asked = {}, {}, {}, 0
+	HOST.blocked, HOST.hidden, HOST.marker, HOST.removed, HOST.people_asked = {}, {}, {}, {}, 0
+	input.hide_pad = function(button, v) HOST.hidden[button] = v or nil end
 	input.block = function(control, v) HOST.blocked[control] = v or nil end
 	marker = {
 		set = function(id, spot) assert(spot.x and spot.y and spot.z) HOST.marker[id] = spot return true end,
@@ -92,12 +93,20 @@ if not NO_PAGE then
 		return true
 	end }
 	HOST.street = 40
+	-- HOST.car: the vehicle they sit in, {model, body, lights (the driver's only), locked}.
 	car = { clear_street = function(radius, at)
 		assert(radius >= 1 and radius <= 100 and at.x and at.y and at.z)
 		local n = math.min(HOST.street, 32)
 		HOST.street -= n
 		return n
-	end }
+	end,
+		model = function() return HOST.car and HOST.car.model end,
+		health = function() return HOST.car and { body = HOST.car.body or 1, parts = 0 } end,
+		lights = function() return HOST.car and HOST.car.lights end,
+		key_locked = function() if HOST.car then return HOST.car.locked == true end return nil end,
+	}
+	HOST.provided = {}
+	function provide(name, fn) HOST.provided[name] = fn end
 	weapon = { remove = function(hash)
 		if HOST.in_car then return false, "in car" end
 		table.insert(HOST.removed, hash)

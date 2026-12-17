@@ -81,26 +81,27 @@ local function pick_grade(p, title: string, list): (string?, number?)
 	table.sort(items, function(a, b)
 		return a.label < b.label
 	end)
-	local name = pick(p, title, items)
-	local def = name and list[name]
-	if not def then
-		return nil
-	end
-	local grades = {}
-	for level = 0, 50 do
-		local g = def.grades[level] or def.grades[tostring(level)]
-		if g then
-			table.insert(grades, { label = g.label, right = tostring(level), value = level })
+	while true do
+		local name = pick(p, title, items)
+		local def = name and list[name]
+		if not def then
+			return nil
+		end
+		local grades = {}
+		for level = 0, 50 do
+			local g = def.grades[level] or def.grades[tostring(level)]
+			if g then
+				table.insert(grades, { label = g.label, right = tostring(level), value = level })
+			end
+		end
+		if #grades < 2 then
+			return name, 0
+		end
+		local level = pick(p, def.label, grades)
+		if level then
+			return name, level
 		end
 	end
-	if #grades < 2 then
-		return name, 0
-	end
-	local level = pick(p, def.label, grades)
-	if level == nil then
-		return nil
-	end
-	return name, level
 end
 
 local function pick_account(p, title: string)

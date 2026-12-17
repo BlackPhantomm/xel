@@ -163,7 +163,9 @@ Screen
   player:notify(text, type?, ms?)              -- type: info, success, warning, error
   player:confirm(title, text?)                 -> boolean
   player:progress({label, ms, cancel?})        -> boolean, false when they stopped it
-  player:menu({title, subtitle?, items = {{label, description?, right?, icon?, disabled?, value?}}}) -> value, item
+  player:menu({title, subtitle?, items = {{label, description?, right?, icon?, disabled?, value?}}, hold?, back?}) -> value, item
+      They walk and drive meanwhile; hold = true keeps them there with the mouse. Put a menu that leads to others in a
+      `while` loop that returns on nil: one step back then shows it again, and closing it all ends every loop by itself.
   player:input({title, text?, fields = {{name, label, type, required?, min?, max?, default?, options?}}}) -> table or nil
       type: text, number, check, select (options = {{value, label}})
 Body

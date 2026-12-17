@@ -44,6 +44,21 @@ case("a menu with the keys", function()
 	eq(HOST.last("xel:ui:result")[2], false)
 end)
 
+case("a menu under another, free where the platform allows it", function()
+	input.block, input.hide_pad = function() end, function() end
+	HOST.server("xel:ui:menu", "sub", { title = "Standing", back = true, items = { { label = "One" }, { label = "Two" } } })
+	eq(HOST.captured, false, "held")
+	assert(panel():find("Backspace: Back", 1, true), panel())
+	HOST.press("down") HOST.press("backspace")
+	eq(HOST.last("xel:ui:result")[1], "sub") eq(HOST.last("xel:ui:result")[2], "back")
+	HOST.server("xel:ui:menu", "top", { title = "Gestures", items = { { label = "One" } } })
+	assert(not panel():find("Backspace", 1, true), panel())
+	HOST.server("xel:client:death", { visible = true, seconds = 5 })
+	eq(HOST.last("xel:ui:result")[1], "top", "the script still waits") eq(HOST.panel, nil)
+	HOST.server("xel:client:death", { visible = false })
+	input.block, input.hide_pad = nil, nil
+end)
+
 case("a form, one field after another", function()
 	HOST.server("xel:ui:dialog", "c", { title = "Transfer", fields = {
 		{ name = "to", label = "To", type = "text", required = true },

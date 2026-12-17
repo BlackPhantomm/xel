@@ -8,7 +8,7 @@
 -- seconds: for what is done one time, such as a wave: how long it may take. Without it, it goes on until one moves.
 --
 -- They are what the people of the game do in the street. Their names come from OnlyMoisties' public list of the
--- game's clips, chosen by the rules of tools/emotes-pick.mjs. Only a few were tried in the game.
+-- game's clips, chosen by the rules of tools/emotes-pick.mjs. Some 390 were tried in the game.
 
 Emotes = {
 	{ "browse_armscrossed", "attitude/look", "stand@browse@armscrossed", "browse armscrossed" },

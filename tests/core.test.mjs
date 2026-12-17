@@ -327,7 +327,7 @@ await test('one setting puts the whole server in French', async () => {
     p.emit('xel:inv:open');
     const items = await until('the inventory', () => p.inventory?.player.items);
     const names = items.map(i => i.label).sort().join(',');
-    if (names !== 'Baguette,Eau,Téléphone') throw new Error(names);
+    if (names !== 'Baguette,Carte d\'identité,Eau,Téléphone') throw new Error(names);
     if (p.data.job.label !== 'Sans emploi') throw new Error(p.data.job.label);
     p.say('/place add bank central');
     await until('the place', () => p.places?.length === 1);
@@ -348,6 +348,95 @@ await test('a config from before a setting existed still works', async () => {
     await p.hello();
     const init = p.events.slice(from).find(e => e.name === 'xel:client:init').args[0];
     if (init.keys.inventory !== 'i' || init.keys.interact !== 'e' || init.hudMode !== 'auto' || init.death !== true || init.pad.interact !== 'right') throw new Error(JSON.stringify({ ...init, locale: 0 }));
+  } finally { await t.remove(); }
+});
+
+await test('menus: one step back, all closed at once, and scripts that know nothing of it', async () => {
+  const more = `
+XEL.registerCommand("once", {}, function(ctx)
+	if ctx.player:menu({ title = "First", items = { { label = "On" } } }) then
+		local v, item, back = ctx.player:menu({ title = "Second", items = { { label = "x" } } })
+		ctx.reply(\`once {tostring(v)} {tostring(item)} {tostring(back)}\`)
+	end
+end)
+XEL.registerCommand("must", {}, function(ctx)
+	local n, v = 0, nil
+	repeat
+		n += 1
+		v = ctx.player:menu({ title = "Must", hold = true, items = { { label = "Yes" } } })
+	until v
+	ctx.reply("must " .. n)
+end)
+XEL.registerCommand("long", {}, function(ctx)
+	local items = {}
+	for i = 1, 130 do items[i] = { label = "Row " .. i } end
+	while true do
+		local v = ctx.player:menu({ title = "Long", items = items })
+		if not v then return ctx.reply("long over") end
+		ctx.player:menu({ title = "Of " .. v, items = { { label = "x" } } })
+	end
+end)
+XEL.registerCommand("test", {}, function(ctx)
+	local closed = 0
+	for n = 1, 4 do
+		if not ctx.player:menu({ title = "Question " .. n, back = false, items = { { label = "x" } } }) then closed += 1 end
+	end
+	ctx.reply("test " .. closed)
+end)
+XEL.registerCommand("called", {}, function(ctx)
+	ctx.player:menu({ title = "One", items = { { label = "On" } } }, function(v)
+		ctx.player:menu({ title = "Two", back = false, items = { { label = "On" } } }, function(w)
+			ctx.player:menu({ title = "Three", near = { x = 1, y = 2, z = 3 }, reach = 9, items = { { label = "On" } } }, function(x)
+				ctx.reply("called " .. tostring(x))
+			end)
+		end)
+	end)
+end)
+`;
+  const t = await new Server({ ours: ['xel_core', 'xel_template'], files: { 'xel_template/server.luau': s => s + more } }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    await t.run('start xel_template', /xel_template .*started/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    const shown = title => until(title, () => a.ui.kind === 'menu' && a.ui.def.title === title && a.ui);
+    const say = async (title, value) => { const ui = await shown(title); a.ui = {}; a.emit('xel:ui:result', ui.id, value); return ui.def; };
+    a.say('/once');
+    if ((await say('First', 1)).back !== false) throw new Error('a way back from the first');
+    if ((await say('Second', 'back')).back !== true) throw new Error('none from the second');
+    await a.told(/^once nil nil true$/);
+    a.say('/once'); await say('First', 1); await say('Second', false);
+    await a.told(/^once nil nil false$/);
+    // One that insists is asked again each time, and never spins by itself.
+    a.say('/must');
+    if (!(await say('Must', false)).hold) throw new Error('not held');
+    await say('Must', 'back'); await say('Must', 1);
+    await a.told(/^must 3$/);
+    // A list in pages: back on the page and the row one came from.
+    a.say('/long');
+    await say('Long', 61);
+    const page = (await shown('Long')).def;
+    if (page.back || page.items[1].label !== 'Row 61') throw new Error('pages: ' + JSON.stringify([page.back, page.items[1]]));
+    await say('Long', 11); // row 70, after the way to the first page
+    await say('Of 70', 'back');
+    const again = await say('Long', 1);
+    if (again.items[again.at - 1].label !== 'Row 70') throw new Error('lost its place: ' + again.at);
+    await say('Long', 5); await say('Of 5', false);
+    await a.told(/^long over$/);
+    if (a.ui.id) throw new Error('shown again after it was closed');
+    // Questions in a row: closing one closes no other.
+    a.say('/test');
+    for (const [n, value] of [[1, 1], [2, 1], [3, false], [4, false]]) if ((await say('Question ' + n, value)).back) throw new Error('back to a question');
+    await a.told(/^test 2$/);
+    // With functions instead of waiting.
+    a.say('/called');
+    await say('One', 1);
+    if ((await say('Two', 1)).back !== false) throw new Error('back = false');
+    const three = await say('Three', false);
+    if (!three.back || three.near.z !== 3 || three.reach !== 9) throw new Error(JSON.stringify(three));
+    await a.told(/^called nil$/);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
 });
 

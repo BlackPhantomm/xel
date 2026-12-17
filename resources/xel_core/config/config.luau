@@ -24,10 +24,21 @@ Config = {
 	hud = "auto",
 	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
+	-- What is shown at the wheel: speed, fuel (with xel_fuel), lights, and what is wrong. Part of the HUD:
+	-- with hud = "off" there is none.
+	speedometer = {
+		enabled = true,
+		style = "dial", -- "dial": round, with the fuel at its foot. "bars": the number over straight bars
+		side = "map", -- "map": beside the mini-map. "right": above the button prompts
+		unit = "kmh", -- "kmh" or "mph". Boats and aircraft show knots
+		passengers = true, -- false: only the driver sees it
+		full = { car = 260, boat = 120, air = 500, pedal = 60 }, -- km/h at which the band is full, by kind of vehicle
+	},
+
 	-- What a new character starts with.
 	start = {
 		money = { cash = 500, bank = 2500, dirty = 0 },
-		items = { { name = "water", count = 2 }, { name = "bread", count = 2 }, { name = "phone", count = 1 } },
+		items = { { name = "water", count = 2 }, { name = "bread", count = 2 }, { name = "phone", count = 1 }, { name = "idcard", count = 1 } },
 		job = { name = "unemployed", grade = 0 },
 	},
 
@@ -112,11 +123,11 @@ Config = {
 	pad = { inventory = "rb+down", interact = "right" },
 
 	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
-	-- the game's own icon for each kind of place (a plain point on sixm build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
+	-- the game's own icon for each kind of place (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
 	blips = { enabled = true, max = 12, style = "icon" },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
-	-- someone stands. After sixm build 192. kind: "cylinder", "chevron" or "pink_cylinder".
+	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 },
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once

@@ -138,6 +138,19 @@ case("the world: a mark at places near, someone where a place has one, for my jo
 	HOST.server("xel:client:places", {})
 	HOST.wait(3)
 	eq(next(HOST.marker), nil) eq(#HOST.people, 0)
+	-- Where the player stands nobody appears; who is there already stays when they come close.
+	HOST.pos = { x = 108, y = 50, z = 10 }
+	HOST.server("xel:client:places", list)
+	HOST.wait(3)
+	eq(#HOST.people, 0, "somebody appeared in the player")
+	HOST.pos = { x = 110, y = 50, z = 10 }
+	HOST.wait(3)
+	eq(#HOST.people, 1, "nobody came once they stepped aside")
+	HOST.pos = { x = 108.5, y = 50, z = 10 }
+	HOST.wait(3)
+	eq(#HOST.people, 1, "they went when the player came close")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
 end)
 
 case("weapons that left the pockets are taken back, once out of the car", function()
@@ -176,12 +189,16 @@ case("handcuffs: no fighting, but walking; on the ground neither", function()
 	assert(HOST.blocked.aim and not HOST.blocked.INPUT_MOVE_UD, "up again, still cuffed")
 	cuffed(nil)
 	eq(next(HOST.blocked), nil)
+	cuffed("rope")
+	assert(HOST.blocked.aim and not HOST.blocked.INPUT_MOVE_UD, "tied up: the same")
+	cuffed(false)
+	eq(next(HOST.blocked), nil)
 end)
 
 case("menus: one at a time, the newest wins, no blink between two", function()
-	HOST.server("xel:ui:menu", "a", { title = "One", items = { { label = "x" } } })
+	HOST.server("xel:ui:menu", "a", { title = "One", hold = true, items = { { label = "x" } } })
 	eq(HOST.focus, true)
-	HOST.server("xel:ui:menu", "b", { title = "Two", items = { { label = "y" } } })
+	HOST.server("xel:ui:menu", "b", { title = "Two", hold = true, items = { { label = "y" } } })
 	eq(HOST.last("xel:ui:result")[1], "a") eq(HOST.last("xel:ui:result")[2], false)
 	HOST.route("menuSelect", { id = "b", index = 1 })
 	eq(HOST.last("xel:ui:result")[1], "b") eq(HOST.last("xel:ui:result")[2], 1)
@@ -199,9 +216,105 @@ case("menus: one at a time, the newest wins, no blink between two", function()
 	eq(HOST.last("xel:ui:result")[2].n, 5)
 	HOST.wait(0.5)
 	eq(HOST.focus, false, "focus given back")
-	HOST.server("xel:ui:menu", "d", { title = "Late", items = { { label = "x" } } })
+	HOST.server("xel:ui:menu", "d", { title = "Late", hold = true, items = { { label = "x" } } })
 	HOST.server("xel:ui:close", "d")
 	eq(HOST.focus, false, "closed by the server")
+end)
+
+local FREE = { title = "Standing", back = true, items = { { label = "One" }, { label = "Two" } } }
+local function handed(): string
+	for i = #HOST.page, 1, -1 do
+		local m = HOST.page[i]
+		if m.action == "typed" and m.free == true and #m.keys > 0 then return table.concat(m.keys, " ") end
+	end
+	return ""
+end
+
+case("a menu leaves the player free: no focus, no mouse, only its own keys", function()
+	HOST.server("xel:ui:menu", "w1", FREE)
+	eq(HOST.focus, false, "the page took the keyboard") eq(HOST.captured, false, "the player is held")
+	eq(HOST.typing, false, "the chat and other keys are held")
+	eq(HOST.shown("menu").free, true) eq(HOST.shown("menu").back, true)
+	for _, button in { "up", "down", "left", "right", "a", "b" } do eq(HOST.hidden[button], true, button .. " reaches the game") end
+	assert(HOST.blocked.INPUT_FRONTEND_PAUSE and HOST.blocked.INPUT_FRONTEND_PAUSE_ALTERNATE, "Escape opens the game's menu")
+	eq(HOST.blocked.INPUT_MOVE_UD, nil, "can't walk") eq(HOST.hidden.x, nil)
+	-- Keys that stand for the same button still work: running, reloading.
+	HOST.held_keys = { shift = true } HOST.frame()
+	eq(HOST.hidden.a, nil, "can't run") eq(HOST.hidden.b, true)
+	HOST.held_keys = nil HOST.frame()
+	eq(HOST.hidden.a, true)
+	HOST.press("down") eq(handed(), "down")
+	HOST.press("enter") eq(handed(), "accept")
+	HOST.press("backspace") eq(handed(), "back")
+	HOST.press("escape") eq(handed(), "close")
+	local n = #HOST.page
+	HOST.press("w") HOST.press("t")
+	eq(#HOST.page, n, "keys that aren't the menu's")
+	HOST.press("up")
+	HOST.pad = "b" HOST.frame() HOST.pad = nil
+	eq(handed(), "back", "B") eq(HOST.page[#HOST.page].pad, true)
+	-- An arrow held down goes on by itself.
+	n = #HOST.page
+	HOST.held_keys = { down = true }
+	HOST.press("down") HOST.wait(0.3)
+	eq(#HOST.page, n + 1, "too soon")
+	HOST.wait(0.5)
+	assert(#HOST.page > n + 3, "doesn't go on")
+	HOST.held_keys = nil
+	-- What is asked over it takes the keys, and gives back what the menu had.
+	HOST.server("xel:ui:dialog", "w2", { title = "Amount", fields = {} })
+	eq(HOST.last("xel:ui:result")[1], "w1") eq(HOST.focus, true) eq(HOST.captured, true)
+	HOST.wait(0.5)
+	eq(next(HOST.hidden), nil)
+	HOST.server("xel:ui:menu", "w3", FREE)
+	eq(HOST.focus, false) eq(HOST.captured, false) eq(HOST.hidden.a, true)
+	-- The key that closes it is the game's again only once it is up.
+	HOST.held_keys = { enter = true, escape = true }
+	HOST.route("menuClose", { id = "w3" })
+	eq(HOST.last("xel:ui:result")[1], "w3") eq(HOST.last("xel:ui:result")[2], false)
+	HOST.wait(1)
+	eq(HOST.hidden.a, true, "Enter reaches the game") assert(HOST.blocked.INPUT_FRONTEND_PAUSE, "Escape reaches the game")
+	eq(HOST.hidden.up, nil, "the phone's button kept")
+	HOST.held_keys = nil HOST.frame()
+	eq(next(HOST.hidden), nil) eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil)
+end)
+
+case("a step back: the script is told, and the menu stays up until the one before comes", function()
+	HOST.server("xel:ui:menu", "b1", FREE)
+	HOST.route("menuBack", { id = "b1" })
+	eq(HOST.last("xel:ui:result")[1], "b1") eq(HOST.last("xel:ui:result")[2], "back")
+	HOST.wait(0.1)
+	eq(HOST.shown("menu").open, true, "blinks")
+	HOST.server("xel:ui:menu", "b2", { title = "First", items = { { label = "x" } } })
+	HOST.wait(0.5)
+	eq(HOST.shown("menu").id, "b2") eq(HOST.hidden.a, true)
+	HOST.route("menuBack", { id = "b2" })
+	HOST.wait(0.5)
+	eq(HOST.shown("menu").open, false) HOST.wait(0.5) eq(next(HOST.hidden), nil)
+end)
+
+case("a menu closes far from its place, and when the game's map opens", function()
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	HOST.server("xel:ui:menu", "n1", { title = "Shop", near = { x = 100, y = 50, z = 10 }, reach = 5, items = { { label = "x" } } })
+	HOST.pos = { x = 104, y = 50, z = 10 } HOST.wait(0.5)
+	eq(HOST.shown("menu").open, true, "closed too close")
+	HOST.pos = { x = 106, y = 50, z = 10 } HOST.wait(0.5)
+	eq(HOST.shown("menu").open, false) eq(HOST.last("xel:ui:result")[1], "n1") eq(HOST.last("xel:ui:result")[2], false)
+	HOST.server("xel:ui:menu", "n2", FREE)
+	HOST.map_open = true HOST.wait(0.5) HOST.map_open = false
+	eq(HOST.shown("menu").open, false) eq(HOST.last("xel:ui:result")[1], "n2")
+	HOST.wait(1)
+end)
+
+case("where the platform can't keep keys from the game, a menu holds the player", function()
+	local hide = input.hide_pad
+	input.hide_pad = nil
+	HOST.server("xel:ui:menu", "o1", FREE)
+	eq(HOST.focus, true) eq(HOST.captured, true) eq(HOST.shown("menu").free, false)
+	HOST.route("menuClose", { id = "o1" })
+	eq(HOST.focus, false)
+	input.hide_pad = hide
+	HOST.wait(0.5)
 end)
 
 case("progress bars end by themselves, without taking the mouse", function()
@@ -211,6 +324,16 @@ case("progress bars end by themselves, without taking the mouse", function()
 	assert(HOST.last("xel:ui:result")[1] ~= "p", "too early")
 	HOST.wait(1.2)
 	eq(HOST.last("xel:ui:result")[1], "p") eq(HOST.last("xel:ui:result")[2], true)
+end)
+
+case("a progress bar right after a choice: the menu goes and the mouse is given back", function()
+	HOST.server("xel:ui:menu", "fill", { title = "Pump", items = { { label = "Fill up" } } })
+	HOST.route("menuSelect", { id = "fill", index = 1 })
+	HOST.server("xel:ui:progress", "filling", { label = "Filling", ms = 1000 })
+	HOST.wait(0.5)
+	eq(HOST.focus, false, "the mouse stayed with the page")
+	HOST.wait(1)
+	eq(HOST.last("xel:ui:result")[1], "filling")
 end)
 
 case("a progress bar is stopped with a key, if it may be", function()
@@ -247,7 +370,7 @@ end)
 
 case("focus waits for the platform's console to close", function()
 	HOST.busy = true
-	HOST.server("xel:ui:menu", "e", { title = "x", items = { { label = "x" } } })
+	HOST.server("xel:ui:menu", "e", { title = "x", hold = true, items = { { label = "x" } } })
 	eq(HOST.focus, false)
 	HOST.busy = false
 	HOST.wait(1)
@@ -300,7 +423,114 @@ case("on the ground: lifted before the game does it, held there, and up when the
 	eq(HOST.captured, false, "held after getting up") eq(HOST.anim, nil)
 end)
 
+-- The vehicle goes at `speed` metres a second for a while, frame by frame.
+local function go_at(speed, seconds)
+	for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+		HOST.pos = { x = HOST.pos.x + speed * 0.05, y = HOST.pos.y, z = HOST.pos.z }
+		HOST.wait(0.05)
+	end
+end
+local function with_drive(drive)
+	local init = table.clone(INIT)
+	init.drive = drive
+	return init
+end
+local function dash(key)
+	for i = #HOST.page, 1, -1 do
+		local m = HOST.page[i]
+		if m.action == "drive" and m[key] ~= nil then return m[key] end
+	end
+	return nil
+end
+
+case("at the wheel: the speed as the player goes, and nothing on foot", function()
+	HOST.server("xel:client:init", with_drive({ enabled = true, full = { car = 260 } }))
+	go_at(5, 1)
+	eq(dash("open"), nil, "on foot")
+	HOST.car = { model = "3D45E1E69EC09232", body = 0.5, lights = { headlights = true, indicators = "left" } }
+	go_at(20, 1)
+	eq(dash("open"), true) eq(dash("kind"), "car") eq(dash("body"), 50)
+	eq(dash("headlights"), true) eq(dash("indicators"), "left") eq(dash("locked"), false)
+	assert(math.abs(dash("speed") - 72) <= 3, "72 km/h, not " .. dash("speed"))
+	eq(dash("rpm"), false, "revs nobody said") eq(dash("gear"), false, "a gear nobody said")
+	-- At the same speed nothing is sent.
+	go_at(20, 1)
+	local before = #HOST.page
+	go_at(20, 1)
+	assert(#HOST.page - before <= 2, "sent at a steady speed: " .. #HOST.page - before)
+	-- Speeding up: ten messages a second at most.
+	before = #HOST.page
+	for i = 1, 10 do go_at(20 + i * 3, 0.1) end
+	assert(#HOST.page - before <= 12, "messages in a second: " .. #HOST.page - before)
+	go_at(0, 1)
+	eq(dash("speed"), 0)
+end)
+
+case("at the wheel: being moved is no speed", function()
+	HOST.pos = { x = HOST.pos.x + 3000, y = 0, z = 10 }
+	local before = #HOST.page
+	HOST.wait(1)
+	for i = before + 1, #HOST.page do
+		assert((HOST.page[i].speed or 0) < 5, "speed after a teleport: " .. tostring(HOST.page[i].speed))
+	end
+end)
+
+case("at the wheel: what other scripts know, and only what we know of", function()
+	HOST.server("xel:client:vehicle", { fuel = 62, odometer = 12.3, money = 5, belt = "no" })
+	HOST.wait(0.5)
+	eq(dash("fuel"), 62) eq(dash("odometer"), 12.3) eq(dash("money"), nil) eq(dash("belt"), true)
+	HOST.provided.vehicleHud({ rpm = 0.5, gear = 3, engine = false })
+	HOST.wait(0.5)
+	eq(dash("rpm"), 0.5) eq(dash("gear"), 3) eq(dash("engine"), false)
+	HOST.provided.vehicleHud({ rpm = false, gear = false, engine = true, fuel = false })
+	HOST.wait(0.5)
+	eq(dash("rpm"), false) eq(dash("engine"), true) eq(dash("fuel"), false)
+end)
+
+case("at the wheel: a bicycle has a speed and nothing else; an aircraft its height", function()
+	HOST.server("xel:client:vehicle", { fuel = 62 })
+	HOST.car = { model = "70d54e4d43616bcb", lights = {} }
+	HOST.wait(0.5)
+	eq(dash("kind"), "pedal") eq(dash("fuel"), false) eq(dash("body"), false) eq(dash("odometer"), false)
+	HOST.car = { model = "719e595bd68e4625", lights = { headlights = true } }
+	HOST.pos = { x = HOST.pos.x, y = 0, z = 310 }
+	HOST.wait(1)
+	eq(dash("kind"), "air") eq(dash("height"), 310) eq(dash("fuel"), 62) eq(dash("headlights"), false)
+end)
+
+case("at the wheel: the page comes back with it, passengers by the setting, and out", function()
+	HOST.car = { model = "3d45e1e69ec09232" } -- not the driver: no lights to read
+	HOST.wait(0.5)
+	eq(dash("open"), true, "a passenger")
+	emit("nui_unloaded")
+	HOST.wait(0.5)
+	table.clear(HOST.page)
+	HOST.route("ready", {})
+	HOST.wait(0.5)
+	eq(dash("open"), true, "after the page came back") eq(dash("fuel"), 62)
+	HOST.server("xel:client:init", with_drive({ enabled = true, passengers = false }))
+	HOST.wait(0.5)
+	eq(dash("open"), false, "a passenger, when only the driver may")
+	HOST.car.lights = {}
+	HOST.wait(0.5)
+	eq(dash("open"), true, "the driver")
+	HOST.car = nil
+	HOST.wait(0.5)
+	eq(dash("open"), false, "out of it")
+	HOST.server("xel:client:init", with_drive({ enabled = false }))
+	HOST.car = { model = "3d45e1e69ec09232", lights = {} }
+	HOST.wait(0.5)
+	eq(dash("open"), false, "switched off")
+	HOST.car = nil
+	HOST.wait(0.5)
+end)
+
 case("the browser restarts: everything on screen comes back", function()
+	HOST.server("xel:ui:menu", "lost", { title = "Lost", items = { { label = "x" } } })
+	emit("nui_unloaded")
+	HOST.press("escape")
+	eq(HOST.last("xel:ui:result")[1], "lost", "stuck with a menu nobody sees")
+	HOST.route("ready", {})
 	HOST.server("xel:ui:menu", "g", { title = "Still here", items = { { label = "x" } } })
 	emit("nui_unloaded")
 	table.clear(HOST.page)

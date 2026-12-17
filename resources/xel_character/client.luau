@@ -14,6 +14,7 @@ local VIEWS = { -- how far, how high the camera and what it looks at are from th
 local editing = nil -- {sex, look, shown, first, view, zoom, yaw, from}
 local dressed = nil -- {sex, look}: who they are when no screen is open
 local making = false
+local whole = false -- the core has made them, and nothing is left to do
 
 ---------------------------------------------------------------------------
 -- Making the person
@@ -71,6 +72,12 @@ local function stand(e): (boolean, string?)
 	} })
 end
 
+-- Who should be standing there.
+local function wanted(e)
+	local look = e.before and e.first or e.look
+	return e.light and Pieces.light(e.sex, look) or table.clone(look)
+end
+
 -- They follow the choices, one at a time and always towards the last one.
 local function follow()
 	if making then
@@ -78,14 +85,14 @@ local function follow()
 	end
 	making = true
 	XEL.thread(function()
-		while editing and not same(editing.shown or {}, editing.before and editing.first or editing.look) do
+		while editing and not same(editing.shown or {}, wanted(editing)) do
 			local e = editing
-			local want = table.clone(e.before and e.first or e.look)
+			local want = wanted(e)
 			e.standing = want
 			-- One person a second at most: the last choice by then is the one that counts.
 			while editing == e and not stand(e) do
 				XEL.wait(50)
-				want = table.clone(e.before and e.first or e.look)
+				want = wanted(e)
 				e.standing = want
 			end
 			local since, told = now(), false
@@ -97,6 +104,8 @@ local function follow()
 				elseif states[1] == "failed" or now() - since > 12 then
 					print(`nobody to show: {missing[1] and table.concat(missing[1], " ") or states[1]}`)
 					break
+				elseif now() - since > 3 and not same(wanted(e), want) then
+					break -- something else was chosen meanwhile: that one may be quicker
 				elseif not told and now() - since > 0.6 then
 					told = true
 					SendNUIMessage({ action = "look", waiting = "face" })
@@ -182,33 +191,22 @@ end)
 -- The screen
 ---------------------------------------------------------------------------
 
-local function catalogue(sex: string, words, drop)
-	local tabs, sheets = {}, type(Sheets) == "table" and Sheets[sex] or {}
+-- The tabs and what is in each. The choices themselves are sent before, see Pieces.stock.
+local function catalogue(sex: string, words, prices)
+	local tabs, names, sheets = {}, {}, type(Sheets) == "table" and Sheets[sex] or {}
 	for _, tab in Pieces.tabs do
 		local parts = {}
-		for _, part in (not tab.only or tab.only == sex) and tab.parts or {} do
-			local list = part == "face" and Looks[sex].faces or Looks[sex].parts[part]
-			local options = {}
-			for i, option in list or {} do
-				local hash = Pieces.hash(option)
-				if not (drop and drop[hash]) then
-					table.insert(options, {
-						id = hash,
-						at = sheets[part] and i - 1 or nil,
-						tag = part == "face" and option[8] or nil,
-						color = part ~= "face" and type(option) == "table" and option[2] or nil,
-					})
-				end
-			end
-			if #options > 0 then
-				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), options = options, sheet = sheets[part] })
+		for _, part in (not tab.only or tab.only == sex) and (not prices or tab.id == "outfit" or tab.id == "extras") and tab.parts or {} do
+			if part == "face" or Looks[sex].parts[part] then
+				table.insert(names, part)
+				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or nil, side = Pieces.side[part], price = prices and (prices[part] or 0) or nil, sheet = sheets[part] })
 			end
 		end
 		if #parts > 0 then
-			table.insert(tabs, { id = tab.id, label = words[tab.id], icon = tab.icon, focus = tab.focus, short = tab.short, parts = parts })
+			table.insert(tabs, { id = tab.id, label = words[tab.id], icon = tab.icon, focus = tab.focus, light = tab.light, short = tab.short, parts = parts })
 		end
 	end
-	return tabs
+	return tabs, names
 end
 
 -- `kept`: what they chose is being made, and the one who stands in stays until then.
@@ -241,10 +239,21 @@ net.on("xel_character:open", function(m)
 		ped.hide(true)
 		look_at_them()
 		SetNuiPersistent(true)
-		SendNUIMessage({ action = "open", catalogue = catalogue(m.sex, m.words, m.drop), look = m.look, name = m.name, ready = m.ready, strings = m.words.page, theme = m.theme })
+		local tabs, names = catalogue(m.sex, m.words, m.prices)
+		for _, parts in Pieces.stock(m.sex, names, m.drop) do
+			SendNUIMessage({ action = "stock", parts = parts })
+		end
+		SendNUIMessage({ action = "open", catalogue = tabs, look = m.look, name = m.name, ready = m.ready, leave = m.leave, pay = m.prices and m.words.pay or nil, strings = m.words.page, theme = m.theme })
 		SetNuiFocus(true, true)
 		follow()
 	end)
+end)
+
+-- Said on the screen itself: it covers the notifications.
+net.on("xel_character:note", function(text)
+	if editing and type(text) == "string" then
+		SendNUIMessage({ action = "note", text = text })
+	end
 end)
 
 net.on("xel_character:close", function(sex, look)
@@ -258,6 +267,10 @@ end)
 
 net.on("xel_character:wear", function(sex, look)
 	if can and not editing and Looks[sex] then
+		if whole then
+			whole, dressed = false, { sex = sex, look = look }
+			return
+		end
 		become(sex, look)
 	end
 end)
@@ -271,8 +284,26 @@ local function hear(name: string, fn)
 	end)
 end
 if can then
+	-- Turned so that what is being chosen shows.
+	local function turn_to(e, side: number)
+		if side ~= (e.side or 0) then
+			e.side, e.yaw = side, (e.from + side) % 360
+			if e.standing then
+				stand(e)
+			end
+		end
+	end
 	hear("change", function(e, data)
-		e.look = Pieces.checked(e.sex, data.look)
+		local part = data.part
+		e.look = Pieces.checked(e.sex, data.look, nil, part)
+		-- One of two that can't be worn together came off: the page has to know.
+		if type(data.look) == "table" and (e.look.dress ~= data.look.dress or e.look.jacket ~= data.look.jacket) then
+			SendNUIMessage({ action = "look", look = e.look })
+		end
+		local side = type(part) == "string" and e.look[part] and Pieces.sideOf(e.sex, part, e.look[part])
+		if side then
+			turn_to(e, side)
+		end
 		follow()
 	end)
 	hear("before", function(e, data)
@@ -291,7 +322,13 @@ if can then
 	end)
 	hear("focus", function(e, data)
 		e.view, e.zoom = VIEWS[data.on] and data.on or "face", 1
+		e.light = data.light == true
+		turn_to(e, tonumber(data.side) or 0)
 		look_at_them()
+		follow()
+	end)
+	hear("leave", function()
+		net.emit("xel_character:leave")
 	end)
 	hear("done", function(e, data)
 		net.emit("xel_character:done", Pieces.checked(e.sex, data.look))
@@ -317,21 +354,19 @@ end)
 on("resource_stopping", function()
 	close()
 end)
-XEL.on("playerLoaded", function()
+-- They stand in the city: only now, for a new body on the way there would take them back.
+-- `made`: the core has made them whole already, with what `pieces` gave it.
+net.on("xel:client:placed", function(made)
+	whole = made == true
 	XEL.thread(function()
-		-- The core puts them in the city and in their body first.
 		for _ = 1, 120 do
-			XEL.wait(500)
-			local p = XEL.player
-			local model = p and p.model
-			if not p then
-				return
-			end
-			if model and skin and skin.current() and skin.current():gsub("^0+", "") == model:lower():gsub("^0+", "") and not teleport.busy() then
+			if not teleport.busy() then
 				break
 			end
+			XEL.wait(250)
 		end
-		XEL.wait(800)
-		hello()
+		if XEL.player then
+			hello()
+		end
 	end)
 end)

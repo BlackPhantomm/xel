@@ -43,7 +43,7 @@ The game has some of them for men or for women only: **M** or **F**. Everyone ca
 \`_a\` or \`_b\` is one half of something two people do, each facing the other. \`_2\`, \`_3\`: another way of the same.
 
 ::: warning
-The names come from a public list. Only a few were tried in the game.
+The names come from a public list. Some 390 were tried in the game.
 :::
 
 | Group | In French | How many |

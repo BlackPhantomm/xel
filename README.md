@@ -5,7 +5,7 @@
   <img src="docs/images/xel-light.svg" alt="XEL" width="320">
 </picture>
 
-**A roleplay framework for [FasterMP](https://github.com/traidy2222/FasterMP) servers** (formerly sixm)
+**A roleplay framework for [FasterMP](https://github.com/traidy2222/FasterMP) servers**
 
 Characters, money, jobs, items and vehicles for your server,<br>and one object, `XEL`, to build your scripts on.
 
@@ -107,16 +107,28 @@ coming from FiveM get wrong.
 
 | | |
 |---|---|
-| [`xel_core`](docs/xel_core/overview.md) | The framework. The only one you need |
+| [`xel_core`](docs/xel_core/overview.md) | The framework, with its HUD and [speedometer](docs/xel_core/speedometer.md). The only one you need |
 | [`xel_banking`](docs/addons/xel_banking.md) | Banks and cash machines |
 | [`xel_garage`](docs/addons/xel_garage.md) | Garages and the impound |
+| [`xel_keys`](docs/addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
+| [`xel_repair`](docs/addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
+| [`xel_fuel`](docs/addons/xel_fuel.md) | Fuel for owned vehicles: a tank each, pumps, jerrycans |
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of FasterMP's chat |
-| [`xel_emotes`](docs/addons/xel_emotes.md) | 2,000 gestures, in a menu or by name |
+| [`xel_emotes`](docs/addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_id`](docs/addons/xel_id.md) | The ID card: look at yours, show it to someone close |
+| [`xel_radio`](docs/addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
+| [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
+| [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
+| [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
+| [`xel_school`](docs/addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
+| [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status

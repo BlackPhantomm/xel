@@ -86,6 +86,10 @@ local STEPS = {
 	{
 		"ALTER TABLE xel_characters ADD COLUMN preset TEXT",
 	},
+	-- The way each owned vehicle has gone, in metres.
+	{
+		"ALTER TABLE xel_vehicles ADD COLUMN odometer REAL NOT NULL DEFAULT 0",
+	},
 }
 
 -- The steps are written for SQLite. On PostgreSQL its names for whole numbers and

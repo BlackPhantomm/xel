@@ -38,12 +38,14 @@ server_scripts = [
 ]
 client_scripts = [
     "sdk/xel.luau",
+    "client/keys.luau",
     "client/textui.luau",
     "client/page.luau",
     "client/anim.luau",
     "client/body.luau",
     "client/world.luau",
     "client/places.luau",
+    "client/drive.luau",
     "client/main.luau",
 ]
 ui_page = "ui/index.html"
@@ -52,6 +54,7 @@ files = [
     "ui/main.css",
     "ui/icons.js",
     "ui/main.js",
+    "ui/drive.js",
     "ui/characters.js",
     "ui/inventory.js",
     "ui/menus.js",

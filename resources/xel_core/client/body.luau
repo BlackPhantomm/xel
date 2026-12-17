@@ -74,9 +74,10 @@ local function jump(x: number, y: number, z: number, sky: boolean?)
 	end
 end
 
--- Whether they stand at `at`: a few metres across, and not still above it on the way.
-local function near(at, p): boolean
-	return p ~= nil and math.abs(p.x - at.x) < 6 and math.abs(p.y - at.y) < 6 and math.abs(p.z - at.z) < 4
+-- Whether they stand at `at`: a few metres across (`most`), and not still above it on the way.
+local function near(at, p, most: number?): boolean
+	local m = most or 6
+	return p ~= nil and math.abs(p.x - at.x) < m and math.abs(p.y - at.y) < m and math.abs(p.z - at.z) < 4
 end
 
 -- A trip long enough for the clouds. Shorter, they are there at once.
@@ -101,6 +102,10 @@ end
 -- `sky`: seen from the clouds; runs once the move has begun, so what hid the wait can go.
 local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?, sky: (() -> ())?): boolean
 	local most = tries or 3
+	-- A move of a few metres has to be seen too: from 6 metres away they would count as there already,
+	-- and stay in the picture when the platform refused the move (it is busy for a while after another).
+	local from = here()
+	local room = from and math.clamp(math.max(math.abs(from.x - at.x), math.abs(from.y - at.y)) * 0.4, 1, 6) or 6
 	for try = 1, most do
 		if still and not still() then
 			return false
@@ -114,10 +119,10 @@ local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?
 			sky()
 		end
 		wait_for(function()
-			return not teleport.busy() or (soon and near(at, here()) and view_on_them())
+			return not teleport.busy() or (soon and near(at, here(), room) and view_on_them())
 		end, 60)
 		local p = here()
-		if p and math.abs(p.x - at.x) < 6 and math.abs(p.y - at.y) < 6 then
+		if p and math.abs(p.x - at.x) < room and math.abs(p.y - at.y) < room then
 			return true
 		end
 		if try == 1 or try == most then
@@ -198,6 +203,31 @@ local function become(model: string, preset: string?)
 	Look.want(nil)
 end
 
+-- Becomes `model` made of `pieces` (a character from the creator). False where that can't be done.
+local function become_made(model: string, pieces, still: () -> boolean): boolean
+	if type(skin.make) ~= "function" or type(skin.made) ~= "function" then
+		return false
+	end
+	local started = false
+	wait_for(function()
+		local called, ok, why = pcall(skin.make, model, pieces)
+		started = called and ok == true
+		-- Asked again only when it was too soon after the last change.
+		return started or not still() or not called or (why ~= "too soon" and why ~= "changing already")
+	end, 15)
+	if not started then
+		return false
+	end
+	wait_for(function()
+		return skin.made() ~= "making"
+	end, 20)
+	local state, why = skin.made()
+	if state ~= "made" then
+		trace("their own look: " .. tostring(why))
+	end
+	return state == "made"
+end
+
 -- The screen black and back (the platform's fade; nothing on one without it).
 local function fade(to: number, ms: number)
 	if type(screen) == "table" and type(screen.fade) == "function" then
@@ -250,7 +280,7 @@ local placed_before, placed_made = nil, false
 Preview.read = nil
 
 local function key_of(w): string
-	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "")) or ""
+	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "") .. ":" .. (w.pieces and table.concat(w.pieces, " ") or "")) or ""
 end
 
 -- Whether the person pointed at stands there now: asked for, and made by the game
@@ -258,6 +288,15 @@ end
 function Preview.ready(): boolean
 	if preview_wanted == nil or key_of(preview_wanted) ~= preview_shown then
 		return false
+	end
+	if preview_wanted.pieces then
+		local states = peds.states()
+		if states[1] == "failed" then
+			-- A piece the game doesn't have: the body they have without them.
+			trace("preview: not all their pieces are there")
+			preview_wanted.pieces = nil
+		end
+		return states[1] == "here"
 	end
 	if type(peds.presets) ~= "function" then
 		return true
@@ -296,8 +335,10 @@ function Preview.on(): boolean
 end
 
 -- `roll`: a person in a look at random, a new one for each roll (with no preset).
-function Preview.want(model: string?, preset: string?, roll: number?)
-	preview_wanted = model and { model = full(model), preset = preset_of(preset), roll = roll } or nil
+-- `pieces`: a character from the creator, made of these instead.
+local can_make = can_preview and type(peds.states) == "function"
+function Preview.want(model: string?, preset: string?, roll: number?, pieces: { string }?)
+	preview_wanted = model and { model = full(model), preset = preset_of(preset), roll = roll, pieces = can_make and pieces or nil } or nil
 end
 
 -- Whether a new character's outfit can be picked at random and kept.
@@ -308,10 +349,10 @@ end
 -- The character pointed at in the list: shown as a person while the scene shows people,
 -- put on their own player otherwise. Kept until the scene is ready, which decides.
 local pointed = nil
-function Body.point(model: string, preset: string?, roll: number?)
-	pointed = { model = model, preset = preset, roll = roll }
+function Body.point(model: string, preset: string?, roll: number?, pieces: { string }?)
+	pointed = { model = model, preset = preset, roll = roll, pieces = pieces }
 	if Preview.on() then
-		Preview.want(model, preset, roll)
+		Preview.want(model, preset, roll, pieces)
 	elseif not Look.paused then
 		Look.want(model, preset)
 	end
@@ -344,7 +385,9 @@ set_interval(250, function()
 		-- thousandth of a degree), which nobody sees, so the game picks a look again.
 		local heading = (tonumber(sc.heading) or 0) + (w.preset and 0 or (w.roll or 0) % 100 * 0.001)
 		local person = { x = sc.at.x, y = sc.at.y, z = sc.at.z, heading = heading, model = w.model }
-		if w.preset then
+		if w.pieces then
+			person.pieces = w.pieces
+		elseif w.preset then
 			person.preset = w.preset
 		end
 		local was = type(peds.presets) == "function" and select(2, pcall(peds.presets))
@@ -428,7 +471,7 @@ function Body.scene(sc)
 		trace(there and "scene ready" or "scene: never got there, the game's camera stays")
 		scene_on, scene_now = there, there and sc or nil
 		if pointed and Preview.on() then
-			Preview.want(pointed.model, pointed.preset, pointed.roll)
+			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.pieces)
 		elseif pointed then
 			Look.want(pointed.model, pointed.preset)
 		end
@@ -500,13 +543,20 @@ net.on("xel:client:spawn", function(where)
 	XEL.thread(function()
 		Body.placed = false
 		local dark = not sky and (scene_on or where.position ~= nil)
+		local made = false
+		local function dress()
+			made = type(where.pieces) == "table" and become_made(where.model, where.pieces, current)
+			if not made and current() then
+				become(where.model, preset_of(where.preset))
+			end
+		end
 		if sky then
 			-- The person chosen stands there while their own player, out of the picture,
 			-- becomes them; then up into the clouds. No black screen, nothing to wait for.
 			Page.loading(true, true)
 			Look.paused = false
 			if where.model and skin then
-				become(where.model, preset_of(where.preset))
+				dress()
 			end
 			if not current() then
 				return
@@ -527,7 +577,7 @@ net.on("xel:client:spawn", function(where)
 		-- Their look first, still out of everyone's sight: a new ped during the move
 		-- would end it and take them back. Then the move, done once they stand there.
 		if not sky and where.model and skin then
-			become(where.model, preset_of(where.preset))
+			dress()
 		end
 		if not current() then
 			return
@@ -545,8 +595,8 @@ net.on("xel:client:spawn", function(where)
 		Body.placed = true
 		hold(true)
 		-- The look they have now, for the server to keep when it has none yet.
-		local now_preset = where.model and has_preset and skin.current() == full(where.model) and skin.preset() or nil
-		net.emit("xel:spawned", where.id, now_preset)
+		local now_preset = not made and where.model and has_preset and skin.current() == full(where.model) and skin.preset() or nil
+		net.emit("xel:spawned", where.id, now_preset, made)
 		trace(`spawn {where.id} done`)
 		if where.dead and has_health then
 			health.set(0)
@@ -575,7 +625,7 @@ set_interval(3000, function()
 	end
 end)
 
--- The game's own controls, kept from it (sixm after build 192). Unlike HoldKeys, the
+-- The game's own controls, kept from it (FasterMP after build 192). Unlike HoldKeys, the
 -- chat, menus and the rest of the keyboard go on working.
 local FIGHT = { "attack", "aim", "punch", "grapple", "wheel", "jump", "enter" }
 local WALK = { "INPUT_MOVE_UD", "INPUT_MOVE_LR", "INPUT_MOVE_UP_ONLY" }
@@ -611,10 +661,10 @@ local function stand()
 	Anim.stop()
 end
 
--- In handcuffs: they walk, and that is all.
+-- In handcuffs, or tied up (`cuffed` is then "rope"): they walk, and that is all.
 local function follow_cuffs()
 	local p = XEL.player
-	Body.block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed == true)
+	Body.block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed and true or false)
 end
 XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
@@ -751,6 +801,17 @@ net.on("xel:body:look", function(model, preset)
 		else
 			skin.set(model)
 		end
+	end
+end)
+
+-- `/repair`: only the game of who drives can. `words`: what to say, by how it went.
+net.on("xel:body:repair", function(words)
+	local ok = false
+	if type(car) == "table" and type(car.repair) == "function" then
+		ok = car.repair() == true
+	end
+	if type(words) == "table" then
+		Page.notify({ text = tostring(ok and words.done or words.no), type = ok and "success" or "warning" })
 	end
 end)
 

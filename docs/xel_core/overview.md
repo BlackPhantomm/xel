@@ -13,6 +13,7 @@ The framework itself. Every other resource of XEL, and every script you add, wor
 | [Vehicles](vehicles.md) | Who owns what, plates, where it is, the impound |
 | [Places](places.md) | Points on the map where a key does something |
 | Body | Hunger, thirst, going down, the hospital |
+| [Speedometer](speedometer.md) | What players see in a vehicle |
 | [Interface](interface.md) | Everything players see, and menus for scripts |
 | [Database](database.md) | Saving, so that nothing is lost or doubled even if the server is killed |
 

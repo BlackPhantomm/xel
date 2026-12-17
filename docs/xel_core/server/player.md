@@ -674,8 +674,8 @@ Whether they carry an item. Good for choosing what to show. Before taking someth
 **Example**
 
 ```lua
-XEL.registerUsableItem("rope", function(player)
-	player:notify(player:hasItem("lockpick") and "You have all you need." or "A rope alone won't do.")
+XEL.registerUsableItem("scrap", function(player)
+	player:notify(player:hasItem("lockpick") and "You have all you need." or "Scrap alone won't do.")
 end)
 ```
 
@@ -1160,7 +1160,7 @@ A message. See [Interface](../interface.md#notify).
 ### menu
 
 ```luau
-player:menu(def: MenuDef): (any, MenuItem?)
+player:menu(def: MenuDef): (any, MenuItem?, boolean?)
 ```
 
 A list to choose from. See [Interface](../interface.md#menu).

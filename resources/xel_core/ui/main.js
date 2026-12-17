@@ -14,6 +14,8 @@ const DEFAULT_STRINGS = {
 
   "key_accept": "Enter",
   "key_back": "Esc",
+  "key_erase": "⌫",
+  "key_erase_long": "Backspace",
   "key_secondary": "Space",
   "key_use": "U",
   "key_split": "S",
@@ -30,6 +32,7 @@ const DEFAULT_STRINGS = {
   "hud_id": "ID {id}",
   "hud_hunger": "Hunger",
   "hud_thirst": "Thirst",
+  "hud_height": "Altitude",
 
   "progress_cancel": "Cancel",
 
@@ -127,6 +130,7 @@ const DEFAULT_STRINGS = {
   "inventory_no_room": "There is no free slot in {label}.",
 
   "menu_select": "Select",
+  "menu_back": "Back",
   "menu_close": "Close",
   "menu_position": "{n} of {max}",
   "menu_empty": "Nothing to choose here.",
@@ -315,7 +319,7 @@ const UI = (() => {
 
   // A key cap that follows the input in use: the keyboard's name, or the controller's letter. With the
   // mouse it is gone, and the icon right after it shows instead.
-  const PAD = { accept: 'A', back: 'B', secondary: 'X', use: 'Y' };
+  const PAD = { accept: 'A', back: 'B', erase: 'B', secondary: 'X', use: 'Y' };
   const cap = (action, key) => h('span', { class: PAD[action] ? 'cap' : 'cap no-pad', 'aria-hidden': 'true' },
     h('kbd', { class: 'on-keys' }, key || t(`key_${action}`)),
     PAD[action] ? h('kbd', { class: 'on-pad' }, PAD[action]) : null);
@@ -359,8 +363,9 @@ const UI = (() => {
   const layers = [];
   let front = null;
 
-  function layer(el, z, { key, letter, focus: land }) {
-    const self = { el, z, key, letter, land, open: false };
+  // `steps`: it tells one step back from closing (a menu). For the others Escape is simply the way back.
+  function layer(el, z, { key, letter, focus: land, steps = false }) {
+    const self = { el, z, key, letter, land, steps, open: false };
     layers.push(self);
     layers.sort((a, b) => a.z - b.z);
     self.show = () => { el.hidden = false; self.open = true; refresh(); };
@@ -397,8 +402,8 @@ const UI = (() => {
 
   function giveBack() {
     const active = document.activeElement;
-    // The right field, in a page that hasn't got the keyboard: ask for it once more.
-    if (front && active && active !== document.body && !document.hasFocus()) { window.focus(); return; }
+    // Never window.focus() here: the page would say it has the keyboard without having it, and leave the keys
+    // that the Luau side hands over.
     if (!front || (active && active !== document.body)) return;
     const now = performance.now();
     returned = returned.filter((at) => now - at < 1000);
@@ -469,6 +474,10 @@ const UI = (() => {
   // One action from any device. True when something took it.
   function act(action) {
     if (!front) return false;
+    if (!front.steps) {
+      if (action === 'erase') return false;
+      if (action === 'escape') action = 'back';
+    }
     const active = document.activeElement;
     const el = active !== front.el && front.el.contains(active) ? active : null;
     if (action === 'accept' && isTyping(el) && document.documentElement.dataset.input === 'pad'
@@ -488,11 +497,11 @@ const UI = (() => {
   }
 
   const KEYS = {
-    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'accept', Escape: 'back',
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'accept', Escape: 'escape', Backspace: 'erase',
     ' ': 'secondary', PageUp: 'page_up', PageDown: 'page_down', Home: 'home', End: 'end', Delete: 'delete',
   };
-  const ONCE = ['accept', 'back', 'secondary', 'tertiary', 'delete'];
-  const TEXT_KEYS = ['ArrowLeft', 'ArrowRight', ' ', 'Home', 'End', 'Delete'];
+  const ONCE = ['accept', 'back', 'escape', 'erase', 'secondary', 'tertiary', 'delete'];
+  const TEXT_KEYS = ['ArrowLeft', 'ArrowRight', ' ', 'Home', 'End', 'Delete', 'Backspace'];
 
   // The key that opened a screen may still be down when we get the keyboard: its repeats are not for us, or
   // they would be typed in the first field.
@@ -524,7 +533,11 @@ const UI = (() => {
   }
 
   // Keys the Luau side read for us. Only when the page has no keyboard of its own: else they come twice.
-  const HANDED = { left: 'left', right: 'right', up: 'up', down: 'down', home: 'home', end: 'end', delete: 'delete', tab: 'down' };
+  // `free`: a menu the player walks about with. The page was never given the keyboard, whatever it believes.
+  const HANDED = {
+    left: 'left', right: 'right', up: 'up', down: 'down', home: 'home', end: 'end', delete: 'delete', tab: 'down',
+    page_up: 'page_up', page_down: 'page_down', accept: 'accept', back: 'back', close: 'escape',
+  };
   function write(el, put, back) {
     let [from, to] = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
     if (back && from === to) from = Math.max(0, from - 1);
@@ -533,14 +546,14 @@ const UI = (() => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
   handlers.typed = (message) => {
-    if (document.hasFocus() || !front) return;
+    if ((document.hasFocus() && !message.free) || !front) return;
     const field = () => [document.activeElement, wanted].find((el) => isTyping(el) && front?.el.contains(el) && isUsable(el));
-    setInput('keys');
+    setInput(message.pad ? 'pad' : 'keys');
     for (const c of text(message.text)) {
       const el = field();
       if (c === '\r' || c === '\n') act('accept');
-      else if (c === '\x1b') act('back');
-      else if (c === '\b') { if (el) write(el, '', true); }
+      else if (c === '\x1b') act('escape');
+      else if (c === '\b') { if (el) write(el, '', true); else act('erase'); }
       else if (c >= ' ' && el) write(el, c, false);
       else if (c === ' ') act('secondary');
       else if (c > ' ') front?.letter?.(c);
@@ -988,6 +1001,7 @@ const UI = (() => {
   // ---------------------------------------------------------------- start
 
   let lastLook = '';
+  let lastDash = '';
 
   handlers.init = (message) => {
     if (message.keys && typeof message.keys === 'object') keys = { ...keys, ...message.keys };
@@ -1008,7 +1022,10 @@ const UI = (() => {
     const root = document.documentElement.style;
     root.setProperty('--safe', `${Math.max(0, Math.min(1, number(message.safeZone))) * 10}vh`);
     root.setProperty('--shift', `calc(var(--u) * ${Math.max(0, Math.min(800, number(message.hudShift)))})`);
+    const dash = JSON.stringify(message.drive ?? null);
     if (fresh) buildHud();
+    if (fresh || dash !== lastDash) UI.drive?.(message.drive);
+    lastDash = dash;
     drawHud();
     if (fresh) for (const redraw of onInit) redraw();
   };
@@ -1035,7 +1052,7 @@ const UI = (() => {
 
   return {
     t, has, list, number, text, count, money, weight, date, h, cap, picture, hint, post, errorText, handlers, onInit,
-    layer, focus, stops, step, choice, notify,
+    layer, focus, stops, step, choice, notify, setInput, svg,
     isFront: (l) => front === l,
     get keys() { return keys; },
     isKey,

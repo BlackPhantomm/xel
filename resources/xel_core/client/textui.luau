@@ -2,14 +2,6 @@
 -- text panel, worked with the keys. For games where the page can't open (no
 -- WebView2, some Linux setups), so nobody is locked out of a server.
 
--- The game gets no keys while anything here wants them: a menu in text, a form, someone
--- lying on the ground. The platform knows one wish for the whole resource, so they add up.
-local holding = {}
-function HoldKeys(why: string, on_: boolean)
-	holding[why] = on_ or nil
-	input.capture(next(holding) ~= nil)
-end
-
 TextUI = {}
 
 local open = nil -- {id, title, rows..., done}
@@ -20,6 +12,7 @@ local function close()
 	end
 	open = nil
 	HoldKeys("menu", false)
+	MenuKeys.take("text", false)
 	input.text(false)
 	ui.hide("left")
 end
@@ -36,6 +29,21 @@ function TextUI.isOpen(): boolean
 	return open ~= nil
 end
 
+-- The menu on screen, as its script described it.
+function TextUI.menuOpen()
+	return open and open.kind == "menu" and open.def or nil
+end
+
+-- Closed for a reason of ours, and the script that asked is told.
+function TextUI.dismiss()
+	finish(false)
+end
+
+local function word(key: string, english: string): string
+	local locale = Page.settings and Page.settings.locale
+	return locale and locale[key] or english
+end
+
 local WIDTH, VISIBLE = 46, 14
 
 local function cut(text: any, length: number): string
@@ -45,7 +53,7 @@ local function cut(text: any, length: number): string
 end
 
 -- A list with one row lit, scrolled so it stays in view.
-local function draw_list(title: string, subtitle: string?, items, at: number)
+local function draw_list(title: string, subtitle: string?, items, at: number, keys: string?)
 	local rows = { { band = "title", spans = { { 1, cut(title, WIDTH - 2) } } } }
 	if subtitle then
 		table.insert(rows, { band = "head", spans = { { 1, cut(subtitle, WIDTH - 2), "dim" } } })
@@ -63,10 +71,23 @@ local function draw_list(title: string, subtitle: string?, items, at: number)
 	if about then
 		table.insert(rows, { band = "rule", spans = { { 1, cut(about, WIDTH - 2), "dim" } } })
 	end
+	if keys then
+		table.insert(rows, { band = "rule", spans = { { 1, cut(keys, WIDTH - 2), "dim" } } })
+	end
 	if not ui.show("left", WIDTH, rows) then
 		return false
 	end
 	return true
+end
+
+local function draw_menu()
+	local def = open.def
+	local keys = `{word("key_accept", "Enter")}: {word("menu_select", "Select")}`
+	if def.back then
+		keys ..= `   {word("key_erase_long", "Backspace")}: {word("menu_back", "Back")}`
+	end
+	keys ..= `   {word("key_back", "Esc")}: {word("menu_close", "Close")}`
+	draw_list(def.title, def.subtitle, def.items, open.at, keys)
 end
 
 function TextUI.menu(id: string, def)
@@ -79,8 +100,12 @@ function TextUI.menu(id: string, def)
 	end
 	local at = math.clamp(tonumber(def.at) or 1, 1, #def.items)
 	open = { id = id, kind = "menu", def = def, at = at }
-	HoldKeys("menu", true)
-	draw_list(def.title, def.subtitle, def.items, at)
+	if def.hold or not MenuKeys.able() then
+		HoldKeys("menu", true)
+	else
+		MenuKeys.take("text", true)
+	end
+	draw_menu()
 end
 
 -- One field after another.
@@ -174,29 +199,29 @@ on("tick", function()
 	if not open then
 		return
 	end
-	local list = if open.kind == "menu"
-		then open.def.items
-		else (open.def.fields[open.field] or {}).type == "select" and open.def.fields[open.field].options or nil
+	if open.kind == "menu" then
+		local items = open.def.items
+		for _, key in MenuKeys.read() do
+			if key == "up" or key == "down" then
+				open.at = (open.at - 1 + (key == "down" and 1 or -1)) % #items + 1
+				draw_menu()
+			elseif key == "accept" and not items[open.at].disabled then
+				return finish(open.at)
+			elseif key == "back" then
+				return finish(open.def.back and "back" or false)
+			elseif key == "close" then
+				return finish(false)
+			end
+		end
+		return
+	end
+	local list = (open.def.fields[open.field] or {}).type == "select" and open.def.fields[open.field].options or nil
 	if list and #list > 0 then
 		local move = input.action_pressed("down") and 1 or input.action_pressed("up") and -1 or 0
 		if move ~= 0 then
 			open.at = (open.at - 1 + move) % #list + 1
-			if open.kind == "menu" then
-				draw_list(open.def.title, open.def.subtitle, list, open.at)
-			else
-				draw_field()
-			end
+			draw_field()
 		end
-	end
-	if open.kind == "menu" then
-		if input.action_pressed("accept") then
-			if not open.def.items[open.at].disabled then
-				finish(open.at)
-			end
-		elseif input.action_pressed("back") then
-			finish(false)
-		end
-		return
 	end
 	local f = open.def.fields[open.field]
 	if f and f.type ~= "select" and f.type ~= "check" then
