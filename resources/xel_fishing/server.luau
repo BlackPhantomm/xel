@@ -175,6 +175,7 @@ end
 XEL.registerPlaceType("fishing", {
 	label = function() return say("spot") end,
 	prompt = function() return say("spotPrompt") end,
+	icon = "blip_activity_fishing",
 	radius = 4,
 }, function(player, place)
 	local id = player.citizenid
