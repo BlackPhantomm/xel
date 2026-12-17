@@ -392,7 +392,7 @@ local ACCESS = { job = "only for people with this job", grade = "with job: from 
 
 XEL.registerPlaceType(
 	"garage",
-	{ label = function() return say("garage") end, prompt = function() return say("garagePrompt") end, icon = "blip_garage", radius = 4, fields = ACCESS },
+	{ label = function() return say("garage") end, prompt = function() return say("garagePrompt") end, icon = "blip_garage", colour = "teal", radius = 4, fields = ACCESS },
 	function(player, place)
 		open_garage(player, place, true)
 	end
@@ -400,7 +400,7 @@ XEL.registerPlaceType(
 
 XEL.registerPlaceType(
 	"dealerdelivery",
-	{ label = function() return say("dealerdelivery") end, prompt = function() return say("deliveryPrompt") end, icon = "blip_car", radius = 3, fields = ACCESS },
+	{ label = function() return say("dealerdelivery") end, prompt = function() return say("deliveryPrompt") end, icon = "blip_car", colour = "teal", radius = 3, fields = ACCESS },
 	function(player, place)
 		open_garage(player, place, false)
 	end
@@ -408,7 +408,7 @@ XEL.registerPlaceType(
 
 XEL.registerPlaceType(
 	"impound",
-	{ label = function() return say("impound") end, prompt = function() return say("impoundPrompt") end, icon = "blip_car", radius = 3, fields = ACCESS },
+	{ label = function() return say("impound") end, prompt = function() return say("impoundPrompt") end, icon = "blip_car", colour = "teal", radius = 3, fields = ACCESS },
 	open_impound
 )
 

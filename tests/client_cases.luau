@@ -116,6 +116,27 @@ case("places: prompt in reach, for my job only, key sends it, marks on the map",
 	eq(HOST.count("xel:place:use"), n, "used from afar")
 end)
 
+case("places: their icon takes the colour asked for, and what has no pin is never black", function()
+	local settings = table.clone(INIT)
+	settings.blips = { enabled = true, max = 9, style = "icon" }
+	HOST.server("xel:client:init", settings)
+	local function at(id, icon, colour)
+		return { id = id, type = "x", label = "P" .. id, prompt = "x", x = 100 + id, y = 50, z = 10, radius = 1, blip = true, icon = icon, colour = colour }
+	end
+	HOST.server("xel:client:places", {
+		at(1, "blip_store_gun", "red"), at(2, "blip_store_gun"), at(3, "blip_store_gun", "mauve"), at(4, "blip_ambient_atm", "green"),
+		at(5, "blip_emoji_fire"), at(6, "blip_car", "black"), at(7, "blip_vehicle_stolen", "black"), at(8, nil, "red"),
+	})
+	HOST.wait(2.5)
+	local got = {}
+	for _, m in HOST.marks do
+		got[m.label] = { m.colour or "-", m.icon_colour or "-" }
+	end
+	for label, want in { P1 = { "red", "-" }, P2 = { "-", "-" }, P3 = { "-", "-" }, P4 = { "-", "green" }, P5 = { "-", "white" }, P6 = { "-", "white" }, P7 = { "black", "-" }, P8 = { "-", "-" } } do
+		eq(got[label][1], want[1], label .. " colour") eq(got[label][2], want[2], label .. " icon_colour")
+	end
+end)
+
 case("the world: a mark at places near, someone where a place has one, for my job only", function()
 	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
 	HOST.pos = { x = 100, y = 50, z = 10 }

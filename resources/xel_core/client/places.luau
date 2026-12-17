@@ -82,6 +82,27 @@ end)
 -- scripts choose one (it doesn't yet on build 192: a plain point then).
 local shown, icons = "", true
 
+-- The colours of the game's own marks. FasterMP has one list for what stands on a pin and one for the
+-- small pictures without: those are all black until they get a colour. An older FasterMP reads neither.
+local ON_PIN = { white = true, black = true, blue = true, green = true, pink = true, purple = true, red = true, teal = true, yellow = true }
+local BARE = { white = true, grey = true, blue = true, green = true, pink = true, purple = true, red = true, teal = true, yellow = true }
+-- What has no pin, by the beginning of its name (docs/xel_core/blips.md shows them all; tools/blips.mjs checks this).
+local NO_PIN = {
+	"ambient_", "emoji_", "app_", "overlay_", "heat_", "compass_", "vehicle_", "bag", "cash", "npc", "wanted_", "objective", "weapon_",
+	"car", "taxi", "van", "boat", "bicycle", "motorcycle", "heli", "plane", "parking", "waypoint", "lock", "clock", "complete", "north",
+	"law", "sonar", "warning_", "robbery_", "tip_", "collectible_",
+}
+local PIN_AFTER_ALL = { vehicle_stolen = true, collectible_card = true, weapon_warning_grenade = true }
+local function bare(icon: string): boolean
+	local name = icon:match("^blip_(.+)$")
+	for _, start in name and not PIN_AFTER_ALL[name] and NO_PIN or {} do
+		if name:sub(1, #start) == start then
+			return true
+		end
+	end
+	return false
+end
+
 local function mark(p, style: string)
 	local cut = utf8.offset(p.label, 33)
 	local m = { x = p.x, y = p.y, z = p.z, kind = "after", label = p.label:sub(1, cut and cut - 1 or -1) }
@@ -89,6 +110,11 @@ local function mark(p, style: string)
 		m.kind = "start"
 	elseif style == "icon" and icons then
 		m.kind, m.icon = "place", p.icon
+		if p.icon and bare(p.icon) then
+			m.icon_colour = if BARE[p.colour] then p.colour else "white"
+		elseif p.icon and ON_PIN[p.colour] then
+			m.colour = p.colour
+		end
 	end
 	return m
 end
