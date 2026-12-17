@@ -12,6 +12,7 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - The clothes shop dresses people with a face of their own: on the character screen, at the shop's prices.
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
+- Fixed: a progress bar that began right after a choice in a menu left the mouse with the menu, and the player could not move until another one opened.
 
 New, on every version:
 
