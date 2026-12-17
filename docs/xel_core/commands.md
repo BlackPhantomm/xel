@@ -19,7 +19,7 @@ everything.
 | Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
-| Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn) |
+| Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
 | The framework | [`/xel`](#xel), [`/saveall`](#saveall) |
 | Speech, from `xel_chat` | [`/me`](../addons/xel_chat.md#me), [`/do`](../addons/xel_chat.md#do), [`/ooc`](../addons/xel_chat.md#ooc), [`/w`](../addons/xel_chat.md#w), [`/r`](../addons/xel_chat.md#r), [`/players`](../addons/xel_chat.md#players), [`/say`](../addons/xel_chat.md#say), [`/help`](../addons/xel_chat.md#help), [`/clear`](../addons/xel_chat.md#clear) |
 | Identity, from `xel_id` | [`/id`](../addons/xel_id.md#id) |
@@ -63,7 +63,9 @@ Hands cash to someone next to you, within `money.giveDistance` (5 metres).
 /logout
 ```
 
-Back to your list of characters. Not while you are down.
+Back to your list of characters. You stand still for `characters.logoutSeconds` (10 s) first: moving
+or closing the bar stops it. Not while you are down, in a vehicle, or within `characters.fightSeconds`
+(60 s) of a hit given or taken. Then no character can be played for `characters.switchSeconds` (30 s).
 
 ### /hudzone
 
@@ -471,6 +473,29 @@ Where you stand, ready to paste in a config file.
 ```
 
 New characters start where you stand.
+
+**Who may:** admin
+
+### /startspot
+
+```text
+/startspot
+```
+
+Players choosing a character stand where you stand, facing the way you face, with the camera of
+`characters.scene` on them. Kept in the database, and wins over the place in the config.
+
+**Who may:** admin
+
+### /startwait
+
+```text
+/startwait [clear]
+```
+
+While the character pointed at stands on the scene as a person of its own, the player choosing waits
+where you stand, out of the camera's picture. Kept in the database. `clear`: a couple of metres behind the
+camera again.
 
 **Who may:** admin
 

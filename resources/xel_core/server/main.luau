@@ -32,6 +32,8 @@ local function start()
 	end
 	Core.money.prune()
 	Core.spawnPoint = Core.getSetting("spawn")
+	Core.startSpot = Core.getSetting("startspot")
+	Core.startWait = Core.getSetting("startwait")
 	local resume = Core.getSetting("resume")
 	if not Core.sessionsApi.load() or not Core.characters.load() or not Core.vehicles.load() or not Core.places.load() or not Core.society.load() then
 		print("xel_core couldn't read its database: see the lines above, then `restart xel_core`")
@@ -46,6 +48,7 @@ local function start()
 		end
 		Core.sessions[p.id].resume = fresh and resume.characters[p.key] or nil
 	end
+	Core.sessionsApi.isolateJoins()
 	Core.ready = true
 	emit("xel:ready", Core.version)
 	-- After a restart, games whose own scripts are the same go on running them: they say hello again when told.

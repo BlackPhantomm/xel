@@ -23,6 +23,17 @@ local function mine(place): boolean
 		and (not place.gang or place.gang == p.gang.name)
 end
 
+local function show_prompt(place)
+	Page.show("prompt", { visible = true, key = Page.keyLabel("interact"), text = place.prompt })
+end
+
+-- The prompt follows the keyboard or the controller, whichever was used last.
+Page.onInput(function()
+	if near then
+		show_prompt(near)
+	end
+end)
+
 local function set_near(place)
 	if near == place then
 		return
@@ -31,9 +42,9 @@ local function set_near(place)
 	-- The key of places is the game's own for taking cover: they would run off to a wall.
 	Body.block("place", { "INPUT_COVER" }, place ~= nil and Page.settings.keys.interact == "e")
 	if place then
-		Page.show("prompt", { visible = true, key = Page.settings.keys.interact:upper(), text = place.prompt })
+		show_prompt(place)
 		if not Page.works then
-			ui.notify(`[{Page.settings.keys.interact:upper()}] {place.prompt}`, 2500)
+			ui.notify(`[{Page.keyLabel("interact")}] {place.prompt}`, 2500)
 		end
 	else
 		Page.hide("prompt", { visible = false })

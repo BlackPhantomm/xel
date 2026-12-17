@@ -50,7 +50,9 @@ export class Server {
     for (const [file, change] of Object.entries(files)) {
       writeFileSync(join(to, file), change(readFileSync(join(to, file), 'utf8')));
     }
-    appendFileSync(join(to, ours[0], 'config/config.luau'), '\n' + config + '\n');
+    // /logout at once and no wait before playing again, unless a test sets its own.
+    const quick = ours[0] === 'xel_core' ? 'Config.characters.logoutSeconds = 0\nConfig.characters.fightSeconds = 0\nConfig.characters.switchSeconds = 0\n' : '';
+    appendFileSync(join(to, ours[0], 'config/config.luau'), '\n' + quick + config + '\n');
     if (postgres) {
       this.base = `xt_${process.pid}_${++bases}`;
       psql('postgres', `CREATE DATABASE ${this.base}`);
@@ -172,7 +174,7 @@ export class Player {
     else if (e.name === 'xel:ui:menu') this.ui = { kind: 'menu', id: a, def: b };
     else if (e.name === 'xel:ui:dialog') this.ui = { kind: 'dialog', id: a, def: b };
     else if (e.name === 'xel:client:places') this.places = Array.isArray(a) ? a : [];
-    else if (e.name === 'xel:client:spawn') this.emit('xel:spawned');
+    else if (e.name === 'xel:client:spawn') this.emit('xel:spawned', a?.id);
     else if (e.name === 'xel:body:clearStreet' && e.args[2]) this.emit('xel:street:cleared', e.args[2], this.street ?? 0);
     // What a game does; `stays` is one that doesn't.
     else if (e.name === 'xel:body:getOut' && !this.stays) this.order({ do: 'seat', object: 0 });

@@ -41,6 +41,19 @@ Config = {
 		-- Where characters without a saved position start: {x=, y=, z=}. nil leaves
 		-- them where the game puts them. `/setspawn` in game sets it for you.
 		spawn = nil,
+		-- Where someone stands while choosing, and the still camera on them. `/startspot`
+		-- in game sets the place and the way they face. false: where they are, with the
+		-- game's own camera. camera: metres in front of them, up (below: negative), to the
+		-- side (they stand right of the middle when it is positive), and the field of view.
+		scene = {
+			at = { x = -1502.90, y = 166.93, z = 17.51 },
+			heading = 123.2,
+			camera = { distance = 4, height = -0.5, side = 0.7, fov = 40 },
+		},
+		skyCamera = true, -- to the scene and into the world: the game's own camera, up through the clouds (false: a black screen)
+		logoutSeconds = 10, -- /logout takes this long, standing still (0: at once)
+		fightSeconds = 60, -- no /logout for this long after a hit given or taken
+		switchSeconds = 30, -- after /logout, this long before a character can be played again
 	},
 
 	money = {

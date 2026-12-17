@@ -194,7 +194,8 @@ This one has no version with a function as last argument.
 **Parameters**
 
 - `def`: `table`. `label` (what they read), `ms` (how long, in thousandths of a second), `cancel` (`false`:
-  without a button to stop it)
+  without a button to stop it), `stop` (a function, looked at five times a second: the bar goes at once, and gives
+  `false`, when it returns `true`, for example when they moved)
 
 **Returns**
 

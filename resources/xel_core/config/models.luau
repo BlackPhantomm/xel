@@ -1,5 +1,7 @@
--- The looks a new character can choose from. `model` is the 64-bit hash of a person
--- in the game; `id` is what is remembered in forms, `label` what players read.
+-- The styles a new character can choose from. `model` is the 64-bit hash of one of the
+-- game's wardrobe kits: a style of clothes that many different people wear (each of its
+-- looks, a preset, is a whole person). `id` is what is remembered in forms, `label` what
+-- players read.
 -- The hashes come from Kerosene's list (github.com/ACDevkit/Kerosene, MIT licence).
 -- More can be found with the F3 menu of the platform, or in its peds.txt.
 

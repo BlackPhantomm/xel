@@ -11,6 +11,21 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - The body has twelve measures for women and ten for men, each in steps from least to most.
 - The clothes shop dresses people with a face of their own: on the character screen, at the shop's prices.
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
+- Prompts and the death screen show the controller's button (`pad.*`) while a controller is in use, and the key
+  again once the keyboard is used.
+- The character list is a scene: someone choosing stands at `characters.scene` (a rooftop; `/startspot` sets it in
+  game) under a still camera, behind a loading screen while they are moved. The character pointed at stands there
+  as a person of its own (`peds.place`), so going through the list changes no model; Play changes it once.
+- A character keeps the same clothes and face: the key of the look (`skin.preset`) is saved with them
+  (`xel_characters.preset`) and given back on each spawn, in the list and with `/ped`.
+- A new character picks a style and a person of that style, and spawns as that very person.
+- `/logout` takes `characters.logoutSeconds` standing still (a step stops it), never in a car or within
+  `characters.fightSeconds` of a hit; then `characters.switchSeconds` before playing again.
+- `player:progress` takes `stop`, a function: the bar goes at once when it gives true.
+- Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
+- Joining and pressing Play are quicker and quiet: every move XEL makes is one cut, never the game's sky camera.
+- With `characters.isolate`, a new player starts in a world of their own (`set_join_zone`), and joins the others only
+  once their spawn is done: nobody sees them stand where the game put them, move or change their look.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 - Fixed: a progress bar that began right after a choice in a menu left the mouse with the menu, and the player could not move until another one opened.
 - Fixed: the person of a place could appear in the same spot as a player who stood right on it. They wait until the player steps aside.

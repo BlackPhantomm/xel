@@ -349,21 +349,17 @@ end)
 on("resource_stopping", function()
 	close()
 end)
-XEL.on("playerLoaded", function()
+-- They stand in the city: only now, for a new body on the way there would take them back.
+net.on("xel:client:placed", function()
 	XEL.thread(function()
-		-- The core puts them in the city and in their body first.
 		for _ = 1, 120 do
-			XEL.wait(500)
-			local p = XEL.player
-			local model = p and p.model
-			if not p then
-				return
-			end
-			if model and skin and skin.current() and skin.current():gsub("^0+", "") == model:lower():gsub("^0+", "") and not teleport.busy() then
+			if not teleport.busy() then
 				break
 			end
+			XEL.wait(250)
 		end
-		XEL.wait(800)
-		hello()
+		if XEL.player then
+			hello()
+		end
 	end)
 end)

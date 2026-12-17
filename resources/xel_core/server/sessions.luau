@@ -66,7 +66,7 @@ end
 -- Waits. The character list, as the page shows it.
 local function list_characters(s)
 	local rows, why = Core.db.all(
-		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.job, c.job_grade, c.last_played,
+		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.model, c.preset, c.job, c.job_grade, c.last_played,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'cash') AS cash,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'bank') AS bank
 			FROM xel_characters c WHERE c.user_id = ? AND c.deleted_at IS NULL ORDER BY c.id LIMIT ?]],
@@ -89,6 +89,7 @@ local function list_characters(s)
 			bank = tonumber(row.bank) or 0,
 			lastPlayed = row.last_played,
 			model = row.model,
+			preset = row.preset,
 		}
 	end
 	return out
@@ -149,6 +150,8 @@ local function show_characters(source: number, s)
 	end
 	net.emit(source, "xel:client:characters", {
 		open = true,
+		scene = Sessions.scene(),
+		wait = s.playAfter and math.max(0, math.ceil(s.playAfter - now())) or 0,
 		max = Config.characters.slots,
 		canDelete = Config.characters.canDelete,
 		list = list,
@@ -158,8 +161,62 @@ local function show_characters(source: number, s)
 	})
 end
 
+-- Where someone choosing stands and the camera on them, as their game uses it; nil:
+-- where they are, with the game's camera. `/startspot` wins over the config.
+function Sessions.scene()
+	local scene = Config.characters.scene
+	if type(scene) ~= "table" then
+		return nil
+	end
+	local spot = Core.startSpot or scene
+	local at, cam = Core.point(spot.at), type(scene.camera) == "table" and scene.camera or {}
+	if not at then
+		return nil
+	end
+	local function num(v: any, default: number, low: number, high: number): number
+		return math.clamp(tonumber(v) or default, low, high)
+	end
+	-- Where their own player waits while the characters are shown as people (`/startwait`):
+	-- nil, a couple of metres behind the camera.
+	local wait = Core.point(Core.startWait or scene.wait)
+	return {
+		at = at,
+		wait = wait,
+		heading = num(spot.heading, 0, -720, 720),
+		sky = Config.characters.skyCamera ~= false,
+		camera = {
+			distance = num(cam.distance, 4, 0.5, 30),
+			height = num(cam.height, 0, -10, 10),
+			side = num(cam.side, 0, -10, 10),
+			fov = num(cam.fov, 40, 10, 100),
+		},
+	}
+end
+
+-- Seconds before a session may play a character again after a /logout; 0: now.
+local function wait_left(s): number
+	return s.playAfter and math.max(0, math.ceil(s.playAfter - now())) or 0
+end
+
 local function refuse(source: number, key: string, vars)
 	net.emit(source, "xel:client:charactersError", L(key, vars))
+end
+
+-- New players start in a world of their own, the one they choose in: nobody sees them
+-- stand where the game put them, and nobody is told they came before they play.
+-- The setting goes back to the shared world when xel_core stops.
+function Sessions.isolateJoins()
+	if Config.characters.isolate and set_join_zone then
+		set_join_zone(CHOOSING_ZONE, true)
+	end
+end
+
+-- Into the shared world, once: spawn `id` is done (or never reported, see play).
+local function share(source: number, s, id: number)
+	if Config.characters.isolate and s.character and s.spawnId == id and not s.shared then
+		s.shared = true
+		set_zone(source, 0)
+	end
 end
 
 -- A connection, before anything is known of it.
@@ -236,6 +293,9 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 	c.group = s.user.staff
 	c.lastPlayed = os.time()
 	s.character, s.stage, s.settled = c, "playing", false
+	-- Their game reports this spawn done with its number: a report from an earlier
+	-- one, still under way when they left it, counts for nothing.
+	s.spawnId = (s.spawnId or 0) + 1
 	Core.characters.save(c)
 
 	local data = Core.characters.mirror(c)
@@ -245,14 +305,26 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 	Core.anims.sendTo(source)
 	Core.inventory.watch(c.inventory)
 	net.emit(source, "xel:client:characters", { open = false })
-	if Config.characters.isolate then
-		set_zone(source, 0)
+	-- Moved and dressed still in their own world: the others see them appear where
+	-- they play, as who they are. After a restart of the core they are there already.
+	s.shared = false
+	local id = s.spawnId
+	if resumed then
+		share(source, s, id)
+	else
+		set_timeout(60000, function()
+			if Core.sessions[source] == s then
+				share(source, s, id) -- their game never said: not left in there for good
+			end
+		end)
 	end
 	Core.places.sendTo(source)
 	net.emit(source, "xel:client:spawn", {
+		id = s.spawnId,
 		-- After a restart of the core they are already standing there.
 		position = not resumed and (c.position or Core.spawnPoint or Config.characters.spawn) or nil,
 		model = not resumed and c.model or nil,
+		preset = not resumed and c.preset or nil,
 		dead = Config.death.rejoinDead and c.metadata.isDead == true,
 	})
 	if not Config.death.rejoinDead and c.metadata.isDead then
@@ -262,11 +334,28 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 end
 
 -- Their game has put the character where it belongs: its place counts from now.
-net.on("xel:spawned", function(source)
+-- `id`: the spawn's number. `preset`: the key of the look they have, kept the first
+-- time (the look they chose in the list, or the one the game gave them). Only a look,
+-- so a lie costs nothing.
+net.on("xel:spawned", function(source, id, preset)
 	local s = Core.sessions[source]
-	if s and s.character and not s.settled then
+	if s and s.character and not s.settled and id == s.spawnId then
+		share(source, s, id)
 		s.settled = true
+		net.emit(source, "xel:client:placed") -- for the resources that change their body
 		Core.weapons.restore(source, s)
+		local c = s.character
+		if not c.preset and c.model and type(preset) == "string" and #preset == 8 and preset:match("^%x+$") then
+			c.preset = preset:lower()
+			Core.characters.save(c)
+		end
+	end
+end)
+
+-- Their game's account of the move to the scene and of a spawn, for whoever reads the log.
+net.on("xel:body:trace", function(source, text)
+	if type(text) == "string" and XEL.cooldown(source, "trace", 0.2) then
+		print(`[scene] #{source} {text:sub(1, 160)}`)
 	end
 end)
 
@@ -283,6 +372,9 @@ local function choose(source: number, citizenid: any)
 	local s = Core.sessions[source]
 	if not s or s.stage ~= "choosing" or not mine(s, citizenid) then
 		return
+	end
+	if wait_left(s) > 0 then
+		return refuse(source, "error.switch_wait", { seconds = wait_left(s) })
 	end
 	XEL.thread(play, source, s, citizenid)
 end
@@ -328,6 +420,9 @@ local function create(source: number, form: any)
 	if #s.list >= Config.characters.slots then
 		return refuse(source, "error.no_slot")
 	end
+	if wait_left(s) > 0 then
+		return refuse(source, "error.switch_wait", { seconds = wait_left(s) })
+	end
 	local first, last = person_name(form.firstname), person_name(form.lastname)
 	if not first or not last then
 		return refuse(source, "error.name")
@@ -352,6 +447,9 @@ local function create(source: number, form: any)
 	if not model then
 		return refuse(source, "error.model")
 	end
+	-- The outfit they picked (the key of a whole look, as the game read it), or none: then
+	-- the game picks one at the first spawn, and that one is kept.
+	local preset = type(form.preset) == "string" and #form.preset == 8 and form.preset:match("^%x+$") and form.preset:lower() or nil
 	s.stage = "loading"
 	XEL.thread(function()
 		if Config.characters.uniqueNames then
@@ -383,6 +481,7 @@ local function create(source: number, form: any)
 			sex = form.sex,
 			nationality = nationality,
 			model = model,
+			preset = preset,
 		})
 		if not alive(source, s) or s.stage ~= "loading" then
 			return
@@ -455,9 +554,31 @@ function Sessions.logout(source: number)
 	Sessions.locate(source, s)
 	Core.weapons.leave(source, s.character)
 	Sessions.release(source, s, "logout")
+	local wait = math.max(0, tonumber(Config.characters.switchSeconds) or 0)
+	s.playAfter = wait > 0 and now() + wait or nil
 	net.emit(source, "xel:client:unload")
 	XEL.thread(show_characters, source, s)
 	return true
+end
+
+-- When a player last gave or took a hit, for /logout. Called for every hit: quick.
+on("impact", function(from, hit)
+	local s = Core.sessions[from]
+	if s then
+		s.foughtAt = now()
+	end
+	local target = type(hit) == "table" and type(hit.target) == "table" and hit.target.player
+	local other = target and Core.sessions[target]
+	if other then
+		other.foughtAt = now()
+	end
+	return nil
+end)
+
+-- Seconds before `s` may log out after a fight; 0: now.
+function Sessions.fightLeft(s): number
+	local wait = math.max(0, tonumber(Config.characters.fightSeconds) or 0)
+	return s.foughtAt and math.max(0, math.ceil(s.foughtAt + wait - now())) or 0
 end
 
 on("player_joined", function(p)

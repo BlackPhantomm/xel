@@ -82,6 +82,10 @@ local STEPS = {
 	{
 		"ALTER TABLE xel_vehicles ADD COLUMN looks TEXT",
 	},
+	-- The key of the look the game made the character's model with: the same clothes and face again.
+	{
+		"ALTER TABLE xel_characters ADD COLUMN preset TEXT",
+	},
 }
 
 -- The steps are written for SQLite. On PostgreSQL its names for whole numbers and

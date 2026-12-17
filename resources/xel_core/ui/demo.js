@@ -64,8 +64,8 @@
     { citizenid: 'QHD11562', fullname: 'Ines Okafor', dob: '2001-06-27', sex: 'f', job: 'Unemployed', cash: 500, bank: 2500 },
   ];
   const models = {
-    m: [{ id: 'm_casual', label: 'Casual' }, { id: 'm_work', label: 'Work clothes' }, { id: 'm_beach', label: 'Beach' }, { id: 'm_suit', label: 'Suit' }],
-    f: [{ id: 'f_casual', label: 'Casual' }, { id: 'f_work', label: 'Work clothes' }, { id: 'f_beach', label: 'Beach' }, { id: 'f_suit', label: 'Suit' }],
+    m: [{ id: 'm_casual', label: 'Casual', model: 'a1' }, { id: 'm_work', label: 'Work clothes', model: 'a2' }, { id: 'm_beach', label: 'Beach', model: 'a3' }, { id: 'm_suit', label: 'Suit', model: 'a4' }],
+    f: [{ id: 'f_casual', label: 'Casual', model: 'b1' }, { id: 'f_work', label: 'Work clothes', model: 'b2' }, { id: 'f_beach', label: 'Beach', model: 'b3' }, { id: 'f_suit', label: 'Suit', model: 'b4' }],
   };
 
   // ---------------------------------------------------------------- screens
@@ -73,7 +73,10 @@
   const hud = () => send({ action: 'hud', visible: true, peek: false, id: 12, fullname: 'Rosa Delgado', job: 'Paramedic', grade: 'Field supervisor',
     onDuty: true, gang: '', cash: 3146, bank: 15150, dirty: 0, hunger: 64, thirst: 38 });
   const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby });
-  const showCharacters = (list) => send({ action: 'characters', open: true, max: 4, canDelete: true, list, models });
+  const showCharacters = (list) => {
+    send({ action: 'characters', open: true, max: 4, canDelete: true, list, models });
+    if (!new URLSearchParams(location.search).has('own')) send({ action: 'characterState', ready: true, wait: 0, outfits: true });
+  };
 
   const SCREENS = {
     // Nothing but a need that runs low.
@@ -170,6 +173,26 @@
     inventoryGive(body) { return take(body.slot, body.count); },
     inventoryDestroy(body) { return take(body.slot, body.count); },
     characterSelect() { setTimeout(() => send({ action: 'characters', open: false }), 900); },
+    // As the game does with people shown: no wait, and an outfit at random read back
+    // a moment after it stands (`roll`). Without people shown (?demo=characters&own):
+    // a new look comes some seconds after the last one.
+    characterLook(body) {
+      if (!new URLSearchParams(location.search).has('own')) {
+        if (body.roll) {
+          const preset = (Math.random() * 2 ** 32 >>> 0).toString(16).padStart(8, '0');
+          setTimeout(() => send({ action: 'characterState', ready: true, wait: 0, outfits: true, read: { model: body.model, roll: body.roll, preset } }), 600);
+        }
+        return;
+      }
+      clearInterval(ANSWERS.lookTimer);
+      let wait = 4;
+      send({ action: 'characterState', ready: false, wait });
+      ANSWERS.lookTimer = setInterval(() => {
+        wait -= 1;
+        send({ action: 'characterState', ready: wait <= 0, wait: Math.max(0, wait) });
+        if (wait <= 0) clearInterval(ANSWERS.lookTimer);
+      }, 1000);
+    },
     characterDelete(body) { setTimeout(() => showCharacters(people.filter((p) => p.citizenid !== body.citizenid)), 700); },
     characterCreate(body) {
       if (body.lastname === 'Taken') setTimeout(() => send({ action: 'charactersError', text: 'That name is already in use.' }), 500);
