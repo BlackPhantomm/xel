@@ -817,13 +817,29 @@ end
 
 -- A bar that fills: player:progress({label="Searching", ms=4000}). True when it
 -- reached the end, false when cancelled or when their game said "done" too early.
+-- `stop`, a function: looked at five times a second, and the bar goes at once when
+-- it gives true (they moved, they were hit).
 function Player:progress(def)
 	if not self.source then
 		return false
 	end
-	local began = now()
+	local began, source = now(), self.source
 	local done = await(function(resolve)
-		ask(self.source, "xel:ui:progress", { label = def.label, ms = def.ms, cancel = def.cancel ~= false }, resolve, def.ms / 1000 + 5)
+		local id = ask(source, "xel:ui:progress", { label = def.label, ms = def.ms, cancel = def.cancel ~= false }, resolve, def.ms / 1000 + 5)
+		if type(def.stop) == "function" then
+			local watch
+			watch = set_interval(200, function()
+				local a = asked[id]
+				if not a then
+					clear_timer(watch)
+				elseif def.stop() then
+					clear_timer(watch)
+					asked[id] = nil
+					net.emit(source, "xel:ui:close", id)
+					a.resolve(false)
+				end
+			end)
+		end
 	end)
 	return done == true and now() - began >= def.ms / 1000 * 0.95
 end

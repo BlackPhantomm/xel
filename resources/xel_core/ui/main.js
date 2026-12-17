@@ -44,7 +44,11 @@ const DEFAULT_STRINGS = {
   "characters_count": "{used} of {max}",
   "characters_new": "New character",
   "characters_play": "Play",
+  "characters_choose": "Select",
   "characters_loading": "Loading {name}",
+  "characters_wait": "You can play again in {seconds} s",
+  "characters_look": "Getting your character ready",
+  "characters_look_wait": "Getting your character ready: {seconds} s",
   "characters_delete": "Delete",
   "characters_delete_title": "Delete {name}?",
   "characters_delete_text": "Money, items and job go too. This can't be undone.",
@@ -60,7 +64,13 @@ const DEFAULT_STRINGS = {
   "character_dob": "Date of birth",
   "character_sex": "Sex",
   "character_nationality": "Nationality",
-  "character_look": "Look",
+  "character_look": "Style",
+  "character_outfit": "Person",
+  "outfit_n": "Person {n}",
+  "outfit_picking": "Finding someone…",
+  "outfit_none": "—",
+  "outfit_random": "Another person",
+  "person_coming": "Loading character…",
   "sex_m": "Male",
   "sex_f": "Female",
   "dob_day": "Day",
@@ -305,7 +315,7 @@ const UI = (() => {
   // A key cap that follows the input in use: the keyboard's name, or the controller's letter. With the
   // mouse it is gone, and the icon right after it shows instead.
   const PAD = { accept: 'A', back: 'B', secondary: 'X', use: 'Y' };
-  const cap = (action, key) => h('span', { class: 'cap', 'aria-hidden': 'true' },
+  const cap = (action, key) => h('span', { class: PAD[action] ? 'cap' : 'cap no-pad', 'aria-hidden': 'true' },
     h('kbd', { class: 'on-keys' }, key || t(`key_${action}`)),
     PAD[action] ? h('kbd', { class: 'on-pad' }, PAD[action]) : null);
   // The picture of an item: the game skin has drawings, the other one the glyph. `name` is an item's, or
@@ -591,10 +601,34 @@ const UI = (() => {
       row.toggleAttribute('data-cur', i === mark);
       if (i === mark) row.scrollIntoView({ block: 'nearest' });
     });
+    // The list is drawn over everything, at the box, so a panel that clips what sticks out of
+    // it (the character screen's) can't cut it off; upwards when there is no room below.
+    const place = () => {
+      const box = button.getBoundingClientRect();
+      const gap = 6;
+      Object.assign(rows.style, { position: 'fixed', left: `${box.left}px`, width: `${box.width}px`, right: 'auto', zIndex: 50 });
+      const tall = Math.min(rows.scrollHeight, 240);
+      const below = window.innerHeight - box.bottom - gap;
+      const up = below < tall && box.top - gap > below;
+      Object.assign(rows.style, up
+        ? { top: 'auto', bottom: `${window.innerHeight - box.top + gap}px`, maxHeight: `${Math.max(80, box.top - gap * 2)}px` }
+        : { top: `${box.bottom + gap}px`, bottom: 'auto', maxHeight: `${Math.max(80, below - gap)}px` });
+    };
+    const shut = () => open(false);
+    const moved = (e) => { if (e.target !== rows) open(false); }; // the list's own scrolling isn't a move
     const open = (yes) => {
       rows.hidden = !yes;
       button.setAttribute('aria-expanded', String(yes));
-      if (yes) { mark = Math.max(0, index); point(); }
+      if (yes) {
+        place();
+        mark = Math.max(0, index);
+        point();
+        window.addEventListener('resize', shut);
+        document.addEventListener('scroll', moved, { capture: true });
+      } else {
+        window.removeEventListener('resize', shut);
+        document.removeEventListener('scroll', moved, { capture: true });
+      }
     };
     rows.append(...all.map((o, i) => h('div', {
       class: 'option',

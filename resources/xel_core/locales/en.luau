@@ -84,6 +84,10 @@ Locales.en = {
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 
 	["char.not_now"] = "You can't change character now. Use /logout first.",
+	["logout.progress"] = "Logging out. Do not move.",
+	["logout.stopped"] = "Logout stopped.",
+	["logout.moved"] = "Logout stopped: you moved.",
+	["logout.fight"] = "Not right after a fight. Wait {seconds} s.",
 	["char.help"] = "/char <number> to play one, /char new First Last YYYY-MM-DD m (or f) for a new one.",
 
 	["error.not_enough_money"] = "Not enough money.",
@@ -136,6 +140,7 @@ Locales.en = {
 	["error.story"] = "This server is for free roam. Leave story mode to play here.",
 	["error.in_use"] = "That character is already being played.",
 	["error.no_slot"] = "You have no free slot for another character.",
+	["error.switch_wait"] = "You can play again in {seconds} s.",
 	["error.name"] = "A name is 2 to 24 letters, with no digits or symbols.",
 	["error.person_taken"] = "Someone already has that name. Choose another.",
 	["error.dob"] = "Give a real date of birth, aged {min} to {max}.",

@@ -163,7 +163,7 @@ function settings(luau) {
 }
 
 // The tables an owner fills with their own names: the table is documented, not each line.
-const FREE = /^(Config\.\w+|licences|armouries|start\.\w+|duty\.never|jobless|characters\.spawn|\w+\.(items|accounts|call|down)|accounts)$/;
+const FREE = /^(Config\.\w+|licences|armouries|start\.\w+|duty\.never|jobless|characters\.spawn|characters\.scene\.at|\w+\.(items|accounts|call|down)|accounts)$/;
 function paths(values, before = '') {
   return Object.entries(values).flatMap(([key, v]) => {
     const path = before + key;

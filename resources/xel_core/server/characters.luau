@@ -52,10 +52,11 @@ local function save(c)
 		-- A job or gang this server doesn't know today is written back as it was.
 		local job = c.lostJob or { name = c.job.name, level = c.job.grade.level, duty = c.job.onDuty }
 		local gang = c.lostGang or { name = c.gang.name, level = c.gang.grade.level }
-		return [[UPDATE xel_characters SET model = ?, job = ?, job_grade = ?, on_duty = ?, gang = ?, gang_grade = ?,
+		return [[UPDATE xel_characters SET model = ?, preset = ?, job = ?, job_grade = ?, on_duty = ?, gang = ?, gang_grade = ?,
 			x = ?, y = ?, z = ?, metadata = ?, last_played = ? WHERE citizenid = ?]],
 			{
 				maybe(c.model),
+				maybe(c.preset),
 				job.name,
 				job.level,
 				job.duty and 1 or 0,
@@ -85,6 +86,7 @@ local function from_row(row)
 		sex = row.sex,
 		nationality = row.nationality,
 		model = row.model,
+		preset = row.preset,
 		lastPlayed = row.last_played,
 		position = row.x and row.y and row.z and { x = row.x, y = row.y, z = row.z } or nil,
 		group = row.staff or registry.lowest,
@@ -247,6 +249,7 @@ function Characters.create(user, name: string, who)
 		sex = who.sex,
 		nationality = who.nationality,
 		model = who.model,
+		preset = who.preset,
 		job = start.job.name,
 		job_grade = start.job.grade,
 		on_duty = Core.shared.jobs[start.job.name].defaultDuty and 1 or 0,
@@ -261,8 +264,8 @@ function Characters.create(user, name: string, who)
 	Core.db.atomic(function()
 		Core.db.append(
 			[[INSERT INTO xel_characters(id, user_id, citizenid, firstname, lastname, dob, sex, nationality, model,
-				job, job_grade, on_duty, gang, gang_grade, metadata, created_at)
-				VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING]],
+				preset, job, job_grade, on_duty, gang, gang_grade, metadata, created_at)
+				VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING]],
 			{
 				row.id,
 				row.user_id,
@@ -273,6 +276,7 @@ function Characters.create(user, name: string, who)
 				row.sex,
 				row.nationality,
 				Core.db.maybe(row.model),
+				Core.db.maybe(row.preset),
 				row.job,
 				row.job_grade,
 				row.on_duty,
@@ -425,6 +429,9 @@ function Characters.setModel(c, model: any)
 	model = model:lower()
 	if c.model ~= model then
 		c.model = model
+		-- Our look key belongs to the old body: the game picks a look for the new one, and
+		-- the next spawn keeps it (xel:spawned).
+		c.preset = nil
 		save(c)
 		Characters.update(c, "model")
 		if c.source then
