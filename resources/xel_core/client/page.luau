@@ -186,7 +186,9 @@ local function ask(kind: string, id: any, def, as_text)
 			Page.hide(other)
 		end
 	end
-	closing = nil
+	if kind ~= "progress" then
+		closing = nil -- it takes the place of the one that was about to go. A bar takes nobody's
+	end
 	asking[kind] = id
 	local message = table.clone(def)
 	message.open, message.id = true, id

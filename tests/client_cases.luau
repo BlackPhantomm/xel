@@ -138,6 +138,19 @@ case("the world: a mark at places near, someone where a place has one, for my jo
 	HOST.server("xel:client:places", {})
 	HOST.wait(3)
 	eq(next(HOST.marker), nil) eq(#HOST.people, 0)
+	-- Where the player stands nobody appears; who is there already stays when they come close.
+	HOST.pos = { x = 108, y = 50, z = 10 }
+	HOST.server("xel:client:places", list)
+	HOST.wait(3)
+	eq(#HOST.people, 0, "somebody appeared in the player")
+	HOST.pos = { x = 110, y = 50, z = 10 }
+	HOST.wait(3)
+	eq(#HOST.people, 1, "nobody came once they stepped aside")
+	HOST.pos = { x = 108.5, y = 50, z = 10 }
+	HOST.wait(3)
+	eq(#HOST.people, 1, "they went when the player came close")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
 end)
 
 case("weapons that left the pockets are taken back, once out of the car", function()
@@ -211,6 +224,16 @@ case("progress bars end by themselves, without taking the mouse", function()
 	assert(HOST.last("xel:ui:result")[1] ~= "p", "too early")
 	HOST.wait(1.2)
 	eq(HOST.last("xel:ui:result")[1], "p") eq(HOST.last("xel:ui:result")[2], true)
+end)
+
+case("a progress bar right after a choice: the menu goes and the mouse is given back", function()
+	HOST.server("xel:ui:menu", "fill", { title = "Pump", items = { { label = "Fill up" } } })
+	HOST.route("menuSelect", { id = "fill", index = 1 })
+	HOST.server("xel:ui:progress", "filling", { label = "Filling", ms = 1000 })
+	HOST.wait(0.5)
+	eq(HOST.focus, false, "the mouse stayed with the page")
+	HOST.wait(1)
+	eq(HOST.last("xel:ui:result")[1], "filling")
 end)
 
 case("a progress bar is stopped with a key, if it may be", function()
