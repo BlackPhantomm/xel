@@ -142,7 +142,7 @@ What a new character begins with.
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `start.money` | table | 500 cash, 2,500 bank, 0 dirty | Their money |
-| `start.items` | list | 2 water, 2 bread, 1 phone | What is in their pockets. An `idcard` in this list is filled in with their name, date of birth and identifier |
+| `start.items` | list | 2 water, 2 bread, 1 phone, 1 ID card | What is in their pockets. An `idcard` in this list is filled in with their name, date of birth and identifier |
 | `start.job` | table | `unemployed`, grade 0 | Their job. Also the one people play with while theirs doesn't exist |
 
 Money and items are given for as many characters as `characters.slots` allows, deleted ones included. So nobody gets

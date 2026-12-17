@@ -23,7 +23,7 @@ Opens a small menu: look at the card, or show it. Using the `idcard` item does t
 
 ## Getting a card
 
-New characters don't have one with the default setup. Choose one of these, or several:
+New characters are born with one. If you took it out of `start.items`, choose one of these, or several:
 
 - Everyone is born with it: add `{ name = "idcard", count = 1 }` to [`start.items`](../xel_core/configuration/main.md).
 - It is sold: add `{ name = "idcard", price = 20, max = 1 }` to a shop of [`xel_shops`](xel_shops.md#configstock).
