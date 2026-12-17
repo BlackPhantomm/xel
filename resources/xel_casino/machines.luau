@@ -92,7 +92,7 @@ function S.setup(t)
 	for i, line in slots.pays do
 		pays[i] = { line[1], line[2], line[3], line[4] }
 	end
-	return { bets = t.bets, reels = slots.reels, pays = pays, spin = slots.spin }
+	return { bets = t.bets, reels = slots.reels, pays = pays, spin = slots.spin, chance = odds.each }
 end
 
 function S.odds(_, rows, page)
@@ -100,7 +100,6 @@ function S.odds(_, rows, page)
 		{ page.back, Casino.percent(odds.back), true },
 		{ page.edge, Casino.percent(1 - odds.back) },
 		{ rows.hits, Casino.percent(odds.hits) },
-		each = odds.each,
 	}
 end
 

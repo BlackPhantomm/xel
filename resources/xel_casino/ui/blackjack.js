@@ -182,7 +182,7 @@ GAMES.blackjack = (() => {
       [bet, steps, before, sent, first] = [0, [], 0, 0, true];
       cards = new Map(); sums = new Map();
       hand = rail(setup.chips);
-      const arc = svg('svg', { viewBox: '0 0 1000 150', class: 'arc', 'aria-hidden': 'true' }, svg('path', { id: 'bj-arc', d: 'M70 24Q500 168 930 24', fill: 'none' }), svg('path', { d: 'M40 52Q500 206 960 52', class: 'line' }), svg('path', { d: 'M100-6Q500 130 900-6', class: 'line' }));
+      const arc = svg('svg', { viewBox: '0 0 1000 150', class: 'arc', 'aria-hidden': 'true' }, svg('path', { id: 'bj-arc', d: 'M70 24Q500 168 930 24', fill: 'none' }), svg('path', { d: 'M40 52Q500 206 960 52', class: 'line' }));
       const text = svg('text', { 'text-anchor': 'middle', dy: 5 }), path = svg('textPath', { href: '#bj-arc', startOffset: '50%' });
       path.textContent = `${word('pays')} ${str(setup.pays)}  •  ${word(setup.soft17 ? 'rule17h' : 'rule17')}`;
       text.append(path); arc.append(text);
@@ -197,7 +197,7 @@ GAMES.blackjack = (() => {
         return u;
       });
       ui.say = h('div', { class: 'say' }, h('div', {}, ui.word, ui.total), h('p', { class: 'clock' }, ui.bar));
-      ui.foot = h('div', { class: 'foot' }, h('div', { class: 'row play' }, Object.values(ui.moves)), h('div', { class: 'row bet' }, hand.el, ui.undo, ui.clear, ui.again, ui.twice, ui.up, ui.ready), h('div', { class: 'row none' }, ui.go));
+      ui.foot = h('div', { class: 'foot' }, h('div', { class: 'moves play' }, Object.values(ui.moves)), h('div', { class: 'moves bet' }, hand.el, ui.undo, ui.clear, ui.again, ui.twice, ui.up, ui.ready), h('div', { class: 'moves none' }, ui.go));
       // A press on a chip puts it down: there is one place to bet.
       hand.el.addEventListener('click', add);
       box.replaceChildren(h('div', { class: 'cards21' }, h('div', { class: 'felt' }), h('div', { class: 'top' }, ui.staff, h('div', { class: 'bank' }, ui.dealer, ui.dealerSum, h('small', {}, word('dealer'))), ui.shoe), arc, h('div', { class: 'seats' }, ui.seats.map((u) => u.el)), ui.say, ui.foot));
