@@ -9,7 +9,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **A call that changes something and answers at once** | A script can [ask the core directly](getting-started/scripting.md#without-the-sdk), but such a call can't wait for the database. What changes something goes through the SDK, and answers within 10 seconds |
 | **Dressing any body** | Only the two main characters of the game can be dressed. The other looks keep the clothes they came with |
 | **Taking ammunition away** | A script can add bullets to the weapon in hand, not remove any or count them. A weapon comes with what the game gives it |
-| **Listing the parts and paints of a car** | A script can fit them (build 194), but not ask which ones a model takes, or which colour a paint is. [`xel_mechanic`](addons/xel_mechanic.md) learns the parts from the vehicles it sees, and people note the colours |
+| **Listing the parts and paints of a car** | A script can fit them (build 194), but not ask which ones a model takes, or which colour a paint is. [`xel_mechanic`](addons/xel_mechanic.md) has a list made from the game's names, and notices what a model refuses |
 | **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
 | **Locking a car** | Anyone can get in. With [`xel_keys`](addons/xel_keys.md), only those with a key can start it. `vehicleEntered` tells a script who got in |

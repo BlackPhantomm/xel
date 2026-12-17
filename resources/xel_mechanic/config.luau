@@ -1,4 +1,4 @@
--- Settings of xel_mechanic. `restart xel_mechanic` after a change. What there is to fit, and its price, is in parts.luau.
+-- Settings of xel_mechanic. `restart xel_mechanic` after a change. What there is to fit, and its price, is in lines.luau.
 
 Config = {
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
@@ -17,21 +17,6 @@ Config = {
 	-- Where the client's money goes. Parts and repairs have to be bought: `supplier` percent of their price leaves the
 	-- server. Of what is left, labour included, `company` percent go to the company account, the rest to the mechanic.
 	money = { supplier = 40, company = 50, account = "bank" },
-
-	-- Parts the job sheet has no name for, in a drawer of their own. Turn it on to find out what they are, then
-	-- give them a line in parts.luau.
-	unnamed = { enabled = false, price = 250 },
-
-	learn = 20, -- seconds between two looks at the vehicles around, to learn new parts. 0: never
-	naming = "mechanic.colours", -- permission to say which colour a paint is. Bosses of the company may too
-}
-
--- The colours a paint can be said to have: name, then how it is drawn.
-Config.palette = {
-	{ "black", "#0d0e10" }, { "charcoal", "#1f1f1f" }, { "grey", "#6d7276" }, { "silver", "#b9bec2" }, { "white", "#f2f3f1" }, { "cream", "#e6dcbc" },
-	{ "yellow", "#f2c019" }, { "orange", "#e8701a" }, { "red", "#c8202a" }, { "burgundy", "#57171e" }, { "pink", "#e58aa8" }, { "purple", "#5d3585" },
-	{ "navy", "#16264a" }, { "blue", "#1f5fb8" }, { "sky", "#7fb6dd" }, { "turquoise", "#1f9c9a" }, { "lime", "#93c02c" }, { "green", "#2d7d3f" },
-	{ "forest", "#18402a" }, { "gold", "#b3903f" }, { "bronze", "#7b5231" }, { "brown", "#432b1e" },
 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.
@@ -92,25 +77,30 @@ Config.text = {
 		overCar = "The vehicle has left the bay. The work is over.",
 		overCarClient = "Your vehicle left the bay: it gets its own parts back.",
 		overEnd = "The mechanic gives you your vehicle back as it was.",
-		namedColour = "Noted: {colour}.",
 
-		drawers = { repair = "Repairs", paint = "Paint", wheels = "Wheels", body = "Bodywork", inside = "Interior", unnamed = "Unnamed" },
+		drawers = { repair = "Repairs", paint = "Paint", livery = "Liveries", wheels = "Wheels", body = "Body", materials = "Materials", lights = "Lights", inside = "Interior", power = "Engine" },
 		parts = {
-			primary = "Main paint", secondary = "Second paint", third = "Third paint", accent = "Accent", livery = "Livery", livery2 = "Livery, second layer", liveryRoof = "Roof livery",
-			rims = "Rims", rimCenter = "Rim centre", rimLip = "Rim lip", tyres = "Tyres", tread = "Tread", compound = "Compound", calipers = "Calipers", calipersRear = "Rear calipers", caliperSticker = "Caliper lettering", discs = "Brake discs", suspension = "Suspension",
-			bonnet = "Bonnet", bumperFront = "Front bumper", bumperFrontDetail = "Front bumper trim", splitter = "Splitter", bumperRear = "Rear bumper", diffuser = "Diffuser", boot = "Boot", doors = "Doors", handles = "Door handles", wings = "Wings", skirts = "Side skirts", skirtDetail = "Skirt trim", mirrors = "Mirrors", mirrorDetail = "Mirror trim", softtop = "Soft top", badge = "Badge", plate = "Plate",
-			dashboard = "Dashboard", dashLower = "Lower dashboard", steering = "Steering wheel", steeringCenter = "Wheel centre", steeringDetail = "Wheel trim", seatCenter = "Seat centre", seatInner = "Seat sides", seatBack = "Seat back", doorUpper = "Upper door", doorMiddle = "Middle door", doorLower = "Lower door", doorCard = "Door panel", carpet = "Carpet", mats = "Mats", piping = "Piping", stitching = "Stitching", pedals = "Pedals", speakers = "Speakers", belts = "Seat belts",
-			unnamed = "Part {slot}",
+			main = "Main", mainFinish = "Finish", second = "Second", secondFinish = "Finish", third = "Third", thirdFinish = "Finish", roofColour = "Roof",
+			wrap = "Wrap", livery = "Design", livery2 = "Stripes",
+			rims = "Rims", rimSize = "Rim size", rimColour = "Rim colour", rimFinish = "Finish", rimColour2 = "Second colour", rimColour3 = "Third colour", tyres = "Tyres", sidewall = "Tyre lettering", calipers = "Calipers", caliperColour = "Caliper colour", discs = "Brake discs",
+			bonnet = "Bonnet", bumperFront = "Front bumper", splitter = "Splitter", bullbar = "Bull bar", skidplate = "Skid plate", intakes = "Intakes", skirts = "Side skirts", mirrors = "Mirrors", roof = "Roof", bumperRear = "Rear bumper", diffuser = "Diffuser", exhaust = "Exhaust", spoiler = "Spoiler", truckbed = "Truck bed", towing = "Towing",
+			ofBonnet = "Bonnet", ofBumperFront = "Front bumper", ofBumperRear = "Rear bumper", ofMirrors = "Mirrors", ofTrim = "Trim", ofSpoiler = "Spoiler", ofExhaust = "Exhaust tips",
+			headlights = "Headlights", neonSide = "Side neons", neonFront = "Front neon", neonBack = "Rear neon", tint = "Windows", roofLights = "Roof lights", flames = "Exhaust flames",
+			inside1 = "Main trim", inside2 = "Second trim", inside3 = "Third trim", inside4 = "Fourth trim", stitching = "Stitching", seats = "Seats", steering = "Steering wheel", shifter = "Gear knob", cage = "Roll cage",
+			engine = "Engine", boost = "Turbo", airFilter = "Air filter",
 		},
-		colours = { black = "Black", charcoal = "Charcoal", grey = "Grey", silver = "Silver", white = "White", cream = "Cream", yellow = "Yellow", orange = "Orange", red = "Red", burgundy = "Burgundy", pink = "Pink", purple = "Purple", navy = "Navy", blue = "Blue", sky = "Sky blue", turquoise = "Turquoise", lime = "Lime", green = "Green", forest = "Dark green", gold = "Gold", bronze = "Bronze", brown = "Brown" },
+		full = { main = "Main paint", second = "Second paint", third = "Third paint", roofColour = "Roof colour" }, -- on the bill, where the category isn't there to help
+		styles = { plain = "Standard", street = "Street", offroad = "Off-road", retro = "Retro", muscle = "Muscle", hotrod = "Hot rod", lowrider = "Lowrider", race = "Racing", highend = "Luxury", donk = "Donk", classic = "Classic", sports = "Sports", alloy = "Alloy", suv = "SUV", wire = "Wire", steel = "Steel", truck = "Truck", abstract = "Abstract", camo = "Camouflage", fade = "Fade", graphic = "Graphic", hunter = "Hunting camo", skin = "Animal", bars = "Light bars", spots = "Spotlights", gloss = "Gloss", matte = "Matte", met = "Metallic", chrome = "Chrome", flip = "Colour shift" },
+		choices = { gloss = "Gloss", metallic = "Metallic", metallic_premium = "Deep metallic", pearl = "Pearl", satin_solid = "Satin", satin_metallic = "Satin metallic", matte_solid = "Matte", matte_metallic = "Matte metallic", metal_brushed = "Brushed metal", metal_chrome = "Chrome", glitter_small_flake = "Fine flakes", glitter_medium_flake = "Flakes", glitter_large_flake = "Large flakes", colorshift = "Colour shift", anodized = "Anodised", turbo_1 = "Turbo 1", turbo_2 = "Turbo 2", turbo_3 = "Turbo 3", supercharger_1 = "Supercharger 1", supercharger_2 = "Supercharger 2", supercharger_3 = "Supercharger 3" },
+		hues = { black = "Black", white = "White", blue = "Blue", cyan = "Cyan", mint = "Mint", green = "Green", lime_green = "Lime", yellow = "Yellow", gold = "Gold", orange = "Orange", red = "Red", hotpink = "Hot pink", pink = "Pink", purple = "Purple", violet = "Violet", halogen = "Halogen", halogen_warm = "Warm halogen", halogen_white = "White halogen", led_white = "White LED", led_cool_white = "Cool white LED" },
+		groups = { black = "Blacks", grey = "Greys", silver = "Silvers", white = "Whites", red = "Reds", orange = "Oranges", yellow = "Yellows", beige = "Beiges", brown = "Browns", pink = "Pinks", purple = "Purples", blue = "Blues", green = "Greens" },
 		page = {
-			sheet = "Job sheet", client = "Client: {name}", self = "You work for yourself", body = "Body", windows = "Windows broken", doors = "Doors broken",
-			repairAll = "Repair everything", whole = "Nothing is broken", unread = "The state can't be read", own = "As it came", option = "No. {n}", unknown = "Colour not noted",
-			none = "Nothing to fit here yet. The workshop learns parts from the vehicles that drive around: look again later.", noLooks = "The parts of this kind of vehicle can't be changed. It can be repaired.",
-			wheel = "{name} is at the wheel and sees it live. The others see it once nobody sits inside.", wheelYou = "You are at the wheel and see it live. The others see it once nobody sits inside.", wheelNone = "Nobody inside: everyone around sees it.",
-			fitting = "Fitting...", labour = "Labour", total = "Total", empty = "Nothing chosen", send = "Show the quote", waiting = "{name} is reading the quote", withdraw = "Take it back",
-			fold = "Fold the sheet", ["end"] = "Undo and give back", sure = "Undo everything?", note = "Note its colour", colourTitle = "Which colour is it, on the vehicle?", cancel = "Back",
-			hintDrawer = "drawer", hintMove = "line", hintChange = "change", hintSend = "quote", hintFold = "fold",
+			title = "Job sheet", client = "Client: {name}", self = "You work for yourself", body = "Body", windows = "Windows broken", doors = "Doors broken",
+			repairAll = "Repair everything", whole = "Nothing is broken", unread = "The state can't be read", own = "As it came", none = "None", option = "No. {n}", all = "All",
+			noLooks = "The parts of this kind of vehicle can't be changed. It can be repaired.",
+			wheel = "{name} is at the wheel and sees it live. You see it once nobody sits inside.", wheelYou = "The others see it once nobody sits inside.", wheelNone = "Nobody inside: everyone around sees it.",
+			fitting = "Fitting...", labour = "Labour", total = "Total", send = "Show the quote", waiting = "{name} is reading the quote", withdraw = "Take it back",
+			fold = "Fold the sheet", ["end"] = "Undo all", sure = "Undo everything?", turn = "Turn", zoom = "Zoom", change = "Choose", category = "Category", hintSend = "Quote", hintFold = "Fold", drag = "Drag", wheelKey = "Wheel",
 		},
 	},
 	fr = {
@@ -169,25 +159,30 @@ Config.text = {
 		overCar = "Le véhicule a quitté l'atelier. Le travail est terminé.",
 		overCarClient = "Votre véhicule a quitté l'atelier : il retrouve ses pièces.",
 		overEnd = "Votre véhicule vous est rendu comme il était.",
-		namedColour = "C'est noté : {colour}.",
 
-		drawers = { repair = "Réparations", paint = "Peinture", wheels = "Roues", body = "Carrosserie", inside = "Intérieur", unnamed = "Sans nom" },
+		drawers = { repair = "Réparer", paint = "Peinture", livery = "Décors", wheels = "Roues", body = "Caisse", materials = "Matières", lights = "Lumières", inside = "Intérieur", power = "Moteur" },
 		parts = {
-			primary = "Peinture principale", secondary = "Deuxième peinture", third = "Troisième peinture", accent = "Touches", livery = "Décor", livery2 = "Décor, deuxième couche", liveryRoof = "Décor du toit",
-			rims = "Jantes", rimCenter = "Centre des jantes", rimLip = "Bord des jantes", tyres = "Pneus", tread = "Sculptures", compound = "Gomme", calipers = "Étriers", calipersRear = "Étriers arrière", caliperSticker = "Inscription des étriers", discs = "Disques de frein", suspension = "Suspension",
-			bonnet = "Capot", bumperFront = "Pare-chocs avant", bumperFrontDetail = "Garniture du pare-chocs avant", splitter = "Lame avant", bumperRear = "Pare-chocs arrière", diffuser = "Diffuseur", boot = "Coffre", doors = "Portes", handles = "Poignées", wings = "Ailes", skirts = "Bas de caisse", skirtDetail = "Garniture des bas de caisse", mirrors = "Rétroviseurs", mirrorDetail = "Garniture des rétroviseurs", softtop = "Capote", badge = "Emblème", plate = "Plaque",
-			dashboard = "Tableau de bord", dashLower = "Bas du tableau de bord", steering = "Volant", steeringCenter = "Centre du volant", steeringDetail = "Garniture du volant", seatCenter = "Centre des sièges", seatInner = "Côtés des sièges", seatBack = "Dos des sièges", doorUpper = "Haut des portes", doorMiddle = "Milieu des portes", doorLower = "Bas des portes", doorCard = "Panneaux des portes", carpet = "Moquette", mats = "Tapis", piping = "Passepoils", stitching = "Coutures", pedals = "Pédales", speakers = "Haut-parleurs", belts = "Ceintures",
-			unnamed = "Pièce {slot}",
+			main = "Principale", mainFinish = "Finition", second = "Deuxième", secondFinish = "Finition", third = "Troisième", thirdFinish = "Finition", roofColour = "Toit",
+			wrap = "Film", livery = "Décor", livery2 = "Bandes",
+			rims = "Jantes", rimSize = "Taille des jantes", rimColour = "Couleur des jantes", rimFinish = "Finition", rimColour2 = "Deuxième couleur", rimColour3 = "Troisième couleur", tyres = "Pneus", sidewall = "Inscription des pneus", calipers = "Étriers", caliperColour = "Couleur des étriers", discs = "Disques de frein",
+			bonnet = "Capot", bumperFront = "Pare-chocs avant", splitter = "Lame avant", bullbar = "Pare-buffle", skidplate = "Protection de carter", intakes = "Prises d'air", skirts = "Bas de caisse", mirrors = "Rétroviseurs", roof = "Toit", bumperRear = "Pare-chocs arrière", diffuser = "Diffuseur", exhaust = "Échappement", spoiler = "Aileron", truckbed = "Benne", towing = "Remorquage",
+			ofBonnet = "Capot", ofBumperFront = "Pare-chocs avant", ofBumperRear = "Pare-chocs arrière", ofMirrors = "Rétroviseurs", ofTrim = "Garnitures", ofSpoiler = "Aileron", ofExhaust = "Sorties d'échappement",
+			headlights = "Phares", neonSide = "Néons de côté", neonFront = "Néon avant", neonBack = "Néon arrière", tint = "Vitres", roofLights = "Feux de toit", flames = "Flammes d'échappement",
+			inside1 = "Garniture principale", inside2 = "Deuxième garniture", inside3 = "Troisième garniture", inside4 = "Quatrième garniture", stitching = "Coutures", seats = "Sièges", steering = "Volant", shifter = "Pommeau", cage = "Arceau",
+			engine = "Moteur", boost = "Turbo", airFilter = "Filtre à air",
 		},
-		colours = { black = "Noir", charcoal = "Anthracite", grey = "Gris", silver = "Argent", white = "Blanc", cream = "Crème", yellow = "Jaune", orange = "Orange", red = "Rouge", burgundy = "Bordeaux", pink = "Rose", purple = "Violet", navy = "Bleu nuit", blue = "Bleu", sky = "Bleu ciel", turquoise = "Turquoise", lime = "Vert citron", green = "Vert", forest = "Vert foncé", gold = "Or", bronze = "Bronze", brown = "Marron" },
+		full = { main = "Peinture principale", second = "Deuxième peinture", third = "Troisième peinture", roofColour = "Couleur du toit" },
+		styles = { plain = "De série", street = "Rue", offroad = "Tout-terrain", retro = "Rétro", muscle = "Muscle", hotrod = "Hot rod", lowrider = "Lowrider", race = "Course", highend = "Luxe", donk = "Donk", classic = "Classique", sports = "Sport", alloy = "Alliage", suv = "SUV", wire = "Rayons", steel = "Acier", truck = "Camion", abstract = "Abstrait", camo = "Camouflage", fade = "Dégradé", graphic = "Graphique", hunter = "Chasse", skin = "Animal", bars = "Rampes", spots = "Projecteurs", gloss = "Brillant", matte = "Mat", met = "Métallisé", chrome = "Chrome", flip = "Changeant" },
+		choices = { gloss = "Brillant", metallic = "Métallisé", metallic_premium = "Métallisé profond", pearl = "Nacré", satin_solid = "Satiné", satin_metallic = "Métallisé satiné", matte_solid = "Mat", matte_metallic = "Métallisé mat", metal_brushed = "Métal brossé", metal_chrome = "Chrome", glitter_small_flake = "Paillettes fines", glitter_medium_flake = "Paillettes", glitter_large_flake = "Grosses paillettes", colorshift = "Changeant", anodized = "Anodisé", turbo_1 = "Turbo 1", turbo_2 = "Turbo 2", turbo_3 = "Turbo 3", supercharger_1 = "Compresseur 1", supercharger_2 = "Compresseur 2", supercharger_3 = "Compresseur 3" },
+		hues = { black = "Noir", white = "Blanc", blue = "Bleu", cyan = "Cyan", mint = "Menthe", green = "Vert", lime_green = "Citron vert", yellow = "Jaune", gold = "Or", orange = "Orange", red = "Rouge", hotpink = "Rose vif", pink = "Rose", purple = "Violet", violet = "Indigo", halogen = "Halogène", halogen_warm = "Halogène chaud", halogen_white = "Halogène blanc", led_white = "LED blanche", led_cool_white = "LED blanc froid" },
+		groups = { black = "Noirs", grey = "Gris", silver = "Argents", white = "Blancs", red = "Rouges", orange = "Oranges", yellow = "Jaunes", beige = "Beiges", brown = "Bruns", pink = "Roses", purple = "Violets", blue = "Bleus", green = "Verts" },
 		page = {
-			sheet = "Fiche de travail", client = "Client : {name}", self = "Vous travaillez pour vous", body = "Carrosserie", windows = "Vitres cassées", doors = "Portes abîmées",
-			repairAll = "Tout réparer", whole = "Rien n'est cassé", unread = "L'état ne peut pas être lu", own = "D'origine", option = "N° {n}", unknown = "Couleur non notée",
-			none = "Rien à poser ici pour l'instant. L'atelier apprend les pièces des véhicules qui roulent autour : revenez voir plus tard.", noLooks = "Les pièces de ce genre de véhicule ne se changent pas. Il peut être réparé.",
-			wheel = "{name} est au volant et voit le résultat en direct. Les autres le voient quand il n'y a personne à bord.", wheelYou = "Vous êtes au volant et voyez le résultat en direct. Les autres le voient quand il n'y a personne à bord.", wheelNone = "Personne à bord : tout le monde autour voit le résultat.",
-			fitting = "Pose en cours...", labour = "Main-d'œuvre", total = "Total", empty = "Rien de choisi", send = "Montrer le devis", waiting = "{name} lit le devis", withdraw = "Reprendre le devis",
-			fold = "Replier la fiche", ["end"] = "Tout défaire et rendre", sure = "Tout défaire ?", note = "Noter sa couleur", colourTitle = "Quelle couleur est-ce, sur le véhicule ?", cancel = "Retour",
-			hintDrawer = "tiroir", hintMove = "ligne", hintChange = "changer", hintSend = "devis", hintFold = "replier",
+			title = "Fiche de travail", client = "Client : {name}", self = "Vous travaillez pour vous", body = "Carrosserie", windows = "Vitres cassées", doors = "Portes abîmées",
+			repairAll = "Tout réparer", whole = "Rien n'est cassé", unread = "L'état ne peut pas être lu", own = "D'origine", none = "Aucun", option = "N° {n}", all = "Tout",
+			noLooks = "Les pièces de ce genre de véhicule ne se changent pas. Il peut être réparé.",
+			wheel = "{name} est au volant et voit le résultat en direct. Vous le voyez quand il n'y a personne à bord.", wheelYou = "Les autres voient le résultat quand il n'y a personne à bord.", wheelNone = "Personne à bord : tout le monde autour voit le résultat.",
+			fitting = "Pose en cours...", labour = "Main-d'œuvre", total = "Total", send = "Montrer le devis", waiting = "{name} lit le devis", withdraw = "Reprendre le devis",
+			fold = "Replier la fiche", ["end"] = "Tout défaire", sure = "Tout défaire ?", turn = "Tourner", zoom = "Zoom", change = "Choisir", category = "Catégorie", hintSend = "Devis", hintFold = "Replier", drag = "Glisser", wheelKey = "Molette",
 		},
 	},
 }

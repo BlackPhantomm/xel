@@ -11,7 +11,7 @@ const KIT = 'cedc489e', PAINT = 'fdb508cb', RIMS = '5fbd8e4d', STITCH = '25a8752
 const FIRST = { [PAINT]: 'bf536a49', [RIMS]: '97f5bb7', [NO_NAME]: 'cca9263b' };
 const s = await boot({
   ours: ['xel_core', 'xel_repair', 'xel_mechanic'],
-  settings: { xel_mechanic: t => t + '\nConfig.ms, Config.wait, Config.learn = 700, 6, 1\n' },
+  settings: { xel_mechanic: t => t + '\nConfig.ms, Config.wait = 700, 6\n' },
   config: 'Config.paycheck.minutes = 0',
   probe: `XEL.on("ready", function() XEL.addPlace({ type = "repair_shop", name = "east", label = "East workshop", x = 0, y = 0, z = 10 }) end)
 go("t_looks", function(w) return json.encode(car_looks(tonumber(w[1]))) end)
@@ -31,8 +31,15 @@ const looks = async object => Object.fromEntries(JSON.parse((await s.run(`t_look
 const wear = (object, parts, kit = KIT) => s.run(`t_set ${object} ${kit} ${Object.entries(parts).map(([a, b]) => `${a}=${b}`).join(',')}`, /t_set: true/);
 
 // Their game: the parts of the car it drives, what it refuses, and the page.
+const list = v => (Array.isArray(v) ? v : []);
 const game = p => {
-  Object.assign(p, { worn: { ...FIRST }, kit: KIT, body: 0.5, broken: 0b1_0000_0011, refuses: [], fits: 0, repairs: 0, says: 'ok', repairSays: 'ok', sheet: null, state: null });
+  Object.assign(p, { worn: { ...FIRST }, kit: KIT, body: 0.5, broken: 0b1_0000_0011, refuses: null, fits: 0, repairs: 0, says: 'ok', repairSays: 'ok', sheet: null, state: null });
+  const wearIt = o => {
+    const on = [];
+    for (const item of list(o.off)) for (const [s, i] of Object.entries(p.worn)) if (i === item) delete p.worn[s];
+    for (const [slot, item] of list(o.put)) if (p.refuses !== true && p.refuses !== item) { p.worn[slot] = item; on.push([slot, item]); }
+    return on;
+  };
   const take = p.take.bind(p);
   p.take = e => {
     take(e);
@@ -42,14 +49,12 @@ const game = p => {
       if (p.says !== 'ok') return p.emit('xel_mechanic:done', a, p.says);
       if (b.what === 'read') return p.emit('xel_mechanic:done', a, 'ok', { looks: p.kit && { kit: p.kit, parts: Object.entries(p.worn) }, body: p.body, broken: p.broken });
       p.fits++;
-      const left = [];
-      for (const [slot, item] of b.parts) if (p.refuses.includes(item)) left.push(slot); else p.worn[slot] = item;
-      p.emit('xel_mechanic:done', a, 'ok', left);
+      p.emit('xel_mechanic:done', a, 'ok', wearIt(b));
     } else if (e.name === 'xel_mechanic:back') {
-      for (const [slot, item] of a.parts) p.worn[slot] = item;
+      wearIt(a);
     } else if (e.name === 'xel_mechanic:page') {
       if (!a) { p.sheet = null; return; }
-      if (a.sheet) p.sheet = a.sheet;
+      if (a.sheet) { p.sheet = a.sheet; p.sheet.lines = list(a.sheet.lines); }
       if (a.state) p.state = a.state;
     } else if (e.name === 'xel_repair:do') {
       if (p.repairSays === 'ok') p.repairs++;
@@ -75,7 +80,7 @@ const lineOf = (p, label) => p.sheet.lines.findIndex(l => l.label === label) + 1
 const settled = (p, what, check) => until(what, () => p.state && !p.state.fitting && check(p.state));
 // Chooses another main paint, and gives its line and place.
 const repaint = async (m = meg, other = 1) => {
-  const i = lineOf(m, 'Main paint'), l = m.sheet.lines[i - 1];
+  const i = lineOf(m, 'Main'), l = m.sheet.lines[i - 1];
   const n = (l.own - 1 + other) % l.count + 1;
   press(m, 'pick', i, n);
   await settled(m, 'the paint', st => st.at[i - 1] === n);
@@ -99,8 +104,11 @@ await test('the sheet: the state of the vehicle, and only parts its model has', 
   const sheet = await take();
   same([sheet.body, sheet.windows, sheet.doors, sheet.repairPrice], [50, 2, 1, '$790'], 'state');
   same([sheet.papers, sheet.client], [`Plate ${car.plate}`, 'Client: Bob Dale'], 'papers');
-  same(sheet.lines.map(l => l.label), ['Main paint', 'Rims'], 'lines'); // no stitching: this one has none to change
-  if (sheet.lines[1].count !== 5 || sheet.naming) throw new Error(JSON.stringify(sheet.lines));
+  const by = Object.fromEntries(sheet.lines.map(l => [l.id, l]));
+  // Every paint, its own bonnets, rims of any car. No second paint: this one has none to change.
+  same([by.main.count, by.main.swatches, by.bonnet.count, by.bonnet.first, by.second ?? null], [248, '1-248', 3, 'None', null], 'lines');
+  if (by.rims.count < 480 || by.rims.tags.length < 10 || JSON.stringify(sheet).length > 30000) throw new Error(`${by.rims.count} rims, ${JSON.stringify(sheet).length} bytes`);
+  if (sheet.swatches.names.split('|')[by.main.own - 1] !== 'Pure white') throw new Error('its own paint');
   same((await looks(car.object))[PAINT], FIRST[PAINT], 'paint');
   await giveBack();
 });
@@ -170,9 +178,8 @@ await test('two mechanics on one vehicle, and rubbish from the page', async () =
   await desk(max); await max.told(/already working on it/, x2);
   // Somebody else's job, lines that aren't there.
   max.emit('xel_mechanic:do', meg.sheet.id, 'pick', 1, 1); max.emit('xel_mechanic:do', meg.sheet.id, 'end');
-  for (const [a, b] of [[0, 1], [99, 1], [1, 99], [1, 0], [1, 1.5], ['x', {}], [null, null]]) press(meg, 'pick', a, b);
+  for (const [a, b] of [[0, 1], [999, 1], [1, 999], [1, 0], [1, 1.5], ['x', {}], [null, null]]) press(meg, 'pick', a, b);
   for (const what of ['work', '__index', null, {}]) press(meg, what, 1, 1);
-  press(meg, 'name', 1, 'red'); // neither a boss nor of the staff
   press(meg, 'quote');
   await settled(meg, 'nothing to bill', st => /nothing to bill/.test(st.told));
   same([bob.ui.kind ?? null, meg.state.total], [null, '$0'], 'nothing done');
@@ -182,18 +189,18 @@ await test('two mechanics on one vehicle, and rubbish from the page', async () =
 await test('a part that doesn\'t take is not sold', async () => {
   await take();
   const i = lineOf(meg, 'Rims'), l = meg.sheet.lines[i - 1];
-  bob.refuses = ['1c2402be', '45acce15', 'b2a8a80f', 'e34300e9'];
+  bob.refuses = true;
   press(meg, 'pick', i, l.own % l.count + 1);
   await settled(meg, 'its own rims', st => st.at[i - 1] === l.own && /doesn't take it/.test(st.told));
   same([meg.state.total, meg.state.ready], ['$0', false], 'total');
-  bob.refuses = [];
+  bob.refuses = null;
   // It took when it was tried, but not at the end: nobody pays.
   await repaint();
   const before = total(bob), m = meg.events.length;
   press(meg, 'quote'); await bob.choose('bank');
-  bob.refuses = [bob.worn[PAINT]];
+  bob.refuses = bob.worn[PAINT];
   await bar(meg, m); await meg.told(/couldn't be finished. Nobody was paid/, m);
-  bob.refuses = [];
+  bob.refuses = null;
   same(total(bob), before, 'bob');
   await until('the sheet again', () => meg.sheet); await giveBack();
 });
@@ -280,12 +287,12 @@ await test('a vehicle nobody owns, worked on by a mechanic alone, who pays like 
   const before = total(max), x = max.events.length;
   const sheet = await take(max, max);
   same([sheet.papers, sheet.client], ['No papers', 'You work for yourself'], 'papers');
-  same(sheet.lines.map(l => l.label), ['Main paint', 'Rims', 'Stitching'], 'lines');
+  if (!lineOf(max, 'Stitching')) throw new Error('no stitching');
   const i = lineOf(max, 'Stitching');
-  press(max, 'pick', i, sheet.lines[i - 1].own % 8 + 1); await settled(max, 'the stitching', st => st.ready);
-  press(max, 'quote'); await max.choose('cash'); await bar(max, x); await max.told(/You paid \$300/, x);
-  // 200 of parts, 80 gone; 120 + 100, half to the company.
-  await until('the money', () => total(max) === before - 300 + 110);
+  press(max, 'pick', i, sheet.lines[i - 1].own % 248 + 1); await settled(max, 'the stitching', st => st.ready);
+  press(max, 'quote'); await max.choose('cash'); await bar(max, x); await max.told(/You paid \$250/, x);
+  // 150 of parts, 60 gone; 90 + 100, half to the company.
+  await until('the money', () => total(max) === before - 250 + 95);
   getOut(max); bob.move([0, 0, 10]); sit(bob, car); await sleep(1300);
 });
 
@@ -301,34 +308,40 @@ await test('a vehicle whose parts can\'t be read: only the repair; a game that s
   bob.says = 'ok';
   // It says the vehicle came with other rims than the server knows: the server is right.
   bob.worn[RIMS] = 'e34300e9';
-  sheet = await take(); const l = sheet.lines[lineOf(meg, 'Rims') - 1];
-  same(l.own, ['1c2402be', '45acce15', '97f5bb7', 'b2a8a80f', 'e34300e9'].indexOf(FIRST[RIMS]) + 1, 'own rims');
+  sheet = await take(); const i = lineOf(meg, 'Rims'), own = sheet.lines[i - 1].own;
+  press(meg, 'pick', i, own + 1); await settled(meg, 'other rims', st => st.at[i - 1] === own + 1);
+  press(meg, 'pick', i, own); await settled(meg, 'its own', st => st.at[i - 1] === own);
+  same(bob.worn[RIMS], FIRST[RIMS], 'own rims');
   bob.worn = { ...FIRST };
   await giveBack();
 });
 
-await test('parts and paints are learnt from other vehicles, and a boss notes their colour', async () => {
-  const far = await play(s, 'far', [500, 0, 10]);
-  const other = { object: Number((await s.run(`t_loose ${far.id}`, /t_loose: (\d+)/))[1]) };
-  await wear(other.object, { [PAINT]: 'abc1', [RIMS]: 'abc2' });
-  const third = { object: Number((await s.run(`t_loose ${max.id}`, /t_loose: (\d+)/))[1]) };
-  await wear(third.object, { [PAINT]: 'abc3', [RIMS]: 'abc4' }, 'beef');
-  sit(far, other); sit(max, third); await sleep(2500);
-  await s.run(`setjob ${meg.id} mechanic 2`, /job mechanic/); await s.run(`t_duty ${meg.id}`); await sleep(300);
+await test('a part where there was none comes off again; a wrap and a design share one place', async () => {
   // Two vehicles in the bay: the mechanic says which.
+  const other = { object: Number((await s.run(`t_loose ${max.id}`, /t_loose: (\d+)/))[1]) };
+  sit(max, other); await sleep(400);
   await desk(meg); await meg.choose('^Bob Dale'); await yes(bob);
   let sheet = await until('the job sheet', () => meg.sheet);
   getOut(max); await sleep(300);
-  // The rims of its own kit only; paints of any.
-  same([sheet.lines[0].count, sheet.lines[1].count, sheet.naming], [9, 6, true], 'learnt');
-  const i = 1, red = sheet.lines[0].colours.length;
-  press(meg, 'pick', i, red); await settled(meg, 'the paint', st => st.at[0] === red);
-  press(meg, 'name', i, 'nope'); press(meg, 'name', i, 'red');
-  await settled(meg, 'its name', st => st.bill[0]?.label === 'Main paint: Red');
-  await giveBack();
-  await s.run('restart xel_mechanic'); await sleep(1200); meg.emit('xel_mechanic:ready'); await sleep(200);
-  sheet = await take();
-  same([sheet.lines[0].count, sheet.lines[1].count, sheet.lines[0].colours.filter(c => c === 'red').length], [9, 6, 1], 'kept');
+  const bonnet = lineOf(meg, 'Bonnet'), wrap = lineOf(meg, 'Wrap'), design = lineOf(meg, 'Design');
+  press(meg, 'pick', bonnet, 2); await settled(meg, 'a bonnet', st => st.at[bonnet - 1] === 2 && /Bonnet: Standard 1/.test(st.bill[0].label));
+  const put = Object.keys(bob.worn).length;
+  same(put, 4, 'parts on it');
+  press(meg, 'pick', wrap, 2); await settled(meg, 'a wrap', st => st.at[wrap - 1] === 2);
+  press(meg, 'pick', design, 3); await settled(meg, 'a design', st => st.at[design - 1] === 3 && st.at[wrap - 1] === sheet.lines[wrap - 1].own);
+  same([meg.state.bill.length, Object.keys(bob.worn).length], [2, 5], 'one of the two');
+  press(meg, 'end'); await until('closed', () => !meg.sheet);
+  await until('all off', () => JSON.stringify(Object.entries(bob.worn).sort()) === JSON.stringify(Object.entries(FIRST).sort()));
+  // Two people's vehicles refuse a part: it isn't offered any more.
+  await sleep(300); sheet = await take(); const count = sheet.lines[bonnet - 1].count;
+  bob.refuses = true; press(meg, 'pick', bonnet, 2); await settled(meg, 'a no', st => /doesn't take it/.test(st.told)); bob.refuses = null;
+  press(meg, 'end'); await until('closed', () => !meg.sheet); await sleep(300);
+  same((await take()).lines[bonnet - 1].count, count, 'still offered: one word isn\'t enough');
+  press(meg, 'end'); await until('closed', () => !meg.sheet); getOut(bob); await sleep(200);
+  meg.worn = { ...FIRST }; sit(meg, car); await sleep(1300);
+  await take(meg, meg); meg.refuses = true; press(meg, 'pick', bonnet, 2); await settled(meg, 'a no', st => /doesn't take it/.test(st.told)); meg.refuses = null;
+  press(meg, 'end'); await until('closed', () => !meg.sheet); getOut(meg); sit(bob, car); await sleep(1300);
+  same((await take()).lines[bonnet - 1].count, count - 1, 'gone');
   await giveBack();
 });
 
@@ -355,10 +368,12 @@ local heard, cbs, hooks, sent, page, focus, worn, speed, refuses = {}, {}, {}, {
 local function looks() local l = {} for s, i in worn do table.insert(l, { s, i }) end return { kit = "c", parts = l } end
 local car = {
 	health = function() return { body = 1, parts = 0 } end, looks = looks, model = function() return "m" end,
-	fit = function(l) if speed > 0 then return false, "Stop the car first." end for _, p in l.parts do if not refuses[p[2]] then worn[p[1]] = "0" .. p[2] end end return true, #l.parts end,
+	fit = function(l, off) if speed > 0 then return false, "Stop the car first." end for _, p in l.parts or {} do if not refuses[p[2]] then worn[p[1]] = "0" .. p[2] end end
+		for _, h in off or {} do for s, i in worn do if i == h then worn[s] = nil end end end return true, 1 end,
 }
 local net = { on = function(e, fn) heard[e] = fn end, emit = function(...) table.insert(sent, { ... }) end }
-local function on(e, fn) hooks[e] = fn end
+local on_tick
+local function on(e, fn) if e == "tick" then on_tick(fn) else hooks[e] = fn end end
 local XEL = { on = function(e, fn) hooks[e] = fn end, thread = function(fn) coroutine.wrap(fn)() end, wait = function(ms) table.insert(waiting, { at + ms, coroutine.running() }) coroutine.yield() end }
 local input = { pad_pressed = function() return false end, hide_pad = function() end }
 local function SendNUIMessage(m) table.insert(page, m) end
@@ -366,26 +381,45 @@ local function SetNuiFocus(k) focus = k end
 local function IsNuiFocused() return focus end
 local function RegisterNUICallback(n, fn) cbs[n] = fn end
 local function set_interval() end
+local looked, held = nil, false
+local now = function() return at / 1000 end
+local me = function() return { id = 1 } end
+local player = function() return { pos = { x = 0, y = 0, z = 10 }, heading = 0 } end
+local camera = { set = function(a, b, fov) looked = { a = a, b = b, fov = fov } end, clear = function() looked = nil end }
+local ped = { hide = function(v) held = v end }
+local ticks = {}
+on_tick = function(fn) table.insert(ticks, fn) end
+local function frames(n) for _ = 1, n do at += 16 for _, fn in ticks do fn() end end end
 local function run(ms) local till = at + ms while at < till do at += 50 local now_ = waiting waiting = {} for _, w in now_ do if w[1] <= at then coroutine.resume(w[2]) else table.insert(waiting, w) end end end end
 `, cases = `
-heard["xel_mechanic:car"](1, { what = "fit", kit = "c", parts = { { "a1", "7" }, { "b2", "8" } } }) run(200)
-assert(sent[1][3] == "ok" and #sent[1][4] == 0 and worn.a1 == "07")
+heard["xel_mechanic:car"](1, { what = "fit", kit = "c", put = { { "a1", "7" }, { "b2", "8" } } }) run(200)
+assert(sent[1][3] == "ok" and #sent[1][4] == 2 and worn.a1 == "07")
 refuses["9"] = true
-heard["xel_mechanic:car"](2, { what = "fit", kit = "c", parts = { { "a1", "9" } } }) run(3000)
-assert(sent[2][3] == "ok" and sent[2][4][1] == "a1")
+heard["xel_mechanic:car"](2, { what = "fit", kit = "c", put = { { "a1", "9" } } }) run(3000)
+assert(sent[2][3] == "ok" and #sent[2][4] == 0)
 speed = 5
-heard["xel_mechanic:car"](3, { what = "fit", kit = "c", parts = { { "a1", "1" } } }) run(100)
+heard["xel_mechanic:car"](3, { what = "fit", kit = "c", put = { { "a1", "1" } } }) run(100)
 assert(sent[3][3] == "moving")
-heard["xel_mechanic:back"]({ kit = "c", parts = { { "a1", "1" }, { "b2", "2" } } }) run(5000)
+worn.c3 = "3" heard["xel_mechanic:back"]({ kit = "c", put = { { "a1", "1" }, { "b2", "2" } }, off = { "3" } }) run(5000)
 assert(worn.a1 == "07") speed = 0 run(1500)
-assert(worn.a1 == "01" and worn.b2 == "02" and #waiting == 0)
+assert(worn.a1 == "01" and worn.b2 == "02" and worn.c3 == nil and #waiting == 0)
 heard["xel_mechanic:page"]({ state = {} }) assert(not focus) -- folded stays folded
 for _, close in {
 	function() heard["xel_mechanic:page"](false) end, function() cbs["do"]({ what = "fold" }, function() end) end,
 	function() hooks.playerUnloaded() end, function() hooks.resource_stopping() end,
 } do
-	heard["xel_mechanic:page"]({ sheet = {}, state = {} }) assert(focus) close() assert(not focus)
+	heard["xel_mechanic:page"]({ sheet = { spot = { x = 0, y = 0, z = 10, heading = 0 } }, state = {} }) frames(3) assert(focus and held and looked) close() assert(not focus and not held and not looked)
 end
+-- The camera: in front of it at first (it looks north), then behind, the short way round, never through it.
+heard["xel_mechanic:page"]({ sheet = { spot = { x = 0, y = 0, z = 10, heading = 0 } }, state = {} }) frames(200)
+assert(looked.a.y > 3)
+cbs["do"]({ what = "view", a = "rear" }, function() end)
+for _ = 1, 200 do frames(1) assert(math.sqrt(looked.a.x ^ 2 + looked.a.y ^ 2) > 2.5) end
+assert(looked.a.y < -3)
+cbs["do"]({ what = "turn", a = 90, b = 500 }, function() end) cbs["do"]({ what = "zoom", a = -1 }, function() end) frames(200)
+assert(looked.a.z > 12 and looked.a.z < 16)
+cbs["do"]({ what = "view", a = "inside" }, function() end) frames(300)
+assert(math.abs(looked.a.y) < 1 and looked.b.y > looked.a.y)
 print("fine")
 `;
   const dir = mkdtempSync(join(tmpdir(), 'xelmech-')), file = join(dir, 'client.luau');

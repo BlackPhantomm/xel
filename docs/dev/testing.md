@@ -14,7 +14,7 @@ players join it over the network and send what their games would.
 | `tests/bug.test.mjs` | `xel_bug`: reports, the errors of scripts and games, and what reads the list | The same |
 | `tests/keys.test.mjs` | `xel_keys`: who can start a vehicle, lent keys, lockpicks. `tests/cars.mjs` has what it shares with other tests about vehicles | A server and the test player; `LUAU` for its client script |
 | `tests/repair.test.mjs` | `xel_repair`: kits, prices, who is paid, and every way a repair can fall through | A server and the test player |
-| `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and parts learnt from other vehicles | A server and the test player; `LUAU` for its client script |
+| `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |

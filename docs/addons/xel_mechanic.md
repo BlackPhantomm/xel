@@ -15,7 +15,7 @@ There is nothing to put down but the workshop of `xel_repair`: `/place add repai
 1. The client stops in the bay and stays at the wheel.
 2. The mechanic, on duty, presses the key of the workshop. With several vehicles there, they say which.
 3. The client is asked whether the mechanic may look at it. The job sheet opens for the mechanic.
-4. The mechanic ticks the repair, tries paints and parts, and says what they ask for the work. Each choice goes on the vehicle at once.
+4. The mechanic ticks the repair, tries paints and parts, and says what they ask for the work. The camera shows what changes. Each choice goes on the vehicle at once.
 5. The mechanic shows the quote. The client sees every line and the total, and chooses how to pay, or says no.
 6. The mechanic works for a few seconds. Then the client pays, and the vehicle is repaired and keeps its parts.
 
@@ -28,33 +28,56 @@ A driver who presses the key of the workshop still asks for a simple repair, as 
 
 ## The job sheet
 
+Categories on the left, what there is in the middle, the job and its price on the right. A pink square marks what the vehicle came
+with. It wears the colours of your server's theme, like the other screens.
+
 | | Mouse | Keyboard | Controller |
 |---|---|---|---|
-| Open a drawer | Click it | `Q` `E` | LB RB |
-| Choose a line | Click it | Up, down | Up, down |
-| Change it | Click a part | Left, right | Left, right |
-| Show the quote, or take it back | The blue button | `Enter` | Y |
-| Note a colour | The button under the paints | `C` | X |
+| Change category | Click it | `Tab`, `Shift` + `Tab` | LB RB |
+| Change tab | Click it | `E`, `Q` | X |
+| Choose | Click | Arrows | D-pad |
+| Turn around the vehicle | Drag | `A` `D` `W` `S` | A |
+| Closer, further | The wheel | `+` `-` of the number pad | |
+| Show the quote, or take it back | The white button | `Enter` | Y |
 | Fold the sheet | The button | `Escape` | B |
-| Undo all and give the vehicle back | The button, twice | `Delete`, twice | X in the first drawer, twice |
+| Undo all and give the vehicle back | The button, twice | `Delete`, twice | |
+
+Letters are places on the keyboard: on a French one, `A` `D` `W` `S` are `Q` `D` `Z` `S`.
 
 Folded, the work goes on: walk around the vehicle, get in. The key of the workshop opens the sheet again.
+
+**The camera** turns around the vehicle and goes by itself to what is being changed: the front for the headlights, the side for the
+wheels, the back for the exhaust, the inside for the seats.
 
 **Who sees the parts:** whoever is at the wheel sees them at once, the client or the mechanic. The others see them when nobody sits in
 the vehicle. So for both to see: get out, and choose. Somebody has to be at the wheel to finish.
 
-## Which parts there are
+## What there is
 
-FasterMP gives no list of what a model takes. But each vehicle says what it wears, and the game gives vehicles of one model
-different parts. So the workshop learns from the vehicles of the server, and remembers: after a few evenings there is much more
-to choose from. A model nobody has driven yet has few parts, or none.
+| Category | What is in it |
+|---|---|
+| Paint | 248 colours for the main, second and third paint and for the roof, 14 finishes |
+| Liveries | 143 wraps, 399 designs for any car, and the stripes and designs of each model |
+| Wheels | 495 rims in 16 styles, 33 sizes, 248 colours; tyres, lettering, calipers, brake discs |
+| Body | The bonnets, bumpers, splitters, skirts, diffusers, exhausts, spoilers, roof parts of each model |
+| Materials | Carbon, chrome, gold, anodised metal... for the bonnet, the bumpers, the mirrors, the trim, the exhaust |
+| Lights | Headlights, neons, window tints, roof lights, exhaust flames |
+| Interior | Four trims and the stitching in 248 colours, seats, steering wheels, gear knobs, roll cages |
+| Engine | Engine, turbo or supercharger, air filter |
 
-- A line of the sheet shows when the vehicle has such a part, and another one is known for its model. Paints are shared by all models.
-- A part that the vehicle doesn't take is noticed when it is tried. It is taken off the bill, and the line says so.
+173 models have parts of their own, 7,107 in all. Others, and special versions such as police cars, get what fits any car.
+
+- A vehicle only shows what it has a place for.
+- A part that a vehicle doesn't take is noticed when it is tried. It is taken off the bill, and the sheet says so. Once two players' games
+  have refused it for a model, it isn't offered for that model until the script restarts. What is refused for good goes in
+  `Refused`, in `measured.luau`.
 - The parts of motorbikes, boats and aircraft can't be read yet. They can be repaired.
 
-**Colours:** FasterMP can't tell a script which colour a paint is. The first time, a paint has a number. A boss of the company, or the
-staff, tries it, looks at the vehicle and presses *Note its colour*: from then on everyone sees the colour.
+**Colours:** FasterMP can't tell a script which colour a paint is. We know the game's name for each, and a swatch is our reading of that
+name, so it can be a little off. Colours read in the game are in `measured.luau` and take its place: two today, the others once they have
+been photographed.
+
+The names of the parts come from the community hash database of NotHGM (MIT licence).
 
 ## Where the money goes
 
@@ -90,40 +113,32 @@ A company without a shared account gets nothing: the mechanic has it all.
 | `money.supplier` | number | `40` | Percent of the parts and repairs that leaves the server |
 | `money.company` | number | `50` | Percent of the rest for the company |
 | `money.account` | string | `"bank"` | Where the mechanic's part goes |
-| `unnamed.enabled` | boolean | `false` | Shows the parts that have no name yet, in a drawer of their own |
-| `unnamed.price` | number | `250` | What one of those costs |
-| `learn` | number | `20` | Seconds between two looks at the vehicles around. `0`: never |
-| `naming` | string | `"mechanic.colours"` | The permission to note colours, for the [staff](../xel_core/configuration/groups.md). Bosses of the company may too |
-| `Config.palette` | list | 22 colours | The colours a paint can be said to have: name, and how it is drawn |
 | `Config.text` | table | | Every text players read, by language |
 
-### Parts
+### Prices and parts
 
-`resources/xel_mechanic/parts.luau` has the drawers, and a line for each part:
+`lines.luau` has the categories and their lines. Change a `price`, or take a line out and nobody is offered it:
 
 ```lua
-Drawers = {
-	{ id = "wheels", price = 300, parts = {
-		{ id = "rims", slot = "5fbd8e4d", price = 1500 },
-	} },
-}
+local example = { id = "rims", slot = "rims", price = 1500, parts = "rims", view = "wheel" }
 ```
 
 | In a line | What it does |
 |---|---|
 | `id` | Its name in `Config.text`, under `parts` |
-| `slot` | The game's number for that spot of a vehicle |
-| `price` | What one costs. Without it, the price of the drawer |
-| `colour` | `true`: a paint, whose colour can be noted |
-| `shared` | `true`: the same ones are offered on every model |
+| `price` | What one costs |
+| `slot` | The spot of the vehicle, by the game's name |
+| `view` | Where the camera goes: `front`, `front34`, `bonnet`, `side`, `wheel`, `rear`, `rear34`, `roof`, `inside`, `seats` |
+| `under` | Shown below that line, as a finish under its paint |
+| `colours`, `made`, `wraps`, `choices`, `parts` | What there is to choose. The top of the file explains each |
 
-A vehicle has some 140 spots, and this file names about fifty of them. To find others, turn `unnamed.enabled` on, try them and
-look. Then add a line here and a name in `Config.text`.
+`colours.luau` has the colours and materials, with their names in French. `parts.luau` is written by `tools/parts.mjs`: don't change it by hand.
 
 ## Good to know
 
 - **The game at the wheel does the work**, and says whether it did. Someone who cheats with their game can paint a vehicle without any
   of this, or say that a repair failed and get its price back. They can't get more than they paid, and prices never come from a game.
 - An owned vehicle keeps its parts with its papers. One without papers keeps them until it is gone.
-- A part can only be changed for another. A spot that is empty on this vehicle isn't shown: the server couldn't empty it again.
+- A part that was put where there was none can only be taken off by a game at the wheel. If nobody is, it stays until somebody sits
+  there again. It is never kept with the papers.
 - The line `owed:` in the console means that money couldn't be given. It says how much, and to whom.

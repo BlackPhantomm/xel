@@ -47,7 +47,7 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 New, on every version:
 
 - `xel_mechanic`: the work of a mechanic. They take charge of the vehicle in the workshop, see its state, repair it, try paints and parts on
-  it, and show the client a quote. An owned vehicle keeps the result. Needs build 194.
+  it under a camera that turns around it, and show the client a quote. 248 colours, 495 rims, and 7,107 parts for 173 models. An owned vehicle keeps the result. Needs build 194.
 - `call("xel_core", "holdLooks", object, on)`: while a script tries colours and parts on an owned vehicle, XEL doesn't keep them.
 - `xel_id`: the ID card. Use the `idcard` item or type `/id` to look at yours or show it to someone close.
 - `xel_radio`: the radio, in writing. `/radio 98.5` with the `radio` item, then `/rt` to speak. Frequencies 1 to 3.9 are kept for
