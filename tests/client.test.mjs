@@ -1,6 +1,6 @@
 // The client scripts of the core and of the chat, run by the plain Luau program with a stand-in for the
 // game: what they show, send and survive. `LUAU=path/to/luau node tests/client.test.mjs`
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,18 @@ for (const [head, cases, resource, only] of [
   process.stdout.write(r.stdout);
   process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// What a resource sends players: 6 MiB at most, and the platform counts a picture as base64, a third more than
+// its file. Over it the server doesn't start the resource.
+for (const name of readdirSync(join(root, 'resources'))) {
+  const folder = join(root, 'resources', name), manifest = join(folder, 'resource.toml');
+  if (!existsSync(manifest)) continue;
+  const text = readFileSync(manifest, 'utf8');
+  const listed = [...text.matchAll(/^(?:client_scripts|ui_files|files|ui) = \[([^\]]*)\]/gm)].flatMap(m => m[1].match(/"[^"]+"/g) ?? []).map(f => f.slice(1, -1));
+  const size = listed.reduce((sum, f) => sum + (/\.(luau|js|css|html|svg|json)$/.test(f) ? readFileSync(join(folder, f)).length : Math.ceil(readFileSync(join(folder, f)).length / 3) * 4) + f.length, 0);
+  const ok = size < 6 * 1024 * 1024 - 200_000;
+  if (!ok) bad++;
+  if (!ok || listed.length > 20) console.log(`${ok ? 'ok   ' : 'FAIL '} size: ${name} sends ${(size / 1048576).toFixed(2)} MiB in ${listed.length} files`);
 }
 rmSync(dir, { recursive: true, force: true });
 process.exit(bad ? 1 : 0);
