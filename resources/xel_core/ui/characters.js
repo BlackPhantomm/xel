@@ -30,6 +30,16 @@
       }
       if (busy) return true;
       if (view === 'pick' && el?.dataset.index !== undefined) {
+        // Up and down choose as they go, whether or not the page has the keyboard (no focus event without it).
+        if (action === 'up' || action === 'down') {
+          const next = Number(el.dataset.index) + (action === 'up' ? -1 : 1);
+          const row = panel.querySelector(`[data-index="${next}"]`);
+          if (!row) return false;
+          UI.focus(row);
+          point(next);
+          if (next < data.list.length) choose(next);
+          return true;
+        }
         // On the one chosen: play. On another: choose it, once the game can show it.
         if (action === 'accept') { if (Number(el.dataset.index) === current) confirmPick(); else press(Number(el.dataset.index)); return true; }
         if (action === 'delete') { askDelete(); return true; }
@@ -83,6 +93,8 @@
       'data-index': index,
       'aria-pressed': String(index === current),
       disabled: view === 'delete' || !!busy,
+      // On the way down of the button: a click is lost when anything is drawn again before it comes up.
+      onpointerdown: (e) => { if (e.button === 0) press(index); },
       onclick: () => press(index),
       onfocus: () => point(index),
       onmouseenter: () => point(index),
@@ -201,7 +213,10 @@
   }
 
   function showActs(buttons) {
-    acts.replaceChildren(...(buttons.length ? [h('div', { class: 'buttons' }, buttons)] : []));
+    // The same buttons stay the same elements: drawn again under the mouse, a click on them is lost.
+    const next = buttons.length ? [h('div', { class: 'buttons', 'data-for': `${view} ${shownIndex()} ${current}` }, buttons)] : [];
+    if (next.length && acts.firstChild?.outerHTML === next[0].outerHTML) return;
+    acts.replaceChildren(...next);
   }
 
   function choose(index) {

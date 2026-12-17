@@ -433,6 +433,7 @@ const UI = (() => {
   function focus(el) {
     if (!el) return false;
     if (front?.el.contains(el)) wanted = el;
+    if (!document.hasFocus()) window.focus();
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return true;

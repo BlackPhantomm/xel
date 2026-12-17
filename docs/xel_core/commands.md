@@ -51,9 +51,10 @@ Hands cash to someone next to you, within `money.giveDistance` (5 metres).
 /logout
 ```
 
-Back to your list of characters. You stand still for `characters.logoutSeconds` (10 s) first: moving
-or closing the bar stops it. Not while you are down, in a vehicle, or within `characters.fightSeconds`
-(60 s) of a hit given or taken. Then no character can be played for `characters.switchSeconds` (30 s).
+Back to your list of characters, where you stand. Not while you are down, in a vehicle, or within
+`characters.fightSeconds` (60 s) of a hit given or taken. A server can make it take
+`characters.logoutSeconds`, standing still, and then wait `characters.switchSeconds` before anyone is played
+again. Both are 0.
 
 ### /hudzone
 

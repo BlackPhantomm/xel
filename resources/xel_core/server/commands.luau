@@ -106,7 +106,16 @@ XEL.registerCommand("logout", { help = "Back to your characters", playersOnly = 
 			return from ~= nil and at ~= nil and XEL.distance(from, at) > 0.5
 		end
 		logging_out[source] = true
-		local done = me:progress({ label = L("logout.progress"), ms = seconds * 1000, cancel = false, stop = moved })
+		local done
+		if Config.characters.logoutBar == false then
+			local till = now() + seconds
+			repeat
+				XEL.wait(200)
+				done = now() >= till
+			until done or moved() or Core.sessions[source] ~= s or s.character ~= c
+		else
+			done = me:progress({ label = L("logout.progress"), ms = seconds * 1000, cancel = false, stop = moved })
+		end
 		logging_out[source] = nil
 		-- A long wait: still them, still the same character, still where they were?
 		if Core.sessions[source] ~= s or s.character ~= c then

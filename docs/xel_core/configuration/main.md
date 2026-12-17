@@ -172,10 +172,12 @@ Choosing and making a character.
 | `characters.minAge`, `characters.maxAge` | number | `18`, `90` | Ages allowed |
 | `characters.spawn` | table | `nil` | Where characters without a saved position start: `{ x = 0, y = 0, z = 0 }` |
 | `characters.scene` | table or `false` | a rooftop | Where someone choosing a character stands, and the still camera on them: `characters.scene.at` (`{ x, y, z }`), `characters.scene.heading` (degrees), and the camera: `characters.scene.camera.distance` (metres in front), `characters.scene.camera.height` (below them when negative), `characters.scene.camera.side` (positive: they stand right of the middle) and `characters.scene.camera.fov`. `false`: where they are, with the game's camera |
-| `characters.skyCamera` | boolean | `true` | The trips to the scene and into the world are seen through the game's own camera, up through the clouds and down again. `false`: a black screen, in one cut |
-| `characters.logoutSeconds` | number | `10` | How long [`/logout`](../commands.md#logout) takes, standing still. `0`: at once |
+| `characters.skyCamera` | boolean | `true` | A character who is more than 60 metres away is reached through the clouds, with the game's own camera. Closer, they are there at once. `false`: a black screen, in one cut |
+| `characters.scene.lastPlace` | boolean | `true` | The scene is where the character in front was last: the first of the list, or the one just left with `/logout`. Playing them is then immediate. `characters.scene.at` is for a new player. `false`: always at `characters.scene.at` |
+| `characters.logoutSeconds` | number | `0` | How long [`/logout`](../commands.md#logout) takes, standing still. `0`: at once |
+| `characters.logoutBar` | boolean | `true` | Shows that time as a bar. `false`: the wait alone |
 | `characters.fightSeconds` | number | `60` | No `/logout` for this long after a hit given or taken |
-| `characters.switchSeconds` | number | `30` | After a `/logout`, this long before a character can be played again |
+| `characters.switchSeconds` | number | `0` | After a `/logout`, this long before a character can be played again |
 
 [`/setspawn`](../commands.md#setspawn) in game does the same as `characters.spawn`, and wins over it. With
 neither, they stay where the game puts them.
