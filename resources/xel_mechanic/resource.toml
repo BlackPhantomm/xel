@@ -8,6 +8,8 @@ files = [
     "ui/mechanic.css",
     "ui/mechanic.js",
     "ui/icons.js",
+    "ui/sheets.js",
+    "ui/sheets/rims.webp",
     "ui/fonts/barlow-condensed-600.woff2",
     "ui/fonts/barlow-condensed-600-ext.woff2",
     "ui/fonts/barlow-condensed-700.woff2",
