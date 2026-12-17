@@ -57,6 +57,11 @@ name.
 | [`jail_exit`](../addons/xel_jail.md#places) | `xel_jail` | Nothing: it says where they come out |
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
+| [`casino_cage`](../addons/xel_casino.md#the-games) | `xel_casino` | Buy chips, cash them in |
+| [`casino_roulette`](../addons/xel_casino.md#roulette) | `xel_casino` | Play roulette with everyone at the table |
+| [`casino_blackjack`](../addons/xel_casino.md#blackjack) | `xel_casino` | Play blackjack, five seats |
+| [`casino_slots`](../addons/xel_casino.md#slot-machines) | `xel_casino` | Play a slot machine |
+| [`casino_wheel`](../addons/xel_casino.md#the-wheel-of-fortune) | `xel_casino` | Spin the wheel of fortune, once a day |
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
 | [`jobcenter`](../addons/xel_jobcenter.md#places) | `xel_jobcenter` | Take a public job, or apply to a company |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |

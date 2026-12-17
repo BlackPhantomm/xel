@@ -109,6 +109,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_rope', link: '/addons/xel_rope' },
       { text: 'xel_ads', link: '/addons/xel_ads' },
       { text: 'xel_dice', link: '/addons/xel_dice' },
+      { text: 'xel_casino', link: '/addons/xel_casino' },
       { text: 'xel_template', link: '/addons/xel_template' },
     ],
   },

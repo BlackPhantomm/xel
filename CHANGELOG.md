@@ -4,6 +4,10 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `xel_casino`: a casino as an activity. A cage for chips, European roulette at a shared table, blackjack for five, slot machines
+  and a free wheel of fortune once a day, on screens of their own for mouse, keyboard and controller. Every draw is the server's,
+  every game shows what the house keeps, bets survive a crash, and a daily limit of loss. An events company can own it: its account
+  wins and loses, never below zero, and croupiers on duty run tables for a part.
 - A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
   looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
 - `call("xel_core", "clearScreen", name, true)` from a client script: the HUD, the speedometer and the prompts go while a screen of your
