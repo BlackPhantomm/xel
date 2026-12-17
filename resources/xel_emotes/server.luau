@@ -2,7 +2,11 @@
 -- it is told to, and the others see it on their screens.
 
 local platform_player = player -- the platform's own record: {pos, car, ...}
-local ORDER = { "attitude", "dance", "ground", "lying", "kneel", "seat", "lean", "smoke", "phone", "workout", "work" }
+local ORDER = {
+	"attitude", "talk", "greet", "dance", "ground", "lying", "kneel", "seat", "lean",
+	"smoke", "phone", "use", "workout", "sport", "work", "hurt", "fear",
+}
+local MANY = 40 -- a group with more than this opens on its parts
 
 local function texts()
 	return Config.text[XEL.language(Config.locale)] or Config.text.en
@@ -16,32 +20,61 @@ local function group_name(group: string): string
 	return texts().groups[group] or Config.text.en.groups[group] or group
 end
 
--- {name, group, place, words, sex?} -> {name, group, dict, male, female, words}
-local all, by_name, groups = {}, {}, {}
+local function part_name(part: string): string
+	-- The config of an older version has no parts.
+	return texts().parts and texts().parts[part] or Config.text.en.parts and Config.text.en.parts[part] or part
+end
+
+-- A place of the list -> the dictionary and the clip, with {sex} or {s} where they differ.
+local function clip_of(place: string): (string, string)
+	local at = place:find(":", 1, true)
+	if not at then
+		return `ambient@scenarios@{place}@\{sex}_a@average@base`, "base"
+	end
+	local dict = place:sub(1, at - 1)
+	return if dict:sub(1, 1) == "~" then "ambient@scenarios@" .. dict:sub(2) else dict, place:sub(at + 1)
+end
+
+-- {name, "group/part", place, words, sex?, seconds?}, as emotes.luau explains.
+local all, by_name = {}, {}
+local groups = {} -- group -> its gestures
+local parts = {} -- group -> the names of its parts, in the list's order, "other" last
+local of_part = {} -- "group/part" -> its gestures
+local hidden = {}
+for _, name in Config.hidden do
+	hidden[name] = true
+end
 for _, e in Emotes do
-	local name, group, place, words, sex = e[1], e[2], e[3], e[4], e[5]
-	if not table.find(Config.hidden, name) and not table.find(Config.hidden, group) then
-		local one = { name = name, group = group, place = place, words = words:split(" "), sex = sex }
+	local name, part = e[1], e[2]
+	local group = part:match("^[^/]+") :: string
+	if not (hidden[name] or hidden[group] or hidden[part]) then
+		local dict, clip = clip_of(e[3])
+		local one = { name = name, group = group, part = part, dict = dict, clip = clip, words = e[4]:split(" "), sex = e[5] ~= "" and e[5] or nil, seconds = e[6] }
 		table.insert(all, one)
 		by_name[name] = one
 		groups[group] = groups[group] or {}
 		table.insert(groups[group], one)
+		if not of_part[part] then
+			of_part[part] = {}
+			parts[group] = parts[group] or {}
+			local list = parts[group]
+			table.insert(list, if #list > 0 and list[#list]:match("/other$") then #list else #list + 1, part)
+		end
+		table.insert(of_part[part], one)
 	end
 end
 
--- "Phone, smoking", in the server's language.
+-- "Phone, smoking 2", in the server's language: the number is the one of its name.
 local function label(e): string
 	local words = EmoteWords[XEL.language(Config.locale)] or EmoteWords.en
-	local parts = {}
+	local said = {}
 	for _, w in e.words do
 		if w ~= "" then
-			table.insert(parts, words[w] or EmoteWords.en[w] or w)
+			table.insert(said, words[w] or EmoteWords.en[w] or w)
 		end
 	end
-	if #parts == 0 then
-		return say("plain")
-	end
-	local text = table.concat(parts, ", ")
+	local number = e.name:match("_(%d+)$")
+	local text = (if #said == 0 then say("plain") else table.concat(said, ", ")) .. (if number then " " .. number else "")
 	local first = utf8.offset(text, 2) or #text + 1
 	local letter = text:sub(1, first - 1)
 	return (if #letter == 1 then letter:upper() else letter) .. text:sub(first)
@@ -78,9 +111,10 @@ local function play(player, e)
 		return player:notify(say(why), "warning")
 	end
 	-- What the game has for one sex only, everyone plays with that one's clip.
-	local sex = e.sex or (player.sex == "f" and "f" or "m")
-	local dict = `ambient@scenarios@{e.place}@{sex == "f" and "female" or "male"}_a@average@base`
-	net.emit(player.source, "xel_emotes:play", dict, "base")
+	local s = e.sex or (player.sex == "f" and "f" or "m")
+	local who = { s = s, sex = if s == "f" then "female" else "male" }
+	local dict, clip = e.dict:gsub("{(%w+)}", who), e.clip:gsub("{(%w+)}", who)
+	net.emit(player.source, "xel_emotes:play", dict, clip, e.seconds and e.seconds * 1000)
 	remember(player, e.name)
 end
 
@@ -105,15 +139,42 @@ local function browse(player, title: string, list)
 	end
 end
 
+-- A group: its gestures, or first its parts when there are too many to go through.
+local function open_group(player, group: string)
+	if #groups[group] <= MANY or #parts[group] < 2 then
+		return browse(player, group_name(group), groups[group])
+	end
+	local at = 1
+	while player.source do
+		local items = {}
+		for i, part in parts[group] do
+			items[i] = { label = part_name(part), right = tostring(#of_part[part]), value = i }
+		end
+		local choice = player:menu({ title = group_name(group), items = items, at = at })
+		if not choice then
+			return
+		end
+		at = choice
+		local part = parts[group][choice]
+		browse(player, part_name(part), of_part[part])
+	end
+end
+
 local function search(player)
 	local form = player:input({ title = say("search"), fields = { { name = "text", label = say("searchLabel"), type = "text", min = 1, max = 30, required = true } } })
 	local text = form and XEL.trim(form.text):lower()
 	if not text or text == "" then
 		return
 	end
+	local wanted = text:split(" ")
 	local found = {}
 	for _, e in all do
-		if (e.name .. " " .. label(e):lower() .. " " .. group_name(e.group):lower()):find(text, 1, true) then
+		local about = (`{e.name} {label(e)} {group_name(e.group)} {part_name(e.part)}`):lower()
+		local is = true
+		for _, word in wanted do
+			is = is and about:find(word, 1, true) ~= nil
+		end
+		if is then
 			table.insert(found, e)
 		end
 	end
@@ -169,7 +230,7 @@ local function menu(player)
 		elseif choice == "recent" then
 			browse(player, say("recent"), last)
 		else
-			browse(player, group_name(choice), groups[choice])
+			open_group(player, choice)
 		end
 	end
 	open[source] = nil

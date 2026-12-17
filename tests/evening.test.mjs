@@ -263,14 +263,26 @@ await test('gestures: the menu, a name, a word; eating has its own', async () =>
   bob.say('/emotes');
   let ui = await until('the menu', () => bob.ui.kind === 'menu' && bob.ui.def.title === 'Gestures' && bob.ui);
   if (!ui.def.items.some(i => i.label === 'Last ones')) throw new Error('no last ones');
-  await bob.choose('^Dances'); await bob.choose('^Techno, wild');
+  await bob.choose('^Dances'); await bob.choose('^Techno$'); await bob.choose('^Techno, wild');
   await bob.next('xel_emotes:play', l => /techno@max/.test(l[0]), 3000, mark);
   ui = await until('the list again', () => bob.ui.kind === 'menu' && bob.ui);
   if (!/^Techno, wild/.test(ui.def.items[ui.def.at - 1].label)) throw new Error('lost its place: ' + ui.def.at);
-  await close(bob);
+  await close(bob); await close(bob);
   await bob.choose('^Search'); await bob.fill({ text: 'yoga' });
   await bob.choose('yoga'); await bob.next('xel_emotes:play', l => /yoga/.test(l[0]), 3000, mark);
+  await close(bob);
+  // A big group opens on its parts; what is done one time says for how long.
+  await bob.choose('^Talking with the hands'); await bob.choose('^Happy'); await bob.choose('^Happy, waving');
+  e = await bob.next('xel_emotes:play', l => /^gameplay@gestures@/.test(l[0]), 3000, mark);
+  if (e.args[2] !== 4000) throw new Error('no end: ' + JSON.stringify(e.args));
   await close(bob); await close(bob);
+  await bob.choose('^Search'); await bob.fill({ text: 'dance WILD techno' });
+  await bob.choose('^Techno, wild$');
+  await close(bob); await close(bob);
+  // A clip named for each sex is the one of who plays it, or the only one there is.
+  mark = bob.events.length; await sleep(600);
+  bob.say('/e tied'); e = await bob.next('xel_emotes:play', () => true, 3000, mark);
+  if (!/@cower@male@normal@direct@zip_tied@1@idle$/.test(e.args[0]) || e.args[1] !== 'idle' || e.args[2] != null) throw new Error(JSON.stringify(e.args));
   await s.run(`giveitem ${bob.id} burger 1`, /burger/);
   bob.emit('xel:inv:open'); const slot = (await until('the burger', () => bob.inventory?.player.items.find(i => i.name === 'burger'))).slot;
   mark = bob.events.length;

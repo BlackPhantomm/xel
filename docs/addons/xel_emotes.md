@@ -1,7 +1,7 @@
 # xel_emotes
 
-Gestures: 337 poses the people of the game take in the street, for players. Dancing, sitting, lying down, leaning, phoning,
-working out, working.
+Gestures: 2,000 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
+sitting, lying down, leaning, eating, phoning, working out, playing, working, being drunk, hurt or scared.
 
 They play on the whole body, so walking ends them. Everyone around sees them.
 
@@ -20,7 +20,9 @@ with `hidden` and [tell us](https://github.com/xel-framework/xel/issues).
 /emotes
 ```
 
-The menu: by group, by a word, or among their last ones. It stays open, so that one can try several in a row.
+The menu: by group, by words, or among their last ones. It stays open, so that one can try several in a row. A group with
+more than 40 gestures opens on its parts: sitting is a chair, a table, a bench, a sofa. A search takes several words, in any
+order: `bench phone`.
 
 **Who may:** everyone
 
@@ -43,6 +45,10 @@ Plays one by its name, which the menu shows under each label and the [list](xel_
   doesn't look for one.
 - What belongs in the hand (a broom, a cigarette) isn't shown.
 - Some poses exist for one sex only. Everyone can play them.
+- What is done one time, such as a wave or a handshake, ends by itself. The rest goes on until one moves.
+- A handshake, a hug or a toast takes two people, each with their half: one does `/e handshake_a`, the other
+  `/e handshake_b`, facing each other. Nothing places them or starts both together.
+- `chair`, `chair_2`, `chair_3`: the same thing, done another way.
 
 ## Settings
 
@@ -54,21 +60,33 @@ Plays one by its name, which the menu shows under each label and the [list](xel_
 | `menuKey` | string | `""` | A key that opens the menu, such as `"f5"`. Empty: only the command |
 | `stopKey` | string | `"x"` | Ends the gesture |
 | `recent` | number | `6` | How many of their last ones are at the top of the menu. `0`: none |
-| `hidden` | list | `{}` | Groups or names left out, such as `{ "smoke", "lie_passedout" }` |
+| `hidden` | list | `{}` | Groups, parts or names left out, such as `{ "hurt", "smoke/smoke", "lie_passedout" }` |
 | `Config.text` | table | | Every text players read, by language |
 
 ## Changing the list
 
-`resources/xel_emotes/emotes.luau`. A row is a name, a group, the place in the game's library, the words of its label, and
-`"m"` or `"f"` when the game has it for one sex only:
+`resources/xel_emotes/emotes.luau`. A row is a name, a group and its part, the place in the game's library, the words of its label,
+`"m"` or `"f"` when the game has it for one sex only, and the seconds it may take when it is done one time:
 
 ```lua
 Emotes = {
-	{ "sit_smoke", "ground", "sit@ground@smoke", "smoke" },
+	{ "sit_smoke", "ground/ground", "sit@ground@smoke", "smoke" },
+	{ "drink_can", "smoke/drink", "ambient@iteminteraction@drink@can@righthand@{sex}@storyped@high:chug_a", "drink can" },
+	{ "my_wave", "talk/happy", "some@dictionary:some_clip", "happy wave", "f", 4 },
 }
 ```
 
-The words are in `EmoteWords`, at the end of the same file, in each language.
+| Place | What it means |
+|---|---|
+| `sit@ground@smoke` | The pose `ambient@scenarios@sit@ground@smoke@{sex}_a@average@base`, clip `base` |
+| `dictionary:clip` | Any other clip. `{sex}` becomes `male` or `female`, `{s}` `m` or `f` |
+| `~sit@ground:clip` | `~` is short for `ambient@scenarios@` |
+
+The words are in `EmoteWords`, at the end of the same file, in each language. A group without a part works too.
+
+`node tools/emotes-pick.mjs path/to/anims.tsv` adds gestures from such a list by rules, and keeps what is there. It leaves out
+walking, fighting, weapons, what happens inside a vehicle or in the water, animals, clips for a part of the body, and
+everything sexual.
 
 What people do while eating, drinking or lying on the ground is in the core: see
 [gestures](../xel_core/configuration/anims.md).
