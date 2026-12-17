@@ -26,6 +26,11 @@ On every version of FasterMP:
   when a lot is sold, and come back.
 - `xel_delivery`: rounds of 3 to 6 parcels from a depot to the places that are on the map already, for anyone. Paid by the
   distance, against a deposit. `/delivery` says what is left.
+- `xel_rope`: the `rope` item ties up someone who is down or agrees. `/untie` frees them, quicker with a knife, and `/struggle`
+  is for the one who is tied. `cuffed` is then `"rope"` instead of `true`: the police free them with `/uncuff`.
+- `xel_ads`: `/ad` puts a small ad in everyone's chat, for a price. `/announce` does it in the name of a company, which pays.
+  `/ads` shows the last ones, and the staff can take one down there.
+- `xel_dice`: `/roll 2d6` and `/coin`, drawn by the server and read by those nearby.
 - `xel_jobs`: `/putin` and `/takeout`, for the police and the ambulance, put someone into a vehicle and take them out. Needs
   FasterMP build 194 in the game of the person who is moved.
 - `xel_bills`: `/bill` gives someone near you a bill for your company. They pay now or later, or refuse; `/bills` lists the unpaid

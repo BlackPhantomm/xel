@@ -128,6 +128,9 @@ coming from FiveM get wrong.
 | [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |
 | [`xel_jail`](docs/addons/xel_jail.md) | Sentences: the police send someone to jail for some minutes |
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
+| [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
+| [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
