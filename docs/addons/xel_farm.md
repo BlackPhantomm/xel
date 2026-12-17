@@ -82,7 +82,8 @@ line of a draw with a level is only drawn for someone at that level.
 **Work vehicle**: the one you sit in, or one found by its name. It appears beside the starter, or at one of its own points
 (**Where it appears**, which also keeps the way it faces). A **deposit** is taken from cash, else from the bank, and comes
 back when the round ends, however it ends: by the end, `/work`, leaving the server, a crash, a restart. A wreck keeps it.
-The vehicle goes a few seconds after.
+The vehicle goes a few seconds after. Steps that load into the vehicle need it within `vehicleReach`: the server counts it
+where someone of the crew last sat in it, since FasterMP doesn't tell a server where an object is. Drive it there.
 
 **Clothes**: what you are wearing when you choose **What I am wearing now**, for men or women as you are. Players wear it for
 the round, and their own afterwards. Only the two main bodies of the game can be dressed: see [Limits](../limits.md).
