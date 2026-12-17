@@ -1,6 +1,6 @@
 # xel_id
 
-The ID card, drawn as a card. A player looks at theirs, or shows it to someone close, who sees it at the bottom right of
+The ID card, drawn as a card. A player looks at theirs, or shows it to someone close, who sees it too, at the bottom right of
 their screen and goes on moving. Beside it, a paper for each licence the character holds.
 
 The photo is the face chosen in [`xel_character`](xel_character.md). Other characters have a silhouette. A game without

@@ -71,11 +71,10 @@
     const { card, mine, hints } = shown;
     const papers = Array.isArray(card.papers) ? card.papers.slice(0, 4) : [];
     const rest = papers.map((p, i) => [p, i]).filter(([, i]) => i !== front);
-    root.className = mine ? 'mine' : '';
     root.replaceChildren(...[
-      mine && hints ? h('div', { class: 'hint' }, hints.map(([key, words]) => h('span', {}, h('kbd', {}, str(key)), str(words)))) : null,
       rest.length ? h('div', { class: 'others' }, rest.map(([p, i]) => h('button', { 'aria-label': str(p.title), onclick: () => { front = i; draw(); } }, paper(card, p)))) : null,
       papers[front] ? paper(card, papers[front]) : null,
+      mine && hints ? h('div', { class: 'hint' }, hints.map(([key, words]) => h('span', {}, h('kbd', {}, str(key)), str(words)))) : null,
     ].filter(Boolean));
     root.hidden = false;
   }

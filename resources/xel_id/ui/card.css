@@ -9,13 +9,11 @@ html { font-size: min(1.48148vh, .83333vw); background: transparent; }
 body { height: 100vh; overflow: hidden; background: transparent; user-select: none; cursor: default;
   font: 600 1.25rem/1.15 "Barlow Condensed", "Bahnschrift Condensed", "Arial Narrow", sans-serif; font-variant-numeric: tabular-nums; }
 
-#cards { position: fixed; right: 4rem; bottom: 4rem; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 1rem; animation: up .28s cubic-bezier(.2, .8, .3, 1); }
-#cards.mine { right: 50%; bottom: 50%; transform: translate(50%, 50%); align-items: center; animation-name: in; }
+#cards { position: fixed; right: 3rem; bottom: 3rem; display: flex; flex-direction: column; align-items: flex-end; gap: 1rem; animation: up .28s cubic-bezier(.2, .8, .3, 1); }
 @keyframes up { from { transform: translateY(2rem); opacity: 0; } }
-@keyframes in { from { opacity: 0; } }
 
 .card { --paper: #cdd6ec; --line: #8d9cc9; --ink: #232a52; --band: #2a2f5c;
-  position: relative; width: 42rem; height: 26.5rem; overflow: hidden; border-radius: 1.25rem; color: var(--ink); text-align: left;
+  position: relative; flex: none; width: 42rem; height: 26.5rem; overflow: hidden; border-radius: 1.25rem; color: var(--ink); text-align: left;
   background: linear-gradient(115deg, rgb(255 255 255 / .55), transparent 45%, rgb(255 255 255 / .25) 80%), var(--paper);
   box-shadow: 0 1.25rem 3rem rgb(10 8 24 / .5), inset 0 0 0 .0625rem rgb(255 255 255 / .5); }
 .card.driver { --paper: #ecdcc0; --line: #c79f62; --ink: #4a2f14; --band: #7a4a1c; }
