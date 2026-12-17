@@ -31,6 +31,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_emotes`](addons/xel_emotes.md) | 337 gestures, in a menu or by name |
 | [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_id`](addons/xel_id.md) | The ID card: look at yours, show it to someone close |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.
