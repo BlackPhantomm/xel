@@ -117,6 +117,7 @@ coming from FiveM get wrong.
 | [`xel_emotes`](docs/addons/xel_emotes.md) | 337 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status

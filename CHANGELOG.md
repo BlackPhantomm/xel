@@ -8,6 +8,11 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 
+On every version of FasterMP:
+
+- `xel_fishing`: a first honest job. Fishing spots and fish markets, both put down with `/place`. Prices go down a little
+  when a lot is sold, and come back.
+
 ## 0.4.1
 
 - An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).

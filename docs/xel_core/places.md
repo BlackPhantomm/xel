@@ -48,6 +48,8 @@ name.
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |
 | [`armoury`](../addons/xel_jobs.md#places) | `xel_jobs` | Take equipment for their job |
+| [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
+| [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 
 A type exists once its resource has started. Without that resource, its places stay saved but players don't see them.
