@@ -54,7 +54,7 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - With `characters.isolate`, a new player starts in a world of their own (`set_join_zone`), and joins the others only
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
-- Documentation: 206 [map icons](docs/xel_core/map-icons.md) of the game, each with its picture, 166 with their name, and why some shrink to a square when you zoom out.
+- Documentation: 1,539 [blips](docs/xel_core/blips.md) of the game, each with its picture, 497 with their name, to search and copy, and why some shrink to a square when you zoom out.
 - Fixed: a progress bar that began right after a choice in a menu left the mouse with the menu, and the player could not move until another one opened.
 - Fixed: the person of a place could appear in the same spot as a player who stood right on it. They wait until the player steps aside.
 

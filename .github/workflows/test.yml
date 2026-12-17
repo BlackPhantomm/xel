@@ -42,8 +42,8 @@ jobs:
         run: node tools/emotes.mjs --check
       - name: Every gesture is well formed and has its words
         run: node tests/emotes.test.mjs
-      - name: The page of map icons is up to date
-        run: node tools/map-icons.mjs --check
+      - name: The list of blips is sound
+        run: node tools/blips.mjs --check
       - name: Client scripts
         run: node tests/client.test.mjs
       - name: Documentation
