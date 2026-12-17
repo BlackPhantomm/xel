@@ -22,8 +22,12 @@ everything.
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn) |
 | The framework | [`/xel`](#xel), [`/saveall`](#saveall) |
 | Speech, from `xel_chat` | [`/me`](../addons/xel_chat.md#me), [`/do`](../addons/xel_chat.md#do), [`/ooc`](../addons/xel_chat.md#ooc), [`/w`](../addons/xel_chat.md#w), [`/r`](../addons/xel_chat.md#r), [`/players`](../addons/xel_chat.md#players), [`/say`](../addons/xel_chat.md#say), [`/help`](../addons/xel_chat.md#help), [`/clear`](../addons/xel_chat.md#clear) |
+| Identity, from `xel_id` | [`/id`](../addons/xel_id.md#id) |
+| Radio, from `xel_radio` | [`/radio`](../addons/xel_radio.md#radio), [`/rt`](../addons/xel_radio.md#rt) |
+| Help from the staff, from `xel_report` | [`/report`](../addons/xel_report.md#report), [`/reports`](../addons/xel_report.md#reports) |
 | Company, from `xel_society` | [`/company`](../addons/xel_society.md#company) |
-| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/call911`](../addons/xel_jobs.md#call911) |
+| Parcels, from `xel_delivery` | [`/delivery`](../addons/xel_delivery.md#delivery) |
+| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/putin`](../addons/xel_jobs.md#putin), [`/takeout`](../addons/xel_jobs.md#takeout), [`/call911`](../addons/xel_jobs.md#call911) |
 
 ## Everyone
 

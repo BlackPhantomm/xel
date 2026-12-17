@@ -12,6 +12,26 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 
+New, on every version:
+
+- `xel_id`: the ID card. Use the `idcard` item or type `/id` to look at yours or show it to someone close.
+- `xel_radio`: the radio, in writing. `/radio 98.5` with the `radio` item, then `/rt` to speak. Frequencies 1 to 3.9 are kept for
+  the police and the ambulance on duty.
+- `xel_report`: `/report` asks the staff for help. `/reports` shows them who waits: go there, bring them, answer, close.
+- `xel_keys`: an owned vehicle starts only for its owner and for those who were lent a key (`/keys`). Lockpicks have a use.
+- `xel_repair`: repair kits have a use, and mechanics have work: drivers stop at a workshop, a mechanic names a price, the company
+  gets its share.
+- `xel_fuel`: owned vehicles use fuel for the way they go, stop when the tank is empty, and are filled at pumps or from a jerrycan.
+
+On every version of FasterMP:
+
+- `xel_fishing`: a first honest job. Fishing spots and fish markets, both put down with `/place`. Prices go down a little
+  when a lot is sold, and come back.
+- `xel_delivery`: rounds of 3 to 6 parcels from a depot to the places that are on the map already, for anyone. Paid by the
+  distance, against a deposit. `/delivery` says what is left.
+- `xel_jobs`: `/putin` and `/takeout`, for the police and the ambulance, put someone into a vehicle and take them out. Needs
+  FasterMP build 194 in the game of the person who is moved.
+
 ## 0.4.1
 
 - An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).

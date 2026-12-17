@@ -24,6 +24,9 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_core`](xel_core/overview.md) | Characters, money, jobs, gangs, staff groups, items, vehicles, hunger and thirst, going down, the interface |
 | [`xel_banking`](addons/xel_banking.md) | Banks and cash machines |
 | [`xel_garage`](addons/xel_garage.md) | Garages and the impound |
+| [`xel_keys`](addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
+| [`xel_repair`](addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
+| [`xel_fuel`](addons/xel_fuel.md) | Fuel for owned vehicles: a tank each, pumps, jerrycans |
 | [`xel_shops`](addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |
@@ -31,6 +34,11 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_emotes`](addons/xel_emotes.md) | 337 gestures, in a menu or by name |
 | [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_id`](addons/xel_id.md) | The ID card: look at yours, show it to someone close |
+| [`xel_radio`](addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
+| [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
+| [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.

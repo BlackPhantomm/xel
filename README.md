@@ -110,6 +110,9 @@ coming from FiveM get wrong.
 | [`xel_core`](docs/xel_core/overview.md) | The framework. The only one you need |
 | [`xel_banking`](docs/addons/xel_banking.md) | Banks and cash machines |
 | [`xel_garage`](docs/addons/xel_garage.md) | Garages and the impound |
+| [`xel_keys`](docs/addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
+| [`xel_repair`](docs/addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
+| [`xel_fuel`](docs/addons/xel_fuel.md) | Fuel for owned vehicles: a tank each, pumps, jerrycans |
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
@@ -117,6 +120,11 @@ coming from FiveM get wrong.
 | [`xel_emotes`](docs/addons/xel_emotes.md) | 337 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_id`](docs/addons/xel_id.md) | The ID card: look at yours, show it to someone close |
+| [`xel_radio`](docs/addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
+| [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
+| [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
