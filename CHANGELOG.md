@@ -31,7 +31,7 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - `player:progress` takes `stop`, a function: the bar goes at once when it gives true.
 - Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
 - Joining is quicker and quiet: that move is one cut.
-- `/wp`: staff go to the waypoint on their map.
+- `/wp`: staff go to the waypoint on their map. `/repair`: the vehicle they drive, as new.
 - The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
 - Fixed: the people who stand at shops were missing after the character list.
 - Fixed: a menu opened from the pockets was under them.
