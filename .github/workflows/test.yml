@@ -94,7 +94,7 @@ jobs:
           SIXM_RESOURCES: ${{ github.workspace }}/built/resources
       - name: Each small resource
         shell: bash
-        run: node tests/id.test.mjs && node tests/radio.test.mjs && node tests/report.test.mjs && node tests/bills.test.mjs
+        run: node tests/id.test.mjs && node tests/radio.test.mjs && node tests/report.test.mjs && node tests/bills.test.mjs && node tests/jail.test.mjs
         env:
           SIXM_SERVER: ${{ github.workspace }}/built/sixm-server.exe
           SIXM_RESOURCES: ${{ github.workspace }}/built/resources

@@ -50,6 +50,8 @@ name.
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |
 | [`armoury`](../addons/xel_jobs.md#places) | `xel_jobs` | Take equipment for their job |
+| [`jail`](../addons/xel_jail.md#places) | `xel_jail` | Serve a sentence |
+| [`jail_exit`](../addons/xel_jail.md#places) | `xel_jail` | Nothing: it says where they come out |
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |

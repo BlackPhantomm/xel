@@ -30,6 +30,8 @@ On every version of FasterMP:
   FasterMP build 194 in the game of the person who is moved.
 - `xel_bills`: `/bill` gives someone near you a bill for your company. They pay now or later, or refuse; `/bills` lists the unpaid
   ones, to pay or to cancel. A fine paid on the spot stays `/fine`.
+- `xel_jail`: `/jail` sends someone in handcuffs to a place of the type `jail` for some minutes. Only the time they play counts, and
+  the server brings back whoever walks away. `/unjail` for the police and the staff, `/jailtime` for the prisoner.
 
 ## 0.4.1
 
