@@ -289,8 +289,12 @@ if can then
 		end
 	end
 	hear("change", function(e, data)
-		e.look = Pieces.checked(e.sex, data.look)
 		local part = data.part
+		e.look = Pieces.checked(e.sex, data.look, nil, part)
+		-- One of two that can't be worn together came off: the page has to know.
+		if type(data.look) == "table" and (e.look.dress ~= data.look.dress or e.look.jacket ~= data.look.jacket) then
+			SendNUIMessage({ action = "look", look = e.look })
+		end
 		local side = type(part) == "string" and e.look[part] and Pieces.sideOf(e.sex, part, e.look[part])
 		if side then
 			turn_to(e, side)
