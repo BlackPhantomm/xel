@@ -138,6 +138,19 @@ case("the world: a mark at places near, someone where a place has one, for my jo
 	HOST.server("xel:client:places", {})
 	HOST.wait(3)
 	eq(next(HOST.marker), nil) eq(#HOST.people, 0)
+	-- Where the player stands nobody appears; who is there already stays when they come close.
+	HOST.pos = { x = 108, y = 50, z = 10 }
+	HOST.server("xel:client:places", list)
+	HOST.wait(3)
+	eq(#HOST.people, 0, "somebody appeared in the player")
+	HOST.pos = { x = 110, y = 50, z = 10 }
+	HOST.wait(3)
+	eq(#HOST.people, 1, "nobody came once they stepped aside")
+	HOST.pos = { x = 108.5, y = 50, z = 10 }
+	HOST.wait(3)
+	eq(#HOST.people, 1, "they went when the player came close")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
 end)
 
 case("weapons that left the pockets are taken back, once out of the car", function()

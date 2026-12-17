@@ -10,6 +10,7 @@ local MARKS, PEOPLE = 16, 16 -- what the game draws at once
 
 local drawn = {} -- the ids of the marks on the ground
 local standing = "" -- who stands where, as one text
+local there = {} -- the same people: place id -> true
 local asked_at = -10
 
 -- The `most` nearest of `list` within `reach` metres.
@@ -66,7 +67,8 @@ end
 local function stand(list, at)
 	local people = {}
 	for _, place in list do
-		if place.ped then
+		-- Nobody appears in the spot where the player is: only once they have stepped aside.
+		if place.ped and (there[place.id] or XEL.distance(place, at) > 1.2) then
 			table.insert(people, place)
 		end
 	end
@@ -76,8 +78,9 @@ local function stand(list, at)
 	table.sort(people, function(a, b)
 		return a.id < b.id
 	end)
-	local out, key = {}, ""
+	local out, key, ids = {}, "", {}
 	for i, place in people do
+		ids[place.id] = true
 		out[i] = { x = place.x, y = place.y, z = place.z, heading = (place.heading or 0) % 360, model = place.ped }
 		key ..= `{place.x},{place.y},{place.z},{place.heading},{place.ped};`
 	end
@@ -87,7 +90,7 @@ local function stand(list, at)
 	asked_at = now()
 	local called, ok = pcall(peds.place, out)
 	if called and ok then
-		standing = key
+		standing, there = key, ids
 	elseif not called then
 		standing = key -- a bad value stays bad: don't ask again for it
 		print("people at places: " .. tostring(ok))
