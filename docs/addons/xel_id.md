@@ -1,6 +1,10 @@
 # xel_id
 
-The ID card. A player looks at theirs, or shows it to someone close, who sees it on their screen.
+The ID card, drawn as a card. A player looks at theirs, or shows it to someone close, who sees it at the bottom right of
+their screen and goes on moving. Beside it, a paper for each licence the character holds.
+
+The photo is the face chosen in [`xel_character`](xel_character.md). Other characters have a silhouette. A game without
+the page gets the same words as a menu.
 
 On the card: name, date of birth, sex, nationality, identifier, and the licences the character holds. The server fills it in
 each time from what it knows of the character, so a card can't lie and is never out of date.
@@ -39,6 +43,7 @@ New characters don't have one with the default setup. Choose one of these, or se
 | `seconds` | number | `20` | How long the card stays on the other's screen. They can close it before |
 | `pause` | number | `5` | Seconds between two cards shown by the same player |
 | `lookPause` | number | `10` | Seconds before someone can be shown another card, by anyone |
+| `Config.papers` | list | driving, weapon | The licences with a paper of their own: `licence` (its id), `kind` (how it looks: `driver` or `weapon`), `letters` (the start of its last line) |
 | `Config.text` | table | | Every text players read, by language. The names of licences are there too, under `licenceNames` |
 
 ## Good to know

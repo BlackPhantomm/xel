@@ -1,3 +1,16 @@
 description = "XEL ID card: look at yours, show it to someone close"
-version = "0.4.1"
+version = "0.5.0"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]
+client_scripts = ["client.luau"]
+ui_page = "ui/index.html"
+files = [
+    "ui/index.html",
+    "ui/card.css",
+    "ui/card.js",
+    "ui/m_face.webp",
+    "ui/f_face.webp",
+    "ui/fonts/barlow-condensed-600.woff2",
+    "ui/fonts/barlow-condensed-600-ext.woff2",
+    "ui/fonts/barlow-condensed-700.woff2",
+    "ui/fonts/barlow-condensed-700-ext.woff2",
+]

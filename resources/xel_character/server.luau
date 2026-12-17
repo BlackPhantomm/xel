@@ -122,6 +122,16 @@ net.on("xel_character:leave", function(source)
 	end
 end)
 
+-- For an ID card: which picture of the sheet of faces is theirs, from 0. Nil for an unknown face.
+provide("face", function(sex, face)
+	for i, line in Looks[sex == "f" and "f" or "m"].faces do
+		if line[1] == face then
+			return i - 1
+		end
+	end
+	return nil
+end)
+
 -- For the core: what a character kept with `look` is made of. Nil for a body that isn't ours.
 provide("pieces", function(sex, model, look)
 	sex = sex == "f" and "f" or "m"

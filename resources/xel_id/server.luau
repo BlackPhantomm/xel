@@ -42,6 +42,56 @@ local function card_of(player)
 	}
 end
 
+-- The same as papers, for a game with our page: the card itself, and one for each licence that has
+-- a paper of its own (`Config.papers`).
+local pages = {} -- player number -> true
+net.on("xel_id:hello", function(source)
+	pages[source] = true
+end)
+on("player_left", function(p)
+	pages[p.id] = nil
+end)
+
+local function plain(words: string): string
+	return (words:upper():gsub("[^A-Z0-9]+", "<"))
+end
+
+local function papers_of(player)
+	local year, month, day = player.dob:match("^(%d+)-(%d+)-(%d+)$")
+	local born = year and say("date", { year = year, month = month, day = day }) or player.dob
+	local held = player:getMeta("licences")
+	local name = { say("name"), player.fullname }
+	local dob, id = { say("dob"), born }, { say("citizenid"), player.citizenid }
+	local function code(letters: string): string
+		return (`{letters}<<{plain(player.lastname or "")}<<{plain(player.firstname or "")}<<{player.citizenid}{string.rep("<", 40)}`):sub(1, 44)
+	end
+	local papers = { {
+		kind = "id",
+		title = say("title"),
+		issuer = say("issuer"),
+		code = code("ID"),
+		fields = { name, dob, { say("sex"), named("sexes", player.sex) }, { say("nationality"), player.nationality }, id },
+	} }
+	for _, paper in Config.papers do
+		if type(held) == "table" and held[paper.licence] == true then
+			table.insert(papers, {
+				kind = paper.kind,
+				title = named("paperNames", paper.licence),
+				issuer = named("paperIssuers", paper.licence),
+				code = code(paper.letters),
+				fields = { name, dob, id },
+			})
+		end
+	end
+	local look = player:getMeta("look")
+	local at = type(look) == "table" and call("xel_character", "face", player.sex, look.face)
+	return {
+		photo = type(at) == "number" and { sex = player.sex == "f" and "f" or "m", at = at } or nil,
+		sign = player.fullname,
+		papers = papers,
+	}
+end
+
 -- Still here, as the same character, and free to move: asked again after each wait.
 local function able(player): boolean
 	if not player.source or XEL.getPlayer(player.source) ~= player then
@@ -108,6 +158,9 @@ local function show(player)
 	end
 	player:notify(say("showed", { name = other.fullname }), "success")
 	other:notify(say("shown", { name = player.fullname }))
+	if pages[other.source] then
+		return net.emit(other.source, "xel_id:card", papers_of(player), false, Config.seconds)
+	end
 	other:menu({ title = say("title"), subtitle = player.fullname, items = card_of(player), timeout = Config.seconds })
 end
 
@@ -128,6 +181,14 @@ local function open(player)
 	if choice == "show" then
 		show(player)
 	else
+		if pages[player.source] then
+			local hints = { { "ESC", say("close") } }
+			local card = papers_of(player)
+			if #card.papers > 1 then
+				table.insert(hints, { "\u{2190} \u{2192}", say("next") })
+			end
+			return net.emit(player.source, "xel_id:card", card, true, nil, hints)
+		end
 		player:menu({ title = say("title"), items = card_of(player) })
 	end
 end

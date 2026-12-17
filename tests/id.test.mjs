@@ -160,6 +160,25 @@ await test('either one leaves in the middle', async () => {
   await sleep(500);
 });
 
+await test('with our page: papers instead of a menu, the card and one for each licence', async () => {
+  const dan = await s.join('dan', [0, 0, 10]), eve = await s.join('eve', [1, 0, 10]);
+  await dan.hello(); await dan.create('Dan', 'Moss'); await eve.hello(); await eve.create('Eve', 'Moss');
+  await s.run(`meta ${dan.id} licences x`, /meta true/);
+  dan.emit('xel_id:hello'); eve.emit('xel_id:hello');
+  await pause();
+  let from = dan.events.length;
+  dan.ui = {};
+  dan.say('/id');
+  await dan.choose('^Look at it');
+  const { args: [card, own] } = await dan.next('xel_id:card', () => true, 4000, from);
+  if (!own || card.papers.map(p => p.kind).join() !== 'id,weapon') throw new Error(JSON.stringify(card));
+  if (card.papers[0].fields[4][1] !== dan.data.citizenid || !card.papers[0].code.startsWith('ID<<MOSS<<DAN<<')) throw new Error(JSON.stringify(card.papers[0]));
+  from = eve.events.length;
+  await show(dan, 'Eve');
+  const { args: [his, mine] } = await eve.next('xel_id:card', () => true, 4000, from);
+  if (mine || his.papers[0].fields[0][1] !== 'Dan Moss') throw new Error(JSON.stringify(his));
+});
+
 await test('no script error', async () => {
   if (s.errors().length) throw new Error(s.errors().join('\n      '));
 });

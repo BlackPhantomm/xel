@@ -11,6 +11,12 @@ Config = {
 	lookPause = 10, -- seconds before someone can be shown another card, by anyone
 }
 
+-- Licences with a paper of their own beside the card. kind: how it looks ("driver" or "weapon").
+Config.papers = {
+	{ licence = "driver", kind = "driver", letters = "DL" },
+	{ licence = "weapon", kind = "weapon", letters = "WL" },
+}
+
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
 	en = {
@@ -20,6 +26,11 @@ Config.text = {
 		show = "Show it",
 		showHelp = "To someone close to you",
 		showTo = "Show it to whom?",
+		close = "Put it back",
+		next = "The next one",
+		issuer = "State registry",
+		paperNames = { driver = "Driving licence", weapon = "Weapon licence" },
+		paperIssuers = { driver = "Motor vehicles office", weapon = "Police department" },
 
 		name = "Name",
 		dob = "Date of birth",
@@ -51,6 +62,11 @@ Config.text = {
 		show = "La montrer",
 		showHelp = "À quelqu'un à côté de vous",
 		showTo = "La montrer à qui ?",
+		close = "La ranger",
+		next = "La suivante",
+		issuer = "Registre de l'État",
+		paperNames = { driver = "Permis de conduire", weapon = "Permis de port d'arme" },
+		paperIssuers = { driver = "Bureau des véhicules", weapon = "Service de police" },
 
 		name = "Nom",
 		dob = "Date de naissance",
