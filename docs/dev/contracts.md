@@ -49,6 +49,8 @@ Luau VM per side. There are no exports between resources, so everything below is
 | `xel:client:shared` | `key, value` (jobs, gangs or items added while running) |
 | `xel:client:unload` | |
 
+`xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
+
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
 
 ## 4. The player mirror

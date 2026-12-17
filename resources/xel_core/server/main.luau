@@ -48,6 +48,10 @@ local function start()
 	end
 	Core.ready = true
 	emit("xel:ready", Core.version)
+	-- After a restart, games whose own scripts are the same go on running them: they say hello again when told.
+	for _, p in players() do
+		net.emit(p.id, "xel:client:again")
+	end
 	print(`XEL {Core.version} ready: {#Core.places.list()} places`)
 end
 

@@ -22,6 +22,11 @@ end)
 net.on("xel:client:unload", function()
 	settled = false
 end)
+-- The server side started again, and knows nobody yet.
+net.on("xel:client:again", function()
+	settled = false
+	hello()
+end)
 
 local function hud_from(p)
 	local self = me()
