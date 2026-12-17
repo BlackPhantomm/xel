@@ -1,6 +1,6 @@
 # XEL
 
-XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2222/FasterMP) (formerly FasterMP), a multiplayer mod
+XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2222/FasterMP), a multiplayer mod
 scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
 object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 

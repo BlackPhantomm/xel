@@ -4,7 +4,7 @@ From nothing to a server you can play on. Most of the work is walking around the
 
 You need:
 
-- A FasterMP server (formerly sixm), build 192 or later, on Windows or Linux. It needs neither the game nor a graphics card.
+- A FasterMP server, build 192 or later, on Windows or Linux. It needs neither the game nor a graphics card.
 - The game with FasterMP, on your own PC, to build the map.
 - [Node.js](https://nodejs.org) 22 or later for the installer. You can also [copy the files by
   hand](#by-hand).
