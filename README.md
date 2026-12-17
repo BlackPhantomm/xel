@@ -125,6 +125,7 @@ coming from FiveM get wrong.
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
+| [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status

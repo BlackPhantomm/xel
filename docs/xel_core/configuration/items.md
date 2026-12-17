@@ -43,7 +43,8 @@ An item used that way is gone, unless `keep` is `true`. For anything else, write
 | In hand | `pistol`, `rifle`, `bat`, `golfclub`, `sledgehammer`, `machete`, `knife`, `crowbar`, `molotov`, `stickybomb`, `grenade`, `flashbang`, `flashlight`, `binoculars`, `fishingrod` |
 | With [`xel_keys`](../../addons/xel_keys.md) | `lockpick` |
 | With [`xel_repair`](../../addons/xel_repair.md) | `repairkit` |
-| For your scripts: nothing happens yet when they are used | `phone`, `lighter`, `rope`, `evidencebag`, `fish`, `scrap`, `weed`, `coke`, `goldwatch` |
+| With [`xel_rope`](../../addons/xel_rope.md) | `rope` |
+| For your scripts: nothing happens yet when they are used | `phone`, `lighter`, `evidencebag`, `fish`, `scrap`, `weed`, `coke`, `goldwatch` |
 
 A weapon that doesn't stack gets a serial number of its own.
 
