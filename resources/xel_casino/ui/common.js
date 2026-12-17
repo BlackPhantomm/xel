@@ -150,7 +150,7 @@ const C = (() => {
   const PAD = { a: 'do', b: 'leave', x: 'undo', y: 'ready', lb: 'less', rb: 'more', up: 'up', down: 'down', left: 'left', right: 'right' };
   addEventListener('keydown', (e) => {
     if (!table || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT' && !/^(Enter|NumpadEnter|Escape|ArrowUp|ArrowDown)$/.test(e.code)) return;
-    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), k = digit ? digit[1] : KEYS[e.code];
+    const digit = /^(?:Digit|Numpad)([0-9])$/.exec(e.code), k = digit ? digit[1] : KEYS[e.code];
     if (!k) return;
     e.preventDefault();
     if (e.repeat && !/^Arrow/.test(e.code)) return;

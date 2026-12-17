@@ -139,7 +139,7 @@ h1, h2 { font-size: 1.875rem; font-weight: 700; text-transform: uppercase; line-
 .blank + .blank { grid-area: 4 / 14 / 6 / 15; }
 .cell .lozenge { width: 4.25rem; height: 2.125rem; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .cell .lozenge.r-black { background: #07070d; }
-.board [data-lit] { filter: brightness(1.5); }
+.board [data-lit] { filter: brightness(1.45); box-shadow: inset 0 0 0 .1875rem rgb(255 255 255 / .85); }
 .board[data-closed] .cell:not([data-win]) { filter: brightness(.6) saturate(.85); transition-duration: .4s; }
 .board [data-win] { filter: none; box-shadow: 0 0 0 .25rem #fff; z-index: 1; }
 .board [data-win].cell::after { content: ""; position: absolute; inset: 0; background: #fff; animation: flash .7s ease-out forwards; }
@@ -269,8 +269,8 @@ h1, h2 { font-size: 1.875rem; font-weight: 700; text-transform: uppercase; line-
 .reel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(21 22 42 / .55), transparent 22%, transparent 78%, rgb(21 22 42 / .55)); pointer-events: none; }
 .strip { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
 .strip.fast { filter: blur(.09rem); }
-.cell { position: relative; display: grid; place-items: center; height: 9.5rem; }
-.strip .cell { display: grid; }
+.stop { position: relative; display: grid; place-items: center; height: 9.5rem; }
+
 .sym { width: 7.5rem; height: 7.5rem; }
 .strip [data-hit] .sym { animation: hit .5s ease-in-out 3; }
 @keyframes hit { 50% { transform: scale(1.14); } }

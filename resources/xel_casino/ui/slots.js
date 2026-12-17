@@ -30,7 +30,7 @@ GAMES.slots = (() => {
   const reels = () => list(setup.reels);
   const at = (r, i) => reels()[r][((i % reels()[r].length) + reels()[r].length) % reels()[r].length];
 
-  function strip(r, mid) { ui.reels[r].replaceChildren(...[-1, 0, 1].map((k) => h('div', { class: 'cell' }, pic(at(r, mid - 1 + k))))); ui.reels[r].style.transform = 'none'; }
+  function strip(r, mid) { ui.reels[r].replaceChildren(...[-1, 0, 1].map((k) => h('div', { class: 'stop' }, pic(at(r, mid - 1 + k))))); ui.reels[r].style.transform = 'none'; }
   function spin(to, left, after) {
     ui.machine.setAttribute('data-spinning', ''); ui.machine.removeAttribute('data-won');
     for (const el of ui.machine.querySelectorAll('[data-hit]')) el.removeAttribute('data-hit');
@@ -41,7 +41,7 @@ GAMES.slots = (() => {
       const length = reels()[r].length, from = stops[r];
       const d = ((from - stop) % length + length) % length + length * (2 + r);
       const cells = [];
-      for (let k = 0; k < d + 3; k++) cells.push(h('div', { class: 'cell' }, pic(at(r, stop - 2 + k))));
+      for (let k = 0; k < d + 3; k++) cells.push(h('div', { class: 'stop' }, pic(at(r, stop - 2 + k))));
       ui.reels[r].replaceChildren(...cells);
       const ms = Math.max(300, (whole * (.55 + r * .2)) - (whole - left));
       if (calm.matches || left <= 0) { strip(r, stop); return; }
@@ -72,7 +72,7 @@ GAMES.slots = (() => {
       run(ui.total.firstChild, 0); run(ui.total.firstChild, s.win);
     } else {
       ui.say.removeAttribute('data-won');
-      ui.word.textContent = showing ? word('placeBets') : word('spinning');
+      ui.word.textContent = showing ? word('placeBets') : word('turning');
       ui.total.replaceChildren(word('bet'), h('b', {}, num(bet)));
     }
   }
