@@ -251,6 +251,8 @@ h1, h2 { font-size: 1.875rem; font-weight: 700; text-transform: uppercase; line-
 .foot[data-mode="play"] .play, .foot[data-mode="bet"] .bet, .foot[data-mode="none"] .none { display: flex; }
 
 .foot .play .act { flex: 1; font-size: 1.625rem; }
+.foot .play .act:not(:disabled) { background: rgb(255 255 255 / .17); box-shadow: inset 0 -.1875rem 0 var(--accent); }
+.foot .play .act:not(:disabled):hover { background: rgb(255 255 255 / .3); }
 
 /* ---------------------------------------------------------------- the slot machine */
 .slots { display: flex; justify-content: center; align-items: center; gap: 2.5rem; height: 100%; }

@@ -187,7 +187,7 @@ GAMES.blackjack = (() => {
       path.textContent = `${word('pays')} ${str(setup.pays)}  •  ${word(setup.soft17 ? 'rule17h' : 'rule17')}`;
       text.append(path); arc.append(text);
       ui = { box, dealer: h('span', { class: 'cards' }), dealerSum: h('b', { class: 'sum' }), shoe: h('div', { class: 'shoe' }, h('i'), h('i'), h('i')), word: h('strong'), total: h('span'), bar: h('i'), staff: h('div', { class: 'croupier' }),
-        moves: { hit: button('main', word('hit'), () => play('hit'), '1'), stand: button('main', word('stand'), () => play('stand'), '2'), double: button('', word('double'), () => play('double'), '3'), split: button('', word('split'), () => play('split'), '4') },
+        moves: { hit: button('', word('hit'), () => play('hit'), '1'), stand: button('', word('stand'), () => play('stand'), '2'), double: button('', word('double'), () => play('double'), '3'), split: button('', word('split'), () => play('split'), '4') },
         undo: button('', word('undo'), undo, '⌫'), clear: button('', word('clear'), clear), again: button('', word('rebet'), again, 'R'), twice: button('', word('double'), twice, 'D'), ready: button('main', word('ready'), ready, 'F'), up: button('', word('standUp'), () => tell('up')), go: button('main', word('deal'), ready, 'F') };
       ui.moves.hit.dataset.go = 'first';
       ui.seats = Array.from({ length: 5 }, (_, i) => {

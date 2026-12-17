@@ -75,8 +75,10 @@ GAMES.wheel = (() => {
       set(-end(1, 0));
     },
     state(s, old) {
-      if (round === null && s.part) { round = s.round; set(-end(s.part, s.round)); }
-      if (s.round !== round && s.phase === 'spin') { round = s.round; roll(s.part, s.left ?? setup.spin * 1000); }
+      // The first word of the server: where the wheel is, or a turn already on its way.
+      const fresh = round === null;
+      if (fresh) { round = s.round; if (s.part && s.phase !== 'spin') set(-end(s.part, s.round)); }
+      if ((fresh || s.round !== round) && s.phase === 'spin' && s.part) { round = s.round; roll(s.part, s.left ?? setup.spin * 1000); }
       say(s);
     },
     key(k) { if (k === 'main' || k === 'ready') { ui.spin.click(); return true; } return false; },
