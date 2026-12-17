@@ -46,6 +46,7 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 - Documentation: 1,539 [blips](docs/xel_core/blips.md) of the game, each with its picture, 497 with their name, to search and copy, and why some shrink to a square when you zoom out.
 
+- The 12 nearest places have a row in the list beside the game's map (`blips.listed`).
 - Places have a [colour](docs/xel_core/blips.md#colours) on the map: `colour` in `registerPlaceType`, or `/place set <number> colour green`.
   Banks are green and garages teal. Blips without a pin are no longer black. After build 194 of FasterMP.
 - A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two

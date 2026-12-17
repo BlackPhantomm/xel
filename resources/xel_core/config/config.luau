@@ -124,7 +124,7 @@ Config = {
 
 	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
 	-- the game's own icon for each kind of place (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
-	blips = { enabled = true, max = 12, style = "icon" },
+	blips = { enabled = true, max = 12, style = "icon", listed = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".
