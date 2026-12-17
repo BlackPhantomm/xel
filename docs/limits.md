@@ -12,6 +12,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **Listing the parts and paints of a car** | A script can fit them (build 194), but not ask which ones a model takes, or which colour a paint is. [`xel_mechanic`](addons/xel_mechanic.md) has a list made from the game's names, and notices what a model refuses |
 | **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
+| **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Locking a car** | Anyone can get in. With [`xel_keys`](addons/xel_keys.md), only those with a key can start it. `vehicleEntered` tells a script who got in |
 | **Two vehicles out for one person** | When a script gives a player another car, FasterMP takes the empty one before away. XEL sends it back to its garage |
 | **Reading a player's health on the server** | The server knows "down" and "not down", because the player's game says so. It can ask for full health, not read it |

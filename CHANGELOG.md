@@ -96,6 +96,10 @@ On every version of FasterMP:
 - `xel_taxi`: `/taxi` calls a driver, `/fares` shows drivers who waits. The meter counts the way the server sees the vehicle go, and
   the customer pays at the end. With no customer around, drivers take fares between the places of the map, for less.
 
+- A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
+  looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
+- The papers of a vehicle have an `odometer`, in metres.
+
 New scripts for everyday roleplay, each in a folder of its own, to take or leave:
 
 - `xel_id`: the ID card, drawn as a card with the character's face, and a paper for each licence. New characters are born with one.
