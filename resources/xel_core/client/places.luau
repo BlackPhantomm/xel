@@ -151,6 +151,8 @@ set_interval(2000, function()
 	for i = 1, math.min(#list, blips and blips.max or 0, 20) do
 		local p = list[i].place
 		marks[i] = mark(p, blips.style)
+		-- The nearest have a row in the list beside the game's map (FasterMP after build 194; earlier ones ignore it).
+		marks[i].listed = blips.listed ~= false and i <= 12 or nil
 		ids[i] = p.id .. p.label
 	end
 	table.sort(ids)

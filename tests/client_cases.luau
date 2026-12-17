@@ -96,6 +96,7 @@ case("places: prompt in reach, for my job only, key sends it, marks on the map",
 	eq(HOST.shown("prompt").text, "Open the bank")
 	eq(#HOST.marks, 2, "marks")
 	eq(HOST.marks[1].kind, "after", "a point, not the flag of a race")
+	eq(HOST.marks[1].listed, true, "in the list beside the map")
 	assert(#HOST.marks[2].label <= 32, "label too long for the platform")
 	-- The game's own map is open: no prompt over it, and its keys are its own.
 	local map_before = IsTitleOverlayOpen

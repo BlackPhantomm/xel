@@ -103,6 +103,7 @@ On every version of FasterMP:
 - `xel_taxi`: `/taxi` calls a driver, `/fares` shows drivers who waits. The meter counts the way the server sees the vehicle go, and
   the customer pays at the end. With no customer around, drivers take fares between the places of the map, for less.
 
+- The 12 nearest places have a row in the list beside the game's map (`blips.listed`).
 - Places have a [colour](docs/xel_core/blips.md#colours) on the map: `colour` in `registerPlaceType`, or `/place set <number> colour green`.
   Banks are green and garages teal. Blips without a pin are no longer black. After build 194 of FasterMP.
 - A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two

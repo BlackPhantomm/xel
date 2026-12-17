@@ -82,7 +82,7 @@ local Defaults = {
 	},
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
 	pad = { inventory = "rb+down", interact = "right" },
-	blips = { enabled = true, max = 12, style = "icon" },
+	blips = { enabled = true, max = 12, style = "icon", listed = true },
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 },
 	saveSeconds = 60,
 }

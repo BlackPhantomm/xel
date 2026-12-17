@@ -69,6 +69,12 @@ made. XEL tells the two kinds apart by the name, so an unnamed blip without a pi
 Colours came to FasterMP on 17 December 2026, after build 194. Before that, pins are white and the others black, and nothing breaks.
 :::
 
+## In the list of the map
+
+The 12 places nearest to a player also have a row in the list beside the game's map, under *Personal*: they pick one there and the
+map goes to it. The game keeps its other categories for its own places. `blips.listed = false` in the
+[configuration](configuration/main.md) takes them out. In that list a coloured place can show another icon, its colour's.
+
 ## Zooming out
 
 On the big map, some blips are still pictures when you zoom out, and others shrink to a small square until you zoom in.
