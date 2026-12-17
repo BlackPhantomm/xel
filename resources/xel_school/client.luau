@@ -46,11 +46,70 @@ set_interval(1000, function()
 	body = state and state.body or nil
 end)
 
+-- The tablet of the theory test. It shows what comes and says which answer was pressed: what is right is not
+-- known here before that.
+local can_page = type(SendNUIMessage) == "function" and type(SetNuiFocus) == "function"
+local open = false
+local function put_down()
+	if open then
+		open = false
+		SetNuiFocus(false, false)
+	end
+	if can_page then
+		SendNUIMessage({ close = true })
+	end
+end
+
+net.on("xel_school:tablet", function(message)
+	if not can_page then
+		return
+	elseif type(message) ~= "table" then
+		return put_down()
+	end
+	SendNUIMessage(message)
+	if not open then
+		open = true
+		SetNuiFocus(true, true)
+	end
+end)
+
+if can_page then
+	RegisterNUICallback("answer", function(d, cb)
+		cb({ ok = true })
+		net.emit("xel_school:answer", type(d) == "table" and d.id, type(d) == "table" and d.at)
+	end)
+	RegisterNUICallback("leave", function(_, cb)
+		cb({ ok = true })
+		put_down()
+		net.emit("xel_school:leave")
+	end)
+	-- Only with a page that really runs: without one the questions come as menus.
+	RegisterNUICallback("ready", function(_, cb)
+		cb({ ok = true })
+		net.emit("xel_school:page")
+	end)
+	on("resource_stopping", function()
+		if open then
+			SetNuiFocus(false, false)
+		end
+	end)
+	-- Lost to the console or to another window while they answer.
+	set_interval(700, function()
+		if open and type(IsNuiFocused) == "function" and not IsNuiFocused() and not (type(input.overlay_busy) == "function" and input.overlay_busy()) then
+			SetNuiFocus(true, true)
+		end
+	end)
+end
+
 XEL.on("playerUnloaded", function()
+	put_down()
 	dent = nil
 	show(nil)
 end)
 
 on("resource_started", function()
 	net.emit("xel_school:hello", can_map or can_mark)
+	if can_page then
+		SendNUIMessage({ close = true }) -- makes the page
+	end
 end)

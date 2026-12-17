@@ -87,6 +87,81 @@ end
 
 local busy = {} -- citizen id -> true: a theory test, or a driving test being made ready
 
+-- The tablet, for a game with our page. A question has an id of its own: an answer to another counts for nothing.
+local pages = {} -- player number -> true
+local waits = {} -- player number -> {id, most, resolve}
+local last_id = 0
+
+net.on("xel_school:page", function(source)
+	pages[source] = true
+end)
+local function said(source: number, value)
+	local wait = waits[source]
+	if wait then
+		waits[source] = nil
+		wait.resolve(value)
+	end
+end
+net.on("xel_school:answer", function(source, id, at)
+	local wait = waits[source]
+	if wait and wait.id == id and type(at) == "number" and at % 1 == 0 and at >= 1 and at <= wait.most then
+		said(source, at)
+	end
+end)
+net.on("xel_school:leave", function(source)
+	said(source, "leave")
+end)
+
+-- Waits. The number of the answer, "leave", or nil when the time is up.
+local function ask(source: number, id: string, most: number, seconds: number)
+	return (XEL.await(function(resolve)
+		waits[source] = { id = id, most = most, resolve = resolve }
+		set_timeout(seconds * 1000, function()
+			if waits[source] and waits[source].id == id then
+				said(source, nil)
+			end
+		end)
+	end))
+end
+
+-- Waits. True and false for right and wrong, nil when they give up.
+local function on_tablet(player, q, n: number, count: number): boolean?
+	local rule, source = Config.theory, player.source
+	local order = {}
+	for i = 2, #q do
+		order[i - 1] = i
+	end
+	order = shuffled(order)
+	local answers = {}
+	for i, k in order do
+		answers[i] = q[k]
+	end
+	last_id += 1
+	local id = tostring(last_id)
+	net.emit(source, "xel_school:tablet", { question = {
+		id = id,
+		n = n,
+		count = count,
+		seconds = rule.seconds,
+		text = q[1],
+		answers = answers,
+		picture = q.picture,
+		words = { title = say("theory"), count = say("question", { n = n, count = count }), leave = say("giveUp") },
+	} })
+	local at = ask(source, id, #answers, rule.seconds + 1)
+	if at == "leave" or not player.source then
+		return nil
+	end
+	local right = table.find(order, 2)
+	net.emit(source, "xel_school:tablet", { verdict = { right = right, chosen = at or 0 } })
+	-- Time to read it; giving up goes faster.
+	local ok = at == right
+	if ask(source, id .. "r", 0, ok and 1.4 or 3.2) == "leave" then
+		return nil
+	end
+	return ok
+end
+
 local function theory(player, place)
 	local rule = Config.theory
 	local account = charge(player, place, say("theory"), rule.price, say("reasonTheory"))
@@ -96,8 +171,25 @@ local function theory(player, place)
 	local list = shuffled(Questions[XEL.language(Config.locale)] or Questions.en)
 	local count = math.min(rule.questions, #list)
 	local need, right = math.min(rule.right, count), 0
+	local tablet, wrong = pages[player.source] == true, {}
 	for n = 1, count do
 		local q = list[n]
+		if tablet then
+			local ok = on_tablet(player, q, n, count)
+			if ok == nil or not well(player) or not player:isNear(place, 10) then
+				if player.source then
+					net.emit(player.source, "xel_school:tablet", false)
+					player:notify(say("leftEarly"), "warning")
+				end
+				right = 0
+				break
+			elseif ok then
+				right += 1
+			else
+				table.insert(wrong, { q[1], q[2] })
+			end
+			continue
+		end
 		local items = {}
 		for i = 2, #q do
 			items[i - 1] = { label = q[i], value = i }
@@ -123,14 +215,27 @@ local function theory(player, place)
 		end
 	end
 	local book = book_of(player)
-	if right >= need then
+	local passed = right >= need
+	local words = say(passed and "theoryPassed" or "theoryFailed", { right = right, count = count, need = need })
+	if passed then
 		book.theory = true
-		player:notify(say("theoryPassed", { right = right, count = count }), "success", 8000)
 	else
 		book.theoryAt = os.time()
-		player:notify(say("theoryFailed", { right = right, count = count, need = need }), "error", 8000)
 	end
 	player:setMeta(KEY, book)
+	if not player.source then
+		return
+	elseif tablet and well(player) and player:isNear(place, 10) then
+		net.emit(player.source, "xel_school:tablet", { result = {
+			passed = passed,
+			right = right,
+			count = count,
+			wrong = wrong,
+			words = { title = say("theory"), verdict = words, review = say("review"), perfect = say("perfect"), done = say("done") },
+		} })
+	else
+		player:notify(words, passed and "success" or "error", 8000)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -352,7 +457,8 @@ net.on("xel_school:hello", function(source, able)
 	blind[source] = able ~= true or nil
 end)
 on("player_left", function(p)
-	blind[p.id] = nil
+	blind[p.id], pages[p.id] = nil, nil
+	said(p.id, "leave")
 end)
 XEL.on("playerUnloaded", function(player)
 	local test = tests[player.citizenid]
@@ -360,6 +466,9 @@ XEL.on("playerUnloaded", function(player)
 		finish(test, "failedDown")
 	end
 	busy[player.citizenid] = nil
+end)
+XEL.on("playerUnloaded", function(_, _, source)
+	said(source, "leave")
 end)
 on("resource_stopping", function()
 	for _, test in tests do

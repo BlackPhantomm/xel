@@ -122,6 +122,42 @@ await test('out of the vehicle for too long; and /stoptest', async () => {
   ann.order({ do: 'seat', object: 0 });
 });
 
+await test('the tablet: what is right only comes after the answer, and an old answer counts for nothing', async () => {
+  const bob = await play(s, 'bob', [0, 0, 10]);
+  bob.emit('xel_school:page');
+  const start = bob.events.length;
+  await desk(bob, '^Theory'); await bob.choose('^Pay in cash');
+  const next = (what, from) => bob.next('xel_school:tablet', a => a[0] && a[0][what], 6000, from).then(e => e.args[0][what]);
+  let from = start, old;
+  for (let n = 1; n <= 3; n++) {
+    const q = await until(`question ${n}`, () => bob.events.slice(start).find(e => e.name === 'xel_school:tablet' && e.args[0]?.question?.n === n)?.args[0].question);
+    if ('right' in q) throw new Error(JSON.stringify(q));
+    const good = q.answers.indexOf(RIGHT[q.text]) + 1, bad = good === 1 ? 2 : 1;
+    if (old) bob.emit('xel_school:answer', old, good);
+    bob.emit('xel_school:answer', q.id, 9);
+    from = bob.events.length;
+    bob.emit('xel_school:answer', q.id, n === 2 ? bad : good);
+    const v = await next('verdict', from);
+    if (v.right !== good || v.chosen !== (n === 2 ? bad : good)) throw new Error(JSON.stringify([q, v]));
+    old = q.id;
+  }
+  const r = await next('result', from);
+  if (!r.passed || r.right !== 2 || r.wrong.length !== 1) throw new Error(JSON.stringify(r));
+  if ((await meta(bob, 'school')).theory !== true) throw new Error('not kept');
+});
+
+await test('the tablet: giving up is a failed test', async () => {
+  const cat = await play(s, 'cat', [0, 0, 10]);
+  cat.emit('xel_school:page');
+  const from = cat.events.length;
+  await desk(cat, '^Theory'); await cat.choose('^Pay in cash');
+  await cat.next('xel_school:tablet', a => a[0]?.question, 6000, from);
+  cat.emit('xel_school:leave');
+  await cat.told(/you gave up/, from);
+  await sleep(300);
+  if ((await meta(cat, 'school')).theory) throw new Error('passed');
+});
+
 await test('not a word of complaint', async () => { if (s.errors().length) throw new Error(s.errors().join('\n      ')); });
 await s.remove();
 finish();
