@@ -91,6 +91,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_character', link: '/addons/xel_character' },
       { text: 'xel_id', link: '/addons/xel_id' },
       { text: 'xel_radio', link: '/addons/xel_radio' },
+      { text: 'xel_report', link: '/addons/xel_report' },
       { text: 'xel_template', link: '/addons/xel_template' },
     ],
   },

@@ -13,6 +13,7 @@ New, on every version:
 - `xel_id`: the ID card. Use the `idcard` item or type `/id` to look at yours or show it to someone close.
 - `xel_radio`: the radio, in writing. `/radio 98.5` with the `radio` item, then `/rt` to speak. Frequencies 1 to 3.9 are kept for
   the police and the ambulance on duty.
+- `xel_report`: `/report` asks the staff for help. `/reports` shows them who waits: go there, bring them, answer, close.
 
 ## 0.4.1
 
