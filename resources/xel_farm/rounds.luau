@@ -85,17 +85,22 @@ local function point(spot)
 	return { x = spot[1], y = spot[2], z = spot[3] }
 end
 
+-- The server can't ask where an object is: the vehicle is where someone sat in it last, or where it appeared.
 function Rounds.carNear(round, member): boolean
 	local at = member.player:position()
-	if not round.object or not at then
+	if not round.object or not round.carAt or not at then
 		return false
 	end
-	for _, o in objects() do
-		if o.id == round.object then
-			return XEL.distance(o.pos, at) <= Config.vehicleReach
+	return XEL.distance(round.carAt, at) <= Config.vehicleReach
+end
+
+local function follow_car(round)
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object == round.object and p.pos then
+			round.carAt = point({ p.pos.x, p.pos.y, p.pos.z })
+			return
 		end
 	end
-	return false
 end
 
 local function stock_key(round, index: number): string
@@ -817,6 +822,9 @@ local function look(round)
 			return finish(round, "carGone", nil, "error", round.health < 0.3)
 		end
 	end
+	if round.object then
+		follow_car(round)
+	end
 	local step, stamp = round.job.steps[round.step], round.stamp
 	local kind = step and Kinds[step.kind]
 	each(round, function(member)
@@ -932,6 +940,10 @@ local function bring_car(round, leader): (string?, any)
 		at = spot and { spot[1], spot[2], spot[3] } or nil,
 		heading = spot and (spot[4] or 0) or nil,
 	}) or nil
+	if round.object then
+		local at = spot and point(spot) or leader:position()
+		round.carAt = at and { x = at.x, y = at.y, z = at.z } or nil
+	end
 	return not round.object and "noCar" or nil
 end
 

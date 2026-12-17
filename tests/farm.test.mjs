@@ -79,7 +79,15 @@ const use = async (p, label) => {
   p.ui = {};
   p.emit('xel:place:use', place.id);
 };
+const quit = async p => {
+  if (!state(p)) return;
+  p.ui = {};
+  p.say('/work');
+  await p.choose('^End the round|^Leave the crew');
+  await until('no work', () => !state(p));
+};
 const begin = async (p, label) => {
+  await quit(p); // what a test that failed left behind
   p.move(START); await sleep(150);
   await use(p, label);
   const from = p.events.length;
@@ -97,13 +105,6 @@ const act = async (p, { early = false, answer = true } = {}) => {
   return from;
 };
 const work = async (p, spot, how) => { p.move([spot[0] + 1, spot[1], spot[2]]); await sleep(150); return act(p, how); };
-const quit = async p => {
-  if (!state(p)) return;
-  p.ui = {};
-  p.say('/work');
-  await p.choose('^End the round|^Leave the crew');
-  await until('no work', () => !state(p));
-};
 const carOf = p => [...p.objects.values()].find(o => o.owner === p.id);
 
 let ann = await play('ann'), bob = await play('bob');
@@ -310,12 +311,14 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   await until('the round', () => state(bob) && state(ann));
   await until('the deposit', () => cash(bob) === before[1] - 200);
   const car = await until('the vehicle', () => carOf(bob));
-  bob.order({ do: 'object', id: car.id });
+  // The server can't see where an object is: the vehicle is where someone sat in it last.
+  const sit = (p, on) => p.order({ do: 'seat', object: on ? car.id : 0, seat: -1, model: car.model });
+  sit(bob, true);
   ann.move([60, 0, 10]); await sleep(500);
   const from = ann.events.length;
   ann.emit('xel_farm:use');
   await ann.told(/Bring the work vehicle closer/, from);
-  bob.move([62, 0, 10]); await sleep(100); bob.order({ do: 'object', id: car.id }); await sleep(200);
+  bob.move([62, 0, 10]); await sleep(700); sit(bob, false); await sleep(200);
   await work(ann, [60, 0, 10]);
   await until('the crates', () => state(bob)?.note === 'Crates: 2');
   const where = spotsOf(bob);
@@ -503,10 +506,11 @@ for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'Vice-Dale County
       const st = state(ann);
       if (!st) throw new Error('over: ' + ann.notices(from).slice(-3).join(' / '));
       const spot = spotsOf(ann)[0].slice(0, 3);
+      // Driven there: the vehicle is where someone sat in it last.
+      if (car) { ann.order({ do: 'seat', object: car.id, seat: -1, model: car.model }); await sleep(100); }
       ann.move(spot);
+      if (car) { await sleep(700); if (st.prompt) ann.order({ do: 'seat', object: 0 }); }
       if (!st.prompt) { await sleep(700); continue; }
-      await sleep(100);
-      if (car) ann.order({ do: 'object', id: car.id });
       await sleep(400); ann.ui = {};
       const mark = ann.events.length;
       ann.emit('xel_farm:use');
@@ -517,6 +521,7 @@ for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'Vice-Dale County
       ann.emit('xel:ui:result', e.args[0], true);
       await until('it to count', () => ann.events.slice(mark).some(x => x.name === 'xel_farm:state'), 4000);
     }
+    if (car) ann.order({ do: 'seat', object: 0 });
     if (!round()) throw new Error('no end: ' + JSON.stringify(state(ann)));
     console.log(`      ${cash(ann) - 2000} in cash, with the deposit out; in the pockets: ${JSON.stringify(ann.data.items)}`);
     await quit(ann);
