@@ -8,7 +8,7 @@
 -- seconds: for what is done one time, such as a wave: how long it may take. Without it, it goes on until one moves.
 --
 -- They are what the people of the game do in the street. Their names come from OnlyMoisties' public list of the
--- game's clips, chosen by the rules of tools/emotes-pick.mjs. Only a few were tried in the game.
+-- game's clips, chosen by the rules of tools/emotes-pick.mjs. Some 390 were tried in the game.
 
 Emotes = {
 	{ "browse_armscrossed", "attitude/look", "stand@browse@armscrossed", "browse armscrossed" },
@@ -109,29 +109,12 @@ Emotes = {
 	{ "workbench_clean_carpart_2", "attitude/pose", "~stand@workbench@clean@carpart@{sex}_a@average@idles@idle_lo:idle_a", "workbench clean carpart", "m" },
 	{ "write_notebook", "attitude/pose", "stand@write@notebook", "write notebook" },
 	{ "write_notebook_2", "attitude/pose", "~stand@write@notebook@{sex}_a@average@idles@idle_lo:idle_a", "write notebook", "f" },
-	{ "stance_beach", "attitude/style", "gameplay@locomotion@{sex}_type@district@beach@var_01@normal@standing@idle:idle", "beach" },
-	{ "stance_beach_2", "attitude/style", "gameplay@locomotion@{sex}_type@district@beach@var_02@normal@standing@idle:idle", "beach" },
-	{ "stance_beach_3", "attitude/style", "gameplay@locomotion@{sex}_type@district@beach@var_03@normal@standing@idle:idle", "beach" },
-	{ "stance_big", "attitude/style", "gameplay@locomotion@{sex}_type@body_type@xxl@normal@standing@idle:idle", "big" },
-	{ "stance_big_2", "attitude/style", "gameplay@locomotion@{sex}_type@body_type@xxl@normal@standing@idle@idle_var_a:idle_var_a", "big" },
-	{ "stance_big_3", "attitude/style", "gameplay@locomotion@{sex}_type@body_type@xxl@normal@standing@idle@idle_var_b:idle_var_b", "big" },
-	{ "stance_casual", "attitude/style", "gameplay@locomotion@{sex}_type@hotel_population@casual@var_01@normal@standing@idle:idle", "casual" },
-	{ "stance_casual_2", "attitude/style", "gameplay@locomotion@{sex}_type@hotel_population@casual@var_01@normal@standing@idle:idle_var01", "casual" },
-	{ "stance_casual_3", "attitude/style", "gameplay@locomotion@{sex}_type@hotel_population@casual@var_02@normal@standing@idle:idle", "casual" },
-	{ "stance_casual_4", "attitude/style", "gameplay@locomotion@{sex}_type@hotel_population@casual@var_02@normal@standing@idle:idle_var01", "casual" },
-	{ "stance_casual_5", "attitude/style", "gameplay@locomotion@{sex}_type@hotel_population@casual@var_03@normal@standing@idle:idle", "casual" },
-	{ "stance_casual_6", "attitude/style", "gameplay@locomotion@{sex}_type@hotel_population@casual@var_03@normal@standing@idle:idle_var01", "casual" },
 	{ "stance_homeless", "attitude/style", "gameplay@locomotion@{sex}_type@district@slum@homeless@var_01@normal@standing@idle@stance_neutral:idle", "homeless", "f" },
 	{ "stance_homeless_2", "attitude/style", "gameplay@locomotion@{sex}_type@district@slum@homeless@var_01@normal@standing@idle_var01@stance_neutral:idle", "homeless", "f" },
 	{ "stance_homeless_3", "attitude/style", "gameplay@locomotion@{sex}_type@district@homeless@var_01@normal@standing@idle@stance_neutral:idle", "homeless", "m" },
-	{ "stance_homeless_4", "attitude/style", "gameplay@locomotion@{sex}_type@district@homeless@var_01@normal@standing@idle:idle", "homeless", "m" },
 	{ "stance_homeless_5", "attitude/style", "gameplay@locomotion@{sex}_type@district@slum@homeless@var_02@normal@standing@idle@stance_neutral:idle", "homeless", "f" },
 	{ "stance_homeless_6", "attitude/style", "gameplay@locomotion@{sex}_type@district@slum@homeless@var_02@normal@standing@idle_var01@stance_neutral:idle", "homeless", "f" },
 	{ "stance_homeless_7", "attitude/style", "gameplay@locomotion@{sex}_type@district@homeless@var_02@normal@standing@idle@stance_neutral:idle", "homeless", "m" },
-	{ "stance_homeless_8", "attitude/style", "gameplay@locomotion@{sex}_type@district@homeless@var_02@normal@standing@idle:idle", "homeless", "m" },
-	{ "stance_muscle", "attitude/style", "gameplay@locomotion@{sex}_type@body_type@muscle@normal@standing@idle:idle", "muscle" },
-	{ "stance_muscle_2", "attitude/style", "gameplay@locomotion@{sex}_type@body_type@muscle@normal@standing@idle_var01:idle", "muscle" },
-	{ "stance_muscle_3", "attitude/style", "gameplay@locomotion@{sex}_type@body_type@muscle@normal@standing@idle_var02:idle", "muscle" },
 	{ "stance_nervous", "attitude/style", "gameplay@locomotion@{sex}_type@tweaker@standing@idle@stance_left:idle", "tweak" },
 	{ "stance_police", "attitude/style", "gameplay@locomotion@{sex}_type@cop@normal@standing@idle:idle", "police", "f" },
 	{ "stance_police_2", "attitude/style", "gameplay@locomotion@{sex}_type@cop@normal@standing@idle_var01:idle", "police", "f" },
@@ -1890,7 +1873,6 @@ Emotes = {
 	{ "drunk_happy_4", "hurt/drunk", "gameplay@locomotion@{sex}_generic@drunk@standing@happy@med_drunk@idle:idle", "drunk happy" },
 	{ "drunk_happy_5", "hurt/drunk", "gameplay@locomotion@{sex}_generic@drunk@standing@happy@med_drunk@idle@stance_left:idle", "drunk happy" },
 	{ "drunk_happy_6", "hurt/drunk", "gameplay@locomotion@{sex}_generic@drunk@standing@happy@med_drunk@idle@var:idle_var_a", "drunk happy" },
-	{ "drunk_high", "hurt/drunk", "gameplay@locomotion@{sex}_generic@drunk@standing@generic@high_drunk@idle:idle", "drunk very" },
 	{ "drunk_high_2", "hurt/drunk", "gameplay@locomotion@{sex}_generic@drunk@standing@generic@high_drunk@idle@stance_left:idle", "drunk very" },
 	{ "drunk_high_3", "hurt/drunk", "gameplay@locomotion@{sex}_generic@drunk@standing@generic@high_drunk@idle@var:idle_var_a", "drunk very" },
 	{ "drunk_low", "hurt/drunk", "gameplay@locomotion@{sex}_generic@drunk@standing@generic@low_drunk@idle:idle", "drunk little" },

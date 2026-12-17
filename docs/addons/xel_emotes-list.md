@@ -1,4 +1,4 @@
-# The 2000 gestures
+# The 1982 gestures
 
 Every gesture of [`xel_emotes`](xel_emotes.md), by the groups of its menu. Type the command in the chat, or pick the label in
 `/emotes`. Walking ends one, and so does `/e stop`.
@@ -7,12 +7,12 @@ The game has some of them for men or for women only: **M** or **F**. Everyone ca
 `_a` or `_b` is one half of something two people do, each facing the other. `_2`, `_3`: another way of the same.
 
 ::: warning
-The names come from a public list. Only a few were tried in the game.
+The names come from a public list. Some 390 were tried in the game.
 :::
 
 | Group | In French | How many |
 |---|---|---|
-| [Standing](#standing) | Debout | 132 |
+| [Standing](#standing) | Debout | 115 |
 | [Talking with the hands](#talking-with-the-hands) | Parler avec les mains | 343 |
 | [With someone](#with-someone) | À deux | 82 |
 | [Dances](#dances) | Danses | 77 |
@@ -27,7 +27,7 @@ The names come from a public list. Only a few were tried in the game.
 | [Working out](#working-out) | Sport | 70 |
 | [Sports](#sports) | Sports et jeux | 43 |
 | [Working](#working) | Travail | 152 |
-| [Drunk, ill or hurt](#drunk-ill-or-hurt) | Ivre, malade ou blessé | 60 |
+| [Drunk, ill or hurt](#drunk-ill-or-hurt) | Ivre, malade ou blessé | 59 |
 | [Scared or held up](#scared-or-held-up) | Peur et braquage | 70 |
 
 ## Standing
@@ -153,33 +153,16 @@ In French: Faire quelque chose. 64 of them.
 
 ### Standing: Ways of standing
 
-In French: Façons de se tenir. 34 of them.
+In French: Façons de se tenir. 17 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
-| `/e stance_beach` | Beach | Plage |  |
-| `/e stance_beach_2` | Beach 2 | Plage 2 |  |
-| `/e stance_beach_3` | Beach 3 | Plage 3 |  |
-| `/e stance_big` | Big build | Forte corpulence |  |
-| `/e stance_big_2` | Big build 2 | Forte corpulence 2 |  |
-| `/e stance_big_3` | Big build 3 | Forte corpulence 3 |  |
-| `/e stance_casual` | Relaxed | Décontracté |  |
-| `/e stance_casual_2` | Relaxed 2 | Décontracté 2 |  |
-| `/e stance_casual_3` | Relaxed 3 | Décontracté 3 |  |
-| `/e stance_casual_4` | Relaxed 4 | Décontracté 4 |  |
-| `/e stance_casual_5` | Relaxed 5 | Décontracté 5 |  |
-| `/e stance_casual_6` | Relaxed 6 | Décontracté 6 |  |
 | `/e stance_homeless` | Homeless | Sans-abri | F |
 | `/e stance_homeless_2` | Homeless 2 | Sans-abri 2 | F |
 | `/e stance_homeless_3` | Homeless 3 | Sans-abri 3 | M |
-| `/e stance_homeless_4` | Homeless 4 | Sans-abri 4 | M |
 | `/e stance_homeless_5` | Homeless 5 | Sans-abri 5 | F |
 | `/e stance_homeless_6` | Homeless 6 | Sans-abri 6 | F |
 | `/e stance_homeless_7` | Homeless 7 | Sans-abri 7 | M |
-| `/e stance_homeless_8` | Homeless 8 | Sans-abri 8 | M |
-| `/e stance_muscle` | Muscular | Musclé |  |
-| `/e stance_muscle_2` | Muscular 2 | Musclé 2 |  |
-| `/e stance_muscle_3` | Muscular 3 | Musclé 3 |  |
 | `/e stance_nervous` | Nervous | Nerveux |  |
 | `/e stance_police` | Police | Police | F |
 | `/e stance_police_2` | Police 2 | Police 2 | F |
@@ -2374,7 +2357,7 @@ In French: Autres métiers. 30 of them.
 
 ### Drunk, ill or hurt: Drunk
 
-In French: Ivre. 21 of them.
+In French: Ivre. 20 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
@@ -2387,7 +2370,6 @@ In French: Ivre. 21 of them.
 | `/e drunk_happy_4` | Drunk, happy 4 | Ivre, content 4 |  |
 | `/e drunk_happy_5` | Drunk, happy 5 | Ivre, content 5 |  |
 | `/e drunk_happy_6` | Drunk, happy 6 | Ivre, content 6 |  |
-| `/e drunk_high` | Drunk, very | Ivre, très |  |
 | `/e drunk_high_2` | Drunk, very 2 | Ivre, très 2 |  |
 | `/e drunk_high_3` | Drunk, very 3 | Ivre, très 3 |  |
 | `/e drunk_low` | Drunk, a little | Ivre, un peu |  |

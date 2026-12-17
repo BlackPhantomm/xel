@@ -32,7 +32,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](addons/xel_chat.md) | Speech by distance, `/me`, `/do`, whispers |
-| [`xel_emotes`](addons/xel_emotes.md) | 2,000 gestures, in a menu or by name |
+| [`xel_emotes`](addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
 | [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
 | [`xel_id`](addons/xel_id.md) | The ID card: look at yours, show it to someone close |
