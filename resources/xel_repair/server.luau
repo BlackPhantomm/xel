@@ -89,6 +89,24 @@ net.on("xel_repair:done", function(source, id, said)
 	end
 end)
 
+-- For other scripts (xel_mechanic): repairs the vehicle this player drives. Gives a number at once, then the
+-- event "xel_repair:answer" says how it went: the number, and "ok" or a key of Config.text. Nobody pays here.
+if type(provide) == "function" then
+	local calls = 0
+	provide("repair", function(source)
+		local player = XEL.getPlayer(source)
+		if not player then
+			return nil
+		end
+		calls += 1
+		local id = calls
+		XEL.thread(function()
+			emit("xel_repair:answer", id, their_game(player, "repair"))
+		end)
+		return id
+	end)
+end
+
 local busy = {} -- citizen id -> true while something of theirs is being repaired
 
 -- One repair at a time for each driver, let go of even if `fn` fails.
@@ -389,6 +407,10 @@ XEL.registerPlaceType("repair_shop", {
 	radius = 8,
 	fields = { company = "the job whose mechanics work here (else all of them)" },
 }, function(player, place)
+	-- A mechanic at work there has a job sheet to open, if xel_mechanic runs.
+	if type(call) == "function" and mechanic(player, place) and call("xel_mechanic", "atWork", player.source, place) == true then
+		return
+	end
 	once(player, function()
 		visit(player, place)
 	end)

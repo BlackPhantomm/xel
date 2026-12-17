@@ -28,6 +28,8 @@ It works on any vehicle one drives, with papers or without. `xel_shops` sells ki
 
 More on putting places down: [Places](../xel_core/places.md).
 
+With [`xel_mechanic`](xel_mechanic.md), a mechanic on duty uses the same workshop to take charge of a vehicle: repair it, paint it, fit parts.
+
 How it goes:
 
 1. A driver stops there and presses the key.
