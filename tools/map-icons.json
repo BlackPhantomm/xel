@@ -1,0 +1,34 @@
+{
+  "colours": "game",
+  "groups": { "shops": "Shops", "services": "Cash and services", "travel": "Getting around", "activities": "Things to do", "other": "Not sorted yet" },
+  "styles": {
+    "blip_style_store_priority": "picture",
+    "blip_style_store_robbable": "square",
+    "blip_style_store": "square",
+    "blip_style_activity": "square"
+  },
+  "icons": [
+    { "name": "blip_store_bar", "hash": "7602FCD1", "what": "Bar", "group": "shops", "style": "blip_style_store" },
+    { "name": "blip_ambient_bar", "hash": "DA590E4C", "what": "Small bar", "group": "shops", "style": "blip_style_store_ambient" },
+    { "name": "blip_store_barber", "hash": "93B89D7C", "what": "Barber", "group": "shops", "style": "blip_style_store_priority" },
+    { "name": "blip_store_clothes", "hash": "3B82B0C7", "what": "Clothes shop", "group": "shops", "style": "blip_style_store_priority" },
+    { "name": "blip_store_convenience", "hash": "48B01986", "what": "Convenience store", "group": "shops", "style": "blip_style_store_robbable" },
+    { "name": "blip_store_electronics", "hash": "51B0943E", "what": "Electronics shop", "group": "shops", "style": "blip_style_store_priority" },
+    { "name": "blip_store_food", "hash": "881D1193", "what": "Food", "group": "shops", "style": "blip_style_store_robbable" },
+    { "name": "blip_store_gun", "hash": "66DB6F9D", "what": "Gun shop", "group": "shops", "style": "0xA9A22479", "far": "picture" },
+    { "name": "blip_ambient_store_kiosk", "hash": "FBE40359", "what": "Kiosk", "group": "shops", "style": "blip_style_store_ambient" },
+    { "name": "blip_store_pawn", "hash": "6A1DF6AB", "what": "Pawn shop", "group": "shops", "style": "0xDE6E2C29", "far": "picture" },
+    { "name": "blip_store_tattoo", "hash": "B634C66C", "what": "Tattoo shop", "group": "shops", "style": "blip_style_store_priority" },
+    { "name": "blip_ambient_atm", "hash": "B3A91E6D", "what": "Cash machine", "group": "services", "style": "blip_style_ambient_atm", "far": "picture" },
+    { "name": "blip_ambient_bus_stop", "hash": "99514BBE", "what": "Bus stop", "group": "travel", "style": "blip_style_interaction_bus" },
+    { "name": "blip_car", "hash": "682549AA", "what": "Your car", "group": "travel", "style": "blip_style_personal_vehicle", "far": "picture" },
+    { "name": "blip_ambient_charge_station", "hash": "9E25E68D", "what": "Charging station", "group": "travel", "style": "blip_style_store_ambient" },
+    { "name": "blip_store_gas_station", "hash": "6A226E4E", "what": "Petrol station", "group": "travel", "style": "blip_style_store" },
+    { "name": "blip_location_train_station", "hash": "C55BD936", "what": "Train station", "group": "travel", "style": "blip_style_train_station" },
+    { "name": "blip_ambient_activity_base_jump", "hash": "FD909795", "what": "Base jump", "group": "activities", "style": "blip_style_base_jump" },
+    { "name": "blip_ambient_activity_knife_flight", "hash": "B728736B", "what": "Knife flight", "group": "activities", "style": "blip_style_stunt_flight" },
+    { "name": "blip_activity_racing_challenge", "hash": "7FEC961B", "what": "Race (flag and clock)", "group": "activities", "style": "blip_style_activity" },
+    { "name": "blip_ambient_stunt_jumps", "hash": "E0269791", "what": "Stunt jump", "group": "activities", "style": "blip_style_stunt_jump" },
+    { "name": null, "hash": "202EDEDF", "what": "", "group": "other", "style": "0x92C1A9E3" }
+  ]
+}

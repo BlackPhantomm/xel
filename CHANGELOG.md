@@ -30,6 +30,7 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - With `characters.isolate`, a new player starts in a world of their own (`set_join_zone`), and joins the others only
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
+- Documentation: the map icons with their pictures, five more names, and why some shrink to a square when you zoom out.
 
 ## 0.4.1
 

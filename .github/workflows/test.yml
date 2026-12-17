@@ -40,6 +40,8 @@ jobs:
         run: node tools/names.mjs --check
       - name: The list of gestures is up to date
         run: node tools/emotes.mjs --check
+      - name: The page of map icons is up to date
+        run: node tools/map-icons.mjs --check
       - name: Client scripts
         run: node tests/client.test.mjs
       - name: Documentation
