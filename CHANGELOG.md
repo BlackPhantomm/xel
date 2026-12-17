@@ -12,6 +12,8 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - The character list is a scene: someone choosing stands at `characters.scene` (a rooftop; `/startspot` sets it in
   game) under a still camera, behind a loading screen while they are moved. The character pointed at stands there
   as a person of its own (`peds.place`), so going through the list changes no model; Play changes it once.
+- Play and `/logout` go through the clouds, with the game's own camera, instead of a black screen with a spinner.
+  `characters.skyCamera = false`: a black screen, in one cut.
 - A character keeps the same clothes and face: the key of the look (`skin.preset`) is saved with them
   (`xel_characters.preset`) and given back on each spawn, in the list and with `/ped`.
 - A new character picks a style and a person of that style, and spawns as that very person.
