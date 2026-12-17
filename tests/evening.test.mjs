@@ -29,6 +29,13 @@ const use = async (p, type) => {
   p.emit('xel:place:use', place.id);
 };
 const close = async p => { const ui = await until(p.name + ' to have a menu', () => p.ui.id && p.ui); p.ui = {}; p.emit('xel:ui:result', ui.id, false); };
+// One step back, for a menu that says there is one; `close` leaves them all.
+const back = async p => {
+  const ui = await until(p.name + ' to have a menu under another', () => p.ui.kind === 'menu' && p.ui);
+  if (ui.def.back !== true) throw new Error(`no way back from ${ui.def.title}`);
+  p.ui = {}; p.emit('xel:ui:result', ui.id, 'back');
+};
+const nothing = async p => { await sleep(500); if (p.ui.id) throw new Error(`${p.ui.def.title} came back after it was closed`); };
 
 await test('everything starts without a word of complaint', async () => {
   await s.line(/XEL .* ready/);
@@ -86,7 +93,7 @@ await test('bank: in, out, to someone else, and what happened', async () => {
   await bob.choose('movements');
   const list = await until('the list', () => bob.ui.kind === 'menu' && /movements/.test(bob.ui.def.title) && bob.ui.def.items);
   if (!/Transfer/.test(list[0].label) || list[0].right !== '-$300') throw new Error(JSON.stringify(list[0]));
-  await close(bob); await close(bob);
+  await back(bob); await close(bob);
 });
 
 await test('bank: lies in the form change nothing', async () => {
@@ -230,7 +237,16 @@ await test('/admin: a menu that does what the commands do, for those who may', a
   await until('two lockpicks', () => bob.data.items.lockpick === 2);
   const news = await bob.next('xel:client:items', l => l[0].some(i => i.name === 'lockpick' && i.by === 2 && i.label), 4000, 0);
   if (!news) throw new Error('not told');
-  for (let i = 0; i < 3; i++) await close(ann);
+  // The grades of a job are under the list of jobs, under the player, under the players, under it all.
+  await ann.choose('^Set the job'); await ann.choose('^Police');
+  await back(ann);
+  const jobs = await until('the jobs again', () => ann.ui.kind === 'menu' && ann.ui.def);
+  if (!/^Police/.test(jobs.items[jobs.at - 1].label)) throw new Error('not on the row they came from: ' + jobs.at);
+  await back(ann); await back(ann); await back(ann);
+  const first = await until('the first', () => ann.ui.kind === 'menu' && ann.ui.def);
+  if (first.back) throw new Error('a way back from the first menu');
+  await ann.choose('^Players'); await ann.choose('^Bob');
+  await close(ann); await nothing(ann);
 });
 
 await test('/place: a menu to put down, change, move and remove', async () => {
@@ -267,10 +283,11 @@ await test('gestures: the menu, a name, a word; eating has its own', async () =>
   await bob.next('xel_emotes:play', l => /techno@max/.test(l[0]), 3000, mark);
   ui = await until('the list again', () => bob.ui.kind === 'menu' && bob.ui);
   if (!/^Techno, wild/.test(ui.def.items[ui.def.at - 1].label)) throw new Error('lost its place: ' + ui.def.at);
-  await close(bob);
+  if (ui.def.hold || ui.def.near) throw new Error('held, or tied to a place');
+  await back(bob);
   await bob.choose('^Search'); await bob.fill({ text: 'yoga' });
   await bob.choose('yoga'); await bob.next('xel_emotes:play', l => /yoga/.test(l[0]), 3000, mark);
-  await close(bob); await close(bob);
+  await close(bob); await nothing(bob);
   await s.run(`giveitem ${bob.id} burger 1`, /burger/);
   bob.emit('xel:inv:open'); const slot = (await until('the burger', () => bob.inventory?.player.items.find(i => i.name === 'burger'))).slot;
   mark = bob.events.length;
@@ -294,19 +311,21 @@ await test('clothes: tried on at once, paid once, put back when not paid', async
   const tee = worn()[1][0];
   await bob.choose('^Colour 3'); await until('another colour', () => worn()[1][0] !== tee && worn()[1].length === 1);
   const third = worn()[1][0];
-  await close(bob); await close(bob);
+  const { near, reach } = (await until('the colours', () => bob.ui.def)).near ? bob.ui.def : {};
+  if (!near || Math.abs(near.x - at.clothes[0]) > 1 || !(reach >= 3 && reach < 10)) throw new Error('a shop that stays open from afar: ' + JSON.stringify([near, reach]));
+  await back(bob); await back(bob);
   await bob.choose('^Trousers'); await bob.choose('^Jeans 1$'); await until('jeans', () => worn()[1].length === 2);
-  await close(bob); await close(bob);
+  await back(bob); await back(bob);
   await bob.choose('^Pay \\$95'); await bob.fill({ account: 'cash' });
   await until('the money', () => bob.data.money.cash === cash - 95);
   if (bob.data.metadata.clothes.top !== third) throw new Error(JSON.stringify(bob.data.metadata.clothes));
   // A hat, not paid: everything as before, and the body set again to take it off.
   await use(bob, 'clothing'); await bob.choose('^Hats'); await bob.choose('^Cap 1$'); await until('a cap', () => worn()[1].length === 3);
-  await close(bob); await close(bob); await close(bob);
+  await close(bob);
   await until('the cap gone', () => worn()[1].length === 2 && worn()[2] === true);
   if (bob.data.money.cash !== cash - 95) throw new Error('charged for a hat that was put back');
   // Taking off is free, and kept.
-  await use(bob, 'clothing'); await bob.choose('^Tops'); await bob.choose('^Take off'); await close(bob);
+  await use(bob, 'clothing'); await bob.choose('^Tops'); await bob.choose('^Take off'); await back(bob);
   await bob.choose('^Keep it'); await until('no top', () => bob.data.metadata.clothes.top === undefined && bob.data.metadata.clothes.legs);
   if (bob.data.money.cash !== cash - 95) throw new Error('charged for taking off');
 });

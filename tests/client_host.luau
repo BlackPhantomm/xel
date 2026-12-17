@@ -80,7 +80,8 @@ anim = {
 }
 -- What sixm has after build 192; the text cases run without it.
 if not NO_PAGE then
-	HOST.blocked, HOST.marker, HOST.removed, HOST.people_asked = {}, {}, {}, 0
+	HOST.blocked, HOST.hidden, HOST.marker, HOST.removed, HOST.people_asked = {}, {}, {}, {}, 0
+	input.hide_pad = function(button, v) HOST.hidden[button] = v or nil end
 	input.block = function(control, v) HOST.blocked[control] = v or nil end
 	marker = {
 		set = function(id, spot) assert(spot.x and spot.y and spot.z) HOST.marker[id] = spot return true end,

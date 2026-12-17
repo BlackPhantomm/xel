@@ -79,11 +79,11 @@ The SDK wraps these: `player:menu`, `player:input`, `player:confirm`, `player:no
 | Event | Direction | Arguments |
 |---|---|---|
 | `xel:ui:notify` | to client | `{text, type, title?, ms?}` |
-| `xel:ui:menu` | to client | `requestId, def` |
+| `xel:ui:menu` | to client | `requestId, def`. With `back` (another menu led here), `hold`, and `near`, `reach` for a menu of a place |
 | `xel:ui:dialog` | to client | `requestId, def` |
 | `xel:ui:progress` | to client | `requestId, {label, ms, cancel}` |
 | `xel:ui:close` | to client | `requestId` |
-| `xel:ui:result` | to server | `requestId, value` (nil or false: closed) |
+| `xel:ui:result` | to server | `requestId, value` (nil or false: closed; `"back"`: one step back from a menu) |
 
 ## 6. The page (`resources/xel_core/ui`)
 
@@ -102,7 +102,8 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |
-| `menu` | `open, id, title, subtitle?, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). |
+| `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
+| `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
 | `death` | `visible, seconds, fee, canRespawn` |
@@ -147,6 +148,7 @@ does the picture (`ITEM_WORDS` in `icons.js`).
 | `inventoryDestroy` | `{slot, count}` |
 | `inventoryClose` | `{}` |
 | `menuSelect` | `{id, index}` (from 1) |
+| `menuBack` | `{id}`: one step back |
 | `menuClose`, `dialogClose` | `{id}` |
 | `progressCancel` | `{id}`, only when the cancel key is pressed while a screen of the page has the keyboard |
 | `dialogSubmit` | `{id, values}` |
@@ -154,3 +156,11 @@ does the picture (`ITEM_WORDS` in `icons.js`).
 
 The page also receives `{type: "sixm-controller", action}` with `up, down, left, right, accept, back,
 secondary, tertiary` while it has focus.
+
+**The page never calls `window.focus()`.** `document.hasFocus()` then says it has the keyboard when it hasn't, and the
+keys of `typed` are lost.
+
+A menu that isn't held has no focus: `client/keys.luau` reads its keys, and keeps from the game only what they would do
+there. To the game Enter is A, Backspace is B and the arrows are the D-pad, so `input.hide_pad` hides those. Escape is
+the button of the game's own menu, which can't be hidden: `input.block` blocks what it does. Without these two
+functions, on an old version of the platform, every menu is held.

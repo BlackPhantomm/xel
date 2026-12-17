@@ -1160,7 +1160,7 @@ A message. See [Interface](../interface.md#notify).
 ### menu
 
 ```luau
-player:menu(def: MenuDef): (any, MenuItem?)
+player:menu(def: MenuDef): (any, MenuItem?, boolean?)
 ```
 
 A list to choose from. See [Interface](../interface.md#menu).
