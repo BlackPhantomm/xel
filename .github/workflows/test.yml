@@ -38,6 +38,8 @@ jobs:
         run: node tools/defaults.mjs --check
       - name: The table of vehicles is up to date
         run: node tools/names.mjs --check
+      - name: The list of gestures is up to date
+        run: node tools/emotes.mjs --check
       - name: Client scripts
         run: node tests/client.test.mjs
       - name: Documentation
