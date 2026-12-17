@@ -5,6 +5,8 @@ working out, working.
 
 They play on the whole body, so walking ends them. Everyone around sees them.
 
+**[The list of all of them](xel_emotes-list.md)**, by group, with the command of each.
+
 ::: warning New
 The names come from a public list of the game's clips. Only a few were tried in the game. If one does nothing, leave it out
 with `hidden` and [tell us](https://github.com/xel-framework/xel/issues).
@@ -28,7 +30,7 @@ The menu: by group, by a word, or among their last ones. It stays open, so that 
 /e [name]
 ```
 
-Plays one by its name, which the menu shows under each label. `/e stop` ends it. `/e` alone opens the menu.
+Plays one by its name, which the menu shows under each label and the [list](xel_emotes-list.md) gives. `/e stop` ends it. `/e` alone opens the menu.
 
 **Who may:** everyone
 
@@ -55,7 +57,7 @@ Plays one by its name, which the menu shows under each label. `/e stop` ends it.
 | `hidden` | list | `{}` | Groups or names left out, such as `{ "smoke", "lie_passedout" }` |
 | `Config.text` | table | | Every text players read, by language |
 
-## The list
+## Changing the list
 
 `resources/xel_emotes/emotes.luau`. A row is a name, a group, the place in the game's library, the words of its label, and
 `"m"` or `"f"` when the game has it for one sex only:
