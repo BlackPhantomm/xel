@@ -26,7 +26,8 @@ everything.
 | Radio, from `xel_radio` | [`/radio`](../addons/xel_radio.md#radio), [`/rt`](../addons/xel_radio.md#rt) |
 | Help from the staff, from `xel_report` | [`/report`](../addons/xel_report.md#report), [`/reports`](../addons/xel_report.md#reports) |
 | Company, from `xel_society` | [`/company`](../addons/xel_society.md#company) |
-| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/call911`](../addons/xel_jobs.md#call911) |
+| Parcels, from `xel_delivery` | [`/delivery`](../addons/xel_delivery.md#delivery) |
+| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/putin`](../addons/xel_jobs.md#putin), [`/takeout`](../addons/xel_jobs.md#takeout), [`/call911`](../addons/xel_jobs.md#call911) |
 
 ## Everyone
 

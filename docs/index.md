@@ -37,6 +37,8 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_id`](addons/xel_id.md) | The ID card: look at yours, show it to someone close |
 | [`xel_radio`](addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
 | [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
+| [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.

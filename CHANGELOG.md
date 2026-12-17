@@ -20,6 +20,15 @@ New, on every version:
   gets its share.
 - `xel_fuel`: owned vehicles use fuel for the way they go, stop when the tank is empty, and are filled at pumps or from a jerrycan.
 
+On every version of FasterMP:
+
+- `xel_fishing`: a first honest job. Fishing spots and fish markets, both put down with `/place`. Prices go down a little
+  when a lot is sold, and come back.
+- `xel_delivery`: rounds of 3 to 6 parcels from a depot to the places that are on the map already, for anyone. Paid by the
+  distance, against a deposit. `/delivery` says what is left.
+- `xel_jobs`: `/putin` and `/takeout`, for the police and the ambulance, put someone into a vehicle and take them out. Needs
+  FasterMP build 194 in the game of the person who is moved.
+
 ## 0.4.1
 
 - An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).

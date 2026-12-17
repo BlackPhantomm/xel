@@ -8,5 +8,7 @@ server_scripts = [
     "police.luau",
     "armoury.luau",
     "medical.luau",
+    "seats.luau",
     "dispatch.luau",
 ]
+client_scripts = ["xel.luau", "client.luau"]

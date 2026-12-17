@@ -1,0 +1,75 @@
+# xel_fishing
+
+Honest money for anyone, without a job: catch fish at one place, sell them at another.
+
+At a fishing spot, with a fishing rod in their pockets, players press the key and wait for a bite. What they catch goes in
+their pockets: a fish, an old boot, or nothing. A fish market buys the fish. [`xel_shops`](xel_shops.md) sells
+the rod.
+
+## Places
+
+| Type | What players do there |
+|---|---|
+| `fishing` | Fish. One key press is one try |
+| `fish_market` | Sell all their fish, or all of one kind, for cash |
+
+```text
+/place add fishing pier Old pier
+/place add fish_market harbour
+```
+
+Put several spots down if you like. More on that: [Places](../xel_core/places.md).
+
+## Configuration
+
+`resources/xel_fishing/config.luau`. After a change: `restart xel_fishing`.
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `locale` | string | `"en"` | `"en"`, `"fr"`, or one you add to `Config.text` |
+| `rod` | string | `"fishingrod"` | The item one needs. It isn't used up |
+| `reach` | number | `6` | Metres. Someone who walks further away is done. A place with a bigger `radius` goes by that |
+| `minSeconds`, `maxSeconds` | number | `10`, `22` | How long a try takes: drawn between the two each time |
+| `pause` | number | `2` | Seconds between two tries |
+| `perHour` | number | `60` | Tries one character gets in an hour, whatever comes of them. `0`: no limit |
+| `market.drop` | number | `1` | Percent each fish sold takes off the price of its kind |
+| `market.lowest` | number | `60` | The lowest a price goes, in percent |
+| `market.back` | number | `2` | How many sold fish are forgotten each minute, so that the price comes back |
+| `Config.catches` | list | | What may bite (below) |
+| `Config.text` | table | | Every text players read, by language |
+
+### Config.catches
+
+```lua
+Config.catches = {
+	{ chance = 20 },
+	{ name = "fish", chance = 24, price = 12 },
+	{ name = "grouper", chance = 6, price = 42, weight = 3500 },
+	{ name = "oldboot", chance = 6, weight = 900 },
+}
+```
+
+| In a line | What it does |
+|---|---|
+| `name` | The item. Without one, it got away |
+| `chance` | How often, against the sum of all the chances. `20` of `100` is one in five |
+| `price` | What a market pays for one. Without it, nobody buys it |
+| `weight` | In grams. With it, this resource makes the item: give it a name and a description in `items` of `Config.text`. Without it, the item has to exist already |
+
+The kinds that come with it: `sardine`, `snapper`, `grouper` and `tarpon`, and as junk `seaweed` and `oldboot`. `fish` is
+the core's.
+
+## Good to know
+
+- Walking away, going down, handcuffs or getting into a car ends the try. Nothing is caught then, and it doesn't count for
+  `perHour`.
+- The hour begins with the first try. Leaving and coming back doesn't begin it again; restarting the resource does.
+- Prices are the same at every market and for everyone: what one person sells lowers them for the next. They are full
+  again after a restart.
+- When a catch doesn't fit, it is let go. If not even the lightest one would fit, players are told before they wait.
+- For a person at the market, `/place set <number> ped <name>`.
+- There are no commands.
+
+## For scripts
+
+Nothing to call. The fish are ordinary items: `player:itemCount("tarpon")`.
