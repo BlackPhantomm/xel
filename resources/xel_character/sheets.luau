@@ -63,7 +63,7 @@ Sheets = {
 		tattoolegr = { src = "sheets/f_tattoolegr.webp", cols = 10, rows = 7 },
 		top = { src = "sheets/f_top.webp", cols = 10, rows = 10 },
 		jacket = { src = "sheets/f_jacket.webp", cols = 10, rows = 2 },
-		dress = { src = "sheets/f_dress.webp", cols = 10, rows = 4 },
+		dress = { src = "sheets/f_dress.webp", cols = 10, rows = 3 },
 		legs = { src = "sheets/f_legs.webp", cols = 10, rows = 12 },
 		shoes = { src = "sheets/f_shoes.webp", cols = 10, rows = 11 },
 		gloves = { src = "sheets/f_gloves.webp", cols = 10, rows = 2 },
