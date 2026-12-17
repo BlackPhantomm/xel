@@ -124,6 +124,7 @@ local function send_init(source: number, s)
 		theme = Config.theme,
 		hudMode = Config.hud,
 		hudShift = Config.hudShift,
+		drive = Config.speedometer,
 		death = Config.death.enabled,
 		blips = Config.blips,
 		markers = Config.markers,

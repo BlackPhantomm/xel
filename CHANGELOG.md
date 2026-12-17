@@ -4,6 +4,9 @@
 
 Waits for a version of FasterMP (the new name of sixm) that can make people (`skin.make`).
 
+- A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
+  looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
+- The papers of a vehicle have an `odometer`, in metres.
 - `xel_emotes`: 2,000 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
   eating and drinking, machines, jobs, cars, drunk, hurt, scared, held up. The names you know haven't changed. Big groups
   open on their parts, a search takes several words, and a wave is done once instead of again and again. The names come

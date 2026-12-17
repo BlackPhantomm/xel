@@ -133,6 +133,14 @@ function Page.hud(changes)
 	end
 end
 
+-- The same for the vehicle's (client/drive.luau, which keeps `all`). It can come ten times a second.
+function Page.drive(patch, all)
+	local message = table.clone(all)
+	message.action = "drive"
+	state.drive = message
+	send(patch)
+end
+
 local function everything()
 	if state.init then
 		send(state.init)
@@ -346,6 +354,7 @@ function Page.init()
 		theme = m.theme,
 		hudMode = m.hudMode,
 		hudShift = m.hudShift,
+		drive = m.drive,
 		safeZone = XEL.player and tonumber(XEL.player.metadata.hudZone) or 0,
 	})
 end
@@ -413,6 +422,7 @@ end
 
 net.on("xel:client:init", function(message)
 	Page.settings = message
+	Page.driveSettings(message.drive)
 	Page.init()
 	if has_page then
 		SetNuiPersistent(true) -- loads it now and keeps it

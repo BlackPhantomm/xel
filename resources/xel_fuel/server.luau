@@ -99,10 +99,6 @@ local function save(only: number?)
 	flush()
 end
 
-on("resource_stopping", function()
-	save()
-end)
-
 local function learn(v)
 	if v.state == "out" and v.object and not Config.without[v.model:lower()] then
 		cars[v.object] = v
@@ -226,9 +222,24 @@ local function follow(player)
 	end
 end
 
+-- The gauge on the screen of everyone in the vehicle: told to the core when it moves by a percent.
+local gauges = {} -- player number -> the last percent they were shown
+local function gauge(source: number)
+	local p = record(source)
+	local v = p and type(p.car) == "table" and cars[p.car.object] or nil
+	local tank = v and tanks[v.id]
+	-- The last drops are still something: 0 is an empty tank.
+	local level = tank and math.ceil(tank.level / Config.tank * 100) or nil
+	if gauges[source] ~= level and type(call) == "function" then
+		gauges[source] = level
+		call("xel_core", "vehicleHud", source, { fuel = level or false })
+	end
+end
+
 set_interval(1000, function()
 	for _, player in XEL.getPlayers() do
 		follow(player)
+		gauge(player.source)
 	end
 end)
 
@@ -271,10 +282,19 @@ end)
 -- The core started again: every vehicle is back in its garage.
 XEL.on("ready", function()
 	table.clear(cars)
+	table.clear(gauges)
+end)
+
+on("resource_stopping", function()
+	save()
+	for source in gauges do
+		call("xel_core", "vehicleHud", source, { fuel = false })
+	end
 end)
 
 XEL.on("playerUnloaded", function(_, _, source)
 	leave(source)
+	gauges[source] = nil
 end)
 
 net.on("xel_fuel:old", function(source)

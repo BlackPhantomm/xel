@@ -327,6 +327,108 @@ case("on the ground: lifted before the game does it, held there, and up when the
 	eq(HOST.captured, false, "held after getting up") eq(HOST.anim, nil)
 end)
 
+-- The vehicle goes at `speed` metres a second for a while, frame by frame.
+local function go_at(speed, seconds)
+	for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+		HOST.pos = { x = HOST.pos.x + speed * 0.05, y = HOST.pos.y, z = HOST.pos.z }
+		HOST.wait(0.05)
+	end
+end
+local function with_drive(drive)
+	local init = table.clone(INIT)
+	init.drive = drive
+	return init
+end
+local function dash(key)
+	for i = #HOST.page, 1, -1 do
+		local m = HOST.page[i]
+		if m.action == "drive" and m[key] ~= nil then return m[key] end
+	end
+	return nil
+end
+
+case("at the wheel: the speed as the player goes, and nothing on foot", function()
+	HOST.server("xel:client:init", with_drive({ enabled = true, full = { car = 260 } }))
+	go_at(5, 1)
+	eq(dash("open"), nil, "on foot")
+	HOST.car = { model = "3D45E1E69EC09232", body = 0.5, lights = { headlights = true, indicators = "left" } }
+	go_at(20, 1)
+	eq(dash("open"), true) eq(dash("kind"), "car") eq(dash("body"), 50)
+	eq(dash("headlights"), true) eq(dash("indicators"), "left") eq(dash("locked"), false)
+	assert(math.abs(dash("speed") - 72) <= 3, "72 km/h, not " .. dash("speed"))
+	eq(dash("rpm"), false, "revs nobody said") eq(dash("gear"), false, "a gear nobody said")
+	-- At the same speed nothing is sent.
+	go_at(20, 1)
+	local before = #HOST.page
+	go_at(20, 1)
+	assert(#HOST.page - before <= 2, "sent at a steady speed: " .. #HOST.page - before)
+	-- Speeding up: ten messages a second at most.
+	before = #HOST.page
+	for i = 1, 10 do go_at(20 + i * 3, 0.1) end
+	assert(#HOST.page - before <= 12, "messages in a second: " .. #HOST.page - before)
+	go_at(0, 1)
+	eq(dash("speed"), 0)
+end)
+
+case("at the wheel: being moved is no speed", function()
+	HOST.pos = { x = HOST.pos.x + 3000, y = 0, z = 10 }
+	local before = #HOST.page
+	HOST.wait(1)
+	for i = before + 1, #HOST.page do
+		assert((HOST.page[i].speed or 0) < 5, "speed after a teleport: " .. tostring(HOST.page[i].speed))
+	end
+end)
+
+case("at the wheel: what other scripts know, and only what we know of", function()
+	HOST.server("xel:client:vehicle", { fuel = 62, odometer = 12.3, money = 5, belt = "no" })
+	HOST.wait(0.5)
+	eq(dash("fuel"), 62) eq(dash("odometer"), 12.3) eq(dash("money"), nil) eq(dash("belt"), true)
+	HOST.provided.vehicleHud({ rpm = 0.5, gear = 3, engine = false })
+	HOST.wait(0.5)
+	eq(dash("rpm"), 0.5) eq(dash("gear"), 3) eq(dash("engine"), false)
+	HOST.provided.vehicleHud({ rpm = false, gear = false, engine = true, fuel = false })
+	HOST.wait(0.5)
+	eq(dash("rpm"), false) eq(dash("engine"), true) eq(dash("fuel"), false)
+end)
+
+case("at the wheel: a bicycle has a speed and nothing else; an aircraft its height", function()
+	HOST.server("xel:client:vehicle", { fuel = 62 })
+	HOST.car = { model = "70d54e4d43616bcb", lights = {} }
+	HOST.wait(0.5)
+	eq(dash("kind"), "pedal") eq(dash("fuel"), false) eq(dash("body"), false) eq(dash("odometer"), false)
+	HOST.car = { model = "719e595bd68e4625", lights = { headlights = true } }
+	HOST.pos = { x = HOST.pos.x, y = 0, z = 310 }
+	HOST.wait(1)
+	eq(dash("kind"), "air") eq(dash("height"), 310) eq(dash("fuel"), 62) eq(dash("headlights"), false)
+end)
+
+case("at the wheel: the page comes back with it, passengers by the setting, and out", function()
+	HOST.car = { model = "3d45e1e69ec09232" } -- not the driver: no lights to read
+	HOST.wait(0.5)
+	eq(dash("open"), true, "a passenger")
+	emit("nui_unloaded")
+	HOST.wait(0.5)
+	table.clear(HOST.page)
+	HOST.route("ready", {})
+	HOST.wait(0.5)
+	eq(dash("open"), true, "after the page came back") eq(dash("fuel"), 62)
+	HOST.server("xel:client:init", with_drive({ enabled = true, passengers = false }))
+	HOST.wait(0.5)
+	eq(dash("open"), false, "a passenger, when only the driver may")
+	HOST.car.lights = {}
+	HOST.wait(0.5)
+	eq(dash("open"), true, "the driver")
+	HOST.car = nil
+	HOST.wait(0.5)
+	eq(dash("open"), false, "out of it")
+	HOST.server("xel:client:init", with_drive({ enabled = false }))
+	HOST.car = { model = "3d45e1e69ec09232", lights = {} }
+	HOST.wait(0.5)
+	eq(dash("open"), false, "switched off")
+	HOST.car = nil
+	HOST.wait(0.5)
+end)
+
 case("the browser restarts: everything on screen comes back", function()
 	HOST.server("xel:ui:menu", "g", { title = "Still here", items = { { label = "x" } } })
 	emit("nui_unloaded")
