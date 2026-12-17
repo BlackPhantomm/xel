@@ -9,7 +9,7 @@ Fuel for vehicles. Each has a tank of its own that driving empties. An owned one
 
 Needs FasterMP build 193 or later. With an older one, a vehicle goes on with an empty tank, and its driver is told to update.
 
-There is no gauge on the screen: `/fuel` says what is left.
+The [speedometer](../xel_core/speedometer.md) shows what is left, to everyone in the vehicle. `/fuel` says it in litres.
 
 ## Commands
 

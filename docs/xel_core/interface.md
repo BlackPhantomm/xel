@@ -10,6 +10,7 @@ XEL has one page over the game. It works with the mouse, the keyboard and a cont
 |---|---|
 | Characters | Choosing, making and deleting a character, when they arrive and after `/logout` |
 | Status | Carries on the game's own: money, dirty money and job beside the game's money, hunger and thirst with its bars. Like the game's, it shows only what changes or runs low; holding a key shows everything, the player's number included. This is a [setting](configuration/main.md#hud) |
+| [Speedometer](speedometer.md) | In a vehicle: speed, fuel, lights, what is wrong |
 | Inventory | Pockets, and a [stash](inventory.md#stashes) beside them: use, move, split, give, destroy |
 | Prompt | The key to press at a [place](places.md), and what it does |
 | Menu and form | What scripts ask, with the functions below |

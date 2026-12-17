@@ -78,7 +78,16 @@
     if (!new URLSearchParams(location.search).has('own')) send({ action: 'characterState', ready: true, wait: 0, outfits: true });
   };
 
+  const CAR = { open: true, kind: 'car', speed: 87, fuel: 62, body: 96, odometer: 187.4, headlights: false, beams: false, indicators: 'off', locked: false };
   const SCREENS = {
+    // At the wheel. &dash=bars: the other look; &side=right: above the prompts; &unit=mph.
+    drive() { hud(); send({ action: 'drive', ...CAR }); },
+    night() { hud(); send({ action: 'drive', ...CAR, speed: 8, fuel: 11, body: 41, headlights: true, indicators: 'left', locked: false }); },
+    parked() { hud(); send({ action: 'drive', ...CAR, speed: 0, fuel: 0, engine: false, locked: true, odometer: 0.4 }); },
+    revs() { hud(); send({ action: 'drive', ...CAR, rpm: 0.9, gear: 3, headlights: true, beams: true }); },
+    boat() { hud(); send({ action: 'drive', ...CAR, kind: 'boat', speed: 61 }); },
+    plane() { hud(); send({ action: 'drive', ...CAR, kind: 'air', speed: 312, height: 486 }); },
+    bicycle() { hud(); send({ action: 'drive', ...CAR, kind: 'pedal', speed: 23, fuel: false, odometer: false, body: false }); },
     // Nothing but a need that runs low.
     rest() { send({ action: 'hud', thirst: 16 }); },
     pay() {
@@ -328,7 +337,7 @@
   // main.js starts the page when this file has loaded; the first messages follow.
   setTimeout(() => {
     send({ action: 'init', locale: { meta_plate: 'Plate' }, currency: '$', keys: { inventory: 'i', interact: 'e', hud: 'z', cancel: 'x' }, theme: copy(theme),
-      hudMode: query.get('hud') ?? 'auto', safeZone: Number(query.get('safe') ?? 0), hudShift: Number(query.get('shift') ?? 0) });
+      hudMode: query.get('hud') ?? 'auto', drive: { style: query.get('dash') ?? undefined, side: query.get('side') ?? 'map', unit: query.get('unit') ?? 'kmh', full: { car: 260, boat: 120, air: 500, pedal: 60 } }, safeZone: Number(query.get('safe') ?? 0), hudShift: Number(query.get('shift') ?? 0) });
     show(current);
   }, 0);
 })();

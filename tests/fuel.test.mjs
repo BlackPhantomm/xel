@@ -46,6 +46,18 @@ await test('low: a warning. Empty: the engine is held off', async () => {
   sit(bob, car); await until('off again', () => held(bob, HOLD, from) === true, 3000);
 });
 
+await test('the dashboard: fuel and the way gone, for everyone in it', async () => {
+  const last = (p, key, from = 0) => p.events.slice(from).filter(e => e.name === 'xel:client:vehicle' && key in (e.args[0] ?? {})).at(-1)?.args[0][key];
+  await until('an empty tank on his', () => last(bob, 'fuel') === 0, 3000);
+  if (!(last(bob, 'odometer') >= 0.1)) throw new Error('the way: ' + last(bob, 'odometer'));
+  ann.move([1160, 0, 10]); const from = ann.events.length; sit(ann, car, 0);
+  await until('hers', () => last(ann, 'fuel', from) === 0 && last(ann, 'odometer', from) === last(bob, 'odometer'), 4000);
+  getOut(ann); await until('nothing on foot', () => last(ann, 'fuel', from) === false && last(ann, 'odometer', from) === false, 4000);
+  ann.move([3, 0, 10]);
+  // Being moved isn't a way: 1000 metres were, above.
+  if (last(bob, 'odometer') > 0.5) throw new Error('counted a teleport: ' + last(bob, 'odometer'));
+});
+
 await test('the level is kept: in the garage, and through a restart', async () => {
   getOut(bob); await sleep(1200);
   await s.run(`t_recall ${car.id}`, /in/); await out(s, bob, car);

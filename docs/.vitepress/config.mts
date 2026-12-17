@@ -74,6 +74,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Inventory', link: '/xel_core/inventory' },
       { text: 'Map icons', link: '/xel_core/map-icons' },
       { text: 'Vehicles', link: '/xel_core/vehicles' },
+      { text: 'Speedometer', link: '/xel_core/speedometer' },
       { text: 'Database', link: '/xel_core/database' },
     ],
   },

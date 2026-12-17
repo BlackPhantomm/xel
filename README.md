@@ -107,7 +107,7 @@ coming from FiveM get wrong.
 
 | | |
 |---|---|
-| [`xel_core`](docs/xel_core/overview.md) | The framework. The only one you need |
+| [`xel_core`](docs/xel_core/overview.md) | The framework, with its HUD and [speedometer](docs/xel_core/speedometer.md). The only one you need |
 | [`xel_banking`](docs/addons/xel_banking.md) | Banks and cash machines |
 | [`xel_garage`](docs/addons/xel_garage.md) | Garages and the impound |
 | [`xel_keys`](docs/addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |

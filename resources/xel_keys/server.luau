@@ -73,6 +73,13 @@ local function wheel(player): number?
 	return p and type(p.car) == "table" and p.car.driver == true and p.car.object or nil
 end
 
+-- The engine's light on their dashboard, while we keep it off.
+local function light(source: number, hold: boolean)
+	if type(call) == "function" then
+		call("xel_core", "vehicleHud", source, { engine = not hold })
+	end
+end
+
 -- Tells their game to keep the engine off, or to let go of it.
 local function follow(player)
 	local source = player.source
@@ -81,6 +88,7 @@ local function follow(player)
 	if not seat or seat.object ~= object then
 		if seat and seat.held then
 			net.emit(source, "xel_keys:hold", false)
+			light(source, false)
 		end
 		seat = object and { object = object, held = false, sent = 0 } or nil
 		seats[source] = seat
@@ -93,6 +101,9 @@ local function follow(player)
 	if hold and not seat.told then
 		seat.told = true
 		player:notify(say("noKey"), "warning")
+	end
+	if hold ~= seat.held then
+		light(source, hold)
 	end
 	-- Again every second: a game that let go between two seats takes it up again.
 	if hold ~= seat.held or (hold and now() - seat.sent >= 1) then

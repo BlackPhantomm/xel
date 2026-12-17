@@ -21,7 +21,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 
 | Resource | What it does |
 |---|---|
-| [`xel_core`](xel_core/overview.md) | Characters, money, jobs, gangs, staff groups, items, vehicles, hunger and thirst, going down, the interface |
+| [`xel_core`](xel_core/overview.md) | Characters, money, jobs, gangs, staff groups, items, vehicles, hunger and thirst, going down, the interface, the [speedometer](xel_core/speedometer.md) |
 | [`xel_banking`](addons/xel_banking.md) | Banks and cash machines |
 | [`xel_garage`](addons/xel_garage.md) | Garages and the impound |
 | [`xel_keys`](addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
