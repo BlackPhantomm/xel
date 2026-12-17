@@ -13,6 +13,7 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 - Fixed: a progress bar that began right after a choice in a menu left the mouse with the menu, and the player could not move until another one opened.
+- Fixed: the person of a place could appear in the same spot as a player who stood right on it. They wait until the player steps aside.
 
 New, on every version:
 
