@@ -185,6 +185,11 @@ local function ask(kind: string, id: any, def, as_text)
 		end
 		return net.emit("xel:ui:result", id, false)
 	end
+	if kind ~= "progress" and modal.inventory then
+		-- Asked from their pockets: left open, these would take the keys from what is asked.
+		Page.hide("inventory")
+		net.emit("xel:inv:close")
+	end
 	for _, other in kind == "progress" and { "progress" } or { "menu", "dialog" } do
 		if asking[other] then
 			net.emit("xel:ui:result", asking[other], false)

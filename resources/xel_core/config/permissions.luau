@@ -13,7 +13,7 @@ Config.groups = {
 	{
 		name = "mod",
 		label = "Moderator",
-		permissions = { "command.tphere", "command.broadcast", "command.openinv", "command.vehicleinfo", "command.impound", "command.dv" },
+		permissions = { "command.wp", "command.tphere", "command.broadcast", "command.openinv", "command.vehicleinfo", "command.impound", "command.dv" },
 	},
 	{
 		name = "admin",

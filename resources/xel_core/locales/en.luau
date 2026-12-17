@@ -107,6 +107,7 @@ Locales.en = {
 	["error.unknown_society"] = "No such company account.",
 	["error.unknown_weapon"] = "That weapon can't be used.",
 	["error.weapons_off"] = "Weapons are switched off on this server.",
+	["error.no_waypoint"] = "Put a waypoint on your map first.",
 	["error.not_in_car"] = "Not while you are in a vehicle.",
 	["error.too_far"] = "Too far away.",
 	["error.not_allowed"] = "That isn't for you.",
