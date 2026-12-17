@@ -111,6 +111,29 @@ net.on("xel_mechanic:back", function(order)
 	end)
 end)
 
+-- The bonnet goes up, and down again only if it was this that opened it.
+local raised = nil -- the vehicle
+local function shut()
+	if raised then
+		pcall(car.door, raised, "hood", false)
+		raised = nil
+	end
+end
+net.on("xel_mechanic:hood", function(object, on_)
+	if type(car) ~= "table" or type(car.door) ~= "function" or type(car.doors) ~= "function" or type(object) ~= "number" then
+		return
+	elseif on_ ~= true then
+		return shut()
+	elseif raised == object then
+		return
+	end
+	shut()
+	local open_ = car.doors(object)
+	if open_ and not table.find(open_, "hood") and car.door(object, "hood", true) then
+		raised = object
+	end
+end)
+
 ---------------------------------------------------------------------------
 -- The camera
 ---------------------------------------------------------------------------
@@ -120,6 +143,7 @@ end)
 local VIEWS = {
 	front34 = { yaw = 38, up = 14, far = 6.2, fov = 45, ahead = 0.2, side = 0, high = 0 },
 	front = { yaw = 14, up = 9, far = 5, fov = 42, ahead = 1, side = 0, high = -0.1 },
+	engine = { yaw = 12, up = 30, far = 3.9, fov = 40, ahead = 1.5, side = 0, high = 0.15 },
 	bonnet = { yaw = 20, up = 34, far = 4.6, fov = 42, ahead = 1.2, side = 0, high = 0.1 },
 	side = { yaw = 90, up = 8, far = 6.4, fov = 45, ahead = 0, side = 0, high = -0.05 },
 	wheel = { yaw = 68, up = 5, far = 3.6, fov = 38, ahead = 1.3, side = 0.6, high = -0.35 },
@@ -225,6 +249,26 @@ end)
 
 local can_page = type(SendNUIMessage) == "function" and type(SetNuiFocus) == "function"
 local open = false
+local job, hood = nil, false -- the sheet that is open, and whether its bonnet was asked for
+local function ask_hood(on_: boolean)
+	if hood ~= on_ and job then
+		hood = on_
+		net.emit("xel_mechanic:do", job, "hood", on_)
+	end
+end
+
+-- XEL's own HUD, speedometer and prompts are away while the sheet is there. Said again every second: it ends by itself
+-- should this stop.
+local function screen(on_: boolean)
+	if type(call) == "function" then
+		call("xel_core", "clearScreen", "xel_mechanic", on_)
+	end
+end
+set_interval(1000, function()
+	if open then
+		screen(true)
+	end
+end)
 local PAD = { "a", "b", "x", "y", "up", "down", "left", "right", "lb", "rb" }
 
 -- The buttons the sheet uses don't reach the game meanwhile.
@@ -238,8 +282,10 @@ end
 
 local function fold()
 	stop_looking()
+	ask_hood(false)
 	if open then
 		open = false
+		screen(false)
 		SetNuiFocus(false, false)
 		keep_pad(false)
 	end
@@ -262,9 +308,13 @@ net.on("xel_mechanic:page", function(message)
 	elseif eye and message.state then
 		eye.driver = state.driver
 	end
+	if type(message.sheet) == "table" then
+		job, hood = message.sheet.id, false
+	end
 	SendNUIMessage(message)
 	if not open then
 		open = true
+		screen(true)
 		SetNuiFocus(true, true)
 		keep_pad(true)
 	end
@@ -278,6 +328,7 @@ if can_page then
 		elseif d.what == "fold" then
 			return fold()
 		elseif d.what == "view" then
+			ask_hood(d.b == "power")
 			return look_from(d.a)
 		elseif d.what == "turn" or d.what == "zoom" then
 			local g, v = eye and eye.goal, eye and (VIEWS[eye.name] or VIEWS.front34)
@@ -316,7 +367,9 @@ end
 
 on("resource_stopping", function()
 	stop_looking()
+	shut()
 	if open then
+		screen(false)
 		SetNuiFocus(false, false)
 		keep_pad(false)
 	end

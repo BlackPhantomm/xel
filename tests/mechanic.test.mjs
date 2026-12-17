@@ -20,7 +20,7 @@ go("t_set", function(w)
 	for slot, item in w[3]:gmatch("(%x+)=(%x+)") do table.insert(parts, { slot, item }) end
 	return set_car_looks(tonumber(w[1]), { kit = w[2], parts = parts })
 end)
-go("t_loose", function(w) return spawn_car(tonumber(w[1]), "3d45e1e69ec09232", { handoff = true }) end)
+go("t_loose", function(w) return spawn_car(tonumber(w[1]), w[2] or "3d45e1e69ec09232", { handoff = true }) end)
 `,
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -71,6 +71,7 @@ const car = await own(s, bob);
 await out(s, bob, car);
 await wear(car.object, FIRST);
 sit(bob, car); await sleep(1300);
+bob.emit('xel_repair:glass', 0); // it was brand new once, with all its windows
 
 const press = (p, what, a, b) => p.emit('xel_mechanic:do', p.sheet?.id ?? p.old, what, a, b);
 const desk = async p => { await sleep(1400); await usePlace(p, 'repair_shop'); };
@@ -124,7 +125,7 @@ await test('tried on the vehicle, paid, kept: the company, the mechanic and the 
   const from = bob.events.length, m = meg.events.length;
   press(meg, 'quote');
   const ui = await until('the quote', () => bob.ui.kind === 'menu' && bob.ui.def);
-  if (!/Meg Dale: \$1,900/.test(ui.title) || !ui.items[0].disabled || ui.items.length !== 5) throw new Error(JSON.stringify(ui));
+  if (ui.hold !== true || ui.back || !/Meg Dale: \$1,900/.test(ui.title) || !ui.items[0].disabled || ui.items.length !== 5) throw new Error(JSON.stringify(ui));
   // Nothing changes while it is read.
   press(meg, 'labour', 2000); press(meg, 'pick', i, meg.sheet.lines[i - 1].own); await sleep(300);
   await bob.choose('bank');
@@ -345,6 +346,35 @@ await test('a part where there was none comes off again; a wrap and a design sha
   await giveBack();
 });
 
+await test('a window that a model doesn\'t have isn\'t broken', async () => {
+  getOut(bob); bob.move([60, 0, 10]); await sleep(300);
+  const thrax = '98616824b640027a', open = { object: Number((await s.run(`t_loose ${max.id} ${thrax}`, /t_loose: (\d+)/))[1]) };
+  max.order({ do: 'seat', object: open.object, seat: -1, model: thrax }); await sleep(400);
+  max.worn = { ...FIRST }; max.body = 1; max.broken = 0b11;
+  const look = async () => { const l = await take(max, max); press(max, 'end'); await until('closed', () => !max.sheet); await sleep(200); return [l.windows, l.doors, l.repairPrice ?? null]; };
+  same(await look(), [0, 0, null], 'brand new');
+  max.body = 0.5; same(await look(), [0, 0, '$550'], 'dented: no glass on the bill');
+  // Another one of that model has the second window: that one can break.
+  max.emit('xel_repair:glass', 0b01); await sleep(200);
+  max.body = 1; same(await look(), [1, 0, '$160'], 'one of the two');
+  for (const junk of [null, -1, 'x', 1e9, {}]) max.emit('xel_repair:glass', junk);
+  await sleep(200); same(await look(), [1, 0, '$160'], 'after rubbish');
+  // It is remembered.
+  await s.run('restart xel_repair'); await sleep(1500);
+  same(await look(), [1, 0, '$160'], 'after a restart');
+  getOut(max); max.body = 0.5; bob.move([0, 0, 10]); sit(bob, car); await sleep(1300);
+});
+
+await test('the bonnet is up while the engine is looked at', async () => {
+  const hoods = from => bob.events.slice(from).filter(e => e.name === 'xel_mechanic:hood').map(e => e.args[1]);
+  await take(); const from = bob.events.length;
+  press(meg, 'hood', true); press(meg, 'hood', true); press(meg, 'hood', 'x'); press(meg, 'hood', true);
+  await until('three orders', () => hoods(from).length === 3);
+  same(hoods(from), [true, false, true], 'orders');
+  max.emit('xel_mechanic:do', meg.sheet.id, 'hood', false);
+  await giveBack(); same(hoods(from), [true, false, true, false], 'shut at the end');
+});
+
 await test('the script stops, then the client disconnects, with parts on trial', async () => {
   await take(); await repaint();
   await s.run('restart xel_mechanic');
@@ -366,7 +396,10 @@ await test('the client script: what the car wears is read back, parts come off o
 local at, waiting = 0, {}
 local heard, cbs, hooks, sent, page, focus, worn, speed, refuses = {}, {}, {}, {}, {}, false, { a1 = "1", b2 = "2" }, 0, {}
 local function looks() local l = {} for s, i in worn do table.insert(l, { s, i }) end return { kit = "c", parts = l } end
+local doors, screens = {}, {}
+local function call(_, what, _, on_) if what == "clearScreen" then table.insert(screens, on_) end end
 local car = {
+	doors = function() local l = {} for d in doors do table.insert(l, d) end return l end, door = function(_, d, on_) doors[d] = on_ or nil return true end,
 	health = function() return { body = 1, parts = 0 } end, looks = looks, model = function() return "m" end,
 	fit = function(l, off) if speed > 0 then return false, "Stop the car first." end for _, p in l.parts or {} do if not refuses[p[2]] then worn[p[1]] = "0" .. p[2] end end
 		for _, h in off or {} do for s, i in worn do if i == h then worn[s] = nil end end end return true, 1 end,
@@ -420,6 +453,19 @@ cbs["do"]({ what = "turn", a = 90, b = 500 }, function() end) cbs["do"]({ what =
 assert(looked.a.z > 12 and looked.a.z < 16)
 cbs["do"]({ what = "view", a = "inside" }, function() end) frames(300)
 assert(math.abs(looked.a.y) < 1 and looked.b.y > looked.a.y)
+assert(screens[1] == true and screens[2] == false)
+-- The bonnet: up and down again, but one that was open stays.
+cbs["do"]({ what = "fold" }, function() end)
+heard["xel_mechanic:hood"](5, true) assert(doors.hood) heard["xel_mechanic:hood"](5, false) assert(not doors.hood)
+heard["xel_mechanic:hood"](5, true) hooks.resource_stopping() assert(not doors.hood)
+doors.hood = true heard["xel_mechanic:hood"](5, true) heard["xel_mechanic:hood"](5, false) assert(doors.hood)
+-- Asked for once when the engine's category opens, and let go when it closes or the sheet is folded.
+heard["xel_mechanic:page"]({ sheet = { id = 4, spot = { x = 0, y = 0, z = 10, heading = 0 } }, state = {} })
+local from = #sent
+for _, d in { "power", "power", "paint", "power" } do cbs["do"]({ what = "view", a = "engine", b = d }, function() end) end
+cbs["do"]({ what = "fold" }, function() end)
+local said = "" for i = from + 1, #sent do said ..= sent[i][3] .. tostring(sent[i][4]) .. " " end
+assert(said == "hoodtrue hoodfalse hoodtrue hoodfalse ", said)
 print("fine")
 `;
   const dir = mkdtempSync(join(tmpdir(), 'xelmech-')), file = join(dir, 'client.luau');

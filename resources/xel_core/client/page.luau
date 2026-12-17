@@ -119,8 +119,31 @@ net.on("xel:client:items", function(news)
 	end
 end)
 
+-- Another resource has a screen of its own over everything: our HUD, the speedometer and the prompts of places are
+-- away meanwhile. The platform doesn't say who asks, nor when they stop: so each gives its name, says it again at least
+-- every three seconds, and is forgotten otherwise.
+local LEASE = 3
+local screens = {} -- name -> until when
+local wished = false -- whether the HUD would be there
+
+function Page.clear(): boolean
+	local t = now()
+	for name, till in screens do
+		if till > t then
+			return true
+		end
+		screens[name] = nil
+	end
+	return false
+end
+
 -- Only what changed goes to the page.
 function Page.hud(changes)
+	if changes.visible ~= nil then
+		wished = changes.visible
+	end
+	changes = table.clone(changes)
+	changes.visible = wished and not Page.clear()
 	local patch = { action = "hud" }
 	local any = false
 	for k, v in changes do
@@ -131,6 +154,17 @@ function Page.hud(changes)
 	if any then
 		send(patch)
 	end
+end
+
+if type(provide) == "function" then
+	provide("clearScreen", function(name, on_)
+		if type(name) ~= "string" or name == "" or #name > 64 then
+			return false
+		end
+		screens[name] = on_ == true and now() + LEASE or nil
+		Page.hud({})
+		return true
+	end)
 end
 
 -- The same for the vehicle's (client/drive.luau, which keeps `all`). It can come ten times a second.

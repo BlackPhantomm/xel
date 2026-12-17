@@ -508,6 +508,29 @@ case("at the wheel: what other scripts know, and only what we know of", function
 	eq(dash("rpm"), false) eq(dash("engine"), true) eq(dash("fuel"), false)
 end)
 
+case("a screen of another resource: the HUD and the prompts go, and come back by themselves", function()
+	local clear = HOST.provided.clearScreen
+	local function hud() for i = #HOST.page, 1, -1 do local m = HOST.page[i] if m.action == "hud" and m.visible ~= nil then return m.visible end end return nil end
+	local function prompt() for i = #HOST.page, 1, -1 do local m = HOST.page[i] if m.action == "prompt" then return m.visible end end return nil end
+	HOST.server("xel:client:places", { { id = 91, type = "shop", x = HOST.pos.x, y = HOST.pos.y, z = HOST.pos.z, radius = 3, label = "Shop", prompt = "Shop" } })
+	HOST.wait(0.5)
+	eq(hud(), true, "hud") eq(prompt(), true, "prompt")
+	eq(clear("a", true), true) eq(clear(7, true), false) eq(clear("", true), false)
+	HOST.wait(0.5)
+	eq(hud(), false, "hud away") eq(prompt(), false, "prompt away")
+	-- Its key does nothing either.
+	local before = HOST.count("xel:place:use")
+	HOST.keys.e = true HOST.wait(0.1) HOST.keys.e = false
+	eq(HOST.count("xel:place:use"), before, "used")
+	-- Said again, it stays; two resources, and it takes both to let go.
+	HOST.wait(2) clear("a", true) clear("b", true) HOST.wait(2) eq(hud(), false, "still away")
+	clear("a", false) HOST.wait(0.4) eq(hud(), false, "b has it")
+	-- b was stopped: nobody says it any more.
+	HOST.wait(2) eq(hud(), true, "hud back") eq(prompt(), true, "prompt back")
+	clear("a", true) HOST.wait(0.4) eq(hud(), false) clear("a", false) eq(hud(), true, "at once")
+	HOST.server("xel:client:places", {}) HOST.wait(0.5)
+end)
+
 case("at the wheel: a bicycle has a speed and nothing else; an aircraft its height", function()
 	HOST.server("xel:client:vehicle", { fuel = 62 })
 	HOST.car = { model = "70d54e4d43616bcb", lights = {} }

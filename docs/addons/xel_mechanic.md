@@ -138,6 +138,10 @@ local example = { id = "rims", slot = "rims", price = 1500, parts = "rims", view
 
 - **The game at the wheel does the work**, and says whether it did. Someone who cheats with their game can paint a vehicle without any
   of this, or say that a repair failed and get its price back. They can't get more than they paid, and prices never come from a game.
+- While the sheet is open, XEL's HUD, speedometer and prompts are away. The game's own mini-map stays: a script can't hide it.
+- The client can't drive off while they read the quote: that menu holds them.
+- The bonnet opens while the engine is on the screen, and shuts after, unless it was open. The game at the wheel does it.
+- Windows that a model doesn't have aren't counted: see [`xel_repair`](xel_repair.md#good-to-know).
 - An owned vehicle keeps its parts with its papers. One without papers keeps them until it is gone.
 - A part that was put where there was none can only be taken off by a game at the wheel. If nobody is, it stays until somebody sits
   there again. It is never kept with the papers.

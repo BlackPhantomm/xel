@@ -73,6 +73,8 @@ of [`xel_society`](xel_society.md). Salaries are paid as before, on top of this.
 
 ## Good to know
 
+- **Windows that aren't there:** to the game, a window that a model doesn't have is broken, even on a brand-new convertible. So a window counts
+  once it was seen whole on a vehicle of that model, by any driver, and `xel_repair` remembers it. Until then nobody pays for it.
 - **The driver's game does the repair**, and says whether it worked. Someone who cheats with their game can repair without any of
   this, or say that a repair failed when it didn't, and get the kit or the money back. They can't get more than they paid.
 - FasterMP repairs a vehicle only for the one whose game runs it, at the wheel. A mechanic can't do it from outside, so the driver

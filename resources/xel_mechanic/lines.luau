@@ -107,7 +107,7 @@ Drawers = {
 		{ id = "shifter", slot = "interior_shifter_head", price = 120, parts = "shifter" },
 		{ id = "cage", slot = "rollcage", price = 1100, parts = "cage", view = "seats" },
 	} },
-	{ id = "power", icon = "power", view = "bonnet", lines = {
+	{ id = "power", icon = "power", view = "engine", lines = {
 		{ id = "engine", slot = "engine", price = 3000, choices = { { "1" }, { "2" }, { "3" }, { "4" } }, name = "cmn_statmod_engine", numbered = true },
 		{ id = "boost", slot = "boost", price = 3500, choices = { { "turbo_1" }, { "turbo_2" }, { "turbo_3" }, { "supercharger_1" }, { "supercharger_2" }, { "supercharger_3" } }, name = "cmn_statmod_induction_" },
 		{ id = "airFilter", slot = "airfilter", price = 800, choices = { { "01" }, { "02" }, { "03" } }, name = "cmn_statmod_airfilter_", numbered = true },

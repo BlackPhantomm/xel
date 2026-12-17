@@ -91,7 +91,7 @@
     drawer = list(sheet.drawers).find((d) => d.id === id);
     line = l ?? linesOf(id)[0] ?? null;
     tag = null; drawn = '';
-    tell('view', line?.view || drawer.view || 'front34');
+    tell('view', line?.view || drawer.view || 'front34', id);
     draw();
   }
   function thumb(l, o) {
@@ -139,7 +139,9 @@
       const more = under(line);
       $('extras').replaceChildren(...(more ? [h('h3', {}, h('span', {}, str(more.label)), h('span', {}, h('b'), str(more.price))), h('div', { class: SET[more.kind] }, more.options.map((o) => choice(more, o)))] : []));
       const on = box.querySelector(line ? `[data-n="${at(line)}"]` : '#none');
-      box.scrollTop = on ? Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight / 2) : 0;
+      // What is chosen about the middle, with a whole row at the top.
+      const wanted = on ? on.offsetTop - box.clientHeight / 2 : 0, top = on && [...on.parentNode.children].find((b) => b.offsetTop >= wanted);
+      box.scrollTop = top && top.offsetTop > on.parentNode.offsetTop ? top.offsetTop - box.offsetTop - 6 : 0;
     }
     sync();
   }

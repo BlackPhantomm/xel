@@ -57,7 +57,7 @@ local function title_menu(): boolean
 end
 
 set_interval(200, function()
-	local at = XEL.player and not Body.down and not Page.isOpen() and not title_menu() and position()
+	local at = XEL.player and not Body.down and not Page.isOpen() and not Page.clear() and not title_menu() and position()
 	if not at then
 		return set_near(nil)
 	end
@@ -72,7 +72,7 @@ set_interval(200, function()
 end)
 
 on("tick", function()
-	if near and Page.pressed("interact") and not title_menu() then
+	if near and Page.pressed("interact") and not title_menu() and not Page.clear() then
 		net.emit("xel:place:use", near.id)
 	end
 end)

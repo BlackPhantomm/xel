@@ -178,6 +178,9 @@ end
 -- The camera goes where they are, should something have moved them.
 set_interval(300, function()
 	local e = editing
+	if e and type(call) == "function" then
+		call("xel_core", "clearScreen", "xel_character", true) -- for as long as it is said
+	end
 	local at = e and here()
 	if at and (not e.at or math.abs(at.x - e.at.x) + math.abs(at.y - e.at.y) + math.abs(at.z - e.at.z) > 0.12) then
 		e.at = at
@@ -215,6 +218,9 @@ local function close(kept: boolean?)
 		return
 	end
 	editing = nil
+	if type(call) == "function" then
+		call("xel_core", "clearScreen", "xel_character", false)
+	end
 	SendNUIMessage({ action = "close" })
 	SetNuiFocus(false, false)
 	SetNuiPersistent(false)

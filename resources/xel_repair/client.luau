@@ -24,5 +24,32 @@ net.on("xel_repair:do", function(id, action)
 			end
 		end
 	end
-	net.emit("xel_repair:done", id, said)
+	local state = able and car.health()
+	net.emit("xel_repair:done", id, said, state and state.body, state and state.parts)
+	if said == "ok" and action == "repair" then
+		set_timeout(1500, function()
+			local now_ = car.health()
+			if now_ then
+				net.emit("xel_repair:glass", now_.parts)
+			end
+		end)
+	end
 end)
+
+-- Some models have no glass where others do, and the game says it is broken from the start. Told once for each vehicle
+-- one gets into, the server knows which windows of a model were ever seen whole.
+local told = nil
+if able and type(car.model) == "function" then
+	set_interval(2000, function()
+		local model = car.model()
+		if model ~= told then
+			local state = model and car.health()
+			if not model or state then
+				told = model
+			end
+			if state then
+				net.emit("xel_repair:glass", state.parts)
+			end
+		end
+	end)
+end

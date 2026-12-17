@@ -30,6 +30,24 @@ register_command("wallet", function()
 end, { help = "What you carry" })
 ```
 
+## A screen of your own
+
+A page that covers the whole screen doesn't want XEL's HUD behind it. On FasterMP build 193 or later, a client script asks for it:
+
+```lua
+set_interval(1000, function()
+	if my_screen_is_open then
+		call("xel_core", "clearScreen", "my_shop", true)
+	end
+end)
+```
+
+The HUD, the speedometer and the prompts of places go, and the keys of places and of the inventory do nothing. Give the name of your
+resource, and say it again at least every three seconds: if your script stops, everything comes back by itself. `false` in place of
+`true` brings it back at once. With two resources, it comes back when both have let go.
+
+Menus, forms and messages still show. The game's own mini-map does too: FasterMP has no way to hide it.
+
 ## Functions
 
 ### isLoaded

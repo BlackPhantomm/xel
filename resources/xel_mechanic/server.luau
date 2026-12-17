@@ -717,7 +717,23 @@ local function undo(job)
 	put_back(job.object, order)
 end
 
+-- The bonnet, while the engine is on the screen. Only the game that runs the vehicle can open it: that of whoever is at the
+-- wheel, or else of the mechanic, if they were the last there. It shuts it again, unless it was open before.
+local function bonnet(job, on_: boolean)
+	if on_ and not job.hood then
+		local p = wheel(job.object)
+		job.hood = p and p.id or job.m.source
+		if job.hood then
+			net.emit(job.hood, "xel_mechanic:hood", job.object, true)
+		end
+	elseif not on_ and job.hood then
+		net.emit(job.hood, "xel_mechanic:hood", job.object, false)
+		job.hood = nil
+	end
+end
+
 local function let_go(job)
+	bonnet(job, false)
 	job.over = true
 	jobs[job.m.citizenid] = nil
 	clients[job.client.citizenid] = nil
@@ -906,7 +922,7 @@ local function quote(job)
 		table.insert(items, { label = say(account), description = XEL.money(client:getMoney(account)), right = XEL.money(q.total), disabled = client:getMoney(account) < q.total, value = account })
 	end
 	if client == job.m then
-		net.emit(client.source, "xel_mechanic:page", false) -- the menu needs the mouse
+		net.emit(client.source, "xel_mechanic:page", false) -- both are on the same screen
 	else
 		update(job)
 	end
@@ -916,6 +932,8 @@ local function quote(job)
 		items = items,
 		at = #lines + 1,
 		timeout = Config.wait,
+		back = false, -- the menus they had before have nothing to do with it
+		hold = true, -- or they drive off with the mechanic's parts on
 	})
 	if job.over or job.quote ~= q then
 		if account and client.source then
@@ -994,6 +1012,7 @@ local function open(m, client, place, object: number)
 	local body = tonumber(data.body)
 	body = body and body == body and math.clamp(body, 0, 1) or nil
 	local broken = XEL.int(data.broken, 0, 0xFFFF) or 0
+	broken = call("xel_repair", "broken", object, broken) or broken -- without the windows this model doesn't have
 	local windows, doors = 0, 0 -- a bit for each: windows first, doors from the ninth
 	for i = 0, 7 do
 		windows += bit32.extract(broken, i)
@@ -1143,7 +1162,11 @@ end
 net.on("xel_mechanic:do", function(source, id, what, a, b)
 	local m = XEL.getPlayer(source)
 	local job = m and jobs[m.citizenid]
-	if not job or job.id ~= id or type(what) ~= "string" or job.working then
+	if not job or job.id ~= id or type(what) ~= "string" then
+		return
+	elseif what == "hood" then
+		return bonnet(job, a == true and not job.working)
+	elseif job.working then
 		return
 	elseif what == "end" then
 		return finish(job, nil, "overEnd")
