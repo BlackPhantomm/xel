@@ -60,7 +60,7 @@ local function show(player)
 	local round, list = rounds[player.citizenid], {}
 	for _, stop in round and round.stops or {} do
 		if not stop.done then
-			table.insert(list, { x = stop.x, y = stop.y, z = stop.z, label = stop.label })
+			table.insert(list, { x = stop.x, y = stop.y, z = stop.z, label = stop.label, first = stop == round.first or nil })
 		end
 	end
 	net.emit(player.source, "xel_delivery:stops", list)
@@ -439,11 +439,20 @@ XEL.registerCommand("delivery", { help = function() return say("helpCommand") en
 	local items = {}
 	for _, stop in round.stops do
 		if not stop.done then
-			table.insert(items, { label = stop.label, description = where(player, stop), icon = "pin", value = "look" })
+			table.insert(items, { label = stop.label, description = where(player, stop), icon = "pin", right = stop == round.first and say("onMap") or nil, value = stop })
 		end
 	end
 	table.insert(items, { label = say("giveUp"), description = price, icon = "cross", value = "stop" })
 	local choice = player:menu({ title = say("round"), subtitle = left_line(round), items = items })
+	if type(choice) == "table" then
+		-- The one they go to now: a beam they see from far, and its mark on the map.
+		if rounds[player.citizenid] == round and not choice.done then
+			round.first = choice
+			show(player)
+			player:notify(say("goingTo", { place = choice.label }))
+		end
+		return
+	end
 	if choice ~= "stop" or not player:confirm(say("giveUpSure"), price) then
 		return
 	end

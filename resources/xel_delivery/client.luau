@@ -22,17 +22,17 @@ local function show(stops)
 	if not can_map then
 		return
 	end
-	local function marks(kind: string)
+	local function marks(kind: string, plain: boolean?)
 		local list = {}
 		for i, stop in stops do
 			local cut = utf8.offset(stop.label, 33)
-			list[i] = { x = stop.x, y = stop.y, z = stop.z, kind = kind, label = stop.label:sub(1, cut and cut - 1 or -1) }
+			list[i] = { x = stop.x, y = stop.y, z = stop.z, kind = stop.first and not plain and "next" or kind, label = stop.label:sub(1, cut and cut - 1 or -1) }
 		end
 		return list
 	end
 	-- Build 192 has no kind "place", and raises.
 	if not pcall(map.marks, marks("place")) then
-		pcall(map.marks, marks("after"))
+		pcall(map.marks, marks("after", true))
 	end
 end
 

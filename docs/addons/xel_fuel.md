@@ -1,10 +1,11 @@
 # xel_fuel
 
-Fuel for owned vehicles. Each has a tank of its own that driving empties. It keeps its level in the garage and through restarts.
+Fuel for vehicles. Each has a tank of its own that driving empties. An owned one keeps its level in the garage and through restarts.
 
 - Running low: the driver is warned.
 - Empty: the engine stays off until somebody fills the tank.
-- Cars of the street, cars that staff bring with `/car`, and bicycles need no fuel.
+- A car that is nobody's, stolen or brought with `/car`, has something in its tank too (`street`), forgotten when it goes. Anyone can fill it.
+- Bicycles need no fuel.
 
 Needs FasterMP build 193 or later. With an older one, a vehicle goes on with an empty tank, and its driver is told to update.
 
@@ -46,7 +47,7 @@ nothing. It goes to nobody.
 ## The jerrycan
 
 The item `jerrycan` holds 15 litres, for an empty tank by the road. Use it at the wheel, or on foot next to the vehicle. It is
-used up. Anyone can fill any owned vehicle. The tank must have room for all of it.
+used up. Anyone can fill any vehicle. The tank must have room for all of it.
 
 Pumps sell it. So can a shop: add `{ name = "jerrycan", price = 60, max = 2 }` to a list of [`xel_shops`](xel_shops.md).
 
@@ -62,6 +63,7 @@ Pumps sell it. So can a shop: add `{ name = "jerrycan", price = 60, max = 2 }` t
 | `tank` | number | `60` | Litres in a full tank, the same for every vehicle |
 | `perKm` | number | `1.5` | Litres for each kilometre: a tank lasts 40 |
 | `fresh` | number | `100` | Percent in the tank of a vehicle that was never driven with `xel_fuel` |
+| `street.low`, `street.high` | numbers | `20`, `90` | Percent in the tank of a car that is nobody's: at random between the two. `street = nil`: those cars need no fuel |
 | `low` | number | `15` | Percent: the driver is warned |
 | `fastest` | number | `150` | Metres a second. Whoever is further away than that after a second was moved by a script, and uses nothing |
 | `pump.price` | number | `3` | What a litre costs |

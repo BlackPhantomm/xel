@@ -37,7 +37,9 @@ Config.text = {
 		depotPrompt = "Deliver parcels",
 		item = "Parcel",
 		itemHelp = "Somebody waits for it. Worth nothing to anyone else.",
-		helpCommand = "Your round of parcels: what is left, and giving up",
+		helpCommand = "Your round of parcels: what is left, where to go, and giving up",
+		onMap = "On the map",
+		goingTo = "{place}: follow the beam, it is on your map.",
 
 		offer = "A round of parcels",
 		offerHelp = "You have {minutes} minutes, and get the deposit back with each parcel",
@@ -88,7 +90,9 @@ Config.text = {
 		depotPrompt = "Livrer des colis",
 		item = "Colis",
 		itemHelp = "Quelqu'un l'attend. Ne vaut rien pour les autres.",
-		helpCommand = "Votre tournée de colis : ce qui reste, et abandonner",
+		helpCommand = "Votre tournée de colis : ce qui reste, où aller, et abandonner",
+		onMap = "Sur la carte",
+		goingTo = "{place} : suivez le faisceau, il est sur votre carte.",
 
 		offer = "Une tournée de colis",
 		offerHelp = "Vous avez {minutes} minutes, et la caution vous revient avec chaque colis",

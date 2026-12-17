@@ -43,7 +43,7 @@ local function tank_of(v)
 		return tank
 	end
 	if v.street then
-		local low, high = Config.street[1], Config.street[2]
+		local low, high = Config.street.low, Config.street.high
 		tanks[v.id] = { plate = "", level = Config.tank * math.random(low, high) / 100, street = true }
 		return tanks[v.id]
 	end
