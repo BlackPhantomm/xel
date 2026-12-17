@@ -120,6 +120,11 @@
         { label: 'Talk to the clerk', icon: 'person' },
       ] });
     },
+    submenu() {
+      send({ action: 'menu', open: true, id: 'm2', back: true, title: 'Standing', items: [
+        { label: 'Looking', right: '26' }, { label: 'Moods', right: '8' }, { label: 'Doing something', right: '64' }, { label: 'Ways of standing', right: '34' },
+      ] });
+    },
     dialog() {
       send({ action: 'dialog', open: true, id: 'd1', title: 'Register this vehicle', text: 'The plate is checked against the city register.', confirm: 'Register', fields: [
         { name: 'plate', label: 'Plate', type: 'text', required: true, min: 2, max: 8, placeholder: '46EEK572' },
@@ -198,6 +203,7 @@
       if (body.lastname === 'Taken') setTimeout(() => send({ action: 'charactersError', text: 'That name is already in use.' }), 500);
       else setTimeout(() => send({ action: 'characters', open: false }), 900);
     },
+    menuBack() { setTimeout(() => SCREENS.menu(), 100); },
     menuSelect() { setTimeout(() => send({ action: 'menu', open: false }), 250); },
     dialogSubmit() { setTimeout(() => send({ action: 'dialog', open: false }), 250); },
     respawn() { setTimeout(() => send({ action: 'death', visible: false }), 300); },

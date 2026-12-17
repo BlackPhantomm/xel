@@ -7,6 +7,16 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
+- **Menus don't stop the player any more.** They walk, drive, look around, talk and write in the chat meanwhile; only the
+  menu's own keys are kept from the game. `hold = true` in `player:menu` keeps them there with the mouse, as before. A menu
+  of a place closes when they walk away from it (`near`, `reach`). Needs FasterMP build 193.
+- **One step back in menus:** Backspace, or B on a controller, goes to the menu before, on the row they came from. Escape
+  closes everything. Scripts whose menus are in loops have it without a change; `back` is for the others.
+  See [menus in menus](docs/xel_core/interface.md#menus-in-menus).
+- Going back works in the garage's impound, the staff of a company and the jobs of `/admin` too.
+- An arrow held down in a menu goes on by itself.
+- Fixed: the page could believe it had the keyboard and ignore the keys.
+- Fixed: without the page, a script whose menu closed because the player went down waited for 15 minutes.
 - Prompts and the death screen show the controller's button (`pad.*`) while a controller is in use, and the key
   again once the keyboard is used.
 - The character list is a scene: someone choosing stands where the character in front was last, or at

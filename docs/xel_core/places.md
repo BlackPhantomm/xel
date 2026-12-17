@@ -121,7 +121,7 @@ name nobody else uses.
 - `type`: `string`. Up to 40 letters, digits, `-` or `_`
 - `def`: `table`. See below
 - `fn`: `function`. `fn(player, place)`, when a player presses the key. You can wait inside. `place` is
-  `{id, type, name, label, x, y, z, heading, data}`
+  `{id, type, name, label, x, y, z, heading, radius, data}`
 
 | In `def` | Type | Meaning |
 |---|---|---|

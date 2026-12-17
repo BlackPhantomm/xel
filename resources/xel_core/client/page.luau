@@ -54,6 +54,8 @@ local function focus()
 		SetNuiFocus(want, want)
 	end
 	set_typing(want)
+	-- A menu that leaves the player free: no focus, only its own keys.
+	MenuKeys.take("page", state.menu ~= nil and not want)
 end
 
 local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
@@ -79,9 +81,7 @@ end)
 function Page.show(action: string, message, takes_mouse: boolean?)
 	message.action = action
 	state[action] = message
-	if takes_mouse then
-		modal[action] = true
-	end
+	modal[action] = takes_mouse or nil
 	send(message)
 	focus()
 end
@@ -95,7 +95,7 @@ function Page.hide(action: string, message)
 end
 
 function Page.isOpen(): boolean
-	return next(modal) ~= nil or TextUI.isOpen()
+	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen()
 end
 
 function Page.notify(n)
@@ -205,7 +205,11 @@ local function ask(kind: string, id: any, def, as_text)
 	asking[kind] = id
 	local message = table.clone(def)
 	message.open, message.id = true, id
-	Page.show(kind, message, kind ~= "progress")
+	local holds = kind == "dialog" or (kind == "menu" and (def.hold == true or not MenuKeys.able()))
+	if kind == "menu" then
+		message.free, message.pad = not holds, Page.onPad
+	end
+	Page.show(kind, message, holds)
 end
 
 net.on("xel:ui:menu", function(id, def)
@@ -249,12 +253,63 @@ function Page.dismiss()
 		net.emit("xel:ui:result", id, false)
 		Page.hide(kind)
 	end
-	TextUI.close()
+	TextUI.dismiss()
 	if modal.inventory then
 		Page.hide("inventory")
 		net.emit("xel:inv:close")
 	end
 end
+
+-- At once, and all of it: the script hears that the player closed it.
+local function shut_menu()
+	local id = asking.menu
+	if id then
+		asking.menu = nil
+		net.emit("xel:ui:result", id, false)
+		Page.hide("menu")
+	end
+end
+
+-- The keys of a menu that leaves the player free. The page has no keyboard then: it is
+-- handed what was pressed.
+local function roaming(): boolean
+	return state.menu ~= nil and next(modal) == nil
+end
+on("tick", function()
+	if not roaming() then
+		return
+	end
+	local keys, pad = MenuKeys.read()
+	if #keys == 0 then
+		return
+	end
+	if Page.works then
+		send({ action = "typed", free = true, keys = keys, pad = pad })
+	elseif table.find(keys, "close") then
+		shut_menu() -- the browser is starting again: they aren't stuck with it
+	end
+end)
+
+-- A menu of a place closes when they walk away from it, and any menu they walk about with
+-- when the game's own map or menu opens, whose keys are its own.
+set_interval(250, function()
+	local def = state.menu or TextUI.menuOpen()
+	if not def then
+		return
+	end
+	local spot, gone = def.near, false
+	if type(spot) == "table" and type(def.reach) == "number" then
+		local self = me()
+		local p = self and player(self.id)
+		gone = p ~= nil and p.pos ~= nil and XEL.distance(spot, p.pos) > def.reach
+	end
+	if gone or (not def.hold and type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen() == true) then
+		shut_menu()
+		if TextUI.menuOpen() then
+			TextUI.dismiss()
+		end
+	end
+end)
 
 ---------------------------------------------------------------------------
 -- What the page sends back
@@ -316,8 +371,13 @@ if has_page then
 	route("menuSelect", function(d)
 		answer("menu", d.id, d.index)
 	end)
+	route("menuBack", function(d)
+		answer("menu", d.id, "back")
+	end)
 	route("menuClose", function(d)
-		answer("menu", d.id, false)
+		if asking.menu and asking.menu == d.id then
+			shut_menu()
+		end
 	end)
 	route("dialogSubmit", function(d)
 		answer("dialog", d.id, type(d.values) == "table" and d.values or {})
@@ -379,6 +439,13 @@ on("tick", function()
 		if input.pressed(k) then
 			return set_pad(false)
 		end
+	end
+end)
+
+-- The keys a menu names follow it too.
+Page.onInput(function()
+	if roaming() then
+		send({ action = "typed", free = true, keys = {}, pad = Page.onPad })
 	end
 end)
 

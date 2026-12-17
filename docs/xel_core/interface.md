@@ -4,6 +4,10 @@ What players have on screen, and how a script puts something there without writi
 
 XEL has one page over the game. It works with the mouse, the keyboard and a controller.
 
+**A menu doesn't stop the player.** They go on walking, driving, looking around, talking and writing in the chat. Only
+the keys of the menu are its own. Forms, questions, the inventory and the characters do hold the player, and show the
+mouse.
+
 ## What the screens do
 
 | Screen | What it is for |
@@ -26,6 +30,29 @@ Colours, corners, name and logo are settings: see [theme](configuration/main.md#
 and forms appear as text, worked with the keys; characters are chosen with
 [`/char`](commands.md#char); messages are drawn by the platform. Only the inventory doesn't open.
 
+## The keys of a menu
+
+| Key | Controller | What it does |
+|---|---|---|
+| Up, Down | D-pad | The row before, the next one. Held down, it goes on |
+| Page up, Page down, Home, End | | Further at once |
+| Enter | A | Chooses |
+| Backspace | B | One step back, to the menu before. In the first menu, closes it |
+| Escape | | Closes everything |
+
+The game doesn't get these keys while a menu is open, nor Left and Right, and gets them back once they are up again. So
+Enter makes nobody jump, the arrows don't take out the phone, and Escape doesn't open the game's own menu. A key that
+does the same as one of them for the game goes on working, such as Shift to run. Keys already held, such as W, are not
+interrupted: someone who walks goes on walking.
+
+A menu closes by itself when the player goes down, opens the game's map, or walks away from the [place](places.md) it
+belongs to. While they write in the chat, the menu waits.
+
+In a menu that holds the player, and in forms, a key held when it opens is let go for the game: they stop. Backspace
+erases in a form; Escape cancels it.
+
+Needs FasterMP build 193. On build 192 every menu holds the player.
+
 ## Asking something
 
 One menu, form or question is open at a time, and one progress bar. A newer one replaces it, and the script that asked
@@ -41,7 +68,7 @@ your limits, even with a modified game.
 ### menu
 
 ```luau
-player:menu(def: MenuDef): (any, MenuItem?)
+player:menu(def: MenuDef): (any, MenuItem?, boolean?)
 ```
 
 Waits. A list to choose from.
@@ -54,14 +81,19 @@ Waits. A list to choose from.
 
 - The `value` of the chosen item, or its place in the list (from 1) when it has none
 - The item itself, as you gave it
-- `nil` when they close it, when time runs out, or for someone who is away
+- `nil` when they close it, go one step back or walk away, when time runs out, or for someone who is away
+- A third value, `true`, when they went one step back
 
 | In `def` | Type | Meaning |
 |---|---|---|
 | `title` | string | Needed |
 | `subtitle` | string | A line under it |
 | `items` | list | Needed |
-| `at` | number | The row it opens on, from 1. For a menu you open again after each choice |
+| `at` | number | The row it opens on, from 1. For a menu you open again after each choice. One they step back to opens on the row they had chosen |
+| `hold` | boolean | `true`: the player can't move meanwhile, and has the mouse |
+| `back` | boolean | Only when XEL can't tell by itself whether there is a menu before this one: see [menus in menus](#menus-in-menus) |
+| `near` | position or `false` | It closes when they are further than `reach` from there. In the function of a place: that place, unless you say otherwise |
+| `reach` | number | In metres. The radius of the place and 3 more, or 5 |
 | `timeout` | number | Seconds before it closes by itself (900) |
 
 | In an item | Type | Meaning |
@@ -92,6 +124,47 @@ XEL.registerCommand("drinks", { playersOnly = true }, function(ctx)
 	end
 end)
 ```
+
+#### Menus in menus
+
+A menu you open after a choice in another is under it, and has a key for going back. You say nothing: XEL follows what
+one thread asks one player. Going back gives `nil`, as closing does, so put the first menu in a loop:
+
+```lua
+XEL.registerCommand("wardrobe", { playersOnly = true }, function(ctx)
+	local colours = { Hats = { "Red", "Blue" }, Shoes = { "Black", "White" } }
+	while true do
+		local kind = ctx.player:menu({ title = "Wardrobe", items = {
+			{ label = "Hats", value = "Hats" },
+			{ label = "Shoes", value = "Shoes" },
+		} })
+		if not kind then
+			return
+		end
+		local items = {}
+		for i, colour in colours[kind] do
+			items[i] = { label = colour, value = colour }
+		end
+		local colour = ctx.player:menu({ title = kind, items = items })
+		if colour then
+			return ctx.reply(`{colour} {kind}`)
+		end
+	end
+end)
+```
+
+- One step back in "Hats": `colour` is `nil`, the loop starts again, and "Wardrobe" opens on the row they came from.
+- Closing it all in "Hats": `colour` is `nil`, the loop starts again, and the menu before gives `nil` without being
+  shown. The script ends. This holds for 2 seconds after they close it.
+
+Menus are told apart by their title. The same title again is the same menu opened again, so give a menu under another a
+title of its own.
+
+| Your script | What to do |
+|---|---|
+| Asks one menu after another without a loop | Put a loop around them. Without one, going back closes it all |
+| Asks questions in a row, with no way back | `back = false`: a new start. Closing one doesn't close the next |
+| Opens a menu after a form, and goes back to the form | `back = true`, and look at the third value |
 
 ### input
 

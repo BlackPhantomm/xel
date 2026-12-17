@@ -314,5 +314,7 @@ net.on("xel:place:use", function(source, id)
 	if not allowed(p, s.character) then
 		return Core.tell(source, "error.not_allowed", nil, "error")
 	end
-	emit("xel:placeUsed", source, public(p))
+	local place = public(p)
+	place.radius = reach - 3
+	emit("xel:placeUsed", source, place)
 end)
