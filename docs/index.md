@@ -25,6 +25,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_banking`](addons/xel_banking.md) | Banks and cash machines |
 | [`xel_garage`](addons/xel_garage.md) | Garages and the impound |
 | [`xel_keys`](addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
+| [`xel_repair`](addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
 | [`xel_shops`](addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |

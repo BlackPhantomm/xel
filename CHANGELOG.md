@@ -9,6 +9,8 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 - `xel_keys`: an owned vehicle starts only for its owner and for those who were lent a key (`/keys`). Lockpicks have a use. Needs
   FasterMP build 194.
+- `xel_repair`: repair kits have a use, and mechanics have work: drivers stop at a workshop, a mechanic names a price, the company
+  gets its share.
 
 ## 0.4.1
 

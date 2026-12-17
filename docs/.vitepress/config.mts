@@ -84,6 +84,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_banking', link: '/addons/xel_banking' },
       { text: 'xel_garage', link: '/addons/xel_garage' },
       { text: 'xel_keys', link: '/addons/xel_keys' },
+      { text: 'xel_repair', link: '/addons/xel_repair' },
       { text: 'xel_shops', link: '/addons/xel_shops' },
       { text: 'xel_society', link: '/addons/xel_society' },
       { text: 'xel_jobs', link: '/addons/xel_jobs' },
