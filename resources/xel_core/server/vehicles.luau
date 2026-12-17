@@ -250,7 +250,7 @@ end
 -- The game paints each car it makes as it likes. What it looks like is read off the first
 -- time (FasterMP build 193), and put back on every time it comes out.
 local function remember_looks(v): boolean
-	if not v.object or type(car_looks) ~= "function" then
+	if not v.object or v.held or type(car_looks) ~= "function" then
 		return false
 	end
 	local looks = car_looks(v.object)
@@ -259,6 +259,26 @@ local function remember_looks(v): boolean
 		return false -- not read by the owner's game yet
 	end
 	v.looks = text
+	return true
+end
+
+-- While a script tries colours and parts on a vehicle that is out, what it looks like isn't
+-- kept: put away in the middle of it, it comes back as it was before. Let go of, it is kept
+-- as it is then. False for a vehicle without papers.
+function Vehicles.holdLooks(object: any, on: boolean): boolean
+	local v = out[object]
+	if not v then
+		return false
+	end
+	if not on then
+		v.held = nil
+	end
+	if remember_looks(v) then
+		save(v)
+	end
+	if on then
+		v.held = true
+	end
 	return true
 end
 
@@ -300,7 +320,7 @@ local function bring_in(v, state: string, fee: number)
 		out[v.object] = nil
 	end
 	known[v.id] = nil
-	v.object, v.holder, v.position = nil, nil, nil
+	v.object, v.holder, v.position, v.held = nil, nil, nil, nil
 	v.state, v.fee = state, fee
 	save(v)
 end

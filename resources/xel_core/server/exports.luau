@@ -3,8 +3,8 @@
 --
 --     local p = call("xel_core", "getPlayer", source)   -- in a FiveM resource: exports.xel_core:getPlayer(source)
 --
--- They only read. What changes something can wait for the database, and such a call can't
--- wait: that is the SDK's work. The tables are copies.
+-- They read, but for holdLooks. What changes something can wait for the database, and such a
+-- call can't wait: that is the SDK's work. The tables are copies.
 
 if type(provide) ~= "function" then
 	return
@@ -69,4 +69,9 @@ end)
 
 provide("getPlaces", function(type_)
 	return Core.places.list(type_)
+end)
+
+-- For a script that tries colours and parts on an owned vehicle: see Vehicles.holdLooks.
+provide("holdLooks", function(object, on)
+	return Core.ready == true and Core.vehicles.holdLooks(object, on == true)
 end)

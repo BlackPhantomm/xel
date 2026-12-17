@@ -1,0 +1,14 @@
+description = "XEL mechanics: repair and customise the vehicle in the workshop, with a quote the client accepts"
+version = "0.5.0"
+server_scripts = ["xel.luau", "config.luau", "parts.luau", "server.luau"]
+client_scripts = ["xel.luau", "client.luau"]
+ui_page = "ui/index.html"
+files = [
+    "ui/index.html",
+    "ui/mechanic.css",
+    "ui/mechanic.js",
+    "ui/fonts/saira-500.woff2",
+    "ui/fonts/saira-500-ext.woff2",
+    "ui/fonts/saira-700.woff2",
+    "ui/fonts/saira-700-ext.woff2",
+]
