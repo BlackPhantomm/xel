@@ -1,5 +1,5 @@
 -- For resources that don't carry the SDK: what the core knows, answered at once through
--- the platform's own calls between resources (sixm after build 192).
+-- the platform's own calls between resources (FasterMP after build 192).
 --
 --     local p = call("xel_core", "getPlayer", source)   -- in a FiveM resource: exports.xel_core:getPlayer(source)
 --

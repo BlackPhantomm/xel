@@ -8,6 +8,17 @@ players join it over the network and send what their games would.
 | `tests/core.test.mjs` | The core: characters, money, items, weapons, going down, restarts, and a server killed in the middle of trades | A server and the test player |
 | `tests/attacks.test.mjs` | Every way in that was once found open: things had twice, rights kept too long, a server killed at any instant with a look at what is on the disk | The same, and Node.js with SQLite inside: 22.13 or later, or 24 |
 | `tests/evening.test.mjs` | Every resource together, as on an evening of play: an admin builds the map, people buy, work, get hurt, and one sends rubbish | The same |
+| `tests/id.test.mjs` | `xel_id`: what the card says, who can be shown it | The same |
+| `tests/radio.test.mjs` | `xel_radio`: who hears what, and when a radio goes off | The same |
+| `tests/report.test.mjs` | `xel_report`: from the player to the staff and back, and who may do what | The same |
+| `tests/bug.test.mjs` | `xel_bug`: reports, the errors of scripts and games, and what reads the list | The same |
+| `tests/keys.test.mjs` | `xel_keys`: who can start a vehicle, lent keys, lockpicks. `tests/cars.mjs` has what it shares with other tests about vehicles | A server and the test player; `LUAU` for its client script |
+| `tests/repair.test.mjs` | `xel_repair`: kits, prices, who is paid, and every way a repair can fall through | A server and the test player |
+| `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
+| `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
+| `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
+| `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
+| `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
@@ -58,6 +69,7 @@ node tests/core.test.mjs
 node tests/core.test.mjs money
 node tests/attacks.test.mjs
 LUAU=path/to/luau node tests/client.test.mjs
+node tests/emotes.test.mjs
 VERBOSE=1 node tests/evening.test.mjs
 ```
 

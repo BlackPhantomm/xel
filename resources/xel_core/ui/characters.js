@@ -53,7 +53,8 @@
   // The player's own body shows it, in the free middle of the screen.
   // preset: a character's own look (clothes and face); a new one has none yet.
   // roll: a new character's outfit at random, a new pick for each number.
-  const preview = (model, preset, roll) => { if (text(model)) UI.post('characterLook', { model: text(model), preset: text(preset) || undefined, roll }); };
+  // pieces: what a character made in the creator is made of, instead of a preset.
+  const preview = (model, preset, roll, pieces) => { if (text(model)) UI.post('characterLook', { model: text(model), preset: text(preset) || undefined, roll, pieces: Array.isArray(pieces) ? pieces : undefined }); };
   let rolls = 0;
   // Whether the game can pick outfits at random and say which (people shown, peds.presets),
   // and the last one it read: {model, roll, preset}.
@@ -223,7 +224,7 @@
     if (index === current || view !== 'pick' || busy || locked()) return;
     current = index;
     pointed = index;
-    preview(person()?.model, person()?.preset);
+    preview(person()?.model, person()?.preset, undefined, person()?.pieces);
     error = '';
     for (const row of panel.querySelectorAll('.row')) row.setAttribute('aria-pressed', String(Number(row.dataset.index) === current));
     drawBelow();
@@ -481,7 +482,7 @@
     view = people.length ? 'pick' : 'create';
     current = Math.max(0, Math.min(current, people.length - 1));
     pointed = -1;
-    if (view === 'pick') preview(person()?.model, person()?.preset);
+    if (view === 'pick') preview(person()?.model, person()?.preset, undefined, person()?.pieces);
     draw();
     if (layer.open) land();
     else layer.show();

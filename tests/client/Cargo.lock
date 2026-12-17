@@ -295,7 +295,7 @@ dependencies = [
 [[package]]
 name = "larp-net"
 version = "0.1.0"
-source = "git+https://github.com/traidy2222/sixm?rev=8b253d1184728660d5cd8cdd1dc79a36f7f18540#8b253d1184728660d5cd8cdd1dc79a36f7f18540"
+source = "git+https://github.com/traidy2222/FasterMP?rev=651d30a2cd53a297ab8a1119b466a198d9c466ef#651d30a2cd53a297ab8a1119b466a198d9c466ef"
 dependencies = [
  "bytes",
  "quinn",

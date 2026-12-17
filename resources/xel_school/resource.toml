@@ -1,0 +1,15 @@
+description = "XEL driving school: the theory test, and a driving test for cars, motorbikes and trucks"
+version = "0.5.0"
+server_scripts = ["xel.luau", "config.luau", "questions.luau", "server.luau"]
+client_scripts = ["xel.luau", "client.luau"]
+ui_page = "ui/index.html"
+files = [
+    "ui/index.html",
+    "ui/school.css",
+    "ui/school.js",
+    "ui/pictures.js",
+    "ui/fonts/barlow-condensed-600.woff2",
+    "ui/fonts/barlow-condensed-600-ext.woff2",
+    "ui/fonts/barlow-condensed-700.woff2",
+    "ui/fonts/barlow-condensed-700-ext.woff2",
+]

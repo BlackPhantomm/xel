@@ -217,7 +217,30 @@ local function pay(player, before, draft): boolean
 	return true
 end
 
+-- Someone with a face of their own is dressed by xel_character, on its screen. True when it took them.
+local PARTS = {
+	jacket = "jacket", top = "top", dress = "whole", legs = "legs", shoes = "shoes", gloves = "wrist", hat = "hat", glasses = "eyes",
+	mask = "face", neck = "neck", piercing = "neck", watch = "wrist", bracelet = "wrist", ring = "wrist",
+}
+local function on_screen(player): boolean
+	local prices = {}
+	for part, slot in PARTS do
+		prices[part] = price_of(slot)
+	end
+	local there, opened = pcall(call, "xel_character", "shop", player.source, prices)
+	if not there and type(call) == "function" and not tostring(opened):find("xel_character", 1, true) then
+		print(`the character screen: {opened}`)
+	end
+	if there and opened == false then
+		player:notify(say("failed"), "error")
+	end
+	return there and opened ~= nil
+end
+
 local function shop(player, place)
+	if on_screen(player) then
+		return
+	end
 	-- The looks of people of the street are sewn on: another body first.
 	if not dressable(player) then
 		if not player:confirm(say("bodyTitle"), say("bodyText")) or not near(player, place) then
@@ -278,7 +301,7 @@ XEL.registerPlaceType("clothing", {
 	label = function() return say("shop") end,
 	prompt = function() return say("shopPrompt") end,
 	icon = "blip_store_clothes",
-	ped = "s_f_x_aa_shopkeeperclothingmid_00", -- who stands there, where sixm can show them
+	ped = "s_f_x_aa_shopkeeperclothingmid_00", -- who stands there, where FasterMP can show them
 	radius = 2,
 }, function(player, place)
 	local source = player.source

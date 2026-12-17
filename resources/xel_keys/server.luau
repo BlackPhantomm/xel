@@ -1,0 +1,393 @@
+-- Who has a key for which owned vehicle. Nobody can be kept out of a car here, so what a
+-- key does is start it: the game of a driver without one is told to keep the engine off.
+--
+-- A key belongs to one outing of a vehicle: it is kept with the car's shared number and
+-- its owner. Stored, sold or brought out again, the vehicle no longer matches, and every
+-- lent key is worth nothing.
+
+local record = player -- the platform's player(id): below, `player` is a character
+local english = Config.text.en
+
+local function say(key: string, values): string
+	local text = (Config.text[XEL.language(Config.locale)] or english)[key] or english[key]
+	return (text:gsub("{(%w+)}", values or {}))
+end
+
+local cars = {} -- shared car number -> papers of the owned vehicle it is
+local rings = {} -- vehicle id -> {object, owner, who = {citizen id -> {name, picked}}}
+local seats = {} -- player number -> {object, held, sent}: who is at a wheel
+local picking = {} -- player number -> true during a try
+
+---------------------------------------------------------------------------
+-- Which vehicles are out, and who may start them
+---------------------------------------------------------------------------
+
+local function learn(v)
+	if v.state == "out" and v.object then
+		cars[v.object] = v
+	end
+end
+
+-- Waits. The papers as they are now; nil once the vehicle isn't that car any more.
+local function refresh(object: number)
+	local old = cars[object]
+	if not old then
+		return nil
+	end
+	local v, reason = XEL.vehicles.get(old.id)
+	if not v and reason ~= "not_found" then
+		return cars[object] -- no answer isn't a no
+	end
+	if not v or v.object ~= object then
+		cars[object] = nil
+		local ring = rings[old.id]
+		if ring and ring.object == object then
+			rings[old.id] = nil
+		end
+		return nil
+	end
+	cars[object] = v
+	return v
+end
+
+-- The keys that are out for this outing of this owner's vehicle.
+local function ring_of(v)
+	local ring = rings[v.id]
+	if not ring or ring.object ~= v.object or ring.owner ~= v.citizenid then
+		ring = { object = v.object, owner = v.citizenid, who = {} }
+		rings[v.id] = ring
+	end
+	return ring
+end
+
+local function has_key(player, v): boolean
+	local job = player.job
+	return v.citizenid == player.citizenid
+		or ring_of(v).who[player.citizenid] ~= nil
+		or (job.onDuty == true and job.type ~= nil and Config.jobs[job.type] == true)
+end
+
+-- The shared car they drive, or nil.
+local function wheel(player): number?
+	local p = player.source and record(player.source)
+	return p and type(p.car) == "table" and p.car.driver == true and p.car.object or nil
+end
+
+-- Tells their game to keep the engine off, or to let go of it.
+local function follow(player)
+	local source = player.source
+	local object = wheel(player)
+	local seat = seats[source]
+	if not seat or seat.object ~= object then
+		if seat and seat.held then
+			net.emit(source, "xel_keys:hold", false)
+		end
+		seat = object and { object = object, held = false, sent = 0 } or nil
+		seats[source] = seat
+	end
+	if not seat then
+		return
+	end
+	local v = cars[object]
+	local hold = v ~= nil and not has_key(player, v)
+	if hold and not seat.told then
+		seat.told = true
+		player:notify(say("noKey"), "warning")
+	end
+	-- Again every second: a game that let go between two seats takes it up again.
+	if hold ~= seat.held or (hold and now() - seat.sent >= 1) then
+		seat.held, seat.sent = hold, now()
+		net.emit(source, "xel_keys:hold", hold)
+	end
+end
+
+set_interval(500, function()
+	for _, player in XEL.getPlayers() do
+		follow(player)
+	end
+end)
+
+-- The papers change without a word when a vehicle is sold or fetched: look again, often
+-- at those somebody drives, now and then at the others.
+local looking, round = false, 0
+set_interval(3000, function()
+	if looking then
+		return
+	end
+	looking = true
+	round += 1
+	XEL.thread(function()
+		local list = {}
+		if round % 20 == 0 then
+			for object in cars do
+				list[object] = true
+			end
+		else
+			for _, seat in seats do
+				list[seat.object] = true
+			end
+		end
+		for object in list do
+			refresh(object)
+		end
+		looking = false
+	end)
+end)
+
+XEL.on("vehicleEntered", function(player, v)
+	learn(v)
+	if player.source then
+		follow(player)
+	end
+end)
+
+-- After a restart of this resource, those already out are known by their owners.
+XEL.on("playerLoaded", function(player)
+	for _, v in player:getVehicles() or {} do
+		learn(v)
+	end
+end)
+
+-- The core started again: every vehicle is back in its garage.
+XEL.on("ready", function()
+	table.clear(cars)
+	table.clear(rings)
+end)
+
+XEL.on("playerUnloaded", function(_, _, source)
+	local seat = seats[source]
+	seats[source], picking[source] = nil, nil
+	if seat and seat.held then
+		net.emit(source, "xel_keys:hold", false)
+	end
+end)
+
+net.on("xel_keys:old", function(source)
+	local player = XEL.getPlayer(source)
+	if player and XEL.cooldown(source, "old", 60) then
+		player:notify(say("old"), "error", 10000)
+	end
+end)
+
+---------------------------------------------------------------------------
+-- /keys
+---------------------------------------------------------------------------
+
+local function able(player): boolean
+	return player.source ~= nil
+		and XEL.getPlayer(player.source) == player
+		and not player.metadata.isDead
+		and not player.metadata.cuffed
+end
+
+-- Waits. Their own vehicle, if it is still theirs and still out.
+local function own(player, id: number)
+	local v = XEL.vehicles.get(id)
+	if not able(player) then
+		player:notify(say("unable"), "error")
+		return nil
+	end
+	if not v or v.citizenid ~= player.citizenid or v.state ~= "out" or not v.object then
+		player:notify(say("notOut"), "warning")
+		return nil
+	end
+	learn(v)
+	return v
+end
+
+local function lend(player, id: number)
+	local items = {}
+	for _, p in XEL.nearbyPlayers(player.source, Config.reach) do
+		table.insert(items, { label = p.fullname, right = `#{p.source}`, value = p })
+	end
+	if #items == 0 then
+		items[1] = { label = say("nobodyNear"), disabled = true }
+	end
+	local target = player:menu({ title = say("lendTo"), items = items })
+	if not target then
+		return
+	end
+	local v = own(player, id)
+	if not v then
+		return
+	end
+	-- Nothing waits from here on.
+	if not table.find(XEL.nearbyPlayers(player.source, Config.reach), target) then
+		return player:notify(say("tooFar", { name = target.fullname }), "error")
+	end
+	local who = ring_of(v).who
+	local have = who[target.citizenid]
+	if have and not have.picked then
+		return player:notify(say("hasOne", { name = target.fullname }), "info")
+	end
+	who[target.citizenid] = { name = target.fullname }
+	player:notify(say("lent", { name = target.fullname, label = v.label }), "success")
+	target:notify(say("borrowed", { name = player.fullname, label = v.label }), "success")
+end
+
+local function take_back(player, id: number, citizenid: string)
+	local v = own(player, id)
+	local who = v and ring_of(v).who
+	local key = who and who[citizenid]
+	if not key then
+		return
+	end
+	who[citizenid] = nil
+	player:notify(say("takenBack", { name = key.name }), "success")
+	local them = XEL.getPlayerByCitizenId(citizenid)
+	if them then
+		them:notify(say("lost", { name = player.fullname, label = v.label }), "warning")
+	end
+end
+
+local function one_vehicle(player, id: number)
+	while able(player) do
+		local v = own(player, id)
+		if not v then
+			return
+		end
+		local items = { { label = say("lend"), description = say("lendHelp"), value = "lend" } }
+		for citizenid, key in ring_of(v).who do
+			-- A forced ignition isn't a key the owner gave: nobody tells them.
+			if not key.picked then
+				table.insert(items, { label = say("takeBack", { name = key.name }), value = { back = citizenid } })
+			end
+		end
+		local choice = player:menu({ title = v.label, subtitle = v.plate, items = items })
+		if not choice then
+			return
+		elseif choice == "lend" then
+			lend(player, id)
+		else
+			take_back(player, id, choice.back)
+		end
+	end
+end
+
+XEL.registerCommand(Config.command, { help = function() return say("help") end, playersOnly = true }, function(ctx)
+	local player = ctx.player
+	if not able(player) then
+		return player:notify(say("unable"), "error")
+	end
+	local list = player:getVehicles()
+	if not list then
+		return player:notify(say("failed"), "error")
+	end
+	local items = {}
+	for _, v in list do
+		if v.state == "out" then
+			table.insert(items, { label = v.label, right = v.plate, value = v.id })
+		end
+	end
+	if #items == 0 then
+		items[1] = { label = say("noneOut"), disabled = true }
+	end
+	local id = player:menu({ title = say("title"), subtitle = say("pickOne"), items = items })
+	if id then
+		one_vehicle(player, id)
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Without a key
+---------------------------------------------------------------------------
+
+-- "240 m to the north-east" of someone.
+local function where(from, at): string
+	local a = record(from.source)
+	local b = at.source and record(at.source)
+	if not a or not b or not a.pos or not b.pos or a.zone ~= b.zone then
+		return say("whereUnknown")
+	end
+	local list = (Config.text[XEL.language(Config.locale)] or english).directions or english.directions
+	-- x grows to the east and y to the north. Clockwise from north, in eighths.
+	local turn = math.deg(math.atan2(b.pos.x - a.pos.x, b.pos.y - a.pos.y))
+	return say("whereKnown", {
+		distance = math.floor(XEL.distance(a.pos, b.pos) / 10 + 0.5) * 10,
+		direction = list[math.floor(turn / 45 + 0.5) % 8 + 1],
+	})
+end
+
+local function alarm(thief, v)
+	-- For other scripts: a dispatch, a camera, an insurance.
+	emit("xel_keys:alarm", thief.source, { id = v.id, plate = v.plate, label = v.label, citizenid = v.citizenid })
+	if Config.lockpick.tells == "" then
+		return
+	end
+	for _, p in XEL.getPlayers() do
+		if p ~= thief and p.job.onDuty and p.job.type == Config.lockpick.tells then
+			local text = say("alarm", { label = v.label, plate = v.plate, where = where(p, thief) })
+			p:notify(text, "warning", 12000)
+			net.emit(p.source, "chat:add", { kind = "system", text = text })
+		end
+	end
+end
+
+local function chance(percent: number): boolean
+	return math.random() * 100 < percent
+end
+
+-- The vehicle they could force now, or nil and what to tell them.
+local function target_of(player)
+	local object = wheel(player)
+	if not able(player) then
+		return nil, "unable"
+	elseif not object then
+		return nil, "notAtWheel"
+	end
+	local v = cars[object]
+	if not v or has_key(player, v) then
+		return nil, "noNeed"
+	end
+	return v
+end
+
+XEL.registerUsableItem("lockpick", function(player)
+	local source, rule = player.source, Config.lockpick
+	if picking[source] then
+		return
+	end
+	local v, no = target_of(player)
+	if not v then
+		return player:notify(say(no), "warning")
+	end
+	if not XEL.cooldown(source, "lockpick", rule.pause) then
+		return player:notify(say("slowDown"), "warning")
+	end
+	if chance(rule.alarm) then
+		alarm(player, v)
+	end
+	picking[source] = true
+	local done = player:progress({ label = say("picking"), ms = rule.ms })
+	if player.source then
+		picking[source] = nil
+	end
+	if not done then
+		return player:notify(say("stopped"), "warning")
+	end
+	local object = v.object
+	v, no = target_of(player)
+	if not v or v.object ~= object then
+		return player:notify(say(no or "notAtWheel"), "warning")
+	end
+	-- The lockpick first: handed to a friend meanwhile, it opens nothing.
+	local broken = chance(rule.breaks)
+	if broken then
+		if not player:removeItem("lockpick", 1) then
+			return player:notify(say("failed"), "error")
+		end
+		player:notify(say("broke"), "warning")
+	elseif not player:hasItem("lockpick") then
+		return player:notify(say("failed"), "error")
+	end
+	if not chance(rule.chance) then
+		return player:notify(say("notPicked"), "error")
+	end
+	v = refresh(object)
+	if not v or not player.source then
+		return
+	end
+	local who = ring_of(v).who
+	who[player.citizenid] = who[player.citizenid] or { name = player.fullname, picked = true }
+	player:notify(say("picked"), "success")
+end)

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Waits for a version of FasterMP (the new name of sixm) that can make people (`skin.make`).
+Waits for a version of FasterMP that can make people (`skin.make`).
 
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
@@ -23,7 +23,7 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - `player:progress` takes `stop`, a function: the bar goes at once when it gives true.
 - Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
 - Joining is quicker and quiet: that move is one cut.
-- `/wp`: staff go to the waypoint on their map.
+- `/wp`: staff go to the waypoint on their map. `/repair`: the vehicle they drive, as new.
 - The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
 - Fixed: the people who stand at shops were missing after the character list.
 - Fixed: a menu opened from the pockets was under them.
@@ -32,14 +32,33 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 - Documentation: 206 [map icons](docs/xel_core/map-icons.md) of the game, each with its picture, 166 with their name, and why some shrink to a square when you zoom out.
 
+New scripts for everyday roleplay, each in a folder of its own, to take or leave:
+
+- `xel_id`: the ID card, drawn as a card with the character's face, and a paper for each licence. New characters are born with one.
+- `xel_school`: a driving school. The theory test on a tablet, with 40 questions, then a driving test for cars, motorbikes and trucks.
+- `xel_fuel`: tanks that driving empties, pumps and jerrycans, for any vehicle, stolen ones too.
+- `xel_keys`: only those with a key start a vehicle, and keys can be lent.
+- `xel_repair`: a repair kit for the road, and a workshop that pays the mechanics.
+- `xel_radio`: a radio with frequencies, in the chat.
+- `xel_delivery` and `xel_fishing`: two ways to earn a living that anyone can start.
+- `xel_report`: players ask the staff for help, and the staff answer.
+- `xel_bug`: for test servers, `/bug` keeps what is needed to fix a problem. `tools/bugs.mjs` reads them.
+- `xel_ads` and `xel_dice`: adverts, dice and coins.
+
+And in what was there:
+
+- The creator: tattoos, each part of the body, every colour of a garment, and the clothes shop for characters made with it.
+- The character list shows a character from the creator as they are.
+- `/licence` knows `bike` and `truck`.
+
 ## 0.4.1
 
-- An owned vehicle keeps its colour and its parts each time it comes out (sixm build 193).
-- Ready for PostgreSQL, for the version of sixm that will have it. Nothing changes on SQLite.
+- An owned vehicle keeps its colour and its parts each time it comes out (FasterMP build 193).
+- Ready for PostgreSQL, for the version of FasterMP that will have it. Nothing changes on SQLite.
 
 ## 0.4.0
 
-For sixm build 193. On build 192 XEL works as before, without what is new there.
+For FasterMP build 193. On build 192 XEL works as before, without what is new there.
 
 New with build 193:
 
@@ -50,7 +69,7 @@ New with build 193:
 - `/dv` with a radius also takes the game's own traffic and parked cars away.
 - Any resource can ask the core about a player with `call("xel_core", "getPlayer", source)`, without the SDK.
 
-On every version of sixm:
+On every version of FasterMP:
 
 - With the game's own map or menu open, the prompt of a place is gone and its key does nothing.
 - The key of a place no longer sends the player running to the nearest wall: it is also the game's own for taking cover (needs build 193).
@@ -88,12 +107,12 @@ What the first evening in the game asked for.
   coming back, and marked in your pockets.
 - **HUD:** bosses see the company's money; your gang is under your job.
 - **Chat:** held arrow keys go on by themselves, and Ctrl+V pastes.
-- **Map:** the game's own icons, by name, for when sixm lets scripts choose them.
+- **Map:** the game's own icons, by name, for when FasterMP lets scripts choose them.
 - `/kill`, `/openinv me`, and a call to 911 also reaches its caller when they are on duty.
 
 ## 0.1.0
 
-The first version. For build 192 of sixm. Tested on a real sixm server with scripted players, and played in the game
+The first version. For build 192 of FasterMP. Tested on a real FasterMP server with scripted players, and played in the game
 for the first time on 15 December 2026: see the status in the README for what is still to be tried.
 
 - **Chat:** `xel_chat`, speech by distance under the character's name, typed without a click.

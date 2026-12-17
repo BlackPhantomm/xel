@@ -327,7 +327,7 @@ await test('one setting puts the whole server in French', async () => {
     p.emit('xel:inv:open');
     const items = await until('the inventory', () => p.inventory?.player.items);
     const names = items.map(i => i.label).sort().join(',');
-    if (names !== 'Baguette,Eau,Téléphone') throw new Error(names);
+    if (names !== 'Baguette,Carte d\'identité,Eau,Téléphone') throw new Error(names);
     if (p.data.job.label !== 'Sans emploi') throw new Error(p.data.job.label);
     p.say('/place add bank central');
     await until('the place', () => p.places?.length === 1);

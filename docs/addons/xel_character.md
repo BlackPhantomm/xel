@@ -1,6 +1,6 @@
 # xel_character
 
-The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos and an outfit, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
+The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches and jewellery, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
 ::: warning Needs a version of FasterMP that can make people
 It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of FasterMP has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
@@ -12,7 +12,20 @@ It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no release
 - The player is out of sight meanwhile, and someone stands in for them: made again at each choice, in about a second. The player is made once, at the end.
 - Drag to turn the person, use the wheel to zoom. **Before** shows who they were when the screen opened, **Undo** goes one step back, **Random** picks someone.
 - The look stays with the character: after a death, after coming back, on every restart.
-- Nobody is ever undressed: underwear, a top, trousers and shoes are always there.
+- Nobody is ever undressed: underwear, a top, trousers and shoes are always there. A dress takes the place of the top and the trousers.
+- In the **Tattoos** and **Body** tabs the person wears light clothes, so that the skin shows, and turns to the side of the tattoo. Their own clothes are back in the other tabs.
+- One women's jacket can't be worn with a one-piece: the last of the two that is chosen stays.
+- A garment has one picture, for its style. When it has other colours, a bar at the bottom offers them.
+- Nails, and tattoos on the hands, can be chosen too. Toenails only show in open shoes.
+- Some tops can only be worn one way or another: outside the trousers, tucked in, open. They are worn outside and closed where they can be.
+
+## The body
+
+Weight, muscle, shoulders, chest, belly, arms, forearms, bottom, thighs and calves, each in steps from least to most. Women also have the lift of the chest and the width of the hips: on the man's body these two change nothing one can see, so they are left out.
+
+## The clothes shop
+
+Someone with a face of their own who goes to a [clothes shop](xel_clothing.md) gets this screen, with the clothes and extras only. The prices are the shop's, and what is new is paid at the end. Who leaves without paying has their own clothes back.
 
 ## Where it happens
 

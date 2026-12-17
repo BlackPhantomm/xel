@@ -1,0 +1,72 @@
+/* A tablet of the driving school. What it shows is made like the road: green direction signs, yellow
+   warning signs, and a road along the bottom that the car follows, one dash for each question. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-600.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-600-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+0300-036F, U+1E00-1EFF, U+2020, U+20A0-20C0; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/barlow-condensed-700.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/barlow-condensed-700-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+0300-036F, U+1E00-1EFF, U+2020, U+20A0-20C0; }
+:root { --green: #0f5f43; --green-2: #0a4733; --yellow: #f6c328; --ink: #1c2126; --paper: #eceff0; --road: #3b4147; --good: #1f8a4c; --bad: #c2352b; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { font-size: min(1.48148vh, .83333vw); background: transparent; }
+body { height: 100vh; overflow: hidden; background: transparent; user-select: none; cursor: default; color: var(--ink);
+  font: 600 1.5rem/1.2 "Barlow Condensed", "Bahnschrift Condensed", "Arial Narrow", sans-serif; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+
+#tablet { position: fixed; left: 50%; top: 50%; width: 72rem; height: 50rem; transform: translate(-50%, -50%); padding: 1.75rem; border-radius: 2.75rem;
+  background: linear-gradient(150deg, #34383d, #15181b 40%, #0d0f11); box-shadow: 0 2rem 5rem rgb(0 0 0 / .6), inset 0 0 0 .125rem #4a5057; animation: lift .32s cubic-bezier(.2, .8, .3, 1); }
+#tablet::after { content: ""; position: absolute; left: .75rem; top: 50%; width: .4375rem; height: .4375rem; border-radius: 50%; background: #2c3f55; box-shadow: inset 0 0 .125rem #88a9cc; }
+@keyframes lift { from { transform: translate(-50%, -42%) rotate(-1.5deg); opacity: 0; } }
+#screen { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 1.25rem; background: var(--paper); }
+
+header { display: flex; align-items: center; gap: 1.25rem; height: 5rem; padding: 0 1.75rem; background: var(--green); color: #fff; box-shadow: inset 0 0 0 .1875rem var(--green), inset 0 0 0 .3125rem rgb(255 255 255 / .85); flex: none; }
+header h1 { font-size: 2.125rem; font-weight: 700; line-height: 1; }
+header .count { margin-left: auto; font-size: 1.625rem; }
+header .leave { padding: .5rem 1rem; border-radius: .5rem; font-size: 1.25rem; background: rgb(255 255 255 / .16); }
+header .leave:hover { background: rgb(255 255 255 / .3); }
+
+.ask { display: grid; grid-template-columns: 22rem 1fr; gap: 2.5rem; flex: 1; min-height: 0; padding: 2rem 2.25rem 1.25rem; align-items: center; }
+.sign { position: relative; width: 22rem; height: 22rem; display: grid; place-items: center; }
+.sign::before { content: ""; position: absolute; inset: 3.1rem; transform: rotate(45deg); border-radius: 1.5rem; background: var(--yellow); box-shadow: inset 0 0 0 .5rem var(--yellow), inset 0 0 0 .8125rem var(--ink), 0 .75rem 1.5rem rgb(0 0 0 / .18); }
+.sign svg { position: relative; width: 10.75rem; height: 10.75rem; fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.sign svg .f { fill: var(--ink); stroke: none; }
+.sign svg .y { fill: var(--yellow); stroke: none; }
+.sign svg .r { fill: var(--bad); stroke: none; }
+h2 { font-size: 2.25rem; font-weight: 700; line-height: 1.12; margin-bottom: 1.5rem; text-wrap: balance; }
+.answers { display: grid; gap: .875rem; }
+.answer { display: flex; align-items: center; gap: 1.125rem; min-height: 4.25rem; width: 100%; padding: .625rem 1.25rem .625rem .75rem; border-radius: .625rem; background: #fff; box-shadow: inset 0 0 0 .125rem #c6cccf; font-size: 1.5625rem; transition: transform .1s; }
+.answer b { display: grid; place-items: center; flex: none; width: 2.875rem; height: 2.875rem; border-radius: .5rem; background: var(--green); color: #fff; font-size: 1.625rem; }
+.answer:not([disabled]):hover, .answer:focus-visible { box-shadow: inset 0 0 0 .1875rem var(--green); transform: translateX(.375rem); outline: none; }
+.answer[disabled] { cursor: default; }
+.told .answer { opacity: .45; }
+.told .answer.good { opacity: 1; background: var(--good); color: #fff; box-shadow: none; }
+.told .answer.good b { background: #fff; color: var(--good); }
+.told .answer.bad { opacity: 1; background: var(--bad); color: #fff; box-shadow: none; }
+.told .answer.bad b { background: #fff; color: var(--bad); }
+
+/* The time left, along the top of the question. */
+.time { height: .5rem; background: #d3d8da; flex: none; }
+.time i { display: block; height: 100%; background: var(--yellow); transform-origin: 0 50%; animation: run linear forwards; }
+@keyframes run { from { transform: scaleX(1); } 80% { background: var(--yellow); } to { transform: scaleX(0); background: var(--bad); } }
+.told .time i { animation-play-state: paused; }
+
+.road { position: relative; display: flex; align-items: center; gap: .75rem; height: 5.5rem; padding: 0 2.25rem; background: var(--road); flex: none; box-shadow: inset 0 .25rem 0 #fff3, inset 0 -.25rem 0 #fff3; }
+.road i { flex: 1; height: .5rem; border-radius: .125rem; background: #fff; opacity: .9; }
+.road i.good { background: #59d38a; }
+.road i.bad { background: #ff7a6e; }
+.road svg { position: absolute; top: .6875rem; width: 6.5rem; height: 4.125rem; transform: translateX(-50%); transition: left .7s cubic-bezier(.5, 0, .2, 1); }
+
+.end { display: grid; grid-template-columns: 22rem 1fr; gap: 2.5rem; flex: 1; min-height: 0; padding: 2rem 2.25rem; }
+.score { display: grid; place-content: center; justify-items: center; gap: .75rem; border-radius: 1rem; background: var(--bad); color: #fff; text-align: center; box-shadow: inset 0 0 0 .375rem var(--bad), inset 0 0 0 .5625rem #fffc; }
+.score.good { background: var(--green); box-shadow: inset 0 0 0 .375rem var(--green), inset 0 0 0 .5625rem #fffc; }
+.score strong { font-size: 7rem; line-height: .9; }
+.score span { font-size: 1.625rem; max-width: 17rem; }
+.review { display: flex; flex-direction: column; min-height: 0; }
+.review h2 { margin-bottom: 1rem; }
+.review ul { flex: 1; overflow: auto; padding: 0 .75rem 0 0; list-style: none; display: grid; gap: .875rem; align-content: start; }
+.review li { padding-left: 1rem; border-left: .3125rem solid var(--yellow); }
+.review li p { font-size: 1.375rem; opacity: .75; }
+.review li strong { font-size: 1.5rem; }
+.go { align-self: flex-end; margin-top: 1.25rem; padding: .875rem 2rem; border-radius: .625rem; background: var(--green); color: #fff; font-size: 1.625rem; font-weight: 700; }
+.go:hover, .go:focus-visible { background: var(--green-2); outline: .1875rem solid var(--yellow); outline-offset: .1875rem; }
+::-webkit-scrollbar { width: .5rem; } ::-webkit-scrollbar-thumb { background: #b4bbbf; border-radius: 1rem; }
+@media (prefers-reduced-motion: reduce) { #tablet { animation: none; } .road svg, .answer { transition: none; } }

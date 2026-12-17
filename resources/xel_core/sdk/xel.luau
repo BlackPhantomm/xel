@@ -23,8 +23,60 @@ XEL = {
 -- Waiting
 ---------------------------------------------------------------------------
 
+-- An error goes to the log, and to `xel_bug` where it runs: the log of a player's game is on
+-- their PC, where nobody who could mend it would read it.
+-- The same error once a minute, and thirty different ones: an error on every frame stays small.
+local told, distinct = {}, 0
+local function tell(reason: any)
+	local text = tostring(reason):sub(1, 600)
+	local before = told[text]
+	if resource == "xel_bug" or (before and now() - before < 60) or (not before and distinct >= 30) then
+		return
+	end
+	if not before then
+		distinct += 1
+	end
+	told[text] = now()
+	if CLIENT then
+		pcall(net.emit, "xel:bug:error", resource, text, VERSION)
+	else
+		pcall(emit, "xel:bug:error", resource, text, VERSION)
+	end
+end
+
 local function report(reason: any)
 	print("error: " .. tostring(reason))
+	tell(reason)
+end
+
+-- What the platform calls by itself (events, timers) is watched too. The error goes on as before.
+local function watched(fn)
+	if type(fn) ~= "function" then
+		return fn -- the platform says what is wrong with it
+	end
+	return function(...)
+		local result = table.pack(pcall(fn, ...))
+		if not result[1] then
+			tell(result[2])
+			error(result[2], 0)
+		end
+		return table.unpack(result, 2, result.n)
+	end
+end
+do
+	local on_, hear, later, every = on, net.on, set_timeout, set_interval
+	function on(name, fn)
+		return on_(name, watched(fn))
+	end
+	net.on = function(name, fn)
+		return hear(name, watched(fn))
+	end
+	function set_timeout(ms, fn)
+		return later(ms, watched(fn))
+	end
+	function set_interval(ms, fn)
+		return every(ms, watched(fn))
+	end
 end
 
 -- Runs `fn` so that it may wait. An error inside is printed, not lost.
@@ -1045,6 +1097,7 @@ function XEL.registerCommand(name: string, def, fn)
 		local ctx = context(source)
 		local who = ctx.player
 		if source ~= 0 then
+			emit("xel:command", source, name) -- its name only: what follows may be private
 			local allowed = not limited
 				or is_admin(source)
 				or (who ~= nil and def.permission ~= nil and who:can(def.permission))

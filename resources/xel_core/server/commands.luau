@@ -386,6 +386,14 @@ staff("wp", "Go to the waypoint on your map", {}, function(ctx)
 	net.emit(ctx.source, "xel:body:waypoint", L("error.no_waypoint"))
 end)
 
+staff("repair", "Repair the vehicle you drive", {}, function(ctx)
+	if not ctx.player then
+		return ctx.reply(L("error.offline"))
+	end
+	net.emit(ctx.source, "xel:body:repair", { done = L("repair.done"), no = L("repair.no") })
+	log(ctx, "repaired their vehicle")
+end)
+
 staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
 	local at = a.player:position()
 	if not ctx.isConsole and at then

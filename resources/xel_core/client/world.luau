@@ -1,5 +1,5 @@
 -- What XEL puts in the world around the player: a mark on the ground at places, and the
--- people who stand there. Both are new in sixm after build 192: without them nothing is
+-- people who stand there. Both are new in FasterMP after build 192: without them nothing is
 -- drawn here, and the prompt on the screen does its work as before.
 
 World = {}
@@ -10,7 +10,12 @@ local MARKS, PEOPLE = 16, 16 -- what the game draws at once
 
 local drawn = {} -- the ids of the marks on the ground
 local standing = "" -- who stands where, as one text
+local there = {} -- the same people: place id -> true
 local asked_at = -10
+local alone = false -- a screen shows the player from near: nobody stands in the picture
+net.on("xel:client:alone", function(on)
+	alone = on == true
+end)
 
 -- The `most` nearest of `list` within `reach` metres.
 local function nearest(list, at, reach: number, most: number)
@@ -66,7 +71,9 @@ end
 local function stand(list, at)
 	local people = {}
 	for _, place in list do
-		if place.ped then
+		local d = place.ped and XEL.distance(place, at)
+		-- Nobody appears in the spot where the player is: only once they have stepped aside.
+		if d and not (alone and d < 5) and (there[place.id] or d > 1.2) then
 			table.insert(people, place)
 		end
 	end
@@ -76,8 +83,9 @@ local function stand(list, at)
 	table.sort(people, function(a, b)
 		return a.id < b.id
 	end)
-	local out, key = {}, ""
+	local out, key, ids = {}, "", {}
 	for i, place in people do
+		ids[place.id] = true
 		out[i] = { x = place.x, y = place.y, z = place.z, heading = (place.heading or 0) % 360, model = place.ped }
 		key ..= `{place.x},{place.y},{place.z},{place.heading},{place.ped};`
 	end
@@ -87,7 +95,7 @@ local function stand(list, at)
 	asked_at = now()
 	local called, ok = pcall(peds.place, out)
 	if called and ok then
-		standing = key
+		standing, there = key, ids
 	elseif not called then
 		standing = key -- a bad value stays bad: don't ask again for it
 		print("people at places: " .. tostring(ok))

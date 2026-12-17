@@ -1,0 +1,535 @@
+-- Fuel for vehicles, owned or taken in the street. The tank is emptied by the way the server sees the driver go;
+-- nothing a player's game says about fuel is asked for or believed.
+--
+-- The core has no room for data of others in a vehicle's papers, so the levels are in this
+-- resource's own database, by the number of the vehicle. The plate is kept beside it: the
+-- number of a vehicle that was deleted can be given to a new one, which then starts fresh.
+
+local record = player -- the platform's player(id): below, `player` is a character
+local english = Config.text.en
+
+local function texts()
+	return Config.text[XEL.language(Config.locale)] or english
+end
+
+local function say(key: string, values): string
+	return ((texts()[key] or english[key]):gsub("{(%w+)}", values or {}))
+end
+
+-- The core's short reason, in words.
+local function why(reason): string
+	local list = texts().reasons or english.reasons
+	return list[tostring(reason)] or english.reasons[tostring(reason)] or list.other
+end
+
+---------------------------------------------------------------------------
+-- Tanks
+---------------------------------------------------------------------------
+
+local cars = {} -- shared car number -> papers of the owned vehicle it is; `position` is kept fresh
+local tanks = {} -- vehicle id -> {plate, level, saved}
+local reading = {} -- vehicle id -> true while its tank is read
+
+db.run("CREATE TABLE IF NOT EXISTS xel_fuel(id INTEGER PRIMARY KEY, plate TEXT NOT NULL, level DOUBLE PRECISION NOT NULL)", {}, function(_, problem)
+	if problem then
+		print("the levels can't be kept: " .. tostring(problem))
+	end
+end)
+
+-- The tank of a vehicle once it is read; nil until then.
+local function tank_of(v)
+	local tank = tanks[v.id]
+	if tank or reading[v.id] then
+		return tank
+	end
+	if v.street then
+		local low, high = Config.street.low, Config.street.high
+		tanks[v.id] = { plate = "", level = Config.tank * math.random(low, high) / 100, street = true }
+		return tanks[v.id]
+	end
+	reading[v.id] = true
+	db.all("SELECT plate, level FROM xel_fuel WHERE id = ?", { v.id }, function(rows, problem)
+		reading[v.id] = nil
+		if problem or not rows then
+			return print(`the tank of vehicle {v.id} can't be read: {problem}`) -- asked again in a second
+		end
+		local row = rows[1]
+		local level = if row and row.plate == v.plate then tonumber(row.level) else nil
+		tanks[v.id] = {
+			plate = v.plate,
+			level = math.clamp(level or Config.tank * Config.fresh / 100, 0, Config.tank),
+			saved = level,
+		}
+	end)
+	return nil
+end
+
+-- Writes those that changed, 50 at a time: the platform takes 64 in one go.
+local function save(only: number?)
+	local batch, now_saved = {}, {}
+	local function flush()
+		if #batch == 0 then
+			return
+		end
+		local done = now_saved
+		db.transaction(batch, function(ok, problem)
+			if not ok then
+				return print(`levels not saved: {problem}`) -- and tried again with the next ones
+			end
+			for id, level in done do
+				if tanks[id] then
+					tanks[id].saved = level
+				end
+			end
+		end)
+		batch, now_saved = {}, {}
+	end
+	for id, tank in tanks do
+		if not tank.street and (only == nil or only == id) and (not tank.saved or math.abs(tank.level - tank.saved) > 0.01) then
+			table.insert(batch, {
+				query = "INSERT INTO xel_fuel(id, plate, level) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET plate = excluded.plate, level = excluded.level",
+				values = { id, tank.plate, tank.level },
+			})
+			now_saved[id] = tank.level
+			if #batch == 50 then
+				flush()
+			end
+		end
+	end
+	flush()
+end
+
+on("resource_stopping", function()
+	save()
+end)
+
+local function learn(v)
+	if v.state == "out" and v.object and not Config.without[v.model:lower()] then
+		cars[v.object] = v
+		tank_of(v)
+	end
+end
+
+-- Waits. False once the vehicle isn't that car any more: stored, fetched, gone.
+local function still_out(object: number): boolean
+	local old = cars[object]
+	if not old then
+		return false
+	end
+	if old.street then
+		if car_model(object) == old.model then
+			return true
+		end
+		cars[object], tanks[old.id] = nil, nil
+		return false
+	end
+	local v, reason = XEL.vehicles.get(old.id)
+	if (v and v.object == object) or (not v and reason ~= "not_found") then
+		return true
+	end
+	cars[object] = nil
+	return false
+end
+
+---------------------------------------------------------------------------
+-- Driving
+---------------------------------------------------------------------------
+
+local trips = {} -- player number -> {object, pos, zone, at, held, warned}
+local drivers = {} -- shared car number -> player number: one driver counts, whatever others say
+
+local function leave(source: number)
+	local trip = trips[source]
+	if not trip then
+		return
+	end
+	trips[source] = nil
+	if drivers[trip.object] == source then
+		drivers[trip.object] = nil
+	end
+	if trip.held then
+		net.emit(source, "xel_fuel:hold", false)
+	end
+	local v = cars[trip.object]
+	if v then
+		save(v.id)
+	end
+end
+
+local function liters(level: number): string
+	return string.format("%d", math.floor(level + 0.5))
+end
+
+-- A car nobody owns, driven for two seconds: by then the core has said whose it is, if anyone's.
+local since = {} -- player number -> {object, at}
+local function stranger(source: number, object: number)
+	local s = since[source]
+	if not s or s.object ~= object then
+		since[source] = { object = object, at = now() }
+	elseif now() - s.at >= 2 and type(car_model) == "function" then
+		local model = car_model(object)
+		if model and not Config.without[model:lower()] then
+			-- A shared number is never the number of a papers' row: below zero, they can't meet.
+			cars[object] = { id = -object, street = true, object = object, model = model, plate = "" }
+		end
+	end
+end
+
+local function follow(player)
+	local source = player.source
+	local p = record(source)
+	local object = p and p.pos and type(p.car) == "table" and p.car.driver == true and p.car.object or nil
+	local trip = trips[source]
+	if trip and trip.object ~= object then
+		leave(source)
+		trip = nil
+	end
+	if object and not cars[object] and Config.street then
+		stranger(source, object)
+	end
+	local v = object and cars[object]
+	if not v or (drivers[object] and drivers[object] ~= source) then
+		return
+	end
+	drivers[object] = source
+	if not trip then
+		trip = { object = object, pos = p.pos, zone = p.zone, at = now() }
+		trips[source] = trip
+	end
+	local tank = tank_of(v)
+	local way, time = XEL.distance(p.pos, trip.pos), now() - trip.at
+	if tank and p.zone == trip.zone and way <= Config.fastest * time + 5 then
+		tank.level = math.max(0, tank.level - way / 1000 * Config.perKm)
+	end
+	trip.pos, trip.zone, trip.at = p.pos, p.zone, now()
+	v.position, v.zone = p.pos, p.zone
+	if not tank then
+		return
+	end
+
+	local empty = tank.level <= 0
+	if empty then
+		if trip.warned ~= "empty" then
+			trip.warned = "empty"
+			player:notify(say("empty"), "error")
+		end
+	elseif tank.level > Config.tank * Config.low / 100 then
+		trip.warned = nil
+	elseif not trip.warned then
+		trip.warned = "low"
+		player:notify(say("low", { level = liters(tank.level) }), "warning")
+	end
+	-- Again every second: a game that let go between two seats takes it up again.
+	if empty or trip.held then
+		trip.held = empty
+		net.emit(source, "xel_fuel:hold", empty)
+	end
+end
+
+set_interval(1000, function()
+	for _, player in XEL.getPlayers() do
+		follow(player)
+	end
+end)
+
+set_interval(30000, function()
+	save()
+end)
+
+-- Forgets the vehicles that went back to their garage.
+set_interval(60000, function()
+	XEL.thread(function()
+		local out = {}
+		for object, v in table.clone(cars) do
+			if still_out(object) then
+				out[v.id] = true
+			end
+		end
+		for id, tank in table.clone(tanks) do
+			if not out[id] and (tank.street or tank.saved == tank.level) then
+				tanks[id] = nil
+			end
+		end
+	end)
+end)
+
+XEL.on("vehicleEntered", function(_, v)
+	if not cars[v.object] or cars[v.object].street then
+		learn(v)
+	end
+end)
+
+-- After a restart of this resource, those already out are known by their owners.
+XEL.on("playerLoaded", function(player)
+	for _, v in player:getVehicles() or {} do
+		if v.object and (not cars[v.object] or cars[v.object].street) then
+			learn(v)
+		end
+	end
+end)
+
+-- The core started again: every vehicle is back in its garage.
+XEL.on("ready", function()
+	table.clear(cars)
+end)
+
+XEL.on("playerUnloaded", function(_, _, source)
+	leave(source)
+end)
+
+net.on("xel_fuel:old", function(source)
+	local player = XEL.getPlayer(source)
+	if player and XEL.cooldown(source, "old", 60) then
+		player:notify(say("old"), "error", 10000)
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Filling
+---------------------------------------------------------------------------
+
+local function able(player): boolean
+	return player.source ~= nil
+		and XEL.getPlayer(player.source) == player
+		and not player.metadata.isDead
+		and not player.metadata.cuffed
+end
+
+-- The owned vehicle they drive, or nil and what to tell them. "noCar": they are on foot.
+local function driven(player)
+	local p = player.source and record(player.source)
+	if not p or type(p.car) ~= "table" then
+		return nil, "noCar"
+	elseif not p.car.driver then
+		return nil, "notDriver"
+	end
+	local v = cars[p.car.object]
+	if not v then
+		return nil, "noFuel"
+	end
+	return v
+end
+
+local filling = {} -- vehicle id -> true: one thing at a time goes into a tank
+
+-- Runs `fn` with the tank for itself, let go of even if it fails.
+local function alone(player, v, fn)
+	if filling[v.id] then
+		return player:notify(say("busy"), "warning")
+	end
+	filling[v.id] = true
+	local ok, problem = pcall(fn)
+	filling[v.id] = nil
+	if not ok then
+		error(problem, 0)
+	end
+end
+
+local function pour(v, tank, litres: number)
+	tank.level = math.min(Config.tank, tank.level + litres)
+	tanks[v.id] = tank
+	save(v.id)
+end
+
+-- Waits. How they pay, or nil.
+local function account_for(player, title: string, price: number): string?
+	local ways = {}
+	for _, account in Config.accounts do
+		local have = player:getMoney(account)
+		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account })
+	end
+	return (player:menu({ title = title, subtitle = XEL.money(price), items = ways }))
+end
+
+local function at_pump(player, place): boolean
+	local no
+	if not able(player) then
+		no = "unable"
+	elseif not player:isNear(place, math.max(Config.pump.reach, (tonumber(place.data.radius) or 0) + 3)) then
+		no = "walkedAway"
+	end
+	if no then
+		player:notify(say(no), "warning")
+	end
+	return no == nil
+end
+
+local function fill(player, place, v, litres: number, price: number)
+	local total = math.ceil(litres * price)
+	local title = say("fill", { litres = litres })
+	local account = account_for(player, title, total)
+	if not account or not at_pump(player, place) then
+		return
+	end
+	alone(player, v, function()
+		local from = record(player.source).pos
+		if not player:progress({ label = say("filling"), ms = math.max(1500, litres * Config.pump.ms) }) then
+			return player:notify(say("stopped"), "warning")
+		end
+		if not at_pump(player, place) then
+			return
+		end
+		if driven(player) ~= v or XEL.distance(record(player.source).pos, from) > 2 then
+			return player:notify(say("moved"), "warning")
+		end
+		local tank = tank_of(v)
+		if not tank or Config.tank - tank.level < litres then
+			return player:notify(say("full"), "warning")
+		end
+		local ok, reason = player:removeMoney(account, total, say("reason"))
+		if not ok then
+			return player:notify(why(reason), "error")
+		end
+		-- Paid. Nobody else can fill this tank meanwhile, so it still fits.
+		pour(v, tank, litres)
+		player:notify(say("filled", { litres = litres, price = XEL.money(total) }), "success")
+	end)
+end
+
+local function buy_can(player, place)
+	local price = Config.jerrycan.price
+	local account = account_for(player, say("buyCan"), price)
+	if not account or not at_pump(player, place) then
+		return
+	end
+	local ok, reason = player:buy({ { name = "jerrycan", count = 1, price = price } }, account, say("can"))
+	player:notify(ok and say("bought") or why(reason), ok and "success" or "error")
+end
+
+XEL.registerPlaceType("fuel", {
+	label = function() return say("place") end,
+	prompt = function() return say("prompt") end,
+	icon = "blip_store_gas_station",
+	radius = 6,
+	fields = { price = "what a litre costs here (else pump.price)" },
+}, function(player, place)
+	local price = tonumber(place.data.price)
+	if not price or price ~= price or price <= 0 or price > 1000000 then
+		price = Config.pump.price
+	end
+	local v, no = driven(player)
+	local tank = v and tank_of(v)
+	if v and not tank then
+		return player:notify(say("wait"), "warning")
+	end
+	local items = {}
+	if tank then
+		local room = math.floor(Config.tank - tank.level)
+		if room >= 1 then
+			table.insert(items, { label = say("fill", { litres = room }), right = XEL.money(math.ceil(room * price)), icon = "fuel", value = room })
+			table.insert(items, { label = say("some"), icon = "drop", value = "some" })
+		else
+			table.insert(items, { label = say("full"), disabled = true })
+		end
+	end
+	if Config.jerrycan.price then
+		table.insert(items, { label = say("buyCan"), right = XEL.money(Config.jerrycan.price), value = "can" })
+	end
+	if #items == 0 or (no and no ~= "noCar") then
+		return player:notify(say(no or "full"), "warning")
+	end
+	-- What a litre costs, with the cents a place may ask.
+	local each = if price % 1 == 0 then XEL.money(price) else (XEL.shared.config.currency or "$") .. string.format("%.2f", price)
+	local gauge = tank and say("gauge", { level = liters(tank.level), tank = Config.tank }) .. " " or ""
+	local choice = player:menu({ title = place.label, subtitle = gauge .. say("priceHelp", { price = each }), items = items })
+	if not choice or not at_pump(player, place) then
+		return
+	end
+	if choice == "can" then
+		return buy_can(player, place)
+	end
+	local litres = choice
+	if choice == "some" then
+		local room = math.floor(Config.tank - tank.level)
+		if room < 1 then
+			return player:notify(say("full"), "warning")
+		end
+		local form = player:input({
+			title = say("some"),
+			fields = { { name = "litres", label = say("litres", { price = each }), type = "number", min = 1, max = room, default = math.min(10, room), required = true } },
+		})
+		if not form or not at_pump(player, place) then
+			return
+		end
+		litres = form.litres
+	end
+	fill(player, place, v, litres, price)
+end)
+
+---------------------------------------------------------------------------
+-- The jerrycan
+---------------------------------------------------------------------------
+
+XEL.registerItem("jerrycan", {
+	label = function() return say("can") end,
+	description = function() return say("canHelp", { litres = Config.jerrycan.litres }) end,
+	weight = Config.jerrycan.weight,
+})
+
+-- The vehicle they drive, or the closest one beside them; nil and what to tell them.
+local function beside(player)
+	if not able(player) then
+		return nil, "unable"
+	end
+	local v, no = driven(player)
+	if v or no ~= "noCar" then
+		return v, no
+	end
+	local me = record(player.source)
+	local best, least = nil, Config.jerrycan.reach
+	for _, one in cars do
+		local d = XEL.distance(one.position, me.pos)
+		if d <= least and (one.zone or 0) == me.zone then
+			best, least = one, d
+		end
+	end
+	return best, "noCar"
+end
+
+XEL.registerUsableItem("jerrycan", function(player)
+	local rule = Config.jerrycan
+	local v, no = beside(player)
+	if not v then
+		return player:notify(say(no), "warning")
+	end
+	-- Its place in the list may be old: it can have gone home since.
+	if not still_out(v.object) then
+		return player:notify(say("noCar"), "warning")
+	end
+	alone(player, v, function()
+		local tank = tank_of(v)
+		if not tank then
+			return player:notify(say("wait"), "warning")
+		elseif Config.tank - tank.level < rule.litres then
+			return player:notify(say("full"), "warning")
+		end
+		local spot = v.position
+		if not player:progress({ label = say("filling"), ms = rule.ms }) then
+			return player:notify(say("stopped"), "warning")
+		end
+		if not still_out(v.object) or beside(player) ~= v or XEL.distance(v.position, spot) > 2 then
+			return player:notify(say("moved"), "warning")
+		end
+		-- First the can, then what is in it.
+		local ok, reason = player:removeItem("jerrycan", 1)
+		if not ok then
+			return player:notify(why(reason), "error")
+		end
+		pour(v, tank, rule.litres)
+		player:notify(say("poured", { litres = rule.litres }), "success")
+	end)
+end)
+
+---------------------------------------------------------------------------
+-- The gauge
+---------------------------------------------------------------------------
+
+XEL.registerCommand(Config.command, { help = function() return say("help") end, playersOnly = true }, function(ctx)
+	local p = record(ctx.source)
+	local v = p and type(p.car) == "table" and cars[p.car.object]
+	local tank = v and tank_of(v)
+	if not tank then
+		return ctx.player:notify(say("noFuel"), "info")
+	end
+	ctx.player:notify(say("gauge", { level = liters(tank.level), tank = Config.tank }), "info")
+end)

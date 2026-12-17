@@ -63,10 +63,21 @@ function Sessions.staffChanged(user_id: number, group: string)
 	end
 end
 
+-- The pieces of a character made with xel_character's creator, to show and make them whole; nil for
+-- the others, and without that resource.
+local function pieces_of(sex: string, model: any, metadata): { string }?
+	local look = type(metadata) == "table" and metadata.look
+	if type(look) ~= "table" or type(model) ~= "string" then
+		return nil
+	end
+	local pieces = call("xel_character", "pieces", sex, model, look)
+	return type(pieces) == "table" and #pieces > 0 and pieces or nil
+end
+
 -- Waits. The character list, as the page shows it.
 local function list_characters(s)
 	local rows, why = Core.db.all(
-		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.model, c.preset, c.job, c.job_grade, c.last_played, c.x, c.y, c.z,
+		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.model, c.preset, c.metadata, c.job, c.job_grade, c.last_played, c.x, c.y, c.z,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'cash') AS cash,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'bank') AS bank
 			FROM xel_characters c WHERE c.user_id = ? AND c.deleted_at IS NULL ORDER BY c.id LIMIT ?]],
@@ -79,6 +90,7 @@ local function list_characters(s)
 	for i, row in rows do
 		row = Core.db.plain(row)
 		local job = Core.registry.jobOf(row.job, row.job_grade, false)
+		local ok, metadata = pcall(json.decode, row.metadata)
 		out[i] = {
 			citizenid = row.citizenid,
 			fullname = row.firstname .. " " .. row.lastname,
@@ -90,6 +102,7 @@ local function list_characters(s)
 			lastPlayed = row.last_played,
 			model = row.model,
 			preset = row.preset,
+			pieces = ok and pieces_of(row.sex, row.model, metadata) or nil,
 			place = row.x and row.y and row.z and { x = row.x, y = row.y, z = row.z } or nil,
 		}
 	end
@@ -341,6 +354,7 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 		position = not resumed and (c.position or Core.spawnPoint or Config.characters.spawn) or nil,
 		model = not resumed and c.model or nil,
 		preset = not resumed and c.preset or nil,
+		pieces = not resumed and pieces_of(c.sex, c.model, c.metadata) or nil,
 		dead = Config.death.rejoinDead and c.metadata.isDead == true,
 	})
 	if not Config.death.rejoinDead and c.metadata.isDead then
@@ -353,11 +367,12 @@ end
 -- `id`: the spawn's number. `preset`: the key of the look they have, kept the first
 -- time (the look they chose in the list, or the one the game gave them). Only a look,
 -- so a lie costs nothing.
-net.on("xel:spawned", function(source, id, preset)
+net.on("xel:spawned", function(source, id, preset, made)
 	local s = Core.sessions[source]
 	if s and s.character and not s.settled and id == s.spawnId then
 		share(source, s, id)
 		s.settled = true
+		net.emit(source, "xel:client:placed", made == true) -- for the resources that change their body
 		Core.weapons.restore(source, s)
 		local c = s.character
 		if not c.preset and c.model and type(preset) == "string" and #preset == 8 and preset:match("^%x+$") then

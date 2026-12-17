@@ -11,7 +11,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **Taking ammunition away** | A script can add bullets to the weapon in hand, not remove any or count them. A weapon comes with what the game gives it |
 | **Choosing the colour of a car** | The game picks one when a vehicle is new. It keeps it from then on (build 193), but nobody can choose another yet |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
-| **Locking a car** | Anyone can get in. `vehicleEntered` tells a script who did |
+| **Locking a car** | Anyone can get in. With [`xel_keys`](addons/xel_keys.md), only those with a key can start it. `vehicleEntered` tells a script who got in |
 | **Two vehicles out for one person** | When a script gives a player another car, FasterMP takes the empty one before away. XEL sends it back to its garage |
 | **Reading a player's health on the server** | The server knows "down" and "not down", because the player's game says so. It can ask for full health, not read it |
 | **Trusting who hurt whom** | The player's own game reports it. XEL passes it on as a hint |
@@ -36,7 +36,7 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 
 ## Limits of XEL itself, for now
 
-- Mechanics, taxi drivers and car dealers have a job, but no work to do yet.
-- Phones, radios, lockpicks, ropes and repair kits are items without a use. Scripts can give them one.
+- Taxi drivers and car dealers have a job, but no work to do yet.
+- Phones, lockpicks and ropes are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
 - Handcuffs stop fighting, aiming and using things, not walking or driving.

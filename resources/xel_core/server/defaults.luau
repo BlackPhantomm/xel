@@ -12,7 +12,7 @@ local Defaults = {
 	hudShift = 0,
 	start = {
 		money = { cash = 500, bank = 2500, dirty = 0 },
-		items = { { name = "water", count = 2 }, { name = "bread", count = 2 }, { name = "phone", count = 1 } },
+		items = { { name = "water", count = 2 }, { name = "bread", count = 2 }, { name = "phone", count = 1 }, { name = "idcard", count = 1 } },
 		job = { name = "unemployed", grade = 0 },
 	},
 	characters = {
