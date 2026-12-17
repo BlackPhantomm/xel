@@ -10,8 +10,8 @@
   // ---------------------------------------------------------------- list menu
 
   const menu = document.getElementById('menu');
-  let shown = null; // {id, items, cursor, busy, rows, place, error}
-  const menuLayer = UI.layer(menu, 30, { key: onMenuKey, focus: () => UI.focus(menu.querySelector('.rows')) });
+  let shown = null; // {id, items, cursor, busy, back, free, rows, place, error}
+  const menuLayer = UI.layer(menu, 30, { key: onMenuKey, steps: true, focus: () => { if (!shown?.free) UI.focus(menu.querySelector('.rows')); } });
 
   UI.handlers.menu = (message) => {
     if (!message.open) {
@@ -20,7 +20,10 @@
     }
     const items = list(message.items);
     const keep = shown && shown.id === message.id ? shown.cursor : -1;
-    shown = { id: message.id, items, cursor: -1, busy: false };
+    // `back`: another menu led here. `free`: the player walks about meanwhile, so the page has neither the
+    // keyboard nor the mouse, and asks for neither.
+    shown = { id: message.id, items, cursor: -1, busy: false, back: message.back === true, free: message.free === true };
+    if (shown.free) UI.setInput(message.pad ? 'pad' : 'keys');
     const drawn = (item) => Object.hasOwn(ICONS, text(item.icon)) || Object.hasOwn(ART, text(item.icon));
     const pictures = items.some(drawn);
     shown.rows = items.map((item, i) => h('div', {
@@ -35,14 +38,15 @@
     shown.place = h('span', { class: 'place' });
     shown.error = h('p', { class: 'error', role: 'alert', hidden: true });
     menu.replaceChildren(
-      h('header', {}, h('h1', { id: 'menu-title' }, text(message.title)), text(message.subtitle) ? h('p', {}, text(message.subtitle)) : null),
+      h('header', {}, h('h1', { id: 'menu-title' }, text(message.title)), shown.place, text(message.subtitle) ? h('p', {}, text(message.subtitle)) : null),
       h('div', { class: 'rows', role: 'listbox', tabindex: 0, 'aria-labelledby': 'menu-title' },
         items.length ? shown.rows : h('p', { class: 'say' }, t('menu_empty'))),
       shown.error,
-      h('footer', {}, UI.hint('accept', t('menu_select')), 
-        h('button', { tabindex: -1, onclick: closeMenu }, UI.cap('back'), icon('cross'), t('menu_close')), shown.place));
+      h('footer', {}, UI.hint('accept', t('menu_select')),
+        shown.back ? h('button', { tabindex: -1, 'aria-label': `${t('menu_back')} (${t('key_erase_long')})`, onclick: goBack }, UI.cap('erase'), icon('left'), t('menu_back')) : null,
+        h('button', { tabindex: -1, onclick: closeMenu }, shown.back ? UI.cap('escape', t('key_back')) : UI.cap('back'), icon('cross'), t('menu_close'))));
     menuLayer.show();
-    if (document.activeElement !== menu.querySelector('.rows') && UI.isFront(menuLayer)) UI.focus(menu.querySelector('.rows'));
+    if (!shown.free && document.activeElement !== menu.querySelector('.rows') && UI.isFront(menuLayer)) UI.focus(menu.querySelector('.rows'));
     const start = [keep, number(message.at, 0) - 1].find((i) => i >= 0 && isOpen(i));
     moveTo(start ?? items.findIndex((_, i) => isOpen(i)));
   };
@@ -77,7 +81,8 @@
   }
 
   function onMenuKey(action) {
-    if (action === 'back') closeMenu();
+    if (action === 'escape') closeMenu();
+    else if (action === 'back' || action === 'erase') goBack();
     else if (action === 'accept') choose();
     else if (action === 'up') walk(-1);
     else if (action === 'down') walk(1);
@@ -101,6 +106,17 @@
     mine.error.hidden = false;
   }
 
+  // To the menu before. This one stays until that one comes, so nothing blinks. The first one just closes.
+  function goBack() {
+    const mine = shown;
+    if (mine.busy) return;
+    if (!mine.back) { closeMenu(); return; }
+    mine.busy = true;
+    UI.post('menuBack', { id: mine.id });
+    setTimeout(() => { if (shown === mine) hideMenu(); }, PATIENCE);
+  }
+
+  // All of it, however deep.
   function closeMenu() {
     if (shown.busy) return; // already answered
     const { id } = shown;

@@ -113,6 +113,15 @@ await test('the money is spent while they choose: the bill stays', async () => {
   same((await rows(bob)).items.length, 1, 'bills');
 });
 
+await test('/bills: one step back, and all of it closed', async () => {
+  await rows(mia); await mia.choose('Bills you wrote'); await mia.choose('Bob Dale');
+  same((await mia.back()).def.title, 'Bills you wrote', 'from a bill');
+  same((await mia.back()).def.title, 'Bills', 'from the bills they wrote');
+  await mia.choose('Bills you wrote'); await mia.choose('Bob Dale'); await mia.shut();
+  await rows(bob); await bob.choose('^Mechanic');
+  same((await bob.back()).def.title, 'Bills', 'from paying'); await bob.shut();
+});
+
 await test('cancelled by the writer and by the boss, not by others; paid and cancelled at once', async () => {
   await s.run(`setmoney ${bob.id} cash 1000`);
   let from = bob.events.length;

@@ -696,14 +696,100 @@ function Player:notify(text: string, type_: string?, ms: number?)
 	end
 end
 
+-- The way through menus. One asked for after a choice in another, in the same thread, is
+-- under it: there the player has a key for one step back, and a key that closes it all.
+-- Scripts say nothing of it. A step back is nil, as closing always was, and a script whose
+-- menus are in loops shows the one before again by itself. When they close it all, those
+-- before answer nil too, without being shown.
+local trails = setmetatable({}, { __mode = "k" }) -- thread -> its trail
+
+-- `place`: where the thread began, if it was at a place.
+local function trail_of(source: number)
+	local co = coroutine.running()
+	local trail = trails[co]
+	if not trail or trail.source ~= source then
+		trail = { source = source, menus = {}, after = nil, left = 0, at = 0, place = nil }
+		if coroutine.isyieldable() then
+			trails[co] = trail
+		end
+	end
+	return trail
+end
+
+local function follow(trail, fn, ...)
+	XEL.thread(function(...)
+		trails[coroutine.running()] = trail
+		fn(...)
+	end, ...)
+end
+
+local AT_ONCE = 2 -- seconds in which a script comes back to the menus before
+
+-- Where a menu called `title` is on the trail.
+local function find(trail, title: string): number?
+	for i, m in trail.menus do
+		if m.title == title then
+			return i
+		end
+	end
+	-- After a step back it is the one before, whatever it is called now.
+	return trail.after == "back" and math.max(#trail.menus, 1) or nil
+end
+
+-- The row they had chosen in it, if they step back to it.
+local function chosen_before(trail, title: string): number?
+	local m = trail.after == "back" and trail.menus[find(trail, title)]
+	return m and m.row or nil
+end
+
+-- How deep it is, from 1. Nil: it was just closed along with the others.
+local function enter(trail, title: string): number?
+	local menus = trail.menus
+	if trail.after == "closed" then
+		if trail.left > 0 and now() - trail.at < AT_ONCE then
+			trail.left -= 1
+			trail.at = now()
+			return nil
+		end
+		table.clear(menus)
+	end
+	local depth = find(trail, title) or #menus + 1
+	for i = #menus, depth + 1, -1 do
+		menus[i] = nil
+	end
+	menus[depth] = { title = title }
+	return depth
+end
+
+local function leave(trail, row: number?, back: boolean)
+	local menus = trail.menus
+	if row then
+		trail.after = "choice"
+		if #menus > 0 then
+			menus[#menus].row = row
+		end
+	elseif back then
+		trail.after = "back"
+		menus[#menus] = nil
+	else
+		trail.after, trail.left, trail.at = "closed", math.max(#menus - 1, 0), now()
+	end
+end
+
 -- player:menu({title="Garage", items={{label="Tulip", value=1, right="$50"}, ...}})
 -- Waits for the choice: returns its value (or its place in the list) and the item;
--- nil when they close it, or after def.timeout seconds (15 minutes unless given).
+-- nil when they close it, or after def.timeout seconds (15 minutes unless given). A third
+-- value is true when they went one step back rather than closed it all.
 -- An item with onSelect has it called first. `at`: the row it opens on, from 1.
+-- The player goes on walking meanwhile; `hold = true` keeps them there, with the mouse.
+-- `near`: a position, or false; further than `reach` metres from it the menu closes. In
+-- what a place runs, that is the place, unless said otherwise.
+-- `back`: true if there is something before this menu that the trail can't know of. False
+-- if there isn't: a new start, as the next question of a test is.
 local PAGE = 60
 
 -- The rows from `first`, with a way to the rest: a page's message has a limit.
-local function page_of(def, first: number)
+local function page_of(def, first: number, at: number)
 	local n = #def.items
 	local items = {}
 	if first > 1 then
@@ -712,31 +798,36 @@ local function page_of(def, first: number)
 	for i = first, math.min(n, first + PAGE - 1) do
 		local item = table.clone(def.items[i])
 		item.value = if item.value ~= nil then item.value else i
+		item._row = i
 		table.insert(items, item)
 	end
 	if first + PAGE <= n then
 		table.insert(items, { label = `{first + PAGE}-{math.min(n, first + 2 * PAGE - 1)} / {n}`, icon = "right", page = first + PAGE })
 	end
-	local at = def.at and def.at >= first and def.at < first + PAGE and def.at - first + (if first > 1 then 2 else 1) or nil
-	return { title = def.title, subtitle = def.subtitle, timeout = def.timeout, items = items, at = at }
+	local at = at >= first and at < first + PAGE and at - first + (if first > 1 then 2 else 1) or nil
+	local page = table.clone(def)
+	page.items, page.at = items, at
+	return page
 end
 
 function Player:menu(def, cb)
 	if not self.source then
 		return nil
 	end
+	local trail, title = trail_of(self.source), tostring(def.title)
+	local at = def.at or chosen_before(trail, title) or 1
 	if #def.items > PAGE + 2 then
 		if cb then
-			XEL.thread(function()
+			follow(trail, function()
 				cb(self:menu(def))
 			end)
 			return
 		end
-		local first = ((XEL.int(def.at or 1, 1, #def.items) or 1) - 1) // PAGE * PAGE + 1
+		local first = ((XEL.int(at, 1, #def.items) or 1) - 1) // PAGE * PAGE + 1
 		while self.source do
-			local value, item = self:menu(page_of(def, first))
+			local value, item, back = self:menu(page_of(def, first, at))
 			if not item or not item.page then
-				return value, item
+				return value, item, back
 			end
 			first = item.page
 		end
@@ -752,12 +843,30 @@ function Player:menu(def, cb)
 			disabled = item.disabled,
 		}
 	end
+	if def.back == false then
+		table.clear(trail.menus)
+		trail.after = nil
+	end
+	local depth = enter(trail, title)
+	if not depth then
+		if cb then
+			follow(trail, cb, nil)
+		end
+		return nil
+	end
+	local before = def.back
+	if before == nil then
+		before = depth > 1
+	end
 	local function choose(index)
 		local i = XEL.int(index, 1, #def.items)
 		local item = i and def.items[i]
 		if not item or item.disabled then
-			return nil
+			local back = index == "back" and before == true
+			leave(trail, nil, back)
+			return nil, nil, back
 		end
+		leave(trail, item._row or i, false)
 		if item.onSelect then
 			item.onSelect(self, item)
 		end
@@ -766,10 +875,23 @@ function Player:menu(def, cb)
 		end
 		return i, item
 	end
-	local public = { title = def.title, subtitle = def.subtitle, items = shown, at = XEL.int(def.at or 1, 1, #def.items) }
+	local near = def.near
+	if near == nil then
+		near = trail.place
+	end
+	local public = {
+		title = def.title,
+		subtitle = def.subtitle,
+		items = shown,
+		at = XEL.int(at, 1, #def.items),
+		back = before == true,
+		hold = def.hold == true,
+		near = near and { x = near.x, y = near.y, z = near.z } or nil,
+		reach = near and (tonumber(def.reach) or (tonumber(near.radius) or 2) + 3) or nil,
+	}
 	if cb then
 		ask(self.source, "xel:ui:menu", public, function(index)
-			XEL.thread(function()
+			follow(trail, function()
 				cb(choose(index))
 			end)
 		end, def.timeout)
@@ -1327,7 +1449,7 @@ on("xel:placeUsed", function(source, place)
 	local p = online[source]
 	if p then
 		if places[place.type] then
-			XEL.thread(places[place.type], p, place)
+			follow({ source = source, menus = {}, left = 0, at = 0, place = place }, places[place.type], p, place)
 		end
 		fire("placeUsed", p, place)
 	end

@@ -18,6 +18,19 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - The body has twelve measures for women and ten for men, each in steps from least to most.
 - The clothes shop dresses people with a face of their own: on the character screen, at the shop's prices.
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
+- **Menus don't stop the player any more.** They walk, drive, look around, talk and write in the chat meanwhile; only the
+  menu's own keys are kept from the game. `hold = true` in `player:menu` keeps them there with the mouse, as before. A menu
+  of a place closes when they walk away from it (`near`, `reach`). Needs FasterMP build 193.
+- **One step back in menus:** Backspace, or B on a controller, goes to the menu before, on the row they came from. Escape
+  closes everything. Scripts whose menus are in loops have it without a change; `back` is for the others.
+  See [menus in menus](docs/xel_core/interface.md#menus-in-menus).
+- Going back works in the garage's impound, the staff of a company and the jobs of `/admin` too.
+- So do `/ads`, `/bills`, `/bugs`, `/id`, `/reports`, `/keys`, the pumps and the driving school. A form of the pump that is
+  cancelled goes back to its menu.
+- In a menu, which row one is on stands beside the title: the line at the bottom has room for three keys.
+- An arrow held down in a menu goes on by itself.
+- Fixed: the page could believe it had the keyboard and ignore the keys.
+- Fixed: without the page, a script whose menu closed because the player went down waited for 15 minutes.
 - Prompts and the death screen show the controller's button (`pad.*`) while a controller is in use, and the key
   again once the keyboard is used.
 - The character list is a scene: someone choosing stands where the character in front was last, or at

@@ -151,9 +151,9 @@ local function change_grade(player, office, member)
 			})
 		end
 	end
-	local level, item = player:menu({ title = member.fullname, subtitle = say("changeGrade"), items = items })
+	local level, item = player:menu({ title = say("changeGrade"), subtitle = member.fullname, items = items })
 	if not level then
-		return
+		return "back"
 	end
 	local who = subordinate(player, office, member.citizenid)
 	if not who then
@@ -172,7 +172,7 @@ end
 
 local function dismiss(player, office, member)
 	if not player:confirm(say("dismiss"), say("confirmDismiss", { name = member.fullname })) then
-		return
+		return "back"
 	end
 	local who = subordinate(player, office, member.citizenid)
 	if not who then
@@ -206,17 +206,17 @@ local function staff(player, office)
 		if not member or not in_charge(player, office) then
 			return
 		end
-		local action = player:menu({
-			title = member.fullname,
-			subtitle = member.gradeLabel,
-			items = {
-				{ label = say("changeGrade"), value = change_grade },
-				{ label = say("dismiss"), value = dismiss },
-			},
-		})
-		if action and in_charge(player, office) then
-			action(player, office, member)
-		end
+		local action
+		repeat -- what can be done with them, until it is done or they step back
+			action = player:menu({
+				title = member.fullname,
+				subtitle = member.gradeLabel,
+				items = {
+					{ label = say("changeGrade"), value = change_grade },
+					{ label = say("dismiss"), value = dismiss },
+				},
+			})
+		until not action or not in_charge(player, office) or action(player, office, member) ~= "back"
 	end
 end
 
