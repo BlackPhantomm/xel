@@ -199,6 +199,7 @@ Locales.fr = {
 	["ui.outfit_none"] = "—",
 	["ui.outfit_random"] = "Une autre personne",
 	["ui.person_coming"] = "Chargement du personnage…",
+	["ui.world_loading"] = "Arrivée en ville…",
 	["ui.sex_m"] = "Homme",
 	["ui.sex_f"] = "Femme",
 	["ui.dob_day"] = "Jour",

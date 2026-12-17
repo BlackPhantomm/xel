@@ -50,6 +50,7 @@ Config = {
 			heading = 123.2,
 			camera = { distance = 4, height = -0.5, side = 0.7, fov = 40 },
 		},
+		skyCamera = true, -- to the scene and into the world: the game's own camera, up through the clouds (false: a black screen)
 		logoutSeconds = 10, -- /logout takes this long, standing still (0: at once)
 		fightSeconds = 60, -- no /logout for this long after a hit given or taken
 		switchSeconds = 30, -- after /logout, this long before a character can be played again

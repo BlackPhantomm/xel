@@ -71,6 +71,7 @@ const DEFAULT_STRINGS = {
   "outfit_none": "—",
   "outfit_random": "Another person",
   "person_coming": "Loading character…",
+  "world_loading": "Entering the city…",
   "sex_m": "Male",
   "sex_f": "Female",
   "dob_day": "Day",

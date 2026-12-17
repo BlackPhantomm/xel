@@ -500,16 +500,19 @@
     else coming.hidden = true;
   }
 
-  // Black, with a spinner in the middle, while their game moves them to the scene or
-  // into the world: nothing of the list shows over it.
-  const loading = h('div', { id: 'loading', hidden: true, 'aria-busy': 'true' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }));
+  // Black while their game moves them to the scene or into the world, or `clear` while it
+  // shows the trip itself from the clouds. Either way nothing of the list shows.
+  const loading = h('div', { id: 'loading', hidden: true, 'aria-busy': 'true' });
   document.body.append(loading);
   let loadingTimer = 0;
   UI.handlers.loading = (message) => {
     clearTimeout(loadingTimer);
     if (message.on) {
+      if (!message.clear) loading.replaceChildren(h('div', {}, brand(), h('p', {}, t('world_loading'))));
+      else loading.replaceChildren();
       loading.hidden = false;
       loading.classList.remove('going');
+      loading.classList.toggle('clear', message.clear === true);
       // Never left on: the game would say when it is done, unless something went wrong.
       loadingTimer = setTimeout(() => UI.handlers.loading({ on: false }), 60000);
     } else if (!loading.hidden) {

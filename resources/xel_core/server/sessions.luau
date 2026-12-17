@@ -183,6 +183,7 @@ function Sessions.scene()
 		at = at,
 		wait = wait,
 		heading = num(spot.heading, 0, -720, 720),
+		sky = Config.characters.skyCamera ~= false,
 		camera = {
 			distance = num(cam.distance, 4, 0.5, 30),
 			height = num(cam.height, 0, -10, 10),

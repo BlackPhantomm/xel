@@ -65,8 +65,13 @@ end
 
 -- A move in one cut: never the game's sky camera (up, across, down, with its sound),
 -- which only made the wait longer behind the loading screen. Older games ignore it.
-local function jump(x: number, y: number, z: number)
-	teleport.to(x, y, z, false, { direct = true })
+-- `sky`: with that camera, for a trip seen from the clouds and no loading screen.
+local function jump(x: number, y: number, z: number, sky: boolean?)
+	if sky then
+		teleport.to(x, y, z)
+	else
+		teleport.to(x, y, z, false, { direct = true })
+	end
 end
 
 -- Whether they stand at `at`: a few metres across, and not still above it on the way.
@@ -81,13 +86,14 @@ local function view_on_them(): boolean
 		return true
 	end
 	local c, p = camera.get(), here()
-	return not c or not p or (math.abs(c.x - p.x) < 20 and math.abs(c.y - p.y) < 20)
+	return not c or not p or (math.abs(c.x - p.x) < 20 and math.abs(c.y - p.y) < 20 and math.abs(c.z - p.z) < 20)
 end
 
 -- `soon`: done once they stand there and see themselves. The platform still holds the move for some
 -- seconds after (checking the ground carries them), which only matters when their
 -- look changes next: a new ped then would end the move and take them back.
-local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?): boolean
+-- `sky`: seen from the clouds; runs once the move has begun, so what hid the wait can go.
+local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?, sky: (() -> ())?): boolean
 	local most = tries or 3
 	for try = 1, most do
 		if still and not still() then
@@ -95,9 +101,12 @@ local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?
 		end
 		-- Never a move with the car: the platform cancels it and puts them back in the seat.
 		if out_of_car() then
-			jump(at.x, at.y, at.z)
+			jump(at.x, at.y, at.z, sky ~= nil)
 		end
 		XEL.wait(500)
+		if sky and teleport.busy() then
+			sky()
+		end
 		wait_for(function()
 			return not teleport.busy() or (soon and near(at, here()) and view_on_them())
 		end, 60)
@@ -384,8 +393,14 @@ function Body.scene(sc)
 		-- With people shown, they wait out of the picture; where that fails (no ground
 		-- there), on the spot themselves, and the list puts looks on them as before.
 		local tried = can_preview and teleport ~= nil
-		previewing = tried and go_to(wait_spot(sc), 14, still, true)
-		local there = previewing or not teleport or go_to(sc.at, tried and 3 or 14, still)
+		-- From the clouds: black only until the move begins, the list kept out of sight.
+		-- Not right after joining: the game takes the view back for itself at that time.
+		local sky = sc.sky and Body.gen > 0 and function()
+			Page.loading(true, true)
+			fade(0, 400)
+		end or nil
+		previewing = tried and go_to(wait_spot(sc), 14, still, true, sky)
+		local there = previewing or not teleport or go_to(sc.at, tried and 3 or 14, still, nil, sky)
 		if gen ~= scene_gen then
 			return
 		end
@@ -432,6 +447,9 @@ end
 
 -- They chose: black until they stand where they play. Asked back if the server says no.
 function Body.leaving()
+	if scene_now and scene_now.sky then
+		return -- the scene stays in sight until the camera goes up
+	end
 	Page.loading(true)
 	fade(1, 250)
 end
@@ -454,37 +472,62 @@ end
 net.on("xel:client:spawn", function(where)
 	Body.gen += 1
 	scene_gen += 1 -- a scene still being set up stops too
-	Look.paused, scene_now = false, nil
-	previewing, preview_wanted, pointed = false, nil, nil
-	preview_placed, Preview.read = nil, nil
+	local sky = scene_on and scene_now ~= nil and scene_now.sky == true and where.position ~= nil
+	local function leave_scene()
+		Look.paused, scene_now = false, nil
+		previewing, preview_wanted, pointed = false, nil, nil
+		preview_placed, Preview.read = nil, nil
+	end
+	if not sky then
+		leave_scene()
+	end
 	local gen = Body.gen
 	local function current(): boolean
 		return gen == Body.gen
 	end
 	XEL.thread(function()
 		Body.placed = false
-		local dark = scene_on or where.position ~= nil
-		if dark then
+		local dark = not sky and (scene_on or where.position ~= nil)
+		if sky then
+			-- The person chosen stands there while their own player, out of the picture,
+			-- becomes them; then up into the clouds. No black screen, nothing to wait for.
+			Page.loading(true, true)
+			Look.paused = false
+			if where.model and skin then
+				become(where.model, preset_of(where.preset))
+			end
+			if not current() then
+				return
+			end
+		elseif dark then
 			fade(1, 250)
 			XEL.wait(300)
 		end
 		-- The camera goes before the move (see Body.scene), under the fade.
 		if type(camera) == "table" and camera.held() then
 			camera.clear(0)
+			if sky then
+				-- FasterMP hands the view back a moment later, and would take it from the
+				-- sky camera too if that had gone up meanwhile.
+				XEL.wait(250)
+			end
 		end
 		-- Their look first, still out of everyone's sight: a new ped during the move
 		-- would end it and take them back. Then the move, done once they stand there.
-		if where.model and skin then
+		if not sky and where.model and skin then
 			become(where.model, preset_of(where.preset))
 		end
 		if not current() then
 			return
 		end
 		if where.position and teleport then
-			go_to(where.position, 10, current, not where.dead)
+			go_to(where.position, 10, current, not where.dead, sky and function() end or nil)
 		end
 		if not current() then
 			return
+		end
+		if sky then
+			leave_scene()
 		end
 		scene_on = false
 		Body.placed = true

@@ -18,10 +18,11 @@ local function send(message)
 	end
 end
 
--- The black loading screen over everything, with a spinner (the move to the scene, a spawn).
+-- The black loading screen over everything (the move to the scene, a spawn).
 -- Kept with the rest, so that a page that only now got ready shows it too (joining).
-function Page.loading(on_: boolean)
-	state.loading = { action = "loading", on = on_ }
+-- `clear`: nothing over the picture, only the list out of sight (the trip through the clouds).
+function Page.loading(on_: boolean, clear: boolean?)
+	state.loading = { action = "loading", on = on_, clear = clear == true }
 	send(state.loading)
 end
 

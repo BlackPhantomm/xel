@@ -172,6 +172,7 @@ Choosing and making a character.
 | `characters.minAge`, `characters.maxAge` | number | `18`, `90` | Ages allowed |
 | `characters.spawn` | table | `nil` | Where characters without a saved position start: `{ x = 0, y = 0, z = 0 }` |
 | `characters.scene` | table or `false` | a rooftop | Where someone choosing a character stands, and the still camera on them: `characters.scene.at` (`{ x, y, z }`), `characters.scene.heading` (degrees), and the camera: `characters.scene.camera.distance` (metres in front), `characters.scene.camera.height` (below them when negative), `characters.scene.camera.side` (positive: they stand right of the middle) and `characters.scene.camera.fov`. `false`: where they are, with the game's camera |
+| `characters.skyCamera` | boolean | `true` | The trips to the scene and into the world are seen through the game's own camera, up through the clouds and down again. `false`: a black screen, in one cut |
 | `characters.logoutSeconds` | number | `10` | How long [`/logout`](../commands.md#logout) takes, standing still. `0`: at once |
 | `characters.fightSeconds` | number | `60` | No `/logout` for this long after a hit given or taken |
 | `characters.switchSeconds` | number | `30` | After a `/logout`, this long before a character can be played again |

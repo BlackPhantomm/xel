@@ -28,6 +28,7 @@ local Defaults = {
 			heading = 123.2,
 			camera = { distance = 4, height = -0.5, side = 0.7, fov = 40 },
 		},
+		skyCamera = true,
 		logoutSeconds = 10,
 		fightSeconds = 60,
 		switchSeconds = 30,
