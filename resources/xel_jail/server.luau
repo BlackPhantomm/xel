@@ -20,6 +20,7 @@ end
 
 for type_, label in { jail = "jail", jail_exit = "exit" } do
 	XEL.registerPlaceType(type_, {
+		icon = "blip_location_prison",
 		label = function() return say(label) end,
 		prompt = function() return say(label) end,
 		hidden = true, -- nobody presses a key there
