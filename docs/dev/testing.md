@@ -10,6 +10,7 @@ players join it over the network and send what their games would.
 | `tests/evening.test.mjs` | Every resource together, as on an evening of play: an admin builds the map, people buy, work, get hurt, and one sends rubbish | The same |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
+| `tests/seats.test.mjs` | `/putin` and `/takeout` of `xel_jobs`: who may, from where, and games that don't do as asked | The same; `LUAU` for its last test |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |

@@ -102,6 +102,39 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 
 **Who may:** `medical`, from grade `treat.grade`
 
+### /putin
+
+```text
+/putin <player>
+```
+
+Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first.
+All three of you have to be close together, and the vehicle has to stand still.
+
+| | Who can be put in |
+|---|---|
+| `law` | Someone in handcuffs, or down |
+| `medical` | The same, and anyone who says yes: the others are asked |
+
+The server only knows where a vehicle is once somebody has sat in it. One that has just come out of a garage counts as soon
+as you have been inside.
+
+Needs FasterMP build 194 in the game of the person who is moved. On an older one the officer is told.
+
+**Who may:** `law` and `medical`, from grade `seat.grade`
+
+**Example:** `/putin 12`
+
+### /takeout
+
+```text
+/takeout <player>
+```
+
+Takes someone out of the vehicle they sit in, in any seat. The same rules.
+
+**Who may:** `law` and `medical`, from grade `seat.grade`
+
 ### /call911
 
 ```text
@@ -160,6 +193,10 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `rescue.items` | list | `defib` (kept), `medkit` | What it takes: the first of these they carry. `keep = true`: not used up |
 | `treat.grade`, `treat.ms` | number | `0`, `4000` | Who may treat, how long |
 | `treat.items` | list | `bandage`, `medkit` | What it takes |
+| `seat.grade`, `seat.ms` | number | `0`, `2500` | Who may put people into vehicles and take them out, how long |
+| `seat.reach` | number | `6` | Metres from the vehicle, for both people, and between them |
+| `seat.seconds` | number | `12` | How long the person's game may try, before the officer reads that it didn't work |
+| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one. `0` is next to the driver, `1` and `2` are in the back |
 | `dispatch.command` | string | `"call911"` | What one types to call for help |
 | `dispatch.call` | list | `{ "law", "medical" }` | Types of jobs that get those calls |
 | `dispatch.down` | list | `{ "medical" }` | Types of jobs told when someone goes down. `{}`: nobody |
@@ -197,6 +234,10 @@ Everything handed out is a line in the console.
 | Open their inventory, use, move or give an item | Walk, drive and fight |
 | Use a bank, a shop, a garage or any other place | |
 | Hand over cash, use the police and ambulance commands | |
+
+Someone in handcuffs who sits in a vehicle has the key to get out kept from them (`input.block`, FasterMP build 193). **Don't
+count on it:** the platform takes the name of that control without promising that the game listens, and nobody has seen it
+work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
 
 The platform gives a server no way to hold a player still: see [limits](../limits.md). Other scripts can read
 the mark and act on it:

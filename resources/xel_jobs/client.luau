@@ -1,0 +1,106 @@
+-- The half of /putin and /takeout that only a player's own game can do: taking a seat and
+-- leaving it. The server asks, and looks for itself what came of it.
+
+local can_seat = type(seat) == "table" and type(seat.put) == "function" and type(seat.leave) == "function"
+
+-- Nil on foot.
+local function in_vehicle(): boolean
+	return car.health() ~= nil
+end
+
+local function wait_for(check, seconds: number): boolean
+	local till = now() + seconds
+	while now() < till do
+		if check() then
+			return true
+		end
+		XEL.wait(200)
+	end
+	return check()
+end
+
+-- The seats of `order` this vehicle has and nobody sits in. All of them when the game
+-- can't say: the platform never takes one that is taken.
+local function free_seats(object: number, order)
+	local vehicle = type(NetToVeh) == "function" and NetToVeh(object) or 0
+	if vehicle == 0 or type(IsVehicleSeatFree) ~= "function" then
+		return order
+	end
+	local free = {}
+	for _, n in order do
+		if IsVehicleSeatFree(vehicle, n) then
+			table.insert(free, n)
+		end
+	end
+	return free
+end
+
+local latest = 0 -- the ticket at work: a newer one ends it
+
+net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
+	if not can_seat then
+		return net.emit("xel_jobs:seat", ticket, "missing")
+	end
+	latest = ticket
+	XEL.thread(function()
+		local till, why = now() + seconds, nil
+		local order_now = free_seats(object, order)
+		if #order_now == 0 then
+			return net.emit("xel_jobs:seat", ticket, "full")
+		end
+		local each = math.max(3, seconds / #order_now)
+		for _, n in order_now do
+			if latest ~= ticket or now() >= till then
+				break
+			end
+			local called, ok, reason = pcall(seat.put, object, n, math.ceil(each))
+			why = not called and tostring(ok) or not ok and reason or nil
+			if called and ok and wait_for(in_vehicle, math.min(each, till - now())) then
+				break
+			end
+		end
+		if latest ~= ticket then
+			return
+		end
+		seat.put(nil) -- or it would put them back once they are taken out
+		if not in_vehicle() then
+			net.emit("xel_jobs:seat", ticket, why or "not seated in time")
+		end
+	end)
+end)
+
+net.on("xel_jobs:takeOut", function(ticket, seconds)
+	if not can_seat then
+		return net.emit("xel_jobs:seat", ticket, "missing")
+	end
+	latest = ticket
+	XEL.thread(function()
+		seat.put(nil)
+		local till, why = now() + seconds, nil
+		-- Refused while they fall or a move is under way: asked again for a while.
+		while latest == ticket and in_vehicle() and now() < till do
+			local ok, reason = seat.leave()
+			why = not ok and reason or nil
+			wait_for(function()
+				return not in_vehicle()
+			end, ok and 4 or 0.5)
+		end
+		if latest == ticket and in_vehicle() then
+			net.emit("xel_jobs:seat", ticket, why or "still inside")
+		end
+	end)
+end)
+
+-- In handcuffs, the key to get out of a vehicle is kept from the game. The platform takes
+-- any name of a control and can't promise that the game listens.
+local blocked = false
+local function follow_cuffs()
+	local cuffed = XEL.player ~= nil and XEL.player.metadata.cuffed == true
+	if cuffed ~= blocked and type(input.block) == "function" then
+		blocked = cuffed
+		pcall(input.block, "INPUT_VEH_EXIT", cuffed)
+	end
+end
+XEL.on("playerLoaded", follow_cuffs)
+XEL.on("playerUpdated", follow_cuffs)
+XEL.on("playerUnloaded", follow_cuffs)
