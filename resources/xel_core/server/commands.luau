@@ -106,7 +106,16 @@ XEL.registerCommand("logout", { help = "Back to your characters", playersOnly = 
 			return from ~= nil and at ~= nil and XEL.distance(from, at) > 0.5
 		end
 		logging_out[source] = true
-		local done = me:progress({ label = L("logout.progress"), ms = seconds * 1000, cancel = false, stop = moved })
+		local done
+		if Config.characters.logoutBar == false then
+			local till = now() + seconds
+			repeat
+				XEL.wait(200)
+				done = now() >= till
+			until done or moved() or Core.sessions[source] ~= s or s.character ~= c
+		else
+			done = me:progress({ label = L("logout.progress"), ms = seconds * 1000, cancel = false, stop = moved })
+		end
 		logging_out[source] = nil
 		-- A long wait: still them, still the same character, still where they were?
 		if Core.sessions[source] ~= s or s.character ~= c then
@@ -367,6 +376,14 @@ staff("heal", "Full health, no hunger or thirst", { { name = "player", type = "p
 		Core.characters.setMeta(c, "thirst", 100)
 	end
 	answer(ctx, ok, why, `{p.fullname} healed`)
+end)
+
+-- Only their game knows where they put it.
+staff("wp", "Go to the waypoint on your map", {}, function(ctx)
+	if not ctx.player then
+		return ctx.reply(L("error.offline"))
+	end
+	net.emit(ctx.source, "xel:body:waypoint", L("error.no_waypoint"))
 end)
 
 staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)

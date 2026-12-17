@@ -16,7 +16,7 @@ everything.
 | | |
 |---|---|
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/hudzone`](#hudzone), [`/char`](#char) |
-| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
@@ -51,9 +51,10 @@ Hands cash to someone next to you, within `money.giveDistance` (5 metres).
 /logout
 ```
 
-Back to your list of characters. You stand still for `characters.logoutSeconds` (10 s) first: moving
-or closing the bar stops it. Not while you are down, in a vehicle, or within `characters.fightSeconds`
-(60 s) of a hit given or taken. Then no character can be played for `characters.switchSeconds` (30 s).
+Back to your list of characters, where you stand. Not while you are down, in a vehicle, or within
+`characters.fightSeconds` (60 s) of a hit given or taken. A server can make it take
+`characters.logoutSeconds`, standing still, and then wait `characters.switchSeconds` before anyone is played
+again. Both are 0.
 
 ### /hudzone
 
@@ -155,6 +156,16 @@ Takes you to them.
 **Who may:** helper
 
 **Example:** `/tpto 12`
+
+### /wp
+
+```text
+/wp
+```
+
+Takes you to the waypoint on your map, out of your vehicle first.
+
+**Who may:** mod
 
 ### /tphere
 

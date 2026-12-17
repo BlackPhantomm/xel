@@ -631,7 +631,7 @@ html:not([data-input="mouse"]) :is(input, .choose, .segments):focus, input:focus
 #person-coming[hidden] { display: none; }
 #person-coming .spinner { width: 1rem; height: 1rem; border-radius: 50%; border: .1875rem solid rgb(255 255 255 / .25);
   border-top-color: #fff; animation: xel-spin .9s linear infinite; }
-#loading.going { opacity: 0; }
+#loading.going { opacity: 0; pointer-events: none; }
 #loading.clear { background: none; }
 #loading > div { display: grid; justify-items: center; gap: 1rem; color: #fff; }
 #loading p { font-size: 1.125rem; color: rgb(255 255 255 / .7); }

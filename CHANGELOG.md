@@ -13,19 +13,24 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 - Prompts and the death screen show the controller's button (`pad.*`) while a controller is in use, and the key
   again once the keyboard is used.
-- The character list is a scene: someone choosing stands at `characters.scene` (a rooftop; `/startspot` sets it in
-  game) under a still camera, behind a loading screen while they are moved. The character pointed at stands there
+- The character list is a scene: someone choosing stands where the character in front was last, or at
+  `characters.scene` (a rooftop; `/startspot` sets it in game) for a new player, under a still camera, behind a loading screen while they are moved. The character pointed at stands there
   as a person of its own (`peds.place`), so going through the list changes no model; Play changes it once.
-- Play and `/logout` go through the clouds, with the game's own camera, instead of a black screen with a spinner.
-  `characters.skyCamera = false`: a black screen, in one cut.
+- Playing the character in front is immediate. One who is somewhere else is reached through the clouds, with the
+  game's own camera, instead of a black screen with a spinner. `characters.skyCamera = false`: a black screen.
 - A character keeps the same clothes and face: the key of the look (`skin.preset`) is saved with them
   (`xel_characters.preset`) and given back on each spawn, in the list and with `/ped`.
 - A new character picks a style and a person of that style, and spawns as that very person.
-- `/logout` takes `characters.logoutSeconds` standing still (a step stops it), never in a car or within
-  `characters.fightSeconds` of a hit; then `characters.switchSeconds` before playing again.
+- `/logout` is never possible in a car or within `characters.fightSeconds` of a hit. A server can make it take
+  `characters.logoutSeconds` standing still (a step stops it, `characters.logoutBar` shows it), and wait
+  `characters.switchSeconds` before playing again.
 - `player:progress` takes `stop`, a function: the bar goes at once when it gives true.
 - Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
 - Joining is quicker and quiet: that move is one cut.
+- `/wp`: staff go to the waypoint on their map.
+- The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
+- Fixed: the people who stand at shops were missing after the character list.
+- Fixed: a menu opened from the pockets was under them.
 - With `characters.isolate`, a new player starts in a world of their own (`set_join_zone`), and joins the others only
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
