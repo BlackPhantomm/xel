@@ -21,6 +21,8 @@ New, on every version:
 - `xel_radio`: the radio, in writing. `/radio 98.5` with the `radio` item, then `/rt` to speak. Frequencies 1 to 3.9 are kept for
   the police and the ambulance on duty.
 - `xel_report`: `/report` asks the staff for help. `/reports` shows them who waits: go there, bring them, answer, close.
+- `xel_bug`, for test servers: `/bug` reports a bug with what is needed to mend it, and the errors of every script, also in the
+  players' games, are gathered in one list. `/bugs` shows it, `node tools/bugs.mjs` reads it.
 - `xel_keys`: an owned vehicle starts only for its owner and for those who were lent a key (`/keys`). Lockpicks have a use.
 - `xel_repair`: repair kits have a use, and mechanics have work: drivers stop at a workshop, a mechanic names a price, the company
   gets its share.

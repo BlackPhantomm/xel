@@ -37,7 +37,7 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_fuel`, `xel_fishing`, `xel_delivery`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_ads` and `xel_dice` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_fuel`, `xel_fishing`, `xel_delivery`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_ads`, `xel_dice` and, for a test server, `xel_bug` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
 2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line
@@ -60,7 +60,8 @@ autostart = false
 | `waypoint` | Keep, but change it | It lets **everyone** teleport with `/tp`. In `resources/waypoint/server.luau`, in the line that starts with `local access`, change each `"all"` to `"admin"` |
 | `race` | Your choice | Races between players. It uses the key `E` at their start, as XEL does for places |
 | `playerblips` | Your choice | Shows nearby players on everyone's map |
-| `bug`, `crash`, `flight`, `stats`, `traffic`, `god`, `car-tools` | Keep | Nothing to do with XEL. `god` and `car-tools` are for admins |
+| `bug` | Off with `xel_bug` | Both have a `/bug` command |
+| `crash`, `flight`, `stats`, `traffic`, `god`, `car-tools` | Keep | Nothing to do with XEL. `god` and `car-tools` are for admins |
 
 Updates of FasterMP leave a file alone once you have changed it: the new version waits in `resources/.new/`, and
 the console lists it at each start

@@ -25,6 +25,7 @@ everything.
 | Identity, from `xel_id` | [`/id`](../addons/xel_id.md#id) |
 | Radio, from `xel_radio` | [`/radio`](../addons/xel_radio.md#radio), [`/rt`](../addons/xel_radio.md#rt) |
 | Help from the staff, from `xel_report` | [`/report`](../addons/xel_report.md#report), [`/reports`](../addons/xel_report.md#reports) |
+| Bugs, from `xel_bug` | [`/bug`](../addons/xel_bug.md#bug), [`/bugs`](../addons/xel_bug.md#bugs) |
 | Company, from `xel_society` | [`/company`](../addons/xel_society.md#company) |
 | Parcels, from `xel_delivery` | [`/delivery`](../addons/xel_delivery.md#delivery) |
 | Bills, from `xel_bills` | [`/bill`](../addons/xel_bills.md#bill), [`/bills`](../addons/xel_bills.md#bills) |

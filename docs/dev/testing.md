@@ -11,6 +11,7 @@ players join it over the network and send what their games would.
 | `tests/id.test.mjs` | `xel_id`: what the card says, who can be shown it | The same |
 | `tests/radio.test.mjs` | `xel_radio`: who hears what, and when a radio goes off | The same |
 | `tests/report.test.mjs` | `xel_report`: from the player to the staff and back, and who may do what | The same |
+| `tests/bug.test.mjs` | `xel_bug`: reports, the errors of scripts and games, and what reads the list | The same |
 | `tests/keys.test.mjs` | `xel_keys`: who can start a vehicle, lent keys, lockpicks. `tests/cars.mjs` has what it shares with other tests about vehicles | A server and the test player; `LUAU` for its client script |
 | `tests/repair.test.mjs` | `xel_repair`: kits, prices, who is paid, and every way a repair can fall through | A server and the test player |
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |

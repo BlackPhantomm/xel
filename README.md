@@ -123,6 +123,7 @@ coming from FiveM get wrong.
 | [`xel_id`](docs/addons/xel_id.md) | The ID card: look at yours, show it to someone close |
 | [`xel_radio`](docs/addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
+| [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |
