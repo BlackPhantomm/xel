@@ -24,5 +24,8 @@ window.PICTURES = {
   helmet: [['path', { d: 'M10 62q0-44 42-44 38 0 38 38v22q0 6-6 6H58l-8-18H10z', class: 'f' }], ['path', { d: 'M54 42h36v16H58z', class: 'y' }]],
   hill: [['path', { d: 'M4 30l92 46v16H4z', class: 'f' }], ['g', { transform: 'rotate(26.5 50 50) translate(16 14)' }, [['path', { d: 'M4 8h34v22H4zM40 14h12l8 9v7H40z', class: 'f' }], ['circle', { cx: 16, cy: 32, r: 5, class: 'f' }], ['circle', { cx: 48, cy: 32, r: 5, class: 'f' }]]]],
   load: [['path', { d: 'M4 52h50v22H4zM56 44h18l12 14v16H56z', class: 'f' }], ['circle', { cx: 20, cy: 78, r: 8, class: 'f' }], ['circle', { cx: 72, cy: 78, r: 8, class: 'f' }], ['path', { d: 'M8 18l18-8 8 18-18 8z', class: 'f' }], ['path', { d: 'M40 14q6 8 4 18M4 42q-4-8 0-16' }]],
+  overtake: [['g', { transform: 'translate(100 0) scale(-1 1)' }, [at(2, 46, .5, CAR), at(48, 10, .5, CAR), ['path', { d: 'M24 46V30q0-12 12-12h6', 'stroke-width': 6 }], ['path', { d: 'M38 8l12 10-12 10z', class: 'f' }]]]],
+  fog: [at(20, 4, .6, CAR), ['path', { d: 'M8 66h60M78 66h14M18 79h74M8 92h38M56 92h30', 'stroke-width': 6 }]],
+  merge: [['path', { d: 'M40 94V22M72 94q0-22-16-32-14-8-14-20', 'stroke-width': 10 }], ['path', { d: 'M20 28L40 4l20 24z', class: 'f' }]],
   bend: [['path', { d: 'M34 94V66q0-10 10-14l14-6q10-4 10-14v-6', 'stroke-width': 11 }], ['path', { d: 'M48 30L68 4l20 26z', class: 'f' }]],
 };
