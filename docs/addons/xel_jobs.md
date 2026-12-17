@@ -187,7 +187,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `fine.max` | number | `10000` | The largest fine |
 | `fine.accounts` | list | `{ "bank", "cash" }` | Where it is taken, tried in this order |
 | `fine.pause` | number | `10` | Seconds between two fines by one officer |
-| `licences` | table | `weapon`, `driver` | The licences that exist, each with the `grade` that may give it. For a new one, add a line here and its name in `Config.text` |
+| `licences` | table | `weapon`, `driver`, `bike`, `truck` | The licences that exist, each with the `grade` that may give it. For a new one, add a line here and its name in `Config.text` |
 | `armouries` | table | `police`, `ambulance` | What an armoury hands out, by list (below) |
 | `rescue.grade`, `rescue.ms` | number | `0`, `8000` | Who may bring someone back, how long |
 | `rescue.items` | list | `defib` (kept), `medkit` | What it takes: the first of these they carry. `keep = true`: not used up |
