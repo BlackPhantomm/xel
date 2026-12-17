@@ -24,6 +24,8 @@ const bill = async (p, to, amount, what = 'Tyres') => {
   await p.fill({ who: to.data.citizenid, amount, what });
   return until('the bill', () => to.ui.kind === 'menu' && /^Bill: /.test(to.ui.def.title) && to.ui);
 };
+// Kept once he is told so: it is on the disk by then.
+const later = async p => { const from = p.events.length; await p.choose('Pay later'); await p.told(/waits for you/, from, 20000); };
 const rows = async p => { p.ui = {}; p.say('/bills'); return (await until('the list', () => p.ui.kind === 'menu' && p.ui.def.title === 'Bills' && p.ui)).def; };
 const none = async p => { const from = p.events.length; p.ui = {}; p.say('/bills'); await p.told(/You have no bills/, from); };
 
@@ -81,8 +83,7 @@ await test('refused, or no answer: nothing is owed', async () => {
 });
 
 await test('later: in both lists, then paid from /bills; too little money is greyed and refused', async () => {
-  await bill(mia, bob, 900, 'Engine'); await bob.choose('Pay later');
-  await until('it to be kept', async () => bob.notices().some(t => /waits for you/.test(t)));
+  await bill(mia, bob, 900, 'Engine'); await later(bob);
   same((await rows(mia)).items.map(i => [i.label, i.right]), [['Bills you wrote', '$900']], 'hers');
   same((await rows(boss)).items.map(i => [i.label, i.right]), [['Owed to the company', '$900']], "the boss's");
   same((await rows(bob)).items.map(i => [i.label, i.right, i.description]), [['Mechanic', '$900', 'Engine, today']], 'his');
@@ -99,8 +100,7 @@ await test('later: in both lists, then paid from /bills; too little money is gre
 });
 
 await test('the money is spent while they choose: the bill stays', async () => {
-  await bill(mia, bob, 700); await bob.choose('Pay later');
-  await sleep(150);
+  await bill(mia, bob, 700); await later(bob);
   await rows(bob); await bob.choose('Mechanic');
   await until('how', () => bob.ui.kind === 'menu' && /^Bill/.test(bob.ui.def.title));
   const from = bob.events.length;
@@ -119,7 +119,7 @@ await test('cancelled by the writer and by the boss, not by others; paid and can
   await rows(mia); await mia.choose('Bills you wrote'); await mia.choose('Bob Dale'); await mia.choose('Cancel');
   await bob.told(/Mechanic cancelled a bill of yours: \$700/, from);
   await none(bob);
-  await bill(mia, bob, 100); await bob.choose('Pay later'); await sleep(150);
+  await bill(mia, bob, 100); await later(bob);
   await none(cop);
   // Both have it open: one of the two happens, never both.
   const before = await company('mechanic');
@@ -136,7 +136,7 @@ await test('cancelled by the writer and by the boss, not by others; paid and can
 });
 
 await test('a dismissed writer can\'t cancel any more', async () => {
-  await bill(mia, bob, 50); await bob.choose('Pay later'); await sleep(150);
+  await bill(mia, bob, 50); await later(bob);
   await rows(mia); await mia.choose('Bills you wrote');
   await mia.choose('Bob Dale');
   await until('the bill', () => mia.ui.kind === 'menu' && /^Bill/.test(mia.ui.def.title));
@@ -149,7 +149,7 @@ await test('a dismissed writer can\'t cancel any more', async () => {
 });
 
 await test('three unpaid from one company are enough; another company may', async () => {
-  for (let i = 0; i < 2; i++) { await bill(mia, bob, 10 + i); await bob.choose('Pay later'); await sleep(200); }
+  for (let i = 0; i < 2; i++) { await bill(mia, bob, 10 + i); await later(bob); }
   await form(mia);
   const from = mia.events.length;
   await mia.fill({ who: bob.data.citizenid, amount: 10, what: 'x' });
