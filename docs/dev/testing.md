@@ -16,6 +16,12 @@ players join it over the network and send what their games would.
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
+| `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
+| `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |
+| `tests/taxi.test.mjs` | `xel_taxi`: calls, the meter, paying or not, fares of the game's own, and the ways round them | The same |
+| `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
+| `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
+| `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/seats.test.mjs` | `/putin` and `/takeout` of `xel_jobs`: who may, from where, and games that don't do as asked | The same; `LUAU` for its last test |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |

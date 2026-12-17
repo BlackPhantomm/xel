@@ -12,7 +12,8 @@ local function can(officer, rule, target): boolean
 end
 
 ---------------------------------------------------------------------------
--- Handcuffs: the `cuffed` metadata, for every script to read
+-- Handcuffs: the `cuffed` metadata, for every script to read. `true` in handcuffs, "rope"
+-- when xel_rope tied them: handcuffs may go over a rope, and /uncuff undoes both.
 ---------------------------------------------------------------------------
 
 local function set_cuffs(officer, target, on: boolean)
@@ -22,7 +23,8 @@ local function set_cuffs(officer, target, on: boolean)
 		if not can(officer, rule, target) then
 			return false
 		end
-		if (target.metadata.cuffed == true) == on then
+		local state = target.metadata.cuffed
+		if (on and state == true) or (not on and not state) then
 			officer:notify(say(on and "alreadyCuffed" or "notCuffed", { name = name }), "warning")
 			return false
 		end
@@ -42,12 +44,13 @@ local function set_cuffs(officer, target, on: boolean)
 		if not allowed() then
 			return
 		end
+		local rope = target.metadata.cuffed == "rope"
 		local ok, reason = target:setMeta("cuffed", on)
 		if not ok then
 			return officer:notify(Jobs.why(reason), "error")
 		end
 		officer:notify(say(on and "cuffed" or "uncuffed", { name = name }), "success")
-		target:notify(say(on and "youCuffed" or "youUncuffed", { name = officer.fullname }), on and "warning" or "info")
+		target:notify(say(on and "youCuffed" or rope and "youUntied" or "youUncuffed", { name = officer.fullname }), on and "warning" or "info")
 	end)
 	if not alone then
 		officer:notify(say("somebodyElse"), "warning")

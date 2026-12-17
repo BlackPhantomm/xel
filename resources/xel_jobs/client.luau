@@ -95,7 +95,7 @@ end)
 -- any name of a control and can't promise that the game listens.
 local blocked = false
 local function follow_cuffs()
-	local cuffed = XEL.player ~= nil and XEL.player.metadata.cuffed == true
+	local cuffed = XEL.player ~= nil and XEL.player.metadata.cuffed and true or false
 	if cuffed ~= blocked and type(input.block) == "function" then
 		blocked = cuffed
 		pcall(input.block, "INPUT_VEH_EXIT", cuffed)

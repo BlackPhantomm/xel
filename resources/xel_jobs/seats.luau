@@ -123,7 +123,7 @@ local function act(officer, target, texts, allowed, done)
 		if not allowed() then
 			return false
 		end
-		local helpless = target.metadata.cuffed == true or target.metadata.isDead == true
+		local helpless = target.metadata.cuffed or target.metadata.isDead
 		return helpless or medical or refuse(officer, "cuffsFirst", target)
 	end
 	if not may() then

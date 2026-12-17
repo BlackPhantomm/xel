@@ -56,7 +56,7 @@ have to be ported, and this page is the dictionary.
 | `xPlayer.removeAccountMoney('bank', 50)` | `Player.Functions.RemoveMoney('bank', 50, reason)` | `player:removeMoney("bank", 50, reason)` |
 | The account `black_money` | | `"dirty"` |
 | `esx_addonaccount`, `esx_society` | `qb-management`, `qb-banking` | `XEL.society.add`, `remove`, `deposit`, `withdraw`, `balance` |
-| `esx_billing` | | No unpaid bills. Ask with `player:confirm`, then take |
+| `esx_billing` | | [`xel_bills`](addons/xel_bills.md), with `/bill`. From a script: ask with `player:confirm`, then take |
 
 ## Job, gang, data
 

@@ -39,6 +39,12 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
+| [`xel_bills`](addons/xel_bills.md) | Bills from a company to a person, paid now or later |
+| [`xel_jail`](addons/xel_jail.md) | Sentences: the police send someone to jail for some minutes |
+| [`xel_taxi`](addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
+| [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
+| [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.

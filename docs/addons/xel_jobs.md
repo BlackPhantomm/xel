@@ -229,6 +229,9 @@ Everything handed out is a line in the console.
 
 `cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it.
 
+Someone tied up with a rope by [`xel_rope`](xel_rope.md) has the same mark, with `"rope"` in it instead of `true`. The table
+below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on them in place of the rope.
+
 | In handcuffs, someone can't | They still can |
 |---|---|
 | Open their inventory, use, move or give an item | Walk, drive and fight |
@@ -254,7 +257,7 @@ end)
 
 | Metadata | What it is |
 |---|---|
-| `cuffed` | `true` in handcuffs |
+| `cuffed` | `true` in handcuffs, `"rope"` when tied up with a rope. Ask `if player.metadata.cuffed`, not `== true` |
 | `licences` | `{weapon = true, driver = true}` |
 
 When someone goes down, the ambulance on duty is told by itself. To call for help from a script, tell the

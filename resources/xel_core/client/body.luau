@@ -102,10 +102,10 @@ local function stand()
 	Anim.stop()
 end
 
--- In handcuffs: they walk, and that is all.
+-- In handcuffs, or tied up (`cuffed` is then "rope"): they walk, and that is all.
 local function follow_cuffs()
 	local p = XEL.player
-	Body.block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed == true)
+	Body.block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed and true or false)
 end
 XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
