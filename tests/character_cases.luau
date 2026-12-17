@@ -72,4 +72,17 @@ test("a piece that can only be worn one way goes with it, and nobody is bare", f
 	end
 end)
 
+test("a jacket that takes the place of a one-piece is worn without it, and the last choice stays", function()
+	local jacket, dress = "2a91a8d5", Pieces.hash(Looks.f.parts.dress[1])
+	local both = { jacket = jacket, dress = dress }
+	assert(Pieces.checked("f", both, nil, "jacket").dress == nil, "the one-piece stayed")
+	assert(Pieces.checked("f", both, nil, "dress").jacket == nil, "the jacket stayed")
+	local kept = Pieces.checked("f", both)
+	local sent = Pieces.list("f", kept)
+	local legs = Looks.f.states[kept.legs]
+	assert(kept.jacket and not kept.dress and table.find(sent, legs and `{kept.legs}:{legs}` or kept.legs), "nothing on the legs")
+	local other = Pieces.checked("f", { jacket = Pieces.hash(Looks.f.parts.jacket[1]), dress = dress })
+	assert(other.jacket and other.dress, "another jacket goes with it")
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

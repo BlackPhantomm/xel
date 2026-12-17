@@ -25,6 +25,8 @@ local LIGHT = {
 	m = { legs = "8303b5e0", shoes = "a7fbf1d5" },
 	f = { top = "056aadfa", legs = "3aa10747", shoes = "56e9bac8" },
 }
+-- Jackets that take the place of a one-piece: worn together, nothing is left of it. One or the other.
+local ALONE = { ["2a91a8d5"] = true, ["1d4a0e4a"] = true, ["2b98aae7"] = true, ["72a6b902"] = true, ["47656280"] = true, ["8e427039"] = true }
 -- What is bought in a clothes shop.
 Pieces.garments = { "top", "jacket", "dress", "legs", "shoes", "gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
 -- Seen on the hands, not on the head.
@@ -93,8 +95,9 @@ function Pieces.first(sex: string)
 end
 
 -- The look with only what there is, and nothing that has to be there missing: whatever comes
--- in, a whole and dressed person comes out.
-function Pieces.checked(sex: string, look, drop)
+-- in, a whole and dressed person comes out. `last`: the part they have just chosen, which stays when
+-- two can't be worn together.
+function Pieces.checked(sex: string, look, drop, last: string?)
 	local out = Pieces.first(sex)
 	if type(look) ~= "table" then
 		return out
@@ -112,6 +115,9 @@ function Pieces.checked(sex: string, look, drop)
 		elseif Pieces.optional(part) then
 			out[part] = nil
 		end
+	end
+	if out.dress and ALONE[out.jacket or ""] then
+		out[last == "dress" and "jacket" or "dress"] = nil
 	end
 	return out
 end
