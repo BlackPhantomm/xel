@@ -564,14 +564,18 @@ local function one_place(p, id: number)
 			end
 		end } }
 		if id > 0 then
-			table.insert(lines, { label = L("admin.place_rename"), run = function()
+			-- What the map and the prompt show: the owner's own words, else the type's.
+			local now_ = find()
+			table.insert(lines, { label = L("admin.place_mapname", { name = now_ and now_.label or "" }), run = function()
 				local place = find()
 				if not place then
 					return "close"
 				end
-				local form = p:input({ title = place.label, fields = { { name = "label", label = L("admin.place_label"), type = "text", max = 60, default = place.ownLabel } } })
+				local form = p:input({ title = place.label, fields = { { name = "label", label = L("admin.place_label"), type = "text", max = 32, default = place.label } } })
 				if form and may(p, "place") then
-					local ok, why = Core.places.change(id, nil, form.label or "")
+					-- The type's own name, kept as it came, stays in whatever language the server has.
+					local text = type(form.label) == "string" and XEL.trim(form.label) or ""
+					local ok, why = Core.places.change(id, nil, text == type_label(place.type) and "" or text)
 					tell(ok, why, "renamed")
 				end
 				return nil
@@ -929,7 +933,7 @@ local function put_here(p, type_: string, scope)
 	local t = Core.places.types[type_]
 	local all = Core.places.list()
 	local fields = {
-		{ name = "label", label = L("admin.place_label"), type = "text", max = 60, default = type_label(type_) },
+		{ name = "label", label = L("admin.place_label"), type = "text", max = 32, default = type_label(type_) },
 		{ name = "name", label = L("admin.place_name"), type = "text", min = 1, max = 40, default = name_for(type_, scope, all), required = true },
 	}
 	local own_job = scope.job and t and t.jobs and scope.job

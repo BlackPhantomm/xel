@@ -28,9 +28,10 @@ many as you like.
 Pick a line:
 
 - **Put one here** puts one where you stand, facing where you face. In a job, it is that job's: no question about it.
-  The form is filled in already: the label, the name, the settings the type has (`stock` for a shop, the next `step`
+  The first field is **Name on the map**: what players read on the map and next to the key, such as `Job Center`. It
+  starts as the type's own; 32 characters at most. The form is filled in already: that name, the short name, the settings the type has (`stock` for a shop, the next `step`
   of a driving test), the map icon and the ground marker.
-- Below are those already there, nearest first: go there, rename, change settings, map icon, ground marker, move,
+- Below are those already there, nearest first: go there, **Name on the map**, change settings, map icon, ground marker, move,
   remove.
 
 Some points come in pairs, and the menu leads you through: after a garage, where its vehicles appear; after a

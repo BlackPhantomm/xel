@@ -484,11 +484,15 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     for (const name of ['mapicon', 'colour', 'marker', 'markerColour', 'markerSize']) if (!form.def.fields.some(f => f.name === name)) throw new Error(`no ${name}`);
     const kinds = form.def.fields.find(f => f.name === 'marker').options.map(o => o.label);
     if (!/not seen/.test(kinds.find(k => /Pink/.test(k)))) throw new Error(kinds.join());
-    await a.fill({ name: '1', mapicon: 'blip_location_police_station', colour: 'red', marker: 'none' });
+    if (form.def.fields[0].name !== 'label' || form.def.fields[0].label !== 'Name on the map' || form.def.fields[0].default !== 'Duty') throw new Error(JSON.stringify(form.def.fields[0]));
+    await a.fill({ label: 'Front desk', name: '1', mapicon: 'blip_location_police_station', colour: 'red', marker: 'none' });
     const duty = await until('the duty place', () => a.places?.find(p => p.type === 'duty'));
-    if (duty.job !== 'police' || duty.icon !== 'blip_location_police_station' || duty.colour !== 'red' || duty.marker !== false || duty.blip !== true) throw new Error(JSON.stringify(duty));
+    if (duty.label !== 'Front desk' || duty.job !== 'police' || duty.icon !== 'blip_location_police_station' || duty.colour !== 'red' || duty.marker !== false || duty.blip !== true) throw new Error(JSON.stringify(duty));
     ui = await until('the list of that type', () => a.ui.kind === 'menu' && a.ui.def.title === 'Duty' && a.ui.def.items.length === 2 && a.ui);
-    await a.back('Duty');
+    // Its name on the map, from its own menu.
+    await a.choose('^Front desk$'); await a.choose('^Name on the map: Front desk$'); await a.fill({ label: 'Police HQ' });
+    await until('the new name on the map', () => a.places.find(p => p.id === duty.id)?.label === 'Police HQ');
+    await a.back(); await a.back('Duty');
     ui = await until('duty placed', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && /^1 · \d+ m$/.test(row(a.ui, 'Duty')?.right ?? '') && a.ui);
     if (row(ui, 'Duty').icon !== 'check') throw new Error('no check mark');
     // Its own garage, then where its vehicles appear, with its name.
@@ -529,7 +533,7 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     // The icon of one place, typed in: a name of the list, a code even unnamed, anything else refused.
     const icon = async (text) => {
       a.say('/place');
-      await top(); await a.choose('^All places'); await a.choose('^Duty$'); await a.choose('^Map icon'); await a.choose('^Type a name');
+      await top(); await a.choose('^All places'); await a.choose('^Police HQ$'); await a.choose('^Map icon'); await a.choose('^Type a name');
       await a.fill({ icon: text });
     };
     await icon('blip_marker_star');
@@ -542,7 +546,7 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     await a.told(/isn't an icon.*blips/);
     if (a.places.find(p => p.id === duty.id).icon !== '0x6BFA7A8B') throw new Error('changed after all');
     await a.shut();
-    await t.run('place list duty', /duty 1 "Duty"/);
+    await t.run('place list duty', /duty 1 "Police HQ"/);
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
 });
