@@ -44,10 +44,10 @@ Templates = {
 		steps = {
 			{
 				kind = "gather", label = T("Break the rock", "Cassez la roche"), prompt = T("Swing the pickaxe", "Donner un coup de pioche"),
-				count = 10, seconds = 6, gesture = "hammer", tool = "pickaxe", wear = 2.5, stock = 5, back = 5,
+				count = 12, seconds = 6, gesture = "hammer", tool = "pickaxe", wear = 2.5, stock = 5, back = 5,
 				draw = {
-					{ name = "stone", weight = 38 }, { name = "coal_ore", weight = 22 }, { name = "iron_ore", weight = 20 }, { name = "copper_ore", weight = 12 },
-					{ name = "gold_ore", weight = 4, level = 3 }, { name = "gemstone", weight = 1, level = 5 }, { name = "", weight = 8 },
+					{ name = "stone", weight = 30 }, { name = "coal_ore", weight = 25 }, { name = "iron_ore", weight = 22 }, { name = "copper_ore", weight = 13 },
+					{ name = "gold_ore", weight = 4, level = 3 }, { name = "gemstone", weight = 1, level = 5 }, { name = "", weight = 6 },
 				},
 			},
 			{
@@ -64,6 +64,9 @@ Templates = {
 					{ name = "goldbar", min = 180, max = 320, drop = 2, back = 1 }, { name = "gemstone", min = 250, max = 450, drop = 4, back = 0.5 },
 					{ name = "copperbar", min = 45, max = 80, drop = 1, back = 2 }, { name = "ironbar", min = 35, max = 60, drop = 1, back = 2 },
 					{ name = "stone", min = 2, max = 5, drop = 0.5, back = 5 },
+					-- What the furnace couldn't take still sells, for less.
+					{ name = "iron_ore", min = 8, max = 14, drop = 1, back = 3 }, { name = "copper_ore", min = 10, max = 18, drop = 1, back = 3 },
+					{ name = "coal_ore", min = 4, max = 8, drop = 1, back = 3 }, { name = "gold_ore", min = 60, max = 110, drop = 2, back = 1 },
 				},
 			},
 		},
