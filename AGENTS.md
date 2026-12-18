@@ -110,7 +110,7 @@ end)
 
 1. **The server decides.** Check distance, job, grade and amounts there. Never take a price, an item name or a player
    number from a player's game without checking it.
-2. **Use the calls that do it in one step**: `player:buy`, `player:buyVehicle`, `player:giveItem`,
+2. **Use the calls that do it in one step**: `player:buy`, `player:exchange`, `player:buyVehicle`, `player:giveItem`,
    `player:transferMoney`, `player:moveMoney`, `XEL.society.deposit`, `XEL.society.withdraw`. Doing it in two makes money
    or items appear or vanish.
 3. **Look at the result** of every change: `local ok, reason = ...`. After `"timeout"` you don't know whether it
@@ -145,6 +145,7 @@ Items
   player:addItem(name, count?, metadata?)      player:removeItem(name, count?, slot?)
   player:giveItem(to, name, count?)            player:canCarry(name, count?)
   player:buy({{name, count, price, metadata?}}, account, reason?)
+  player:exchange({take?, give?, money?, account?, society?, meta?}, reason?)   -- all of it, or nothing
   player:openStash(id, {label?, slots?, maxWeight?})   player:getInventory()
 Work
   player:setJob(name, grade?)                  player:hasJob(name, minGrade?)

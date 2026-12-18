@@ -206,6 +206,78 @@ Methods["shop.buy"] = with_character(function(from, c, cart, account, reason)
 	return total
 end)
 
+-- Several changes to one character, all or nothing: things out and in, money, what is kept
+-- with them, a company's part. All of it is checked first, then nothing can refuse.
+-- deal = {take?, give?, money?, account?, meta?, society?}
+Methods["exchange"] = with_character(function(from, c, deal, reason)
+	if type(deal) ~= "table" then
+		return nil, "invalid_amount"
+	end
+	local takes, gives = deal.take or {}, deal.give or {}
+	for _, list in { takes, gives } do
+		if type(list) ~= "table" or #list > 50 then
+			return nil, "invalid_amount"
+		end
+		for _, entry in list do
+			if type(entry) ~= "table" then
+				return nil, "invalid_amount"
+			end
+		end
+	end
+	local money, account = deal.money or 0, deal.account or "cash"
+	if money ~= 0 then
+		if type(money) ~= "number" or not Core.amount(math.abs(money)) then
+			return nil, "invalid_amount"
+		end
+		local ok, why = Core.money.check(c, account, money)
+		if not ok then
+			return nil, why
+		end
+	end
+	local part = deal.society
+	if part ~= nil then
+		local amount = type(part) == "table" and Core.amount(part.amount)
+		if not amount then
+			return nil, "invalid_amount"
+		end
+		local ok, why = Core.society.check(part.name, amount)
+		if not ok then
+			return nil, why
+		end
+	end
+	if deal.meta ~= nil then
+		if type(deal.meta) ~= "table" then
+			return nil, "invalid_metadata"
+		end
+		for key, value in deal.meta do
+			local ok, why = Core.characters.checkMeta(key, value)
+			if not ok then
+				return nil, why
+			end
+		end
+	end
+	return Core.db.atomic(function()
+		if #takes + #gives > 0 then
+			local ok, why = Core.inventory.exchange(c.inventory, takes, gives)
+			if not ok then
+				return nil, why
+			end
+		end
+		if money > 0 then
+			Core.money.add(c, account, money, reason, from)
+		elseif money < 0 then
+			Core.money.remove(c, account, -money, reason, from)
+		end
+		if part then
+			Core.society.change(part.name, part.amount, 1, reason, from)
+		end
+		for key, value in deal.meta or {} do
+			Core.characters.setMeta(c, key, value)
+		end
+		return true
+	end)
+end)
+
 -- Shared accounts
 Methods["society.balance"] = function(_, name)
 	return Core.society.balance(name)

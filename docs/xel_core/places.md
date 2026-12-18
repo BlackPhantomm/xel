@@ -63,6 +63,7 @@ name.
 | [`casino_slots`](../addons/xel_casino.md#slot-machines) | `xel_casino` | Play a slot machine |
 | [`casino_wheel`](../addons/xel_casino.md#the-wheel-of-fortune) | `xel_casino` | Spin the wheel of fortune, once a day |
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
+| [`farm`](../addons/xel_farm.md#places) | `xel_farm` | Begin a job made with `/farm`. `/farm` puts these down itself |
 | [`jobcenter`](../addons/xel_jobcenter.md#places) | `xel_jobcenter` | Take a public job, or apply to a company |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 

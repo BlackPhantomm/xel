@@ -101,6 +101,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_bug', link: '/addons/xel_bug' },
       { text: 'xel_fishing', link: '/addons/xel_fishing' },
       { text: 'xel_delivery', link: '/addons/xel_delivery' },
+      { text: 'xel_farm', link: '/addons/xel_farm' },
       { text: 'xel_bills', link: '/addons/xel_bills' },
       { text: 'xel_jail', link: '/addons/xel_jail' },
       { text: 'xel_jobcenter', link: '/addons/xel_jobcenter' },

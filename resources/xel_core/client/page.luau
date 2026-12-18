@@ -167,6 +167,54 @@ if type(provide) == "function" then
 	end)
 end
 
+-- What the player is busy with, under their money: the work in hand, how much of it is done, the time left. It belongs
+-- to one resource at a time, which says it again at least every three seconds. False: the page can't show it.
+local task = nil -- {name, till, message}
+local shown_task = nil
+local function draw_task()
+	local want = task and now() < task.till and not Page.clear() and task.message or nil
+	if want ~= shown_task then
+		shown_task = want
+		if want then
+			Page.show("task", want)
+		else
+			Page.hide("task")
+		end
+	end
+end
+if type(provide) == "function" then
+	provide("task", function(name, values)
+		if type(name) ~= "string" or name == "" or (task and task.name ~= name and now() < task.till) then
+			return false
+		end
+		if type(values) ~= "table" then
+			task = nil
+			draw_task()
+			return false
+		end
+		local m = { open = true }
+		for _, key in { "title", "text", "note" } do
+			m[key] = type(values[key]) == "string" and values[key]:sub(1, 200) or nil
+		end
+		for _, key in { "done", "count", "seconds" } do
+			m[key] = type(values[key]) == "number" and values[key] or nil
+		end
+		-- The time runs on the page: the same task again is no news.
+		local same = task ~= nil and task.name == name
+		for _, key in { "title", "text", "note", "done", "count" } do
+			same = same and task.message[key] == m[key]
+		end
+		same = same and math.abs((m.seconds or -9) - (task.message.seconds and task.ends - now() or -9)) < 2
+		if not same then
+			task = { name = name, message = m, ends = now() + (m.seconds or 0) }
+		end
+		task.till = now() + LEASE
+		draw_task()
+		return Page.works
+	end)
+	set_interval(1000, draw_task)
+end
+
 -- The same for the vehicle's (client/drive.luau, which keeps `all`). It can come ten times a second.
 function Page.drive(patch, all)
 	local message = table.clone(all)

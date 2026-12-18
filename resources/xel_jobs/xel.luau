@@ -605,6 +605,12 @@ end
 function Player:buy(cart, account: string, reason: string?, cb)
 	return call("shop.buy", self.citizenid, cart, account, reason, cb)
 end
+-- Several changes at once, all or nothing: work that turns one thing into another, a sale, a pay.
+-- deal = {take={{name, count, slot?}}, give={{name, count, metadata?}}, money=50 (or -50), account="cash",
+-- society={name, amount} (on top, for a company), meta={key=value}}. Every part may be left out.
+function Player:exchange(deal, reason: string?, cb)
+	return call("exchange", self.citizenid, deal, reason, cb)
+end
 -- Opens a shared container: a stash, a trunk, an evidence locker.
 -- options = {label="Evidence", slots=50, maxWeight=100000}
 function Player:openStash(id: string, options, cb)

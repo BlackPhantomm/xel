@@ -28,6 +28,7 @@ everything.
 | Bugs, from `xel_bug` | [`/bug`](../addons/xel_bug.md#bug), [`/bugs`](../addons/xel_bug.md#bugs) |
 | Company, from `xel_society` | [`/company`](../addons/xel_society.md#company) |
 | Parcels, from `xel_delivery` | [`/delivery`](../addons/xel_delivery.md#delivery) |
+| Jobs made in the game, from `xel_farm` | [`/farm`](../addons/xel_farm.md#farm), [`/work`](../addons/xel_farm.md#work) |
 | Bills, from `xel_bills` | [`/bill`](../addons/xel_bills.md#bill), [`/bills`](../addons/xel_bills.md#bills) |
 | Jail, from `xel_jail` | [`/jail`](../addons/xel_jail.md#jail), [`/unjail`](../addons/xel_jail.md#unjail), [`/jailtime`](../addons/xel_jail.md#jailtime) |
 | Applications, from `xel_jobcenter` | [`/applications`](../addons/xel_jobcenter.md#applications) |

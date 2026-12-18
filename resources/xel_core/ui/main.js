@@ -888,6 +888,37 @@ const UI = (() => {
     }
   };
 
+  // ---------------------------------------------------------------- the work in hand
+
+  // In the HUD's own hand, under the money: its name, what to do now, how much is done and the time left.
+  const taskBox = document.getElementById('task');
+  let taskClock = 0;
+  handlers.task = (message) => {
+    clearInterval(taskClock);
+    taskBox.hidden = !message.open;
+    if (!message.open) return;
+    const line = (name, ...children) => h('div', { class: `line ${name}`, 'data-line': 'job', 'data-on': true }, ...children);
+    const caps = (value) => h('span', { class: 'caps outlined' }, value);
+    const of = number(message.count);
+    const done = Math.max(0, Math.min(of, number(message.done)));
+    const clock = caps('');
+    const under = [
+      message.note ? caps(text(message.note)) : null,
+      typeof message.seconds === 'number' ? clock : null,
+      of > 1 ? caps(`${done}/${of}`) : null,
+      of > 1 ? h('span', { class: 'gauge-bar' }, h('i', { style: `width:${done / of * 100}%`, 'data-full': done === 0 || done === of })) : null,
+    ].filter(Boolean);
+    taskBox.replaceChildren(line('what', caps(text(message.title)), disc('work', 33)),
+      message.text ? line('now', caps(text(message.text))) : '', under.length ? line('far', ...under) : '');
+    const until = performance.now() + number(message.seconds) * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((until - performance.now()) / 1000));
+      clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      clock.toggleAttribute('data-late', left <= 10);
+    };
+    if (typeof message.seconds === 'number') { tick(); taskClock = setInterval(tick, 250); }
+  };
+
   // ---------------------------------------------------------------- prompt
 
   // In the style of the game's own button prompts, in the row above them.
