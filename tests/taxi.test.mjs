@@ -28,7 +28,10 @@ const call = async p => { const from = p.events.length; p.say('/taxi'); await p.
 const take = async (d, name) => { d.ui = {}; d.say('/fares'); await d.choose(name); };
 const payMenu = p => until('what to pay', () => p.ui.kind === 'menu' && /^Your ride/.test(p.ui.def.title) && p.ui);
 
-const tom = await play(s, 'tom', [0, 0, 10]), tim = await play(s, 'tim', [100, 0, 10]), bob = await play(s, 'bob', [300, 300, 10]);
+// `let`: someone who leaves the game comes back as another test player.
+let tom = await play(s, 'tom', [0, 0, 10]), tim = await play(s, 'tim', [100, 0, 10]), bob = await play(s, 'bob', [300, 300, 10]);
+// Back in the game, playing the same character.
+const rejoin = async name => { const p = await s.join(name); await p.hello(); return p.select(); };
 const car = await own(s, tom); await out(s, tom, car);
 const other = await own(s, tim); await out(s, tim, other);
 
@@ -139,22 +142,19 @@ await test('in and out on the spot costs nothing', async () => {
 await test('the customer leaves in the middle: asked when he is back. The driver: nothing to pay', async () => {
   await ride();
   let from = tom.events.length;
-  bob.say('/logout');
+  // Gone from the game: /logout isn't possible in a vehicle.
+  await bob.leave();
   await tom.told(/Bob Dale hasn't paid/, from);
-  await until('the list', () => bob.characters && !bob.data);
-  await sleep(1100);
-  await bob.select();
-  getOut(bob); getOut(tom); await sleep(200);
+  bob = await rejoin('bob');
+  getOut(tom); await sleep(200);
   bob.ui = {}; bob.say('/taxi'); await payMenu(bob); await bob.choose('Pay in cash');
   await tom.told(/Bob Dale paid/, from);
   await ride();
   from = bob.events.length;
-  tom.say('/logout');
+  await tom.leave();
   await bob.told(/Your driver is gone/, from);
-  await until('the list', () => tom.characters && !tom.data, 30000); // a minute in, the platform copies the database and nobody reads it
-  getOut(bob); getOut(tom);
-  await sleep(1100);
-  await tom.select();
+  getOut(bob);
+  tom = await rejoin('tom');
   if (!tom.data.job.onDuty) await s.run(`t_duty ${tom.id}`, /t_duty/);
   await s.run(`t_recall ${car.id}`, /t_recall/); // it went to the garage when he left
   await out(s, tom, car);
