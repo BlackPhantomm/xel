@@ -303,6 +303,8 @@ XEL.registerPlaceType("clothing", {
 	icon = "blip_store_clothes",
 	ped = "s_f_x_aa_shopkeeperclothingmid_00", -- who stands there, where FasterMP can show them
 	radius = 2,
+	group = "clothes",
+	need = true,
 }, function(player, place)
 	local source = player.source
 	if able[source] ~= true then

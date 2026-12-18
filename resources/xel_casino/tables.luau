@@ -272,6 +272,8 @@ for kind, word in { casino_cage = "cage", casino_roulette = "roulette", casino_b
 		label = function() return say(kind) end,
 		prompt = function() return say(word .. "Prompt") end,
 		radius = 2,
+		group = "casino",
+		need = kind == "casino_cage", -- the rest: as many as they like
 		fields = {
 			min = kind ~= "casino_cage" and kind ~= "casino_wheel" and Config.text.en.minField or nil,
 			max = kind ~= "casino_cage" and kind ~= "casino_wheel" and Config.text.en.maxField or nil,

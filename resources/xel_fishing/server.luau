@@ -177,6 +177,7 @@ XEL.registerPlaceType("fishing", {
 	prompt = function() return say("spotPrompt") end,
 	icon = "blip_activity_fishing",
 	radius = 4,
+	group = "fishing", -- as many spots as they like
 }, function(player, place)
 	local id = player.citizenid
 	if busy[id] then
@@ -288,6 +289,8 @@ XEL.registerPlaceType("fish_market", {
 	prompt = function() return say("marketPrompt") end,
 	icon = "blip_store_food",
 	radius = 2,
+	group = "fishing",
+	need = true,
 }, function(player, place)
 	while here(player, place) do
 		local list, sum = carried(player)

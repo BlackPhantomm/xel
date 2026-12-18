@@ -456,45 +456,72 @@ await test('a place\'s radius has to make sense', async () => {
   } finally { await t.remove(); }
 });
 
-await test('/place alone: scripts, their types, one put down here with a job, renamed, removed', async () => {
-  const t = await new Server({ ours: ['xel_core', 'xel_jobs', 'xel_garage'] }).start();
+await test('/place alone: each job its checklist, what is missing everywhere, pairs, the icon and the marker', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_jobs', 'xel_garage', 'xel_society'] }).start();
   try {
     await t.line(/XEL .* ready/);
     const a = await t.join('a');
     await a.hello();
     await a.create('Ann', 'Dale');
     await t.run(`setgroup ${a.id} admin`, /admin/);
+    const top = () => until('the places menu', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
+    const row = (ui, label) => ui.def.items.find(i => i.label === label);
     a.say('/place');
-    let ui = await until('the scripts', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
-    const labels = ui.def.items.map(i => i.label);
-    for (const want of ['Jobs', 'Garages', 'The core']) if (!labels.includes(want)) throw new Error(labels.join());
-    if (ui.def.items.find(i => i.label === 'Jobs').right !== '0') throw new Error('counted wrong');
-    await a.choose('^Jobs$');
-    ui = await until('the types of the jobs', () => a.ui.kind === 'menu' && a.ui.def.title === 'Jobs' && a.ui);
-    const duty = ui.def.items.find(i => i.label === 'Duty');
-    if (!duty || !/on or off duty/.test(duty.description) || !ui.def.items.some(i => i.label === 'Armoury')) throw new Error(JSON.stringify(ui.def.items));
+    let ui = await top();
+    const police = row(ui, 'Police');
+    if (!police || police.right !== '0/3' || police.icon !== 'alert' || !/Duty/.test(police.description)) throw new Error(JSON.stringify(ui.def.items));
+    if (!row(ui, 'Garages & vehicles') || !/^What/.test(ui.def.items[0].label)) throw new Error(ui.def.items.map(i => i.label).join());
+    if (row(ui, 'Unemployed')) throw new Error('a job without points');
+    // The checklist of the police: duty missing; put one here, the job is filled in, with its own icon and no marker.
+    await a.choose('^Police$');
+    ui = await until('the checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && a.ui);
+    const want = { Duty: 'MISSING', Armoury: 'MISSING', Office: 'MISSING', Garage: '0' };
+    for (const [label, right] of Object.entries(want)) if (row(ui, label)?.right !== right) throw new Error(`${label}: ${JSON.stringify(ui.def.items)}`);
+    if (!/on or off duty/.test(row(ui, 'Duty').description) || row(ui, 'Garage').icon) throw new Error(JSON.stringify(ui.def.items));
     await a.choose('^Duty$'); await a.choose('^Put one here');
     const form = await until('the form', () => a.ui.kind === 'dialog' && a.ui);
-    const job = form.def.fields.find(f => f.name === 'job');
-    if (!job || job.type !== 'select' || !job.options.some(o => o.value === 'police')) throw new Error(JSON.stringify(form.def.fields));
-    if (form.def.fields.find(f => f.name === 'label').default !== 'Duty') throw new Error('no label to start from');
-    await a.fill({ label: 'Duty', name: '1', job: 'police' });
-    const place = await until('the duty place', () => a.places?.find(p => p.type === 'duty'));
-    if (place.job !== 'police' || place.label !== 'Duty') throw new Error(JSON.stringify(place));
-    await t.run('place list duty', /duty 1 "Duty"/);
+    if (form.def.fields.some(f => f.name === 'job')) throw new Error('asked about the job');
+    for (const name of ['mapicon', 'colour', 'marker', 'markerColour', 'markerSize']) if (!form.def.fields.some(f => f.name === name)) throw new Error(`no ${name}`);
+    const kinds = form.def.fields.find(f => f.name === 'marker').options.map(o => o.label);
+    if (!/not seen/.test(kinds.find(k => /Pink/.test(k)))) throw new Error(kinds.join());
+    await a.fill({ name: '1', mapicon: 'blip_location_police_station', colour: 'red', marker: 'none' });
+    const duty = await until('the duty place', () => a.places?.find(p => p.type === 'duty'));
+    if (duty.job !== 'police' || duty.icon !== 'blip_location_police_station' || duty.colour !== 'red' || duty.marker !== false || duty.blip !== true) throw new Error(JSON.stringify(duty));
     ui = await until('the list of that type', () => a.ui.kind === 'menu' && a.ui.def.title === 'Duty' && a.ui.def.items.length === 2 && a.ui);
-    await a.choose('^Duty$'); await a.choose('^Rename it'); await a.fill({ label: 'Front desk' });
-    await until('the new label', () => a.places.some(p => p.id === place.id && p.label === 'Front desk'));
-    await a.choose('^Remove it'); await a.fill({});
-    await until('it to be gone', () => !a.places.some(p => p.id === place.id));
-    await a.shut();
-    // A garage asks next where its vehicles appear, with its name.
-    a.say('/place');
-    await a.choose('^Garages$'); await a.choose('^Garage$'); await a.choose('^Put one here');
-    await a.fill({ label: 'Garage', name: 'pier', job: '' });
+    await a.back('Duty');
+    ui = await until('duty placed', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && /^1 · \d+ m$/.test(row(a.ui, 'Duty')?.right ?? '') && a.ui);
+    if (row(ui, 'Duty').icon !== 'check') throw new Error('no check mark');
+    // Its own garage, then where its vehicles appear, with its name.
+    await a.choose('^Garage$'); await a.choose('^Put one here');
+    await a.fill({ name: 'pd', mapicon: 'none' });
     await a.choose('^Here$');
-    await t.line(/place \d+: vehiclespawn "pier"/);
-    await t.run('place list vehiclespawn', /vehiclespawn pier/);
+    await t.line(/place \d+: vehiclespawn "pd"/);
+    const garage = await until('the garage', () => a.places.find(p => p.type === 'garage'));
+    if (garage.job !== 'police' || garage.blip !== false) throw new Error(JSON.stringify(garage));
+    await a.back('Garage');
+    ui = await until('the spawn in the checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && /^1/.test(row(a.ui, 'Where vehicles appear')?.right ?? '') && a.ui);
+    await a.shut();
+    // What's missing, everywhere: picking one puts it here.
+    a.say('/place');
+    await top(); await a.choose('^What');
+    ui = await until('the missing list', () => a.ui.kind === 'menu' && /^What/.test(a.ui.def.title) && a.ui);
+    const labels = ui.def.items.map(i => i.label);
+    for (const label of ['Police: Armoury', 'Police: Office', 'Ambulance: Duty', 'Garages & vehicles: Impound']) if (!labels.includes(label)) throw new Error(labels.join());
+    if (labels.includes('Police: Duty')) throw new Error('duty is there');
+    await a.choose('^Police: Armoury$'); await a.fill({ name: 'a' });
+    await until('the armoury', () => a.places.some(p => p.type === 'armoury' && p.job === 'police'));
+    await a.choose('^Police: Office$'); await a.fill({ name: 'o' });
+    await until('the office', () => a.places.some(p => p.type === 'office' && p.job === 'police'));
+    await a.back();
+    ui = await until('police complete', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && row(a.ui, 'Police')?.right === '4/4' && a.ui); // its garage brought where its vehicles appear
+    if (row(ui, 'Police').icon !== 'check') throw new Error('no check mark');
+    await a.shut();
+    // The settings stay commands: off the map, back on it with its own icon.
+    await t.run(`place set ${duty.id} blip none`, /./);
+    await until('off the map', () => a.places.find(p => p.id === duty.id)?.blip === false);
+    await t.run(`place set ${duty.id} blip`, /./);
+    await until('back on the map', () => a.places.find(p => p.id === duty.id)?.blip === true);
+    await t.run('place list duty', /duty 1 "Duty"/);
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
 });

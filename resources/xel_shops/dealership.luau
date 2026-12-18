@@ -126,6 +126,9 @@ XEL.registerPlaceType("dealership", {
 	icon = "blip_tips_car",
 	ped = "s_m_x_aa_shopkeepercarsales_00",
 	radius = 3,
+	group = "garages",
+	need = true,
+	next = "dealerdelivery",
 	fields = {
 		category = "to sell only one: " .. table.concat(ids, ", "),
 		garage = "name of the garage vehicles are delivered to (else the nearest)",

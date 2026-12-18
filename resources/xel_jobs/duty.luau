@@ -23,9 +23,16 @@ if Config.duty.command then
 	end)
 end
 
+local never = {}
+for name in Config.duty.never do
+	table.insert(never, name)
+end
+
 XEL.registerPlaceType("duty", {
 	label = function() return say("duty") end,
 	prompt = function() return say("dutyPrompt") end,
 	radius = 2,
+	jobs = true, -- each job needs one
+	except = never,
 	fields = { job = "only for people with this job" }, -- the core sees to it
 }, toggle)

@@ -487,6 +487,8 @@ end)
 XEL.registerPlaceType("driving_check", {
 	label = function() return say("check") end,
 	hidden = true,
+	group = "school",
+	next = "driving_check", -- one after the other, along the way
 	fields = {
 		step = "its turn on the way: 1, 2, 3...",
 		limit = "km/h from here on",
@@ -497,6 +499,8 @@ XEL.registerPlaceType("driving_check", {
 XEL.registerPlaceType("driving_start", {
 	label = function() return say("start") end,
 	hidden = true,
+	group = "school",
+	next = "driving_check",
 }, function() end)
 
 local function desk(player, place)
@@ -540,6 +544,9 @@ end
 XEL.registerPlaceType("driving_school", {
 	label = function() return say("place") end,
 	prompt = function() return say("prompt") end,
+	group = "school",
+	need = true,
+	next = "driving_start",
 }, function(player, place)
 	local id = player.citizenid
 	if not well(player) then

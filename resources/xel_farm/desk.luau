@@ -6,6 +6,8 @@ XEL.registerPlaceType("farm", {
 	prompt = function() return Say("placePrompt") end,
 	icon = "blip_ambient_toolbox",
 	radius = 2,
+	group = "farm",
+	need = true,
 }, function(player, place)
 	Desk.open(player, place)
 end)

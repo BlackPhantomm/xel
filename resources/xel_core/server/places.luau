@@ -40,6 +40,24 @@ local function ped_of(p, t): string?
 	return Config.peds[name] or (type(name) == "string" and name:match("^%x+$") and #name <= 16 and name:lower()) or nil
 end
 
+local MARKER_KINDS = { cylinder = true, chevron = true, pink_cylinder = true }
+local MARKER_SIZES = { small = 0.6, normal = 1, large = 1.8 } -- times markers.scale of the config
+
+-- The mark on the ground of one place, when it has its own: false for none, else what differs from the config.
+local function marker_of(p)
+	local d = p.data
+	if d.marker == "none" or d.marker == false then
+		return false
+	end
+	local kind = MARKER_KINDS[d.marker] and d.marker or nil
+	local colour = type(d.markerColour) == "string" and d.markerColour:match("^[%w_]+$") and d.markerColour:lower() or nil
+	local size = MARKER_SIZES[d.markerSize]
+	if not kind and not colour and not size then
+		return nil
+	end
+	return { kind = kind, colour = colour, size = size }
+end
+
 -- What players' games need: nothing a script keeps in `data` but who may use it.
 local function for_clients()
 	local list = {}
@@ -57,7 +75,8 @@ local function for_clients()
 				radius = radius_of(p, t),
 				heading = p.heading,
 				ped = ped_of(p, t),
-				blip = t.blip,
+				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false, -- one place may be off the map
+				marker = marker_of(p),
 				icon = type(p.data.icon) == "string" and p.data.icon or t.icon,
 				colour = type(p.data.colour) == "string" and p.data.colour:lower() or t.colour,
 				job = p.data.job,
@@ -123,6 +142,22 @@ function Places.load(): boolean
 	return true
 end
 
+-- true: every job needs one. "optional": every job may have some. A list: those jobs need one.
+local function jobs_of(jobs: any)
+	if jobs == true or jobs == "optional" then
+		return jobs
+	elseif type(jobs) == "table" then
+		local list = {}
+		for _, name in jobs do
+			if type(name) == "string" then
+				table.insert(list, name)
+			end
+		end
+		return list
+	end
+	return nil
+end
+
 function Places.register(type_: any, def: any, resource: string?)
 	if type(type_) ~= "string" or not type_:match("^[%w_-]+$") or type(def) ~= "table" then
 		return nil, "a place type needs a plain name and a description"
@@ -139,7 +174,11 @@ function Places.register(type_: any, def: any, resource: string?)
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
 		description = type(def.description) == "string" and def.description or nil, -- what players do there, in /place
 		next = type(def.next) == "string" and def.next or nil, -- the type /place offers right after one, with its name
-		resource = type(resource) == "string" and resource or "?", -- whose it is: /place groups them by it
+		group = type(def.group) == "string" and def.group or nil, -- the activity /place shows it under
+		need = def.need == true, -- at least one is needed: /place says when there is none
+		jobs = jobs_of(def.jobs), -- tied to jobs: /place shows it in each of them
+		except = type(def.except) == "table" and def.except or nil, -- jobs it isn't for
+		resource = type(resource) == "string" and resource or "?", -- whose it is
 	}
 	tell_all()
 	return true

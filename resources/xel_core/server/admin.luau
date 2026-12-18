@@ -275,13 +275,6 @@ local function type_about(type_: string): string
 	return text ~= key and text or ""
 end
 
--- A readable name for the script that brings types of places.
-local function script_label(resource: string): string
-	local key = "place.script." .. resource
-	local text = L(key)
-	return text ~= key and text or resource
-end
-
 -- A setting whose help ends in a list ("what it sells: general, hardware") is a choice.
 local function choices_of(help: string, current: any)
 	local list = help:match(":%s*([%w_%-, ]+)$")
@@ -373,7 +366,7 @@ end
 
 local function settle(p, id: number, fields, form)
 	for _, field in fields do
-		if field.name ~= "label" and field.name ~= "name" then
+		if field.name ~= "label" and field.name ~= "name" and field.name ~= "mapicon" then
 			local ok, why = Core.places.setData(id, field.name, value_of(form[field.name]))
 			if not ok then
 				p:notify(L("error." .. tostring(why)), "error")
@@ -418,53 +411,187 @@ net.on("xel:heading", function(source, id, heading)
 	end
 end)
 
--- After a garage, where its vehicles appear: they walk there with the menu open, then choose.
-local function then_next(p, place)
-	local t = Core.places.types[place.type]
-	local next_ = t and t.next
-	if not next_ or not Core.places.types[next_] then
-		return
-	end
-	local choice = p:menu({
-		title = type_label(next_),
-		subtitle = L("admin.place_next", { label = place.label }),
-		items = { { label = L("admin.place_next_here"), icon = "plus", value = "here" }, { label = L("admin.place_next_later"), value = "later" } },
-	})
-	local at = choice == "here" and may(p, "place") and p:position()
-	if not at then
-		return
-	end
-	local made, why = Core.places.add({ type = next_, name = place.name, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
-	if not made then
-		return p:notify(L("error." .. tostring(why)), "error")
-	end
-	print(`[staff] #{p.source} {p.fullname}: place {made.id}: {next_} "{made.name}"`)
-	p:notify(L("admin.place_made", { label = made.label }), "success")
+-- How a place shows: its icon on the map and its mark on the ground. Kept in its settings.
+-- The icons with a pin, the kind meant for places (docs/xel_core/blips.md shows them all).
+local PINS = table.concat({
+	"store_bar store_barber store_clothes store_clothes_formal store_clothes_sports store_clothes_thrift ",
+	"store_convenience store_electronics store_flower store_food store_food_tacobomb store_gas_station store_gun ",
+	"store_gun_range store_ice_cream store_jewelry store_jewelry_high_value store_jewelry_location store_kiosk ",
+	"store_liquor store_mall store_pawn store_pawn_gun store_pawn_location store_shoe store_snack store_tattoo ",
+	"garage store_car_wash store_mod_bike store_mod_bike_american store_mod_bike_offroad store_mod_bike_racing ",
+	"store_mod_boat store_mod_car_donk store_mod_car_highend store_mod_car_hotrod store_mod_car_lowrider ",
+	"store_mod_car_muscle store_mod_car_offroad store_mod_car_race store_mod_car_standard store_mod_car_street ",
+	"store_mod_car_vintage store_mod_vehicle store_paint house location_bank location_bank_high_value ",
+	"location_bus_stop location_car_rental location_charge_station location_dock location_helipad location_hotel ",
+	"location_lock_up location_monument location_nightclub location_police_station location_prison location_stairs ",
+	"location_storage location_strip_club location_train_station penthouse vehicle_stolen ",
+	"activity_american_football activity_base_jump activity_basketball activity_fishing activity_golf activity_gym ",
+	"activity_hunting activity_hunting_big activity_hunting_small activity_kayak activity_knife_flight ",
+	"activity_meditation activity_mountain_bike activity_pool activity_stunt_jump collectible_card trophy ",
+	"activity_dirt_racing activity_racing activity_racing_bike activity_racing_challenge ",
+	"activity_racing_class_offroad activity_racing_class_street activity_racing_demolition activity_racing_drone ",
+	"activity_racing_gr activity_racing_kc activity_racing_lc activity_racing_mc activity_racing_muscle ",
+	"activity_racing_offroad activity_racing_rcd activity_racing_score activity_racing_sport ",
+	"activity_racing_street activity_racing_track activity_racing_vb activity_racing_vc activity_shooting_range ",
+	"activity_shooting_range_distance activity_shooting_range_free activity_shooting_range_free_fire ",
+	"activity_shooting_range_hook activity_shooting_range_hunting activity_shooting_range_loop ",
+	"activity_shooting_range_market activity_shooting_range_mixed activity_shooting_range_multi_stall ",
+	"activity_shooting_range_rapid activity_shooting_range_right_hook drugs_pack gang_kingfishers gang_m7 ",
+	"gang_san4san heist_prep location_drugs location_gang_hideout tips_atm tips_boat tips_boat_list tips_car ",
+	"tips_car_list tips_car_premium tips_cash tips_drugs tips_helicopter tips_pawn tips_plane tips_security_van ",
+	"tips_target tracker weapon_warning_grenade mission_abe mission_ambulance mission_boobie mission_brian ",
+	"mission_cal mission_car_muscle mission_cash_generic mission_cash_payment_app mission_cellerica mission_chloe ",
+	"mission_dax mission_dimez mission_drequan mission_driveby mission_dw mission_heist_bomb mission_hunter ",
+	"mission_jason mission_jetski mission_kat mission_kevin mission_kirk mission_kyle mission_linda mission_lori ",
+	"mission_lucia mission_mam mission_maria mission_meditation mission_mia mission_mm mission_randy mission_raul ",
+	"mission_roxy mission_safehouse_repair mission_shadow mission_stunt_promoter mission_tracker mission_troy ",
+	"mission_tyrone mission_unknown mission_watch_dealer mission_yolanda door map marker_circle marker_diamond ",
+	"marker_heart marker_square marker_star marker_triangle",
+}, " ")
+-- A few to choose from without searching.
+local SHORT = {
+	"location_bank", "tips_atm", "garage", "tips_car", "location_lock_up", "store_gas_station", "store_mod_vehicle",
+	"store_convenience", "store_food", "store_liquor", "store_gun", "store_electronics", "store_clothes", "store_barber",
+	"store_tattoo", "store_jewelry", "store_bar", "location_police_station", "location_prison", "location_helipad",
+	"location_dock", "activity_fishing", "location_nightclub", "location_hotel", "location_storage", "house",
+}
+local MAP_COLOURS = { "white", "black", "grey", "blue", "green", "pink", "purple", "red", "teal", "yellow" }
+-- The marks on the ground. FasterMP lists more than were seen in the game: those come last.
+local MARKER_KINDS = { { "cylinder", true }, { "chevron", true }, { "pink_cylinder", false } }
+local MARKER_COLOURS = {
+	{ "red", true }, { "blue", true }, { "green", true }, { "yellow", true }, { "white", true },
+	{ "orange", false }, { "purple", false }, { "pink", false }, { "black", false }, { "grey", false },
+}
+
+local function icon_label(name: string): string
+	local words = name:gsub("^blip_", ""):gsub("_", " ")
+	return (words:gsub("^%l", string.upper))
 end
 
--- One more of a type, where they stand and face: a short form, every answer filled in already.
-local function put_here(p, type_: string)
-	local fields = { { name = "label", label = L("admin.place_label"), type = "text", max = 60, default = type_label(type_) } }
-	table.insert(fields, { name = "name", label = L("admin.place_name"), type = "text", min = 1, max = 40, default = free_name(type_), required = true })
-	table.insert(fields, job_field({}))
-	for _, field in own_fields(type_, {}, true) do
-		table.insert(fields, field)
+local function untried(label: string, seen: boolean): string
+	return seen and label or L("admin.place_untried", { label = label })
+end
+
+local function colour_options(list)
+	local options = { { value = "", label = L("admin.place_default") } }
+	for _, c in list do
+		local name, seen = if type(c) == "table" then c[1] else c, if type(c) == "table" then c[2] else true
+		table.insert(options, { value = name, label = untried(L("admin.colour." .. name), seen) })
 	end
-	local form = p:input({ title = type_label(type_), text = L("admin.place_here"), fields = fields, confirm = L("admin.place_create") })
-	local at = form and may(p, "place") and p:position()
-	if not at then
+	return options
+end
+
+-- The fields of the ground mark, as they are.
+local function marker_fields(data)
+	local kinds = { { value = "", label = L("admin.place_default") }, { value = "none", label = L("admin.marker.none") } }
+	for _, k in MARKER_KINDS do
+		table.insert(kinds, { value = k[1], label = untried(L("admin.marker." .. k[1]), k[2]) })
+	end
+	local sizes = { { value = "", label = L("admin.place_default") } }
+	for _, s in { "small", "normal", "large" } do
+		table.insert(sizes, { value = s, label = L("admin.size." .. s) })
+	end
+	return {
+		{ name = "marker", label = L("admin.place_marker"), type = "select", options = kinds, default = data.marker or "" },
+		{ name = "markerColour", label = L("admin.place_marker_colour"), type = "select", options = colour_options(MARKER_COLOURS), default = data.markerColour or "" },
+		{ name = "markerSize", label = L("admin.place_marker_size"), type = "select", options = sizes, default = data.markerSize or "" },
+	}
+end
+
+-- The fields of the map icon, for a new place: the usual one, none, or one of a short list.
+local function map_fields(type_: string)
+	local t = Core.places.types[type_]
+	local icons = {
+		{ value = "", label = L("admin.place_icon_default", { icon = t and t.icon and icon_label(t.icon) or "-" }) },
+		{ value = "none", label = L("admin.place_icon_none") },
+	}
+	for _, name in SHORT do
+		table.insert(icons, { value = "blip_" .. name, label = icon_label(name) })
+	end
+	return {
+		{ name = "mapicon", label = L("admin.place_mapicon"), type = "select", options = icons, default = "" },
+		{ name = "colour", label = L("admin.place_colour"), type = "select", options = colour_options(MAP_COLOURS), default = "" },
+	}
+end
+
+-- "" or "default": as its type; "none": off the map; else a name.
+local function set_icon(id: number, icon: string)
+	local own = icon ~= "none" and icon ~= "" and icon ~= "default"
+	Core.places.setData(id, "blip", if icon == "none" then "none" else nil)
+	return Core.places.setData(id, "icon", if own then icon else nil)
+end
+
+local function shows(t): boolean
+	return t ~= nil and not t.hidden
+end
+
+local function icon_now(place): string
+	if not place then
+		return ""
+	elseif place.data.blip == "none" or place.data.blip == false then
+		return L("admin.place_icon_off")
+	end
+	local icon = type(place.data.icon) == "string" and place.data.icon
+	return icon and icon_label(icon) or L("admin.place_default")
+end
+
+local function marker_now(place): string
+	local kind = place and place.data.marker
+	if kind == "none" or kind == false then
+		return L("admin.marker.none")
+	end
+	return kind and L("admin.marker." .. tostring(kind)) or L("admin.place_default")
+end
+
+-- Its icon on the map: as its type, none, one of a short list, any found by a part of its name; then its colour.
+local function pick_icon(p, id: number, tell)
+	local items = {
+		{ label = L("admin.place_default"), value = "default" },
+		{ label = L("admin.place_icon_none"), value = "none" },
+		{ label = L("admin.place_icon_search"), icon = "pin", value = "?" },
+		{ label = L("admin.place_colour"), value = "colour" },
+	}
+	for _, name in SHORT do
+		table.insert(items, { label = icon_label(name), right = "blip_" .. name, value = "blip_" .. name })
+	end
+	local choice = pick(p, L("admin.place_mapicon"), items)
+	if choice == "?" then
+		local text = ask(p, L("admin.place_icon_search"), { name = "q", label = L("admin.place_icon_type"), type = "text", min = 1, max = 60, required = true })
+		text = type(text) == "string" and XEL.trim(text):lower() or ""
+		if text == "" then
+			return
+		end
+		local found = {}
+		if text:match("^blip_[%w_]+$") or text:match("^0x%x%x%x%x%x%x%x%x$") then
+			local name = text:match("^0x") and "0x" .. text:sub(3):upper() or text
+			table.insert(found, { label = L("admin.place_icon_use", { name = name }), value = name })
+		end
+		for name in PINS:gmatch("%S+") do
+			if #found < 60 and name:find(text, 1, true) then
+				table.insert(found, { label = icon_label(name), right = "blip_" .. name, value = "blip_" .. name })
+			end
+		end
+		if #found == 0 then
+			return p:notify(L("admin.place_icon_nothing"), "warning")
+		end
+		choice = pick(p, L("admin.place_icon_search"), found)
+	elseif choice == "colour" then
+		local options = colour_options(MAP_COLOURS)
+		local items2 = {}
+		for _, o in options do
+			table.insert(items2, { label = o.label, value = o.value == "" and "-" or o.value })
+		end
+		local colour = pick(p, L("admin.place_colour"), items2)
+		if colour and may(p, "place") then
+			local ok, why = Core.places.setData(id, "colour", if colour == "-" then nil else colour)
+			tell(ok, why, "colour")
+		end
 		return
 	end
-	-- Kept as it came, the label stays the type's own, in whatever language the server has then.
-	local label = form.label ~= type_label(type_) and form.label or nil
-	local place, why = Core.places.add({ type = type_, name = form.name, label = label, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
-	if not place then
-		return p:notify(L("error." .. tostring(why)), "error")
+	if choice ~= nil and may(p, "place") then
+		local ok, why = set_icon(id, choice)
+		tell(ok, why, "icon")
 	end
-	settle(p, place.id, fields, form)
-	print(`[staff] #{p.source} {p.fullname}: place {place.id}: {type_} "{place.label}"`)
-	p:notify(L("admin.place_made", { label = place.label }), "success")
-	then_next(p, place)
 end
 
 local function one_place(p, id: number)
@@ -531,6 +658,24 @@ local function one_place(p, id: number)
 					tell(ok, why, "moved")
 				end
 			end })
+			if shows(Core.places.types[first.type]) then
+				table.insert(lines, { label = L("admin.place_mapicon"), right = icon_now(find()), run = function()
+					pick_icon(p, id, tell)
+				end })
+				table.insert(lines, { label = L("admin.place_marker"), right = marker_now(find()), run = function()
+					local place = find()
+					if not place then
+						return "close"
+					end
+					local fields = marker_fields(place.data)
+					local form = p:input({ title = place.label, fields = fields })
+					if form and may(p, "place") then
+						settle(p, id, fields, form)
+						tell(true, nil, "marker")
+					end
+					return nil
+				end })
+			end
 			table.insert(lines, { label = L("admin.place_remove"), run = function()
 				if p:confirm(L("admin.place_remove"), `{first.label} ({first.type} {first.name})`) and may(p, "place") then
 					local ok, why = Core.places.remove(id)
@@ -578,78 +723,417 @@ local function place_lines(p, list, with_type: boolean)
 	return lines
 end
 
--- A type: one more here, or one of those there already.
-local function one_type(p, type_: string)
+---------------------------------------------------------------------------
+-- /place alone: what a server owner knows. Each job, then each service, with
+-- what it needs and what is missing. Scripts say where their types go: `group`,
+-- `need`, `jobs`, `next` (see docs/xel_core/places.md).
+---------------------------------------------------------------------------
+
+-- The services, in this order. A group a script names that isn't here comes after them.
+local GROUPS = { "banks", "garages", "fuel", "repair", "shops", "clothes", "hospital", "prison", "school", "fishing", "delivery", "casino", "jobcenter", "farm" }
+
+-- The service a type shows under: "" for none (a type only for jobs).
+local function group_of(t): string
+	return t.group or (t.jobs and "" or "other")
+end
+
+local function group_label(group: string): string
+	local key = "place.group." .. group
+	local text = L(key)
+	return text ~= key and text or group
+end
+
+-- Whether a job needs a type: true, false when it may have some, nil when it isn't for that job.
+local function for_job(t, job: string): boolean?
+	if not t.jobs or job == "unemployed" or (t.except and table.find(t.except, job)) then
+		return nil
+	elseif t.jobs == true then
+		return true
+	elseif t.jobs == "optional" then
+		return false
+	end
+	return if table.find(t.jobs, job) then true else nil
+end
+
+local function scope_label(scope): string
+	if scope.job then
+		local job = Core.shared.jobs[scope.job]
+		return job and job.label or scope.job
+	end
+	return group_label(scope.group)
+end
+
+-- The places of a type that count for a job or a service. In a job: those set for it, and what comes
+-- after one of them, by its name (where the vehicles of the police garage appear).
+local function places_in(type_: string, scope, all, depth: number?)
+	local t = Core.places.types[type_]
+	local out = {}
+	if not t then
+		return out
+	end
+	if scope.job and not t.jobs then
+		local names = {}
+		for parent, pt in Core.places.types do
+			if pt.next == type_ and parent ~= type_ and (depth or 0) < 5 then
+				for _, place in places_in(parent, scope, all, (depth or 0) + 1) do
+					names[place.name] = true
+				end
+			end
+		end
+		for _, place in all do
+			if place.type == type_ and names[place.name] then
+				table.insert(out, place)
+			end
+		end
+	else
+		for _, place in all do
+			-- In a service, a job's own garage isn't one for everyone.
+			if place.type == type_ and (if scope.job then place.data.job == scope.job else not (t.jobs and place.data.job)) then
+				table.insert(out, place)
+			end
+		end
+	end
+	return out
+end
+
+-- The lines of a job or a service: {type, need, list}, each followed by what comes after it.
+-- What comes after is needed once there is one before it.
+local function entries(scope, all)
+	local mine = {}
+	for type_, t in Core.places.types do
+		local need
+		if scope.job then
+			need = for_job(t, scope.job)
+		elseif group_of(t) == scope.group then
+			need = t.need
+		end
+		if need ~= nil then
+			mine[type_] = need
+		end
+	end
+	local roots = {}
+	for type_ in mine do
+		local after = false
+		for other in mine do
+			if other ~= type_ and Core.places.types[other].next == type_ then
+				after = true
+			end
+		end
+		if not after then
+			table.insert(roots, type_)
+		end
+	end
+	table.sort(roots, function(a, b)
+		if mine[a] ~= mine[b] then
+			return mine[a]
+		end
+		return type_label(a) < type_label(b)
+	end)
+	local out, seen = {}, {}
+	local function add(type_: string, need: boolean)
+		seen[type_] = true
+		local e = { type = type_, need = need, list = places_in(type_, scope, all) }
+		table.insert(out, e)
+		local next_ = Core.places.types[type_].next
+		if next_ and Core.places.types[next_] and not seen[next_] and (scope.job or mine[next_] ~= nil) then
+			add(next_, #e.list > 0)
+		end
+	end
+	for _, type_ in roots do
+		if not seen[type_] then
+			add(type_, mine[type_])
+		end
+	end
+	for type_, need in mine do -- in a loop of types, if a script made one
+		if not seen[type_] then
+			add(type_, need)
+		end
+	end
+	return out
+end
+
+-- Every job of the server that needs a place, then every service there are types for.
+local function scopes()
+	local list = {}
+	local jobs = {}
+	for name, def in Core.shared.jobs do
+		if name ~= "unemployed" then
+			table.insert(jobs, { job = name, label = def.label or name })
+		end
+	end
+	table.sort(jobs, function(a, b)
+		return a.label < b.label
+	end)
+	for _, scope in jobs do
+		local needs = false
+		for _, t in Core.places.types do
+			needs = needs or for_job(t, scope.job) == true
+		end
+		if needs then
+			table.insert(list, scope)
+		end
+	end
+	local groups = {}
+	for _, t in Core.places.types do
+		local g = group_of(t)
+		if g ~= "" then
+			groups[g] = true
+		end
+	end
+	for _, g in GROUPS do
+		if groups[g] then
+			table.insert(list, { group = g })
+			groups[g] = nil
+		end
+	end
+	local rest = {}
+	for g in groups do
+		if g ~= "other" then
+			table.insert(rest, g)
+		end
+	end
+	table.sort(rest, function(a, b)
+		return group_label(a) < group_label(b)
+	end)
+	for _, g in rest do
+		table.insert(list, { group = g })
+	end
+	if groups.other then
+		table.insert(list, { group = "other" })
+	end
+	return list
+end
+
+-- The name a new one starts with: after a place of the type before it that has none yet, its name.
+local function name_for(type_: string, scope, all): string
+	local taken = {}
+	for _, place in Core.places.list(type_) do
+		taken[place.name] = true
+	end
+	for parent, pt in Core.places.types do
+		if pt.next == type_ and parent ~= type_ then
+			for _, place in places_in(parent, scope, all) do
+				if not taken[place.name] then
+					return place.name
+				end
+			end
+		end
+	end
+	return free_name(type_)
+end
+
+-- The next `step` of a type that has steps, after those there are.
+local function next_step(type_: string): number
+	local most = 0
+	for _, place in Core.places.list(type_) do
+		most = math.max(most, tonumber(place.data.step) or 0)
+	end
+	return most + 1
+end
+
+-- After a place, the one its type says comes next: they walk there with the menu open, then choose.
+-- Then the one after that, and so on (each point on the way of a driving test).
+local function then_next(p, place, scope)
+	for _ = 1, 50 do
+		local t = Core.places.types[place.type]
+		local next_ = t and t.next
+		local nt = next_ and Core.places.types[next_]
+		if not nt then
+			return
+		end
+		local choice = p:menu({
+			title = type_label(next_),
+			subtitle = L("admin.place_next", { label = place.label, next = type_label(next_), about = type_about(next_) }),
+			items = { { label = L("admin.place_next_here"), icon = "plus", value = "here" }, { label = L("admin.place_next_later"), value = "later" } },
+		})
+		local at = choice == "here" and may(p, "place") and p:position()
+		if not at then
+			return
+		end
+		local name = place.name
+		for _, other in Core.places.list(next_) do
+			if other.name == name then
+				name = free_name(next_)
+				break
+			end
+		end
+		local made, why = Core.places.add({ type = next_, name = name, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
+		if not made then
+			return p:notify(L("error." .. tostring(why)), "error")
+		end
+		if nt.fields and nt.fields.step then
+			Core.places.setData(made.id, "step", next_step(next_) )
+		end
+		if scope and scope.job and nt.jobs then
+			Core.places.setData(made.id, "job", scope.job)
+		end
+		print(`[staff] #{p.source} {p.fullname}: place {made.id}: {next_} "{made.name}"`)
+		p:notify(L("admin.place_made", { label = made.label }), "success")
+		place = made
+	end
+end
+
+-- One more of a type, where they stand and face: a short form, every answer filled in already.
+-- In a job, it is that job's: nothing to ask about it.
+local function put_here(p, type_: string, scope)
+	scope = scope or {}
+	local t = Core.places.types[type_]
+	local all = Core.places.list()
+	local fields = {
+		{ name = "label", label = L("admin.place_label"), type = "text", max = 60, default = type_label(type_) },
+		{ name = "name", label = L("admin.place_name"), type = "text", min = 1, max = 40, default = name_for(type_, scope, all), required = true },
+	}
+	local own_job = scope.job and t and t.jobs and scope.job
+	if not own_job and not (scope.job and t and not t.jobs) then
+		table.insert(fields, job_field({}))
+	end
+	for _, field in own_fields(type_, {}, true) do
+		table.insert(fields, field)
+	end
+	if shows(t) then
+		for _, list in { map_fields(type_), marker_fields({}) } do
+			table.move(list, 1, #list, #fields + 1, fields)
+		end
+	end
+	local text = scope.job and L("admin.place_here_for", { job = scope_label(scope) }) or L("admin.place_here")
+	local form = p:input({ title = type_label(type_), text = text, fields = fields, confirm = L("admin.place_create") })
+	local at = form and may(p, "place") and p:position()
+	if not at then
+		return
+	end
+	-- Kept as it came, the label stays the type's own, in whatever language the server has then.
+	local label = form.label ~= type_label(type_) and form.label or nil
+	local place, why = Core.places.add({ type = type_, name = form.name, label = label, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
+	if not place then
+		return p:notify(L("error." .. tostring(why)), "error")
+	end
+	settle(p, place.id, fields, form)
+	if own_job then
+		Core.places.setData(place.id, "job", own_job)
+	end
+	if form.mapicon and form.mapicon ~= "" then
+		set_icon(place.id, form.mapicon)
+	end
+	print(`[staff] #{p.source} {p.fullname}: place {place.id}: {type_} "{place.label}"`)
+	p:notify(L("admin.place_made", { label = place.label }), "success")
+	then_next(p, place, scope)
+end
+
+-- A type in a job or a service: one more here, or one of those there already.
+local function one_type(p, type_: string, scope)
 	loop(p, type_label(type_), function()
-		local lines = place_lines(p, Core.places.list(type_), false)
+		local lines = place_lines(p, places_in(type_, scope, Core.places.list()), false)
 		table.insert(lines, 1, { label = L("admin.place_put"), description = type_about(type_), icon = "plus", run = function()
 			if may(p, "place") then
-				put_here(p, type_)
+				put_here(p, type_, scope)
 			end
 		end })
 		return lines
-	end, type_about(type_))
+	end, `{scope_label(scope)}: {type_about(type_)}`)
 end
 
-local function counts(): { [string]: number }
-	local n = {}
-	for _, place in Core.places.list() do
-		n[place.type] = (n[place.type] or 0) + 1
+-- One line of a checklist: how many there are and the nearest, or MISSING.
+local function entry_line(p, e, scope, at)
+	local n, right = #e.list, nil
+	if n == 0 then
+		right = e.need and L("admin.place_missing") or "0"
+	else
+		local least = math.huge
+		for _, place in e.list do
+			least = math.min(least, at and XEL.distance(place, at) or math.huge)
+		end
+		right = least < 10000 and `{n} · {string.format("%d m", least)}` or tostring(n)
 	end
-	return n
+	return {
+		label = type_label(e.type),
+		description = e.need and type_about(e.type) or L("admin.place_optional", { about = type_about(e.type) }),
+		right = right,
+		icon = if e.need then (if n > 0 then "check" else "alert") else nil,
+		run = function()
+			one_type(p, e.type, scope)
+		end,
+	}
 end
 
--- A script: every type of place it brings.
-local function one_script(p, resource: string)
-	loop(p, script_label(resource), function()
-		local n, lines = counts(), {}
-		for type_, t in Core.places.types do
-			if t.resource == resource then
+local function one_scope(p, scope)
+	loop(p, scope_label(scope), function()
+		local at, lines = p:position(), {}
+		for _, e in entries(scope, Core.places.list()) do
+			table.insert(lines, entry_line(p, e, scope, at))
+		end
+		return lines
+	end, L(scope.job and "admin.place_job_sub" or "admin.place_group_sub"))
+end
+
+-- Every point still missing, everywhere: picking one puts it here.
+local function missing_lines(p)
+	local all, lines = Core.places.list(), {}
+	for _, scope in scopes() do
+		for _, e in entries(scope, all) do
+			if e.need and #e.list == 0 then
 				table.insert(lines, {
-					label = t.label,
-					description = type_about(type_),
-					right = tostring(n[type_] or 0),
+					label = `{scope_label(scope)}: {type_label(e.type)}`,
+					description = type_about(e.type),
+					icon = "alert",
 					run = function()
-						one_type(p, type_)
+						if may(p, "place") then
+							put_here(p, e.type, scope)
+						end
 					end,
 				})
 			end
 		end
-		table.sort(lines, function(a, b)
-			return a.label < b.label
-		end)
-		return lines
-	end, resource)
+	end
+	return lines
 end
 
--- /place alone: the scripts that bring places, then their types.
 function Admin.places(p)
 	if not may(p, "place") then
 		return
 	end
 	loop(p, L("admin.places"), function()
-		local n, scripts = counts(), {}
-		for type_, t in Core.places.types do
-			local s = scripts[t.resource] or { types = 0, places = 0 }
-			s.types += 1
-			s.places += n[type_] or 0
-			scripts[t.resource] = s
-		end
-		local lines = {}
-		for resource, s in scripts do
+		local all, lines, missing = Core.places.list(), {}, 0
+		for _, scope in scopes() do
+			local need, done, count, lacks = 0, 0, 0, {}
+			for _, e in entries(scope, all) do
+				count += #e.list
+				if e.need then
+					need += 1
+					if #e.list > 0 then
+						done += 1
+					else
+						table.insert(lacks, type_label(e.type))
+					end
+				end
+			end
+			missing += need - done
 			table.insert(lines, {
-				label = script_label(resource),
-				description = L("admin.place_types", { n = s.types }),
-				right = tostring(s.places),
+				label = scope_label(scope),
+				description = #lacks > 0 and L("admin.place_lacks", { list = table.concat(lacks, ", ") }) or nil,
+				right = need > 0 and `{done}/{need}` or tostring(count),
+				icon = if need == 0 then nil elseif done == need then "check" else "alert",
 				run = function()
-					one_script(p, resource)
+					one_scope(p, scope)
 				end,
 			})
 		end
-		table.sort(lines, function(a, b)
-			return a.label < b.label
-		end)
-		table.insert(lines, 1, { label = L("admin.place_near"), right = tostring(#Core.places.list()), run = function()
+		table.insert(lines, 1, {
+			label = L("admin.place_whats_missing"),
+			right = tostring(missing),
+			icon = missing > 0 and "alert" or "check",
+			run = function()
+				loop(p, L("admin.place_whats_missing"), function()
+					local list = missing_lines(p)
+					if #list == 0 then
+						return { { label = L("admin.place_none_missing"), icon = "check", run = function()
+							return "close"
+						end } }
+					end
+					return list
+				end)
+			end,
+		})
+		table.insert(lines, { label = L("admin.place_near"), right = tostring(#all), run = function()
 			loop(p, L("admin.place_near"), function()
 				return place_lines(p, Core.places.list(), true)
 			end)

@@ -449,6 +449,8 @@ XEL.registerPlaceType("repair_shop", {
 	prompt = function() return say("prompt") end,
 	icon = "blip_store_mod_vehicle",
 	radius = 8,
+	group = "repair",
+	need = true,
 	fields = { company = "the job whose mechanics work here (else all of them)" },
 }, function(player, place)
 	-- A mechanic at work there has a job sheet to open, if xel_mechanic runs.

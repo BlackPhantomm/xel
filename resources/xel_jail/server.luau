@@ -24,6 +24,9 @@ for type_, label in { jail = "jail", jail_exit = "exit" } do
 		prompt = function() return say(label) end,
 		hidden = true, -- nobody presses a key there
 		blip = false,
+		group = "prison",
+		need = type_ == "jail",
+		next = type_ == "jail" and "jail_exit" or nil,
 		fields = type_ == "jail" and { range = "metres a prisoner may go from here" } or nil,
 	}, function() end)
 end

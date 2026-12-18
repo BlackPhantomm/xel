@@ -148,7 +148,7 @@ A mark on the ground where a place is. It needs FasterMP build 193; before that,
 | `markers.distance` | number | `25` | From how far they are seen, in metres. 75 at most |
 | `markers.kind` | string | `"cylinder"` | `"cylinder"`, `"chevron"` or `"pink_cylinder"` |
 | `markers.colour` | string | `"blue"` | A colour name of the game, such as `"red"` or `"green"` |
-| `markers.scale` | number | `0.5` | The size, 0.1 to 10 |
+| `markers.scale` | number | `0.3` | The size, 0.1 to 10. One place can be smaller or larger: [its marker](../places.md#the-menu) |
 
 ## Characters
 

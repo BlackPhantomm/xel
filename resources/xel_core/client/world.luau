@@ -41,8 +41,9 @@ local function mark(list, at)
 	local wanted = {}
 	if style and style.enabled then
 		for _, place in nearest(list, at, style.distance, MARKS) do
-			-- Where someone stands, they are the mark.
-			if not (has_people and place.ped) then
+			-- Where someone stands, they are the mark. An admin may have turned this one's off, or made it its own.
+			local own = place.marker
+			if own ~= false and not (has_people and place.ped) then
 				local id = "place" .. place.id
 				wanted[id] = true
 				-- A place is where an admin stood: the ground is a metre lower.
@@ -50,9 +51,9 @@ local function mark(list, at)
 					x = place.x,
 					y = place.y,
 					z = place.z - 0.95,
-					kind = style.kind,
-					colour = style.colour,
-					scale = style.scale,
+					kind = own and own.kind or style.kind,
+					colour = own and own.colour or style.colour,
+					scale = math.clamp((tonumber(style.scale) or 1) * (own and tonumber(own.size) or 1), 0.1, 10),
 				})
 				if not ok then
 					wanted[id] = nil

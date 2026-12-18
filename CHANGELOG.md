@@ -4,9 +4,13 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
-- `/place` alone: a menu by script, then by type, each with what players do there and how many there are. **Put one here**
-  asks only what that type needs (a job from a list, a shop's stock, the next step of a driving test), and a garage asks next
-  where its vehicles appear. A type can have a `description` and a `next` type.
+- `/place` alone: a menu by what players know. Each job of the server with its checklist (duty, armoury, company office,
+  its own garages: `Police  2/3`, MISSING where one is), each service (banks, garages and vehicles, shops...), and
+  **What's missing** everywhere. **Put one here** fills in the job by itself, and leads through pairs: a garage then where its
+  vehicles appear, a dealership then its delivery point, a jail then its exit, a driving school then its start and each
+  point of the way. Each place can have its own map icon (a short list or a search of them all) and colour, or none, and
+  its own ground marker (kind, colour, size), or none. A type says where it goes with `group`, `need`, `jobs` and `next`.
+  The usual ground marker is smaller (`markers.scale` 0.3).
 - `xel_casino`: a casino as an activity. A cage for chips, European roulette at a shared table, blackjack for five, slot machines
   and a free wheel of fortune once a day, on screens of their own for mouse, keyboard and controller. Every draw is the server's,
   every game shows what the house keeps, bets survive a crash, and a daily limit of loss. An events company can own it: its account

@@ -420,6 +420,8 @@ XEL.registerPlaceType("jobcenter", {
 	label = function() return say("center") end,
 	prompt = function() return say("centerPrompt") end,
 	radius = 2,
+	group = "jobcenter",
+	need = true,
 }, open)
 
 if Config.command then

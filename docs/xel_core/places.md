@@ -8,17 +8,45 @@ Owners: start here. Script authors: the functions are [further down](#for-script
 
 ## The menu
 
-Type `/place` alone in the game.
+Type `/place` alone in the game. It lists what your server has, the way players know it:
 
-1. Pick a script: banks, garages, jobs... Each shows how many points it has.
-2. Pick a type: each says what players do there, and how many there are.
-3. **Put one here** puts one where you stand, facing where you face. The form is filled in already: change the label,
-   pick a job from a list, or leave it. Settings the type has are there too, such as `stock` for a shop, or the next
-   `step` for a `driving_check`.
-4. After a garage, it asks where its vehicles appear: walk there, face their way, choose **Here**.
+- **What's missing**, at the top: every point still missing, everywhere. Pick one to put it where you stand.
+- **Each job** of [`config/jobs.luau`](./configuration/jobs.md) that needs points, such as `Police  2/3`: points
+  there, points needed. A check mark when nothing is missing, a warning sign and the names of what is missing otherwise.
+- **Each service**: banks, garages and vehicles, fuel, shops, clothes, hospital, prison, driving school, fishing,
+  deliveries, casino, job centre, farm jobs.
 
-Under **Put one here** are those already there, nearest first: go there, rename, change settings, move, remove.
-**All places, nearest first**, at the top, lists every type.
+Inside, one line per kind of point, with what players do there. Each says how many there are and how far the
+nearest is, or **MISSING**. Some are needed: at least one. Others are as many as you like (ATMs, fuel stations,
+fishing spots, slot machines): they show their count, never a warning.
+
+In a job, the lines are what that job needs, already tied to it: **Duty** (on and off duty), **Armoury** (its
+equipment, if [`xel_jobs`](../addons/xel_jobs.md) has a list for it), **Company office**. Its own **Garage** is there
+too, as many as you like, and after it where its vehicles appear.
+
+Pick a line:
+
+- **Put one here** puts one where you stand, facing where you face. In a job, it is that job's: no question about it.
+  The form is filled in already: the label, the name, the settings the type has (`stock` for a shop, the next `step`
+  of a driving test), the map icon and the ground marker.
+- Below are those already there, nearest first: go there, rename, change settings, map icon, ground marker, move,
+  remove.
+
+Some points come in pairs, and the menu leads you through: after a garage, where its vehicles appear; after a
+dealership, where new vehicles are collected; after a jail, its exit; after a driving school, where the test vehicles
+wait, then each point of the way, one after another until you choose **Later**. Walk there, face the way, choose
+**Here**.
+
+**Map icon**: as its type, none (the place isn't on the map), one of a short list, or **Search all icons** by a part of
+the name (`store`, `bank`), a [full name or a code](blips.md). Then its [colour](blips.md#colours).
+
+**Ground marker**: as usual, none, a column, an arrow or a pink column; its colour; small, normal or large.
+[`markers`](configuration/main.md#markers) in the config gives the usual ones. Pink columns and colours other than
+red, blue, green, yellow and white haven't been seen in the game yet: the menu says so.
+
+All of it is kept in the place's settings: it stays after a restart, and goes with the place.
+
+**All places, nearest first**, at the bottom, lists every place.
 
 ## Putting one down with commands
 
@@ -98,6 +126,13 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
 | `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, or `none`. Shops and dealerships have someone unless you write `none`. They look the way you looked when you put the place down. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
 
+| `icon` | Its icon on the map, instead of its type's: a [name](blips.md) | `/place set 4 icon blip_store_gun` |
+| `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
+| `blip` | `none`: not on the map | `/place set 4 blip none` |
+| `marker` | Its mark on the ground: `none`, `cylinder`, `chevron` or `pink_cylinder` | `/place set 4 marker none` |
+| `markerColour` | The colour of that mark: `red`, `blue`, `green`, `yellow`, `white`, or another colour name of the game | `/place set 4 markerColour red` |
+| `markerSize` | `small`, `normal` or `large`, times [`markers.scale`](configuration/main.md#markers) | `/place set 4 markerSize small` |
+
 The settings that belong to one type (`stock`, `category`, `grade`, ...) are on the page of its resource.
 
 ## In the config instead
@@ -158,7 +193,11 @@ name nobody else uses.
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
 | `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down. Ending with a list, as in `"what it sells: general, hardware"`, makes it a choice in the menu |
 | `description` | string | What players do there, in one line, for the menu of `/place` |
-| `next` | string | A type the menu offers right after one of these, with the same name. `xel_garage`'s garages have `"vehiclespawn"` |
+| `next` | string | A type the menu offers right after one of these, with the same name. `xel_garage`'s garages have `"vehiclespawn"`. In the menu it is needed once there is one of these |
+| `group` | string | The service the menu shows it under: `banks`, `garages`, `fuel`, `repair`, `shops`, `clothes`, `hospital`, `prison`, `school`, `fishing`, `delivery`, `casino`, `jobcenter`, `farm`, or a name of your own. Without it and without `jobs`: under Other |
+| `need` | boolean | `true`: a server needs at least one, and the menu says when there is none. Else: as many as they like |
+| `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |
+| `except` | table | Job names that never need one, with `jobs = true` |
 
 `place.data` holds what `/place set` gave: a number, a text, `true` or `false`. Admins type what they like,
 so read it with `tonumber` or `tostring`.

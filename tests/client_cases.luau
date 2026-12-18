@@ -138,6 +138,22 @@ case("places: their icon takes the colour asked for, and what has no pin is neve
 	end
 end)
 
+case("the world: a place may have no mark on the ground, or one of its own", function()
+	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 }
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	HOST.server("xel:client:places", {
+		{ id = 1, type = "bank", label = "Bank", prompt = "x", x = 104, y = 50, z = 10, radius = 2, marker = false },
+		{ id = 2, type = "bank", label = "Own", prompt = "x", x = 106, y = 50, z = 10, radius = 2, marker = { kind = "chevron", colour = "red", size = 0.6 } },
+		{ id = 3, type = "bank", label = "Usual", prompt = "x", x = 108, y = 50, z = 10, radius = 2 },
+	})
+	HOST.wait(2)
+	assert(not HOST.marker.place1, "a mark where an admin turned it off")
+	eq(HOST.marker.place2.kind, "chevron") eq(HOST.marker.place2.colour, "red") eq(HOST.marker.place2.scale, 0.3)
+	eq(HOST.marker.place3.kind, "cylinder") eq(HOST.marker.place3.colour, "blue") eq(HOST.marker.place3.scale, 0.5)
+	HOST.server("xel:client:places", {})
+	HOST.wait(2)
+end)
+
 case("the world: a mark at places near, someone where a place has one, for my job only", function()
 	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
 	HOST.pos = { x = 100, y = 50, z = 10 }

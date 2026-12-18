@@ -483,6 +483,7 @@ XEL.registerPlaceType("fuel", {
 	prompt = function() return say("prompt") end,
 	icon = "blip_store_gas_station",
 	radius = 6,
+	group = "fuel", -- as many stations as they like
 	fields = { price = "what a litre costs here (else pump.price)" },
 }, function(player, place)
 	while serve(player, place) == false do

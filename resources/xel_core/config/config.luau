@@ -128,7 +128,7 @@ Config = {
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".
-	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 },
+	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }
