@@ -21,8 +21,9 @@ nearest is, or **MISSING**. Some are needed: at least one. Others are as many as
 fishing spots, slot machines): they show their count, never a warning.
 
 In a job, the lines are what that job needs, already tied to it: **Duty** (on and off duty), **Armoury** (its
-equipment, if [`xel_jobs`](../addons/xel_jobs.md) has a list for it), **Company office**. Its own **Garage** is there
-too, as many as you like, and after it where its vehicles appear.
+equipment, if [`xel_jobs`](../addons/xel_jobs.md) has a list for it), **Company office**, **Service vehicles** (if
+`xel_jobs` has a fleet for it) and where those appear. Its own **Garage**, for the vehicles people own, is there too, as
+many as you like.
 
 Pick a line:
 
@@ -97,6 +98,7 @@ name.
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |
 | [`armoury`](../addons/xel_jobs.md#places) | `xel_jobs` | Take equipment for their job |
+| [`fleet`](../addons/xel_jobs.md#service-vehicles) | `xel_jobs` | Take a service vehicle of their job, or put it back |
 | [`jail`](../addons/xel_jail.md#places) | `xel_jail` | Serve a sentence |
 | [`jail_exit`](../addons/xel_jail.md#places) | `xel_jail` | Nothing: it says where they come out |
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |

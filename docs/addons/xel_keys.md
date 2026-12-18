@@ -68,6 +68,7 @@ No shop sells lockpicks until you add them to a list of [`xel_shops`](xel_shops.
   your scripts who sits at the wheel.
 - The server looks twice a second, and learns which owned vehicle it is within another second. So an engine may run for a moment
   before it stops.
+- A [service vehicle](xel_jobs.md#service-vehicles) of `xel_jobs` starts for whoever took it and their colleagues on duty.
 - After a restart of `xel_keys` alone, a vehicle whose owner isn't connected is free until somebody gets in again.
 
 ## For scripts

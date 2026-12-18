@@ -469,13 +469,13 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     a.say('/place');
     let ui = await top();
     const police = row(ui, 'Police');
-    if (!police || police.right !== '0/3' || police.icon !== 'alert' || !/Duty/.test(police.description)) throw new Error(JSON.stringify(ui.def.items));
+    if (!police || police.right !== '0/4' || police.icon !== 'alert' || !/Duty/.test(police.description)) throw new Error(JSON.stringify(ui.def.items));
     if (!row(ui, 'Garages & vehicles') || !/^What/.test(ui.def.items[0].label)) throw new Error(ui.def.items.map(i => i.label).join());
     if (row(ui, 'Unemployed')) throw new Error('a job without points');
     // The checklist of the police: duty missing; put one here, the job is filled in, with its own icon and no marker.
     await a.choose('^Police$');
     ui = await until('the checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && a.ui);
-    const want = { Duty: 'MISSING', Armoury: 'MISSING', Office: 'MISSING', Garage: '0' };
+    const want = { Duty: 'MISSING', Armoury: 'MISSING', Office: 'MISSING', 'Service vehicles': 'MISSING', Garage: '0' };
     for (const [label, right] of Object.entries(want)) if (row(ui, label)?.right !== right) throw new Error(`${label}: ${JSON.stringify(ui.def.items)}`);
     if (!/on or off duty/.test(row(ui, 'Duty').description) || row(ui, 'Garage').icon) throw new Error(JSON.stringify(ui.def.items));
     await a.choose('^Duty$'); await a.choose('^Put one here');
@@ -512,8 +512,13 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     await until('the armoury', () => a.places.some(p => p.type === 'armoury' && p.job === 'police'));
     await a.choose('^Police: Office$'); await a.fill({ name: 'o' });
     await until('the office', () => a.places.some(p => p.type === 'office' && p.job === 'police'));
+    // The service vehicles, then where they appear: led there.
+    await a.choose('^Police: Service vehicles$'); await a.fill({ name: 'f' });
+    await a.choose('^Here$');
+    await t.line(/place \d+: vehiclespawn "f"/);
+    await until('the fleet', () => a.places.some(p => p.type === 'fleet' && p.job === 'police'));
     await a.back();
-    ui = await until('police complete', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && row(a.ui, 'Police')?.right === '4/4' && a.ui); // its garage brought where its vehicles appear
+    ui = await until('police complete', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && row(a.ui, 'Police')?.right === '5/5' && a.ui); // and where the vehicles of its garage and fleet appear
     if (row(ui, 'Police').icon !== 'check') throw new Error('no check mark');
     await a.shut();
     // The settings stay commands: off the map, back on it with its own icon.

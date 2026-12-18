@@ -154,10 +154,11 @@ down too.
 |---|---|
 | `duty` | Go on or off duty |
 | `armoury` | Take equipment for their job, free, up to what one person may carry |
+| `fleet` | Take a [service vehicle](#service-vehicles) of their job, or put theirs back |
 
 | Setting | For | What it does |
 |---|---|---|
-| `job` | both | Only people with this job see it |
+| `job` | all | Only people with this job see it |
 | `stock` | `armoury` | Which list of `armouries` it hands out. Without it, the one with the name of the player's job |
 
 ```text
@@ -197,6 +198,9 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `seat.reach` | number | `6` | Metres from the vehicle, for both people, and between them |
 | `seat.seconds` | number | `12` | How long the person's game may try, before the officer reads that it didn't work |
 | `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one. `0` is next to the driver, `1` and `2` are in the back |
+| `fleet.jobs` | table | `police`, `ambulance` | The [service vehicles](#service-vehicles) of each job |
+| `fleet.most` | number | `1` | How many one person may have out at once |
+| `fleet.alone` | number | `600` | Seconds a service vehicle may stand with nobody in it before it goes back |
 | `dispatch.command` | string | `"call911"` | What one types to call for help |
 | `dispatch.call` | list | `{ "law", "medical" }` | Types of jobs that get those calls |
 | `dispatch.down` | list | `{ "medical" }` | Types of jobs told when someone goes down. `{}`: nobody |
@@ -224,6 +228,39 @@ Config.armouries.sheriff = {
 | `items` | Each with a `name`, a `grade`, a `max` (how many one person may carry) and a `count` (how many come at a time, 1 if you leave it out) |
 
 Everything handed out is a line in the console.
+
+## Service vehicles
+
+The police and the ambulance take their cars from the job, not from their own garage. In
+[`/place`](../xel_core/places.md#the-menu), the job's checklist has **Service vehicles**: put one down, then where its
+vehicles appear.
+
+There, someone on duty picks one of their job's list, up to their grade. It comes out at the place's `vehiclespawn`
+(with `xel_garage`), else in front of them. It belongs to nobody: never in a garage list, it can't be sold, there is
+nothing to pay to get it back. With [`xel_keys`](xel_keys.md), it starts for them and their colleagues on duty, and
+for nobody else.
+
+It goes back, and is gone from the street:
+
+- when they choose **Put it back** at the place;
+- when they go off duty, change job or leave the server;
+- when nobody sat in it for `fleet.alone` seconds, destroyed or not.
+
+```lua
+Config.fleet.jobs.sheriff = {
+	{ name = "policegranger", grade = 0 },
+	{ name = "policebuffalo", grade = 2, version = "a5088879" },
+}
+```
+
+| In a line | What it does |
+|---|---|
+| `name` | A vehicle of [`xel_core/config/vehicles.luau`](../xel_core/configuration/vehicles.md) |
+| `grade` | The lowest grade that may take it |
+| `version` | A preset of the model, such as a police livery, as eight hex digits. Leave it out if you don't know one |
+
+Plates can't be written yet (FasterMP has no call for it). Who took which, and when it went back and why, are lines
+in the console.
 
 ## Handcuffs
 

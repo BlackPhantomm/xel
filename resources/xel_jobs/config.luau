@@ -67,6 +67,29 @@ Config = {
 	-- long the game may try to get them in or out.
 	seat = { grade = 0, ms = 2500, reach = 6, seconds = 12 },
 
+	-- Service vehicles: at a "fleet" place, people on duty take one of their job's. It is
+	-- nobody's: never in a garage, never sold, nothing to pay. `name`: one of
+	-- xel_core/config/vehicles.luau. `grade`: the lowest grade that may take it. `version`:
+	-- a preset of the model (a livery), as FasterMP's spawn_car takes it, if you know one.
+	-- It goes back at the place, when they go off duty or leave, and when nobody sat in it for
+	-- `alone` seconds. `most`: how many one person may have out at once.
+	fleet = {
+		most = 1,
+		alone = 600,
+		jobs = {
+			police = {
+				{ name = "policebuffalo", grade = 0 },
+				{ name = "policestanier", grade = 0 },
+				{ name = "policegranger", grade = 1 },
+				{ name = "policecoquette", grade = 3 },
+			},
+			ambulance = {
+				{ name = "ambulance", grade = 0 },
+				{ name = "ambulance2", grade = 1 },
+			},
+		},
+	},
+
 	dispatch = {
 		command = "call911", -- what one types to call for help
 		call = { "law", "medical" }, -- job types that get those calls
@@ -156,6 +179,18 @@ Config.text = {
 		fromGrade = "From grade: {grade}",
 		carryEnough = "You carry enough of those.",
 		took = "You took: {count} x {item}",
+
+		-- Service vehicles
+		fleet = "Service vehicles",
+		fleetPrompt = "Take a service vehicle",
+		fleetHelp = "For people on duty. It goes back here, or when your shift ends.",
+		fleetNone = "There is no service vehicle here for you.",
+		fleetDuty = "Go on duty first.",
+		fleetMost = "Bring back the one you have first.",
+		fleetBack = "Put it back",
+		fleetGone = "Your service vehicle went back.",
+		fleetNoRoom = "No room for it here. Try again in a moment.",
+		fleetOut = "{label} is out. It starts for you and your colleagues on duty.",
 
 		-- Ambulance
 		rescuing = "Reviving {name}",
@@ -283,6 +318,17 @@ Config.text = {
 		fromGrade = "À partir du grade : {grade}",
 		carryEnough = "Vous en portez assez.",
 		took = "Vous avez pris : {count} x {item}",
+
+		fleet = "Véhicules de service",
+		fleetPrompt = "Prendre un véhicule de service",
+		fleetHelp = "Pour les personnes en service. Il revient ici, ou à la fin de votre service.",
+		fleetNone = "Il n'y a pas de véhicule de service ici pour vous.",
+		fleetDuty = "Prenez d'abord votre service.",
+		fleetMost = "Ramenez d'abord celui que vous avez.",
+		fleetBack = "Le ramener",
+		fleetGone = "Votre véhicule de service est rentré.",
+		fleetNoRoom = "Pas de place pour lui ici. Réessayez dans un instant.",
+		fleetOut = "{label} est sorti. Il démarre pour vous et vos collègues en service.",
 
 		rescuing = "Vous réanimez {name}",
 		treating = "Vous soignez {name}",

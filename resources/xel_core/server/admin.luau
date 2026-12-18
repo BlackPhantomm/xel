@@ -778,7 +778,14 @@ local function entries(scope, all)
 		table.insert(out, e)
 		local next_ = Core.places.types[type_].next
 		if next_ and Core.places.types[next_] and not seen[next_] and (scope.job or mine[next_] ~= nil) then
-			add(next_, #e.list > 0)
+			-- Needed once any type that comes before it has one here (a garage, or the service vehicles).
+			local need_it = false
+			for parent, pt in Core.places.types do
+				if pt.next == next_ and parent ~= next_ and (mine[parent] ~= nil or not scope.job) then
+					need_it = need_it or #places_in(parent, scope, all) > 0
+				end
+			end
+			add(next_, need_it)
 		end
 	end
 	for _, type_ in roots do

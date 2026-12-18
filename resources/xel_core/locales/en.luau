@@ -151,6 +151,7 @@ Locales.en = {
 	["place.about.office"] = "Run their company",
 	["place.about.duty"] = "Go on or off duty",
 	["place.about.armoury"] = "Take equipment for their job",
+	["place.about.fleet"] = "Take a service vehicle of their job, or put it back",
 	["place.about.jail"] = "No key: where a sentence is served",
 	["place.about.jail_exit"] = "No key: where prisoners come out",
 	["place.about.fishing"] = "Fish, with a rod",

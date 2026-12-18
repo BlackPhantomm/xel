@@ -147,6 +147,7 @@ Locales.fr = {
 	["place.about.office"] = "Gérer leur entreprise",
 	["place.about.duty"] = "Prendre ou quitter leur service",
 	["place.about.armoury"] = "Prendre l'équipement de leur métier",
+	["place.about.fleet"] = "Prendre un véhicule de service de leur métier, ou le ramener",
 	["place.about.jail"] = "Sans touche : où l'on purge sa peine",
 	["place.about.jail_exit"] = "Sans touche : où sortent les prisonniers",
 	["place.about.fishing"] = "Pêcher, avec une canne",

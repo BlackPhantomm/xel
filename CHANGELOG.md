@@ -4,6 +4,9 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `xel_jobs`: service vehicles. At a `fleet` place, someone on duty takes one of their job's cars (`Config.fleet`, by grade); it
+  comes out where the place's vehicles appear, belongs to nobody, and starts for them and colleagues on duty (`xel_keys`). It
+  goes back at the place, off duty, when they leave, or after `fleet.alone` seconds with nobody in it.
 - `/place` alone: a menu by what players know. Each job of the server with its checklist (duty, armoury, company office,
   its own garages: `Police  2/3`, MISSING where one is), each service (banks, garages and vehicles, shops...), and
   **What's missing** everywhere. **Put one here** fills in the job by itself, and leads through pairs: a garage then where its
