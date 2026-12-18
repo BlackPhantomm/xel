@@ -4,6 +4,9 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `/place` alone: a menu by script, then by type, each with what players do there and how many there are. **Put one here**
+  asks only what that type needs (a job from a list, a shop's stock, the next step of a driving test), and a garage asks next
+  where its vehicles appear. A type can have a `description` and a `next` type.
 - `xel_casino`: a casino as an activity. A cage for chips, European roulette at a shared table, blackjack for five, slot machines
   and a free wheel of fortune once a day, on screens of their own for mouse, keyboard and controller. Every draw is the server's,
   every game shows what the house keeps, bets survive a crash, and a daily limit of loss. An events company can own it: its account

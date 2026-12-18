@@ -123,7 +123,7 @@ function Places.load(): boolean
 	return true
 end
 
-function Places.register(type_: any, def: any)
+function Places.register(type_: any, def: any, resource: string?)
 	if type(type_) ~= "string" or not type_:match("^[%w_-]+$") or type(def) ~= "table" then
 		return nil, "a place type needs a plain name and a description"
 	end
@@ -137,6 +137,9 @@ function Places.register(type_: any, def: any)
 		colour = type(def.colour) == "string" and def.colour or nil, -- and its colour
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
+		description = type(def.description) == "string" and def.description or nil, -- what players do there, in /place
+		next = type(def.next) == "string" and def.next or nil, -- the type /place offers right after one, with its name
+		resource = type(resource) == "string" and resource or "?", -- whose it is: /place groups them by it
 	}
 	tell_all()
 	return true

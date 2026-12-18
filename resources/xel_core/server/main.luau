@@ -25,7 +25,7 @@ end
 local function start()
 	Core.registry.load()
 	Core.weapons.load()
-	Core.places.register("hospital", { label = L("hospital"), hidden = true })
+	Core.places.register("hospital", { label = L("hospital"), hidden = true }, "xel_core")
 	if not Core.migrate() then
 		print("xel_core can't run without its database: nobody can play until this is fixed and it is restarted")
 		return

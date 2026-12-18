@@ -253,14 +253,14 @@ await test('/admin: a menu that does what the commands do, for those who may', a
 
 await test('/place: a menu to put down, change, move and remove', async () => {
   ann.say('/place');
-  await ann.choose('^New place here'); await ann.choose('^Cash machine');
-  const form = await ann.fill({ name: 'corner', label: 'Corner machine', job: 'police', radius: '3' });
+  await ann.choose('^Banks'); await ann.choose('^Cash machine'); await ann.choose('^Put one here');
+  const form = await ann.fill({ name: 'corner', label: 'Corner machine', job: 'police' });
   if (!form.def.fields.some(f => f.name === 'job' && f.options.length > 3)) throw new Error('no jobs to choose');
   const place = await until('the machine', () => ann.places.find(p => p.label === 'Corner machine'));
-  if (place.radius !== 3 || place.job !== 'police') throw new Error(JSON.stringify(place));
+  if (place.job !== 'police') throw new Error(JSON.stringify(place));
   await ann.choose('^Corner machine'); await ann.choose('^Change its settings');
-  await ann.fill({ label: 'Pier machine', job: '', radius: '' });
-  await until('the change', () => ann.places.some(p => p.id === place.id && p.label === 'Pier machine' && !p.job && p.radius !== 3));
+  await ann.fill({ label: 'Pier machine', job: '', radius: '3' });
+  await until('the change', () => ann.places.some(p => p.id === place.id && p.label === 'Pier machine' && !p.job && p.radius === 3));
   ann.move([ann.at[0] + 5, ann.at[1], ann.at[2]]); await sleep(400);
   await ann.choose('^Move it here');
   await until('the move', () => ann.places.some(p => p.id === place.id && Math.abs(p.x - ann.at[0]) < 0.5));

@@ -6,7 +6,21 @@ map, and see what the key does when they are close.
 
 Owners: start here. Script authors: the functions are [further down](#for-scripts).
 
-## Putting one down
+## The menu
+
+Type `/place` alone in the game.
+
+1. Pick a script: banks, garages, jobs... Each shows how many points it has.
+2. Pick a type: each says what players do there, and how many there are.
+3. **Put one here** puts one where you stand, facing where you face. The form is filled in already: change the label,
+   pick a job from a list, or leave it. Settings the type has are there too, such as `stock` for a shop, or the next
+   `step` for a `driving_check`.
+4. After a garage, it asks where its vehicles appear: walk there, face their way, choose **Here**.
+
+Under **Put one here** are those already there, nearest first: go there, rename, change settings, move, remove.
+**All places, nearest first**, at the top, lists every type.
+
+## Putting one down with commands
 
 1. Stand where you want it.
 2. Type `/place add <type> <name> [label]`. The type is one of the table below. The name is yours, in one
@@ -27,9 +41,9 @@ It works at once, for everyone, and stays after a restart.
 | `/place goto <number>` | Takes you there |
 | `/place set <number> <setting>` | Without a value: removes the setting |
 | `/place remove <number>` | Removes the place |
-| `/place` | The types that exist on this server |
+| `/place` | [The menu](#the-menu); from the console, the types that exist on this server |
 
-To move or rename a place, remove it and put it down again. Two places of the same type can't have the same
+To move or rename a place, use [the menu](#the-menu). Two places of the same type can't have the same
 name.
 
 ## Types
@@ -142,7 +156,9 @@ name nobody else uses.
 | `colour` | string | The [colour](blips.md#colours) of that icon. One place can have another: `/place set <number> colour <name>` |
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
-| `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down |
+| `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down. Ending with a list, as in `"what it sells: general, hardware"`, makes it a choice in the menu |
+| `description` | string | What players do there, in one line, for the menu of `/place` |
+| `next` | string | A type the menu offers right after one of these, with the same name. `xel_garage`'s garages have `"vehiclespawn"` |
 
 `place.data` holds what `/place set` gave: a number, a text, `true` or `false`. Admins type what they like,
 so read it with `tonumber` or `tostring`.

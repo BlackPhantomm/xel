@@ -385,8 +385,8 @@ end
 Methods["registry.usable"] = function(_, name)
 	return Core.registry.usable(name)
 end
-Methods["place.type"] = function(_, type_, def)
-	return Core.places.register(type_, def)
+Methods["place.type"] = function(from, type_, def)
+	return Core.places.register(type_, def, from)
 end
 Methods["place.add"] = function(_, def)
 	return Core.places.add(def)

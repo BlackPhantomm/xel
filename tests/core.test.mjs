@@ -456,4 +456,47 @@ await test('a place\'s radius has to make sense', async () => {
   } finally { await t.remove(); }
 });
 
+await test('/place alone: scripts, their types, one put down here with a job, renamed, removed', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_jobs', 'xel_garage'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place');
+    let ui = await until('the scripts', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
+    const labels = ui.def.items.map(i => i.label);
+    for (const want of ['Jobs', 'Garages', 'The core']) if (!labels.includes(want)) throw new Error(labels.join());
+    if (ui.def.items.find(i => i.label === 'Jobs').right !== '0') throw new Error('counted wrong');
+    await a.choose('^Jobs$');
+    ui = await until('the types of the jobs', () => a.ui.kind === 'menu' && a.ui.def.title === 'Jobs' && a.ui);
+    const duty = ui.def.items.find(i => i.label === 'Duty');
+    if (!duty || !/on or off duty/.test(duty.description) || !ui.def.items.some(i => i.label === 'Armoury')) throw new Error(JSON.stringify(ui.def.items));
+    await a.choose('^Duty$'); await a.choose('^Put one here');
+    const form = await until('the form', () => a.ui.kind === 'dialog' && a.ui);
+    const job = form.def.fields.find(f => f.name === 'job');
+    if (!job || job.type !== 'select' || !job.options.some(o => o.value === 'police')) throw new Error(JSON.stringify(form.def.fields));
+    if (form.def.fields.find(f => f.name === 'label').default !== 'Duty') throw new Error('no label to start from');
+    await a.fill({ label: 'Duty', name: '1', job: 'police' });
+    const place = await until('the duty place', () => a.places?.find(p => p.type === 'duty'));
+    if (place.job !== 'police' || place.label !== 'Duty') throw new Error(JSON.stringify(place));
+    await t.run('place list duty', /duty 1 "Duty"/);
+    ui = await until('the list of that type', () => a.ui.kind === 'menu' && a.ui.def.title === 'Duty' && a.ui.def.items.length === 2 && a.ui);
+    await a.choose('^Duty$'); await a.choose('^Rename it'); await a.fill({ label: 'Front desk' });
+    await until('the new label', () => a.places.some(p => p.id === place.id && p.label === 'Front desk'));
+    await a.choose('^Remove it'); await a.fill({});
+    await until('it to be gone', () => !a.places.some(p => p.id === place.id));
+    await a.shut();
+    // A garage asks next where its vehicles appear, with its name.
+    a.say('/place');
+    await a.choose('^Garages$'); await a.choose('^Garage$'); await a.choose('^Put one here');
+    await a.fill({ label: 'Garage', name: 'pier', job: '' });
+    await a.choose('^Here$');
+    await t.line(/place \d+: vehiclespawn "pier"/);
+    await t.run('place list vehiclespawn', /vehiclespawn pier/);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
 finish();

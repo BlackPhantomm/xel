@@ -264,9 +264,49 @@ local function type_label(type_: string): string
 	return t and t.label or type_
 end
 
--- The settings every place may have, then those of its type.
-local function place_fields(type_: string, place)
-	local data = place and place.data or {}
+-- What players do there: the type's own words, else the core's for XEL's types.
+local function type_about(type_: string): string
+	local t = Core.places.types[type_]
+	if t and t.description then
+		return t.description
+	end
+	local key = "place.about." .. type_
+	local text = L(key)
+	return text ~= key and text or ""
+end
+
+-- A readable name for the script that brings types of places.
+local function script_label(resource: string): string
+	local key = "place.script." .. resource
+	local text = L(key)
+	return text ~= key and text or resource
+end
+
+-- A setting whose help ends in a list ("what it sells: general, hardware") is a choice.
+local function choices_of(help: string, current: any)
+	local list = help:match(":%s*([%w_%-, ]+)$")
+	if not list then
+		return nil
+	end
+	local options, seen = { { value = "", label = "-" } }, {}
+	for word in list:gmatch("[^,]+") do
+		word = XEL.trim(word)
+		if not word:match("^[%w_%-]+$") then
+			return nil
+		end
+		seen[word] = true
+		table.insert(options, { value = word, label = word })
+	end
+	if #options < 3 then
+		return nil
+	end
+	if current ~= nil and current ~= "" and not seen[tostring(current)] then
+		table.insert(options, { value = tostring(current), label = tostring(current) })
+	end
+	return options
+end
+
+local function job_field(data)
 	local jobs = { { value = "", label = L("admin.everyone") } }
 	for name, def in Core.shared.jobs do
 		if name ~= "unemployed" then
@@ -276,21 +316,47 @@ local function place_fields(type_: string, place)
 	table.sort(jobs, function(a, b)
 		return a.value == "" or (b.value ~= "" and a.label < b.label)
 	end)
-	local fields = {
-		{ name = "label", label = L("admin.place_label"), type = "text", max = 60, default = place and place.ownLabel or "" },
-		{ name = "job", label = L("admin.place_job"), type = "select", options = jobs, default = data.job or "" },
-		{ name = "radius", label = L("admin.place_radius"), type = "text", max = 5, default = data.radius and tostring(data.radius) or "" },
-		{ name = "ped", label = L("admin.place_ped"), type = "text", max = 80, default = data.ped or "" },
-	}
+	return { name = "job", label = L("admin.place_job"), type = "select", options = jobs, default = data.job or "" }
+end
+
+-- The settings of a type of its own. A new one gets the next `step` after those already there.
+local function own_fields(type_: string, data, fresh: boolean)
 	local own = {}
 	for name, help in Core.places.types[type_] and Core.places.types[type_].fields or {} do
-		if name ~= "job" and name ~= "radius" and name ~= "ped" then
-			table.insert(own, { name = name, label = `{name}: {help}`, type = "text", max = 60, default = data[name] ~= nil and tostring(data[name]) or "" })
+		if name ~= "job" and name ~= "radius" and name ~= "ped" and type(name) == "string" then
+			help = tostring(help)
+			local value = data[name]
+			if fresh and name == "step" and value == nil then
+				local most = 0
+				for _, place in Core.places.list(type_) do
+					most = math.max(most, tonumber(place.data.step) or 0)
+				end
+				value = most + 1
+			end
+			local options = choices_of(help, value)
+			if options then
+				table.insert(own, { name = name, label = `{name}: {help:match("^(.-):") or help}`, type = "select", options = options, default = value ~= nil and tostring(value) or "" })
+			else
+				table.insert(own, { name = name, label = `{name}: {help}`, type = "text", max = 60, default = value ~= nil and tostring(value) or "" })
+			end
 		end
 	end
 	table.sort(own, function(a, b)
 		return a.name < b.name
 	end)
+	return own
+end
+
+-- The settings every place may have, then those of its type.
+local function place_fields(type_: string, place)
+	local data = place and place.data or {}
+	local fields = {
+		{ name = "label", label = L("admin.place_label"), type = "text", max = 60, default = place and place.ownLabel or "" },
+		job_field(data),
+		{ name = "radius", label = L("admin.place_radius"), type = "text", max = 5, default = data.radius and tostring(data.radius) or "" },
+		{ name = "ped", label = L("admin.place_ped"), type = "text", max = 80, default = data.ped or "" },
+	}
+	local own = own_fields(type_, data, false)
 	return table.move(own, 1, #own, #fields + 1, fields)
 end
 
@@ -352,32 +418,53 @@ net.on("xel:heading", function(source, id, heading)
 	end
 end)
 
-local function new_place(p)
-	local items = {}
-	for type_, t in Core.places.types do
-		table.insert(items, { label = t.label, right = type_, value = type_ })
-	end
-	table.sort(items, function(a, b)
-		return a.label < b.label
-	end)
-	local type_ = pick(p, L("admin.place_new"), items)
-	if not type_ then
+-- After a garage, where its vehicles appear: they walk there with the menu open, then choose.
+local function then_next(p, place)
+	local t = Core.places.types[place.type]
+	local next_ = t and t.next
+	if not next_ or not Core.places.types[next_] then
 		return
 	end
-	local fields = place_fields(type_, nil)
-	table.insert(fields, 1, { name = "name", label = L("admin.place_name"), type = "text", min = 1, max = 40, default = free_name(type_), required = true })
+	local choice = p:menu({
+		title = type_label(next_),
+		subtitle = L("admin.place_next", { label = place.label }),
+		items = { { label = L("admin.place_next_here"), icon = "plus", value = "here" }, { label = L("admin.place_next_later"), value = "later" } },
+	})
+	local at = choice == "here" and may(p, "place") and p:position()
+	if not at then
+		return
+	end
+	local made, why = Core.places.add({ type = next_, name = place.name, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
+	if not made then
+		return p:notify(L("error." .. tostring(why)), "error")
+	end
+	print(`[staff] #{p.source} {p.fullname}: place {made.id}: {next_} "{made.name}"`)
+	p:notify(L("admin.place_made", { label = made.label }), "success")
+end
+
+-- One more of a type, where they stand and face: a short form, every answer filled in already.
+local function put_here(p, type_: string)
+	local fields = { { name = "label", label = L("admin.place_label"), type = "text", max = 60, default = type_label(type_) } }
+	table.insert(fields, { name = "name", label = L("admin.place_name"), type = "text", min = 1, max = 40, default = free_name(type_), required = true })
+	table.insert(fields, job_field({}))
+	for _, field in own_fields(type_, {}, true) do
+		table.insert(fields, field)
+	end
 	local form = p:input({ title = type_label(type_), text = L("admin.place_here"), fields = fields, confirm = L("admin.place_create") })
 	local at = form and may(p, "place") and p:position()
 	if not at then
 		return
 	end
-	local place, why = Core.places.add({ type = type_, name = form.name, label = form.label, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
+	-- Kept as it came, the label stays the type's own, in whatever language the server has then.
+	local label = form.label ~= type_label(type_) and form.label or nil
+	local place, why = Core.places.add({ type = type_, name = form.name, label = label, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
 	if not place then
 		return p:notify(L("error." .. tostring(why)), "error")
 	end
 	settle(p, place.id, fields, form)
 	print(`[staff] #{p.source} {p.fullname}: place {place.id}: {type_} "{place.label}"`)
 	p:notify(L("admin.place_made", { label = place.label }), "success")
+	then_next(p, place)
 end
 
 local function one_place(p, id: number)
@@ -408,6 +495,18 @@ local function one_place(p, id: number)
 			end
 		end } }
 		if id > 0 then
+			table.insert(lines, { label = L("admin.place_rename"), run = function()
+				local place = find()
+				if not place then
+					return "close"
+				end
+				local form = p:input({ title = place.label, fields = { { name = "label", label = L("admin.place_label"), type = "text", max = 60, default = place.ownLabel } } })
+				if form and may(p, "place") then
+					local ok, why = Core.places.change(id, nil, form.label or "")
+					tell(ok, why, "renamed")
+				end
+				return nil
+			end })
 			table.insert(lines, { label = L("admin.place_edit"), run = function()
 				local place = find()
 				if not place then
@@ -445,30 +544,115 @@ local function one_place(p, id: number)
 	end, `{type_label(first.type)}, {first.name}`)
 end
 
+-- Places as lines, nearest first. `with_type`: say which type each is.
+local function place_lines(p, list, with_type: boolean)
+	local at = p:position()
+	local lines = {}
+	for _, place in list do
+		local far = at and XEL.distance(place, at) or 0
+		local about = { place.name }
+		if with_type then
+			table.insert(about, 1, type_label(place.type))
+		end
+		local keys = {}
+		for key in place.data do
+			table.insert(keys, key)
+		end
+		table.sort(keys)
+		for _, key in keys do
+			table.insert(about, `{key} {tostring(place.data[key])}`)
+		end
+		table.insert(lines, {
+			far = far,
+			label = place.label,
+			description = table.concat(about, ", "),
+			right = far < 10000 and string.format("%d m", far) or "",
+			run = function()
+				one_place(p, place.id)
+			end,
+		})
+	end
+	table.sort(lines, function(a, b)
+		return a.far < b.far
+	end)
+	return lines
+end
+
+-- A type: one more here, or one of those there already.
+local function one_type(p, type_: string)
+	loop(p, type_label(type_), function()
+		local lines = place_lines(p, Core.places.list(type_), false)
+		table.insert(lines, 1, { label = L("admin.place_put"), description = type_about(type_), icon = "plus", run = function()
+			if may(p, "place") then
+				put_here(p, type_)
+			end
+		end })
+		return lines
+	end, type_about(type_))
+end
+
+local function counts(): { [string]: number }
+	local n = {}
+	for _, place in Core.places.list() do
+		n[place.type] = (n[place.type] or 0) + 1
+	end
+	return n
+end
+
+-- A script: every type of place it brings.
+local function one_script(p, resource: string)
+	loop(p, script_label(resource), function()
+		local n, lines = counts(), {}
+		for type_, t in Core.places.types do
+			if t.resource == resource then
+				table.insert(lines, {
+					label = t.label,
+					description = type_about(type_),
+					right = tostring(n[type_] or 0),
+					run = function()
+						one_type(p, type_)
+					end,
+				})
+			end
+		end
+		table.sort(lines, function(a, b)
+			return a.label < b.label
+		end)
+		return lines
+	end, resource)
+end
+
+-- /place alone: the scripts that bring places, then their types.
 function Admin.places(p)
 	if not may(p, "place") then
 		return
 	end
 	loop(p, L("admin.places"), function()
-		local at = p:position()
+		local n, scripts = counts(), {}
+		for type_, t in Core.places.types do
+			local s = scripts[t.resource] or { types = 0, places = 0 }
+			s.types += 1
+			s.places += n[type_] or 0
+			scripts[t.resource] = s
+		end
 		local lines = {}
-		for _, place in Core.places.list() do
-			local far = at and XEL.distance(place, at) or 0
+		for resource, s in scripts do
 			table.insert(lines, {
-				far = far,
-				label = place.label,
-				description = `{type_label(place.type)}, {place.name}`,
-				right = far < 10000 and string.format("%d m", far) or "",
+				label = script_label(resource),
+				description = L("admin.place_types", { n = s.types }),
+				right = tostring(s.places),
 				run = function()
-					one_place(p, place.id)
+					one_script(p, resource)
 				end,
 			})
 		end
 		table.sort(lines, function(a, b)
-			return a.far < b.far
+			return a.label < b.label
 		end)
-		table.insert(lines, 1, { label = L("admin.place_new"), icon = "plus", run = function()
-			new_place(p)
+		table.insert(lines, 1, { label = L("admin.place_near"), right = tostring(#Core.places.list()), run = function()
+			loop(p, L("admin.place_near"), function()
+				return place_lines(p, Core.places.list(), true)
+			end)
 		end })
 		return lines
 	end)
