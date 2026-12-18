@@ -18,7 +18,7 @@ Config = {
 	companies = {
 		mechanic = { grade = 1, price = 20, color = { 240, 140, 60 } },
 		taxi = { grade = 0, price = 20, color = { 250, 210, 70 } },
-		dealer = { grade = 0, price = 20, color = { 120, 200, 140 } },
+		cardealer = { grade = 0, price = 20, color = { 120, 200, 140 } },
 		ambulance = { grade = 2, price = 0, color = { 240, 110, 110 } },
 		police = { grade = 2, price = 0, color = { 110, 160, 250 } },
 	},

@@ -22,7 +22,8 @@ fishing spots, slot machines): they show their count, never a warning.
 
 In a job, the lines are what that job needs, already tied to it: **Duty** (on and off duty), **Armoury** (its
 equipment, if [`xel_jobs`](../addons/xel_jobs.md) has a list for it), **Company office**, **Service vehicles** (if
-`xel_jobs` has a fleet for it) and where those appear. Its own **Garage**, for the vehicles people own, is there too, as
+`xel_jobs` has a fleet for it) and where those appear. The car dealer's has its **showroom** (`dealership`, where players
+buy vehicles) and, right after, its **delivery** point. Its own **Garage**, for the vehicles people own, is there too, as
 many as you like.
 
 Pick a line:
@@ -95,7 +96,7 @@ name.
 | [`repair_shop`](../addons/xel_repair.md#the-workshop) | `xel_repair` | Have their vehicle repaired, by a mechanic if there is one. Mechanics open their [job sheet](../addons/xel_mechanic.md) there |
 | [`shop`](../addons/xel_shops.md#places) | `xel_shops` | Buy items |
 | [`clothing`](../addons/xel_clothing.md) | `xel_clothing` | Try clothes on and buy them |
-| [`dealership`](../addons/xel_shops.md#places) | `xel_shops` | Buy vehicles |
+| [`dealership`](../addons/xel_shops.md#places) | `xel_shops` | Buy vehicles. In `/place`, under the car dealer too |
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |
 | [`armoury`](../addons/xel_jobs.md#places) | `xel_jobs` | Take equipment for their job |
@@ -203,6 +204,7 @@ name nobody else uses.
 | `need` | boolean | `true`: a server needs at least one, and the menu says when there is none. Else: as many as they like |
 | `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |
 | `except` | table | Job names that never need one, with `jobs = true` |
+| `public` | boolean | With `jobs`: the job's own, yet open to everyone, so the menu doesn't set its `job`. `xel_shops`'s dealerships have it |
 
 `place.data` holds what `/place set` gave: a number, a text, `true` or `false`. Admins type what they like,
 so read it with `tonumber` or `tostring`.

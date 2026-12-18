@@ -22,7 +22,7 @@ Config.jobs = {
 	{ name = "courier", open = true, about = { en = "Take parcels from the depot to their doors", fr = "Porter les colis du dépôt à leur adresse" } },
 	{ name = "taxi", open = true, about = { en = "Drive people where they want to go", fr = "Conduire les gens où ils veulent" } },
 	{ name = "mechanic", about = { en = "Repair vehicles at a workshop", fr = "Réparer les véhicules à l'atelier" } },
-	{ name = "dealer", about = { en = "Sell vehicles", fr = "Vendre des véhicules" } },
+	{ name = "cardealer", about = { en = "Sell vehicles", fr = "Vendre des véhicules" } },
 	{ name = "police", about = { en = "Keep the law", fr = "Faire respecter la loi" } },
 	{ name = "ambulance", about = { en = "Save lives", fr = "Sauver des vies" } },
 }

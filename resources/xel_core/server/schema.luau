@@ -90,6 +90,20 @@ local STEPS = {
 	{
 		"ALTER TABLE xel_vehicles ADD COLUMN odometer REAL NOT NULL DEFAULT 0",
 	},
+	-- The job "dealer" is "cardealer": its people, its company account and its journal, and the places
+	-- set for it. Where both accounts exist, the old one's money goes into the new one.
+	{
+		"UPDATE xel_characters SET job = 'cardealer' WHERE job = 'dealer'",
+		[[UPDATE xel_societies SET balance = balance + (SELECT balance FROM xel_societies WHERE name = 'dealer')
+			WHERE name = 'cardealer' AND EXISTS (SELECT 1 FROM xel_societies WHERE name = 'dealer')]],
+		"DELETE FROM xel_societies WHERE name = 'dealer' AND EXISTS (SELECT 1 FROM xel_societies WHERE name = 'cardealer')",
+		"UPDATE xel_societies SET name = 'cardealer' WHERE name = 'dealer'",
+		"UPDATE xel_transactions SET holder = 'society:cardealer' WHERE holder = 'society:dealer'",
+		[[UPDATE xel_places SET data = REPLACE(REPLACE(REPLACE(REPLACE(data,
+			'"job":"dealer"', '"job":"cardealer"'), '"job": "dealer"', '"job": "cardealer"'),
+			'"company":"dealer"', '"company":"cardealer"'), '"company": "dealer"', '"company": "cardealer"')
+			WHERE data LIKE '%"dealer"%']],
+	},
 }
 
 -- The steps are written for SQLite. On PostgreSQL its names for whole numbers and

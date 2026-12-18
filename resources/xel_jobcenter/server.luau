@@ -23,6 +23,15 @@ local kept = store.get("jobcenter")
 if type(kept) ~= "table" or type(kept.applications) ~= "table" or type(kept.companies) ~= "table" then
 	kept = { applications = {}, companies = {} }
 end
+-- The job "dealer" is now "cardealer".
+for _, a in kept.applications do
+	if a.job == "dealer" then
+		a.job = "cardealer"
+	end
+end
+if kept.companies.dealer ~= nil and kept.companies.cardealer == nil then
+	kept.companies.cardealer, kept.companies.dealer = kept.companies.dealer, nil
+end
 
 local function save()
 	local ok, why = pcall(store.set, "jobcenter", kept)

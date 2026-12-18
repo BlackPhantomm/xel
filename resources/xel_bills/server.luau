@@ -52,6 +52,9 @@ XEL.thread(function()
 	local made = write([[CREATE TABLE IF NOT EXISTS xel_bills(id TEXT PRIMARY KEY, citizenid TEXT NOT NULL, name TEXT NOT NULL,
 		job TEXT NOT NULL, writer TEXT NOT NULL, writer_name TEXT NOT NULL, amount BIGINT NOT NULL, what TEXT NOT NULL,
 		at BIGINT NOT NULL, paying INTEGER NOT NULL)]], {})
+	if made then
+		write("UPDATE xel_bills SET job = 'cardealer' WHERE job = 'dealer'", {}) -- the job's old name
+	end
 	if made and Config.keepDays > 0 then
 		write("DELETE FROM xel_bills WHERE paying = 0 AND at < ?", { os.time() - Config.keepDays * 86400 })
 	end

@@ -129,6 +129,8 @@ XEL.registerPlaceType("dealership", {
 	group = "garages",
 	need = true,
 	next = "dealerdelivery",
+	jobs = { Config.dealership.society }, -- in the checklist of the job that gets a part of each sale
+	public = true, -- yet everyone buys there
 	fields = {
 		category = "to sell only one: " .. table.concat(ids, ", "),
 		garage = "name of the garage vehicles are delivered to (else the nearest)",

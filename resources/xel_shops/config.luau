@@ -11,7 +11,7 @@ Config = {
 	dealership = {
 		-- Part of each sale that goes to a job's shared account, in percent (0: none).
 		share = 10,
-		society = "dealer",
+		society = "cardealer",
 		-- true: the vehicle stands there once it is paid, for its owner to drive away. Where:
 		-- a `vehiclespawn` place with the dealership's name, else in front of them.
 		handOver = true,

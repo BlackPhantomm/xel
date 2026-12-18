@@ -68,7 +68,7 @@ Config.jobs = {
 			{ name = "owner", label = "Owner", salary = 500, isBoss = true },
 		},
 	},
-	dealer = {
+	cardealer = {
 		label = "Car dealer",
 		society = true,
 		grades = {

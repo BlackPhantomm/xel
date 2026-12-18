@@ -734,7 +734,9 @@ local function places_in(type_: string, scope, all, depth: number?)
 	else
 		for _, place in all do
 			-- In a service, a job's own garage isn't one for everyone.
-			if place.type == type_ and (if scope.job then place.data.job == scope.job else not (t.jobs and place.data.job)) then
+			-- A job's own place open to everyone (its showroom) is that job's whatever its settings.
+			local mine = if scope.job then (t.public or place.data.job == scope.job) else (t.public or not (t.jobs and place.data.job))
+			if place.type == type_ and mine then
 				table.insert(out, place)
 			end
 		end
@@ -936,8 +938,8 @@ local function put_here(p, type_: string, scope)
 		{ name = "label", label = L("admin.place_label"), type = "text", max = 32, default = type_label(type_) },
 		{ name = "name", label = L("admin.place_name"), type = "text", min = 1, max = 40, default = name_for(type_, scope, all), required = true },
 	}
-	local own_job = scope.job and t and t.jobs and scope.job
-	if not own_job and not (scope.job and t and not t.jobs) then
+	local own_job = scope.job and t and t.jobs and not t.public and scope.job
+	if not scope.job then
 		table.insert(fields, job_field({}))
 	end
 	for _, field in own_fields(type_, {}, true) do
@@ -991,6 +993,13 @@ local function one_type(p, type_: string, scope)
 	end, `{scope_label(scope)}: {type_about(type_)}`)
 end
 
+-- What a type is called in the menu: the core's words for it when the type's own name says too little.
+local function line_label(type_: string): string
+	local key = "place.line." .. type_
+	local text = L(key)
+	return text ~= key and text or type_label(type_)
+end
+
 -- One line of a checklist: how many there are and the nearest, or MISSING.
 local function entry_line(p, e, scope, at)
 	local n, right = #e.list, nil
@@ -1004,7 +1013,7 @@ local function entry_line(p, e, scope, at)
 		right = least < 10000 and `{n} · {string.format("%d m", least)}` or tostring(n)
 	end
 	return {
-		label = type_label(e.type),
+		label = line_label(e.type),
 		description = e.need and type_about(e.type) or L("admin.place_optional", { about = type_about(e.type) }),
 		right = right,
 		icon = if e.need then (if n > 0 then "check" else "alert") else nil,
@@ -1031,7 +1040,7 @@ local function missing_lines(p)
 		for _, e in entries(scope, all) do
 			if e.need and #e.list == 0 then
 				table.insert(lines, {
-					label = `{scope_label(scope)}: {type_label(e.type)}`,
+					label = `{scope_label(scope)}: {line_label(e.type)}`,
 					description = type_about(e.type),
 					icon = "alert",
 					run = function()
@@ -1061,7 +1070,7 @@ function Admin.places(p)
 					if #e.list > 0 then
 						done += 1
 					else
-						table.insert(lacks, type_label(e.type))
+						table.insert(lacks, line_label(e.type))
 					end
 				end
 			end

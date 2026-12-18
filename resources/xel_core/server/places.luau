@@ -178,6 +178,7 @@ function Places.register(type_: any, def: any, resource: string?)
 		need = def.need == true, -- at least one is needed: /place says when there is none
 		jobs = jobs_of(def.jobs), -- tied to jobs: /place shows it in each of them
 		except = type(def.except) == "table" and def.except or nil, -- jobs it isn't for
+		public = def.public == true, -- a job's, but open to everyone: /place doesn't set its job
 		resource = type(resource) == "string" and resource or "?", -- whose it is
 	}
 	tell_all()

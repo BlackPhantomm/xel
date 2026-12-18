@@ -37,7 +37,7 @@ More on putting places down: [Places](../xel_core/places.md).
 | `maxCount` | number | `20` | Most of one item in one purchase |
 | `pause` | number | `1` | Seconds between two purchases |
 | `dealership.share` | number | `10` | Percent of each vehicle sale paid to a company. `0`: none |
-| `dealership.society` | string | `"dealer"` | That company |
+| `dealership.society` | string | `"cardealer"` | That company |
 | `dealership.handOver` | boolean | `true` | The vehicle stands there once it is paid: at a `vehiclespawn` place with the name of the dealership, else in front of the buyer. `false`, or no room: it waits in the garage |
 | `Config.stock` | table | 4 lists | What each kind of shop sells (below) |
 | `Config.vehicles` | list | 8 categories | What dealerships sell (below) |

@@ -51,7 +51,7 @@ cancel them. The boss sees and cancels those of the whole company.
 | `open` | number | `3` | Unpaid bills one person can have from one company |
 | `written` | number | `20` | Unpaid bills one person can have written |
 | `keepDays` | number | `60` | An unpaid bill is forgotten after that many days, at a start of the resource. `0`: never |
-| `Config.jobs` | table | ambulance, mechanic, taxi, dealer, police | Who writes bills (below) |
+| `Config.jobs` | table | ambulance, mechanic, taxi, cardealer, police | Who writes bills (below) |
 | `Config.text` | table | | Every text players read, by language |
 
 ### Config.jobs

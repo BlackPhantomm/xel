@@ -4,6 +4,9 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- The job `dealer` is now `cardealer`. The database moves its people, company account, journal and places by itself
+  (schema 5); `xel_bills` and `xel_jobcenter` move theirs. In `/place`, the car dealer's checklist has its showroom and its
+  delivery point. **A server that changed `dealer` in its configs must rename it there too.**
 - `xel_jobs`: service vehicles. At a `fleet` place, someone on duty takes one of their job's cars (`Config.fleet`, by grade); it
   comes out where the place's vehicles appear, belongs to nobody, and starts for them and colleagues on duty (`xel_keys`). It
   goes back at the place, off duty, when they leave, or after `fleet.alone` seconds with nobody in it.

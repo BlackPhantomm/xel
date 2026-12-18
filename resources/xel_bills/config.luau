@@ -24,7 +24,7 @@ Config.jobs = {
 	ambulance = { max = 5000 },
 	mechanic = { max = 10000, share = 20 },
 	taxi = { max = 1000, share = 50 },
-	dealer = { max = 20000, share = 5 },
+	cardealer = { max = 20000, share = 5 },
 	police = { max = 10000, grade = 1, refuse = false },
 }
 
