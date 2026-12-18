@@ -521,6 +521,22 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     await until('off the map', () => a.places.find(p => p.id === duty.id)?.blip === false);
     await t.run(`place set ${duty.id} blip`, /./);
     await until('back on the map', () => a.places.find(p => p.id === duty.id)?.blip === true);
+    // The icon of one place, typed in: a name of the list, a code even unnamed, anything else refused.
+    const icon = async (text) => {
+      a.say('/place');
+      await top(); await a.choose('^All places'); await a.choose('^Duty$'); await a.choose('^Map icon'); await a.choose('^Type a name');
+      await a.fill({ icon: text });
+    };
+    await icon('blip_marker_star');
+    await until('the named icon', () => a.places.find(p => p.id === duty.id)?.icon === 'blip_marker_star');
+    await a.shut();
+    await icon('0x6bfa7a8b');
+    await until('the code', () => a.places.find(p => p.id === duty.id)?.icon === '0x6BFA7A8B');
+    await a.shut();
+    await icon('blip_no_such_thing');
+    await a.told(/isn't an icon.*blips/);
+    if (a.places.find(p => p.id === duty.id).icon !== '0x6BFA7A8B') throw new Error('changed after all');
+    await a.shut();
     await t.run('place list duty', /duty 1 "Duty"/);
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }

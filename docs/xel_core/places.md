@@ -37,8 +37,10 @@ dealership, where new vehicles are collected; after a jail, its exit; after a dr
 wait, then each point of the way, one after another until you choose **Later**. Walk there, face the way, choose
 **Here**.
 
-**Map icon**: as its type, none (the place isn't on the map), one of a short list, or **Search all icons** by a part of
-the name (`store`, `bank`), a [full name or a code](blips.md). Then its [colour](blips.md#colours).
+**Map icon**: as its type, none (the place isn't on the map), or one you type: a name such as `blip_marker_star`, or a
+code such as `0x6BFA7A8B`. Find them on the [blips page](blips.md): click one to copy its name. Anything else is refused,
+and the place keeps its icon. Then its [colour](blips.md#colours). In the form of **Put one here**, the same field:
+empty for its type's, `none`, a name or a code.
 
 **Ground marker**: as usual, none, a column, an arrow or a pink column; its colour; small, normal or large.
 [`markers`](configuration/main.md#markers) in the config gives the usual ones. Pink columns and colours other than

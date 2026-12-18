@@ -412,49 +412,20 @@ net.on("xel:heading", function(source, id, heading)
 end)
 
 -- How a place shows: its icon on the map and its mark on the ground. Kept in its settings.
--- The icons with a pin, the kind meant for places (docs/xel_core/blips.md shows them all).
-local PINS = table.concat({
-	"store_bar store_barber store_clothes store_clothes_formal store_clothes_sports store_clothes_thrift ",
-	"store_convenience store_electronics store_flower store_food store_food_tacobomb store_gas_station store_gun ",
-	"store_gun_range store_ice_cream store_jewelry store_jewelry_high_value store_jewelry_location store_kiosk ",
-	"store_liquor store_mall store_pawn store_pawn_gun store_pawn_location store_shoe store_snack store_tattoo ",
-	"garage store_car_wash store_mod_bike store_mod_bike_american store_mod_bike_offroad store_mod_bike_racing ",
-	"store_mod_boat store_mod_car_donk store_mod_car_highend store_mod_car_hotrod store_mod_car_lowrider ",
-	"store_mod_car_muscle store_mod_car_offroad store_mod_car_race store_mod_car_standard store_mod_car_street ",
-	"store_mod_car_vintage store_mod_vehicle store_paint house location_bank location_bank_high_value ",
-	"location_bus_stop location_car_rental location_charge_station location_dock location_helipad location_hotel ",
-	"location_lock_up location_monument location_nightclub location_police_station location_prison location_stairs ",
-	"location_storage location_strip_club location_train_station penthouse vehicle_stolen ",
-	"activity_american_football activity_base_jump activity_basketball activity_fishing activity_golf activity_gym ",
-	"activity_hunting activity_hunting_big activity_hunting_small activity_kayak activity_knife_flight ",
-	"activity_meditation activity_mountain_bike activity_pool activity_stunt_jump collectible_card trophy ",
-	"activity_dirt_racing activity_racing activity_racing_bike activity_racing_challenge ",
-	"activity_racing_class_offroad activity_racing_class_street activity_racing_demolition activity_racing_drone ",
-	"activity_racing_gr activity_racing_kc activity_racing_lc activity_racing_mc activity_racing_muscle ",
-	"activity_racing_offroad activity_racing_rcd activity_racing_score activity_racing_sport ",
-	"activity_racing_street activity_racing_track activity_racing_vb activity_racing_vc activity_shooting_range ",
-	"activity_shooting_range_distance activity_shooting_range_free activity_shooting_range_free_fire ",
-	"activity_shooting_range_hook activity_shooting_range_hunting activity_shooting_range_loop ",
-	"activity_shooting_range_market activity_shooting_range_mixed activity_shooting_range_multi_stall ",
-	"activity_shooting_range_rapid activity_shooting_range_right_hook drugs_pack gang_kingfishers gang_m7 ",
-	"gang_san4san heist_prep location_drugs location_gang_hideout tips_atm tips_boat tips_boat_list tips_car ",
-	"tips_car_list tips_car_premium tips_cash tips_drugs tips_helicopter tips_pawn tips_plane tips_security_van ",
-	"tips_target tracker weapon_warning_grenade mission_abe mission_ambulance mission_boobie mission_brian ",
-	"mission_cal mission_car_muscle mission_cash_generic mission_cash_payment_app mission_cellerica mission_chloe ",
-	"mission_dax mission_dimez mission_drequan mission_driveby mission_dw mission_heist_bomb mission_hunter ",
-	"mission_jason mission_jetski mission_kat mission_kevin mission_kirk mission_kyle mission_linda mission_lori ",
-	"mission_lucia mission_mam mission_maria mission_meditation mission_mia mission_mm mission_randy mission_raul ",
-	"mission_roxy mission_safehouse_repair mission_shadow mission_stunt_promoter mission_tracker mission_troy ",
-	"mission_tyrone mission_unknown mission_watch_dealer mission_yolanda door map marker_circle marker_diamond ",
-	"marker_heart marker_square marker_star marker_triangle",
-}, " ")
--- A few to choose from without searching.
-local SHORT = {
-	"location_bank", "tips_atm", "garage", "tips_car", "location_lock_up", "store_gas_station", "store_mod_vehicle",
-	"store_convenience", "store_food", "store_liquor", "store_gun", "store_electronics", "store_clothes", "store_barber",
-	"store_tattoo", "store_jewelry", "store_bar", "location_police_station", "location_prison", "location_helipad",
-	"location_dock", "activity_fishing", "location_nightclub", "location_hotel", "location_storage", "house",
-}
+-- An icon an admin types: a name of the game's list (server/blips.luau), or a code, named or not, as
+-- docs/xel_core/blips.md gives them. Its tidy form, or nil.
+local function icon_of(text: any): string?
+	if type(text) ~= "string" then
+		return nil
+	end
+	text = XEL.trim(text)
+	local code = text:match("^0[xX](%x%x%x%x%x%x%x%x)$")
+	if code then
+		return "0x" .. code:upper()
+	end
+	text = text:lower()
+	return Core.blips[text] and text or nil
+end
 local MAP_COLOURS = { "white", "black", "grey", "blue", "green", "pink", "purple", "red", "teal", "yellow" }
 -- The marks on the ground. FasterMP lists more than were seen in the game: those come last.
 local MARKER_KINDS = { { "cylinder", true }, { "chevron", true }, { "pink_cylinder", false } }
@@ -462,11 +433,6 @@ local MARKER_COLOURS = {
 	{ "red", true }, { "blue", true }, { "green", true }, { "yellow", true }, { "white", true },
 	{ "orange", false }, { "purple", false }, { "pink", false }, { "black", false }, { "grey", false },
 }
-
-local function icon_label(name: string): string
-	local words = name:gsub("^blip_", ""):gsub("_", " ")
-	return (words:gsub("^%l", string.upper))
-end
 
 local function untried(label: string, seen: boolean): string
 	return seen and label or L("admin.place_untried", { label = label })
@@ -498,18 +464,10 @@ local function marker_fields(data)
 	}
 end
 
--- The fields of the map icon, for a new place: the usual one, none, or one of a short list.
+-- The fields of the map icon, for a new place: empty for its type's, none, or a name or code typed in.
 local function map_fields(type_: string)
-	local t = Core.places.types[type_]
-	local icons = {
-		{ value = "", label = L("admin.place_icon_default", { icon = t and t.icon and icon_label(t.icon) or "-" }) },
-		{ value = "none", label = L("admin.place_icon_none") },
-	}
-	for _, name in SHORT do
-		table.insert(icons, { value = "blip_" .. name, label = icon_label(name) })
-	end
 	return {
-		{ name = "mapicon", label = L("admin.place_mapicon"), type = "select", options = icons, default = "" },
+		{ name = "mapicon", label = L("admin.place_icon_field"), type = "text", max = 60, default = "" },
 		{ name = "colour", label = L("admin.place_colour"), type = "select", options = colour_options(MAP_COLOURS), default = "" },
 	}
 end
@@ -532,7 +490,7 @@ local function icon_now(place): string
 		return L("admin.place_icon_off")
 	end
 	local icon = type(place.data.icon) == "string" and place.data.icon
-	return icon and icon_label(icon) or L("admin.place_default")
+	return icon or L("admin.place_default")
 end
 
 local function marker_now(place): string
@@ -543,45 +501,29 @@ local function marker_now(place): string
 	return kind and L("admin.marker." .. tostring(kind)) or L("admin.place_default")
 end
 
--- Its icon on the map: as its type, none, one of a short list, any found by a part of its name; then its colour.
+-- Its icon on the map: as its type, none, or a name or code they type; then its colour.
 local function pick_icon(p, id: number, tell)
-	local items = {
+	local choice = pick(p, L("admin.place_mapicon"), {
 		{ label = L("admin.place_default"), value = "default" },
 		{ label = L("admin.place_icon_none"), value = "none" },
-		{ label = L("admin.place_icon_search"), icon = "pin", value = "?" },
+		{ label = L("admin.place_icon_type"), icon = "pin", value = "type" },
 		{ label = L("admin.place_colour"), value = "colour" },
-	}
-	for _, name in SHORT do
-		table.insert(items, { label = icon_label(name), right = "blip_" .. name, value = "blip_" .. name })
-	end
-	local choice = pick(p, L("admin.place_mapicon"), items)
-	if choice == "?" then
-		local text = ask(p, L("admin.place_icon_search"), { name = "q", label = L("admin.place_icon_type"), type = "text", min = 1, max = 60, required = true })
-		text = type(text) == "string" and XEL.trim(text):lower() or ""
-		if text == "" then
+	})
+	if choice == "type" then
+		local text = ask(p, L("admin.place_mapicon"), { name = "icon", label = L("admin.place_icon_field"), type = "text", min = 1, max = 60, required = true })
+		if text == nil then
 			return
 		end
-		local found = {}
-		if text:match("^blip_[%w_]+$") or text:match("^0x%x%x%x%x%x%x%x%x$") then
-			local name = text:match("^0x") and "0x" .. text:sub(3):upper() or text
-			table.insert(found, { label = L("admin.place_icon_use", { name = name }), value = name })
+		choice = icon_of(text)
+		if not choice then
+			return p:notify(L("admin.place_icon_bad", { text = tostring(text) }), "error", 9000)
 		end
-		for name in PINS:gmatch("%S+") do
-			if #found < 60 and name:find(text, 1, true) then
-				table.insert(found, { label = icon_label(name), right = "blip_" .. name, value = "blip_" .. name })
-			end
-		end
-		if #found == 0 then
-			return p:notify(L("admin.place_icon_nothing"), "warning")
-		end
-		choice = pick(p, L("admin.place_icon_search"), found)
 	elseif choice == "colour" then
-		local options = colour_options(MAP_COLOURS)
-		local items2 = {}
-		for _, o in options do
-			table.insert(items2, { label = o.label, value = o.value == "" and "-" or o.value })
+		local items = {}
+		for _, o in colour_options(MAP_COLOURS) do
+			table.insert(items, { label = o.label, value = o.value == "" and "-" or o.value })
 		end
-		local colour = pick(p, L("admin.place_colour"), items2)
+		local colour = pick(p, L("admin.place_colour"), items)
 		if colour and may(p, "place") then
 			local ok, why = Core.places.setData(id, "colour", if colour == "-" then nil else colour)
 			tell(ok, why, "colour")
@@ -1011,8 +953,14 @@ local function put_here(p, type_: string, scope)
 	if own_job then
 		Core.places.setData(place.id, "job", own_job)
 	end
-	if form.mapicon and form.mapicon ~= "" then
-		set_icon(place.id, form.mapicon)
+	local typed = type(form.mapicon) == "string" and XEL.trim(form.mapicon) or ""
+	if typed ~= "" then
+		local icon = if typed:lower() == "none" then "none" else icon_of(typed)
+		if icon then
+			set_icon(place.id, icon)
+		else
+			p:notify(L("admin.place_icon_bad", { text = typed }), "error", 9000)
+		end
 	end
 	print(`[staff] #{p.source} {p.fullname}: place {place.id}: {type_} "{place.label}"`)
 	p:notify(L("admin.place_made", { label = place.label }), "success")

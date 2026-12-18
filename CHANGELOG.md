@@ -8,7 +8,7 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   its own garages: `Police  2/3`, MISSING where one is), each service (banks, garages and vehicles, shops...), and
   **What's missing** everywhere. **Put one here** fills in the job by itself, and leads through pairs: a garage then where its
   vehicles appear, a dealership then its delivery point, a jail then its exit, a driving school then its start and each
-  point of the way. Each place can have its own map icon (a short list or a search of them all) and colour, or none, and
+  point of the way. Each place can have its own map icon (a name or a 0x code from the blips page, typed in) and colour, or none, and
   its own ground marker (kind, colour, size), or none. A type says where it goes with `group`, `need`, `jobs` and `next`.
   The usual ground marker is smaller (`markers.scale` 0.3).
 - `xel_casino`: a casino as an activity. A cage for chips, European roulette at a shared table, blackjack for five, slot machines
