@@ -1,0 +1,293 @@
+-- The loading screen: from the moment this game has the resource until the game is ready
+-- behind it (the character list in its scene, or the character where they play). A clip
+-- and a song, in a loop, with pause, mute and volume, until the player presses Enter (or, with
+-- `countdown`, until it goes by itself). Once a visit: a /logout, or this resource started
+-- again in the middle of play, shows none.
+--
+-- xel_core says whether the game is ready (call "loadingScreen"), and leaves this page the
+-- mouse and keyboard while it is told the screen is up.
+
+local KVP = { volume = "xel_loading_volume", muted = "xel_loading_muted", keep = "xel_loading_keep" }
+local state = "waiting" -- for a clip in parts, where there is no other; "on" while the screen shows; then "off" for good
+local page = false -- the page said it is there
+local ready = false -- the game behind is ready (or `most` seconds went by)
+local started = now()
+local language, accent = nil, nil
+
+-- xel_core's answer, or nil when it isn't running in this game yet.
+local function core(up)
+	if type(call) ~= "function" then
+		return nil
+	end
+	local ok, answer = pcall(call, "xel_core", "loadingScreen", up)
+	return if ok and type(answer) == "table" then answer else nil
+end
+
+local function kvp(key: string): string?
+	if type(GetResourceKvpString) ~= "function" then
+		return nil
+	end
+	local ok, value = pcall(GetResourceKvpString, key)
+	return if ok and type(value) == "string" then value else nil
+end
+
+local function remember(key: string, value: string)
+	if type(SetResourceKvp) == "function" then
+		pcall(SetResourceKvp, key, value)
+	end
+end
+
+-- The words in the server's language, each falling back on the English one.
+local function words()
+	local english = Config.text.en
+	local mine = Config.text[Config.locale or language or "en"] or english
+	local out = {}
+	for key, text in english do
+		out[key] = if type(mine[key]) == "string" then mine[key] else text
+	end
+	return out
+end
+
+local function number(v: any, low: number, high: number, default: number): number
+	v = tonumber(v)
+	return if v and v == v then math.clamp(v, low, high) else default
+end
+
+local function opening()
+	local volume = number(kvp(KVP.volume), 0, 1, number(Config.volume, 0, 1, 0.5))
+	return {
+		action = "open",
+		words = words(),
+		video = if type(Config.video) == "string" then Config.video else "",
+		music = if type(Config.music) == "string" then Config.music else "",
+		fit = if Config.fit == "contain" then "contain" else "cover",
+		dim = number(Config.dim, 0, 1, 0.2),
+		countdown = math.floor(number(Config.countdown, 0, 60, 0)),
+		volume = volume,
+		muted = kvp(KVP.muted) == "1",
+		keep = kvp(KVP.keep) == "1",
+		accent = accent,
+	}
+end
+
+-- The screen over everything, with the mouse.
+local function take()
+	if type(input.overlay_busy) == "function" and input.overlay_busy() then
+		return -- the console or a menu of the platform: later
+	end
+	SetNuiFocusKeepInput(false)
+	SetNuiFocus(true, true)
+end
+
+---------------------------------------------------------------------------
+-- A clip in parts, for one of better quality than a resource may send (tools/loading-clip.mjs):
+-- resources xel_loading_clip_1, _2, ..., each a piece on a page of its own, under this one.
+-- They play one after the other, each starting at the moment by the clock the one before
+-- ends, round and round. Their game may start them after this one: they are looked for
+-- until the screen goes, each loaded as it comes, so that their pages lie in order.
+---------------------------------------------------------------------------
+
+local PARTS = "xel_loading_clip_"
+local parts = 0 -- found so far, in order
+local active = 0 -- the one showing; 0 before the first
+local paused = false
+
+local function part(i: number, what: string, options): any
+	if type(call) ~= "function" then
+		return nil
+	end
+	local ok, answer = pcall(call, PARTS .. i, "part", what, options)
+	return if ok then answer else nil
+end
+
+local function each(what: string)
+	for i = 1, parts do
+		part(i, what)
+	end
+end
+
+local function find()
+	while parts < 64 and part(parts + 1, "hello") == true do
+		parts += 1
+		part(parts, "load", { fit = if Config.fit == "contain" then "contain" else "cover" })
+	end
+end
+
+-- From the parts: one will end at a time of the clock, or one has started.
+if type(provide) == "function" then
+	provide("clip", function(what, k, at)
+		if state ~= "on" or type(k) ~= "number" or k < 1 or k > parts or k % 1 ~= 0 then
+			return false
+		end
+		if what == "ending" and k == active and not paused and type(at) == "number" then
+			local next_ = if k < parts then k + 1 else 1
+			if next_ == k then
+				part(k, "again") -- the only one: round by itself
+			else
+				part(next_, "arm", { at = at })
+				part(k, "leave", { at = at }) -- gives way then, even where it lies over the next
+			end
+		elseif what == "started" and k ~= active then
+			local before = active
+			active = k
+			if before > 0 then
+				part(before, "hide")
+			end
+		end
+		return true
+	end)
+end
+
+local function close()
+	if state ~= "on" then
+		return
+	end
+	state = "off"
+	each("stop")
+	SendNUIMessage({ action = "stop" })
+	SetNuiFocus(false, false)
+	core(false) -- xel_core takes the mouse back now, if its list is open
+	if type(SetNuiVisible) == "function" then
+		SetNuiVisible(false)
+	end
+end
+
+local function begin()
+	state, started = "on", now()
+	if type(SetNuiRect) == "function" then
+		SetNuiRect(0, 0, 1, 1, true) -- pinned: above every other page, the core's included
+	end
+	SendNUIMessage(opening())
+	take()
+end
+
+-- Mid-game (this resource started again): nothing to show.
+local first = core(nil)
+if first and first.joined then
+	state = "off"
+elseif (Config.video or "") ~= "" or (Config.music or "") ~= "" then
+	begin()
+end
+
+RegisterNUICallback("hello", function(_, cb)
+	page = true
+	cb({ ok = true })
+end)
+
+-- The player's own choices, kept for their next visit to this server.
+RegisterNUICallback("save", function(data, cb)
+	if type(data) == "table" then
+		local volume = tonumber(data.volume)
+		if volume and volume == volume then
+			remember(KVP.volume, string.format("%.2f", math.clamp(volume, 0, 1)))
+		end
+		if type(data.muted) == "boolean" then
+			remember(KVP.muted, if data.muted then "1" else "0")
+		end
+		if type(data.keep) == "boolean" then
+			remember(KVP.keep, if data.keep then "1" else "0")
+		end
+	end
+	cb({ ok = true })
+end)
+
+RegisterNUICallback("close", function(_, cb)
+	cb({ ok = true })
+	close()
+end)
+
+-- Paused or playing on the page: the part showing does the same.
+RegisterNUICallback("media", function(data, cb)
+	cb({ ok = true })
+	if type(data) ~= "table" or type(data.paused) ~= "boolean" or data.paused == paused then
+		return
+	end
+	paused = data.paused
+	if active > 0 then
+		if paused then
+			each("cancel")
+			part(active, "pause")
+		else
+			part(active, "play")
+		end
+	end
+end)
+
+-- Going in: the parts fade with the page.
+RegisterNUICallback("leaving", function(_, cb)
+	cb({ ok = true })
+	each("fade")
+end)
+
+-- A page that was unloaded and loaded again knows nothing: told again.
+on("nui_ready", function(reloaded)
+	if reloaded and state == "on" then
+		SendNUIMessage(opening())
+		if ready then
+			SendNUIMessage({ action = "ready" })
+		end
+	end
+end)
+
+set_interval(500, function()
+	if state == "waiting" then
+		-- No clip or song of its own: only a clip in parts makes a screen of it, and only
+		-- before the game is ready. A server that set nothing up never shows one.
+		local answer = core(nil)
+		if answer and answer.joined then
+			state = "off"
+		elseif part(1, "hello") == true then
+			begin()
+		end
+	end
+	if state ~= "on" then
+		return
+	end
+	-- Until the page is there, the core keeps the mouse; a page that never comes holds nothing.
+	local answer = core(page)
+	if not page then
+		if now() - started > 20 then
+			state = "off"
+			SetNuiFocus(false, false)
+			core(false)
+		end
+		return
+	end
+	if answer then
+		if answer.language ~= language and type(answer.language) == "string" then
+			language = answer.language
+			if not Config.locale then
+				SendNUIMessage({ action = "words", words = words() })
+			end
+		end
+		if type(answer.accent) == "string" and answer.accent ~= accent then
+			accent = answer.accent
+			SendNUIMessage({ action = "theme", accent = accent })
+		end
+	end
+	if not ready and ((answer and answer.joined) or now() - started > number(Config.most, 10, 3600, 120)) then
+		ready = true
+		SendNUIMessage({ action = "ready" })
+	end
+	if not IsNuiFocused() then
+		take()
+	end
+	-- The clip in parts: new ones found, all told they are still wanted, the first started.
+	find()
+	for i = 1, parts do
+		part(i, "alive")
+	end
+	if active == 0 and parts > 0 and not paused then
+		active = 1
+		part(1, "play")
+		SendNUIMessage({ action = "clip" }) -- the page's own clip and background give way
+	end
+end)
+
+on("resource_stopping", function()
+	each("stop")
+	if state == "on" then
+		SetNuiFocus(false, false)
+		core(false)
+	end
+end)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `xel_loading`: a loading screen while joining, a clip and a song in a loop, with pause, mute and volume, until the
+  player presses Enter once the game is ready. `xel_core` leaves it the mouse while it shows, and says when the game is
+  ready (`call("xel_core", "loadingScreen", up)`). A clip of good quality goes in parts, a resource each, cut by
+  `tools/loading-clip.mjs` and played without a seam.
 Waits for a version of FasterMP that can make people (`skin.make`).
 
 - `xel_emotes`: 1,982 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,

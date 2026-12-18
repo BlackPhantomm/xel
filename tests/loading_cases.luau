@@ -1,0 +1,210 @@
+
+-- xel_loading in the game: over everything while joining, the mouse while it shows, and gone
+-- for good once the player goes in.
+local passed, failed = 0, 0
+local function case(name, fn)
+	local ok, why = pcall(fn)
+	if ok then passed += 1 HOST.print("ok    loading: " .. name) else failed += 1 HOST.print("FAIL  loading: " .. name .. "\n      " .. tostring(why)) end
+end
+local function eq(a, b, what)
+	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
+end
+local function sent(action)
+	local list = {}
+	for _, m in HOST.page do
+		if m.action == action then table.insert(list, m) end
+	end
+	return list
+end
+
+-- xel_core's answer (nil: not running yet), and what it was told. The clip's parts: how many
+-- run, and what each was told.
+local CORE, TOLD = nil, {}
+local PARTS = { count = 0, told = {} }
+local function told(i, what)
+	local list = {}
+	for _, t in PARTS.told do
+		if (i == nil or t.i == i) and (what == nil or t.what == what) then table.insert(list, t) end
+	end
+	return list
+end
+function call(resource, name, up, options)
+	local i = tonumber(string.match(resource, "^xel_loading_clip_(%d+)$"))
+	if i and name == "part" then
+		if i > PARTS.count then return nil, "not running" end
+		table.insert(PARTS.told, { i = i, what = up, options = options })
+		return true
+	end
+	if resource ~= "xel_core" or name ~= "loadingScreen" then return nil, "no such" end
+	table.insert(TOLD, up == nil and "ask" or up)
+	if not CORE then return nil, "not running" end
+	return table.clone(CORE)
+end
+local KVP = { xel_loading_volume = "0.30", xel_loading_muted = "1" }
+function GetResourceKvpString(key) return KVP[key] end
+function SetResourceKvp(key, value) KVP[key] = tostring(value) end
+function SetNuiRect(l, t, w, h, pinned) HOST.rect = { l, t, w, h, pinned } return true end
+function SetNuiVisible(on_) HOST.visible = on_ return true end
+
+LOAD()
+emit("resource_started", "xel_loading")
+
+case("over everything at once, with the player's own volume; the mouse kept from the core only once its page is there", function()
+	local r = HOST.rect
+	assert(r and r[1] == 0 and r[2] == 0 and r[3] == 1 and r[4] == 1 and r[5] == true, "not pinned over the whole window")
+	local open = sent("open")[1]
+	assert(open, "no screen")
+	eq(open.video, "media/clip.webm") eq(open.music, "media/song.ogg")
+	eq(open.volume, 0.3, "volume") eq(open.muted, true, "muted") eq(open.keep, false, "keep")
+	eq(open.words.ready, "Ready") eq(open.fit, "cover")
+	eq(open.countdown, 0, "goes by itself without being asked to")
+	eq(HOST.focus, true, "the mouse")
+	HOST.wait(1.2)
+	eq(TOLD[#TOLD], false, "told the core it is up before its page was")
+	HOST.route("hello", {})
+	HOST.wait(0.6)
+	eq(TOLD[#TOLD], true, "the core wasn't told")
+	eq(#sent("ready"), 0, "ready before the core said so")
+end)
+
+case("the game ready behind it: said once; the server's language and colour followed", function()
+	CORE = { joined = false, language = "fr", accent = "#ff93b2" }
+	HOST.wait(0.6)
+	eq(sent("words")[1].words.ready, "Prêt", "French")
+	eq(sent("theme")[1].accent, "#ff93b2")
+	eq(#sent("ready"), 0, "ready too soon")
+	CORE.joined = true
+	HOST.wait(0.6)
+	eq(#sent("ready"), 1, "ready")
+	HOST.wait(3)
+	eq(#sent("ready"), 1, "said again")
+end)
+
+case("the player's choices are kept for their next visit; rubbish isn't", function()
+	HOST.route("save", { volume = 2, muted = false, keep = true })
+	eq(KVP.xel_loading_volume, "1.00") eq(KVP.xel_loading_muted, "0") eq(KVP.xel_loading_keep, "1")
+	for _, bad in { { volume = "loud", muted = "yes", keep = 1 }, { volume = 0 / 0 }, "x", 5 } do
+		HOST.route("save", bad)
+	end
+	eq(KVP.xel_loading_volume, "1.00", "volume") eq(KVP.xel_loading_muted, "0", "muted") eq(KVP.xel_loading_keep, "1", "keep")
+	HOST.route("save", { volume = -1 })
+	eq(KVP.xel_loading_volume, "0.00", "below nothing")
+end)
+
+case("the mouse taken back when lost, but not over the console", function()
+	HOST.focus, HOST.busy = false, true
+	HOST.wait(1.2)
+	eq(HOST.focus, false, "taken over the console")
+	HOST.busy = false
+	HOST.wait(0.6)
+	eq(HOST.focus, true, "not taken back")
+end)
+
+case("a clip in parts: found and loaded in order, the first played, each next started at the time the last ends", function()
+	eq(#told(nil, "load"), 0, "parts before there were any")
+	PARTS.count = 2
+	HOST.wait(0.6)
+	eq(#told(1, "load"), 1, "part 1 loaded") eq(#told(2, "load"), 1, "part 2 loaded") eq(told(nil, "load")[1].i, 1, "out of order")
+	eq(#told(3, nil), 0, "a third")
+	eq(#told(1, "play"), 1, "part 1 played") eq(#told(2, "play"), 0, "part 2 played")
+	eq(#sent("clip"), 1, "the page not told to give way")
+	HOST.wait(1)
+	assert(#told(2, "alive") >= 2, "parts not kept")
+	local clip = HOST.provided.clip
+	clip("ending", 1, 5000)
+	eq(told(2, "arm")[1].options.at, 5000, "the next armed for the time")
+	eq(told(1, "leave")[1].options.at, 5000, "the one ending told to give way then")
+	clip("started", 2)
+	eq(#told(1, "hide"), 1, "the one before still showing")
+	clip("ending", 1, 6000)
+	eq(#told(2, "arm"), 1, "armed by one not showing") eq(#told(1, "arm"), 0, "armed by one not showing")
+	clip("ending", 2, 9000)
+	eq(told(1, "arm")[1].options.at, 9000, "round again to the first")
+	for _, bad in { { "ending", 3, 1 }, { "ending", 1.5, 1 }, { "ending", "1", 1 }, { "started", 0 } } do
+		eq(clip(bad[1], bad[2], bad[3]), false, "rubbish taken")
+	end
+end)
+
+case("the parts pause, play and fade with the page", function()
+	HOST.route("media", { paused = true })
+	eq(#told(2, "pause"), 1, "the one showing not paused") eq(#told(1, "cancel"), 1, "the next still armed")
+	HOST.route("media", { paused = true })
+	eq(#told(2, "pause"), 1, "paused twice")
+	local plays = #told(2, "play")
+	HOST.route("media", { paused = false })
+	eq(#told(2, "play"), plays + 1, "not played again")
+	HOST.route("media", { paused = "no" })
+	HOST.route("leaving", {})
+	eq(#told(1, "fade"), 1) eq(#told(2, "fade"), 1)
+end)
+
+case("they go in: the screen stops, hides, and the core gets the mouse back", function()
+	HOST.route("close", {})
+	eq(#sent("stop"), 1, "stopped") eq(HOST.visible, false, "hidden") eq(HOST.focus, false, "mouse kept")
+	eq(#told(1, "stop"), 1, "part 1 still there") eq(#told(2, "stop"), 1, "part 2 still there")
+	eq(HOST.provided.clip("ending", 2, 1), false, "the parts still followed")
+	eq(TOLD[#TOLD], false, "the core wasn't told")
+	local n = #TOLD
+	HOST.wait(3)
+	eq(#TOLD, n, "still talking to the core")
+	HOST.route("close", {})
+	eq(#sent("stop"), 1, "stopped twice")
+end)
+
+case("started again in the middle of play: nothing shows", function()
+	local opens = #sent("open")
+	HOST.rect, HOST.focus = nil, false
+	CORE = { joined = true }
+	LOAD()
+	HOST.wait(2)
+	eq(#sent("open"), opens, "a screen mid-game") eq(HOST.rect, nil, "placed") eq(HOST.focus, false, "the mouse taken")
+end)
+
+case("a clip of one part goes round by itself", function()
+	PARTS.count, PARTS.told = 1, {}
+	CORE = nil
+	LOAD()
+	HOST.route("hello", {})
+	HOST.wait(0.6)
+	eq(#told(1, "play"), 1, "not played")
+	HOST.provided.clip("ending", 1, 100)
+	eq(#told(1, "again"), 1, "not round again") eq(#told(1, "arm"), 0, "armed itself")
+	HOST.route("close", {})
+end)
+
+case("nothing set up: no screen, unless a clip in parts comes before the game is ready", function()
+	NOTHING = true
+	local opens = #sent("open")
+	PARTS.count, PARTS.told, CORE, HOST.focus = 0, {}, nil, false
+	LOAD()
+	HOST.wait(30)
+	eq(#sent("open"), opens, "a black screen") eq(HOST.focus, false, "the mouse taken")
+	PARTS.count = 1
+	HOST.wait(0.6)
+	eq(#sent("open"), opens + 1, "no screen for a clip in parts")
+	HOST.route("hello", {})
+	HOST.wait(0.6)
+	eq(#told(1, "play"), 1, "not played")
+	HOST.route("close", {})
+	-- The game ready first: too late for one.
+	PARTS.count, CORE = 0, nil
+	LOAD()
+	HOST.wait(1)
+	CORE = { joined = true }
+	HOST.wait(1)
+	PARTS.count = 1
+	HOST.wait(2)
+	eq(#sent("open"), opens + 1, "a screen over the game")
+	NOTHING, PARTS.count = false, 0
+end)
+
+case("a page that never comes holds nothing", function()
+	local opens = #sent("open")
+	CORE = nil
+	LOAD()
+	eq(#sent("open"), opens + 1, "no screen")
+	HOST.wait(21)
+	eq(HOST.focus, false, "the mouse still held") eq(TOLD[#TOLD], false, "the core still kept away")
+end)
+
+HOST.print(`{passed} passed, {failed} failed`)

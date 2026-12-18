@@ -571,4 +571,39 @@ case("back to the characters: HUD off, hold let go, nothing left open", function
 	eq(HOST.held, false, "held again")
 end)
 
+case("a loading screen of another resource: the mouse is left to it while it says so, and it is told when the game is ready", function()
+	local screen = HOST.provided.loadingScreen
+	assert(screen, "nothing provided")
+	local settings = table.clone(INIT)
+	settings.language = "fr"
+	settings.theme = { accent = "#ff93b2" }
+	HOST.server("xel:client:init", settings)
+	HOST.server("xel:ui:dialog", "q", { title = "x", fields = {} })
+	HOST.wait(0.8)
+	eq(HOST.focus, true, "a form takes the mouse")
+	-- The screen takes it; while it says it is up, the core doesn't take it back.
+	HOST.focus = false
+	local answer = screen(true)
+	eq(answer.language, "fr") eq(answer.accent, "#ff93b2") eq(type(answer.joined), "boolean", "joined")
+	HOST.wait(1.5)
+	eq(HOST.focus, false, "taken back from the screen")
+	screen(true)
+	HOST.wait(1.5)
+	eq(HOST.focus, false, "taken back from the screen, said again")
+	-- Gone: back at once. A screen that stops saying so: back within a few seconds.
+	screen(false)
+	eq(HOST.focus, true, "not taken back when the screen went")
+	HOST.focus = false
+	screen(true)
+	HOST.wait(4)
+	eq(HOST.focus, true, "held for a screen that went quiet")
+	screen(nil)
+	eq(HOST.focus, true, "a question alone changed something")
+	HOST.route("dialogClose", { id = "q" })
+	HOST.server("xel:client:init", INIT)
+	-- The game was seen ready once: from then on, it is.
+	HOST.server("xel:client:death", { visible = false })
+	eq(screen(nil).joined, true, "after the world was shown")
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)
