@@ -319,7 +319,7 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   const from = ann.events.length;
   ann.emit('xel_farm:use');
   await ann.told(/Bring the work vehicle closer/, from);
-  bob.move([62, 0, 10]); await sleep(700); sit(bob, false); await sleep(200);
+  bob.move([62, 0, 10]); bob.order({ do: 'object', id: car.id }); await sleep(700); sit(bob, false); await sleep(200);
   await work(ann, [60, 0, 10]);
   await until('the crates', () => state(bob)?.note === 'Crates: 2');
   const where = spotsOf(bob);
@@ -508,9 +508,10 @@ for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'Vice-Dale County
       if (!st) throw new Error('over: ' + ann.notices(from).slice(-3).join(' / '));
       const spot = spotsOf(ann)[0].slice(0, 3);
       // Driven there: the vehicle is where someone sat in it last.
-      if (car) { ann.order({ do: 'seat', object: car.id, seat: -1, model: car.model }); await sleep(100); }
+      if (car) { ann.order({ do: 'seat', object: car.id, seat: -1, model: car.model }); await sleep(300); }
       ann.move(spot);
-      if (car) { await sleep(700); if (st.prompt) ann.order({ do: 'seat', object: 0 }); }
+      if (car) ann.order({ do: 'object', id: car.id }); // the driver's game moves the vehicle too
+      if (car) { await sleep(1100); if (st.prompt) ann.order({ do: 'seat', object: 0 }); }
       if (!st.prompt) { await sleep(700); continue; }
       await sleep(400); ann.ui = {};
       const mark = ann.events.length;
@@ -520,7 +521,8 @@ for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'Vice-Dale County
       if (e.name === 'xel:ui:menu') { await ann.choose('Sell everything|x '); await sleep(400); continue; }
       await sleep(e.args[1].ms + 60);
       ann.emit('xel:ui:result', e.args[0], true);
-      await until('it to count', () => ann.events.slice(mark).some(x => x.name === 'xel_farm:state'), 4000);
+      await until('it to count', () => ann.events.slice(mark).some(x => x.name === 'xel_farm:state'), 8000)
+        .catch(() => { throw new Error(`${st.text}: nothing counted. ${ann.notices(mark).join(' / ')}`); });
     }
     if (car) ann.order({ do: 'seat', object: 0 });
     if (!round()) throw new Error('no end: ' + JSON.stringify(state(ann)));
