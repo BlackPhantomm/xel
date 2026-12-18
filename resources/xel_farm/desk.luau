@@ -174,7 +174,11 @@ function Desk.open(player, place)
 	end
 	local mine = Rounds.of[player.citizenid]
 	if mine then
-		return Desk.round(player, mine)
+		local other = mine.job.id ~= job.id and Say("otherRound", { job = mine.job.label }) or nil
+		if other then
+			player:notify(other, "warning", 8000)
+		end
+		return Desk.round(player, mine, other)
 	end
 	while true do
 		local choice = player:menu({ title = job.label, subtitle = job.about ~= "" and job.about or nil, items = rows(player, job) })
@@ -207,7 +211,7 @@ end
 -- /work
 ---------------------------------------------------------------------------
 
-function Desk.round(player, round)
+function Desk.round(player, round, why: string?)
 	local leads = round.leader == player.citizenid
 	local names = {}
 	for i, cid in round.order do
@@ -221,7 +225,7 @@ function Desk.round(player, round)
 	if #names > 1 then
 		table.insert(items, { label = Say("crewIs"), description = table.concat(names, ", "), icon = "people", disabled = true })
 	end
-	local choice = player:menu({ title = round.job.label, items = items, near = false, at = step and 2 or 1 })
+	local choice = player:menu({ title = round.job.label, subtitle = why, items = items, near = false, at = step and 2 or 1 })
 	if choice == "stop" and Rounds.of[player.citizenid] == round then
 		Rounds.leave(player)
 	end

@@ -417,6 +417,7 @@ local function advance(round)
 			if pending(round, step) then
 				return show(round)
 			end
+			tell(round, "skipped", { step = StepName(step) }, "info") -- or they would wonder where it went
 		end
 	end
 end
@@ -628,7 +629,7 @@ local function sell(round, member, step, index: number, still): boolean
 		shown["*"] += o.worth
 		table.insert(items, { label = `{o.count} x {ItemLabel(o.name)}`, right = XEL.money(o.worth), icon = "cash", value = o.name })
 	end
-	if #offers > 1 then
+	if #offers > 0 then -- even for one: the same line to look for every time
 		table.insert(items, 1, { label = Say("sellAll"), right = XEL.money(shown["*"]), icon = "cash", value = "*" })
 	end
 	local choice = player:menu({ title = StepName(step), subtitle = Say("sellHelp"), items = items, near = point(round.spots[index]), reach = Config.reach + 2 })

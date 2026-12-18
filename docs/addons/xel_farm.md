@@ -39,6 +39,10 @@ The points of the step are on the map, the nearest with a beam, and have a mark 
 XEL's prompt says what the key does. Where only being there counts, they just go there, on foot or driving.
 
 `/work` shows the round, and ends it. A crew member who leaves goes alone; the one who started ends it for everyone.
+At another job's place they are told which round they are in, and shown it: one round at a time.
+
+What they find is said each time. A step they have nothing for, such as a furnace without enough ore, is skipped, and they
+are told so. At a sale, **Sell everything** is always the first line.
 
 ## Steps
 

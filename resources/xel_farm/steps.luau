@@ -106,7 +106,7 @@ Kinds.gather = {
 		if #give == 0 then
 			return { said = { "gotNothing" } }
 		end
-		return { give = give } -- the tiles of the HUD say what it is
+		return { give = give, said = { "found", { items = Listed(give) } } }
 	end,
 }
 

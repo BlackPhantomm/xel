@@ -257,6 +257,7 @@ await test('the pickaxe is bought, wears and breaks; rock empties', async () => 
   await until('the rock', () => spotsOf(bob).length === 2);
   await work(bob, [5, 0, 10]);
   await until('ore', () => has(bob, 'iron_ore') === 1);
+  await bob.told(/You find: Iron ore/); // what is found is said, not only put in the pockets
   same(has(bob, 'pickaxe'), 2, 'pickaxes');
   from = await work(bob, [5, 0, 10]);
   await bob.told(/It is broken/, from);
@@ -360,6 +361,12 @@ await test('levels: points, more pay, steps that open', async () => {
   await until('half more', () => cash(bob) === had + 35);
   await until('the second step', () => state(bob)?.text === 'For the best');
   same(bob.data.metadata.xel_farm.xp.rise, 3, 'points');
+  // Another job's place, in the middle of this round: told why, and shown the round they are in.
+  from = bob.events.length;
+  bob.move(START); await sleep(150); await use(bob, 'Night watch');
+  await bob.told(/You are in a round of Rise\. End it first/, from);
+  const ui = await until('the round', () => bob.ui.kind === 'menu' && bob.ui.def.title === 'Rise' && /End it first/.test(bob.ui.def.subtitle) && bob.ui);
+  bob.ui = {}; bob.emit('xel:ui:result', ui.id, false);
   await quit(bob);
 });
 
@@ -518,7 +525,10 @@ for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'Vice-Dale County
       ann.emit('xel_farm:use');
       const e = await until(`something to happen at "${st.text}"`, () => ann.events.slice(mark).find(x => /^xel:ui:(progress|menu|notify)$/.test(x.name)), 4000);
       if (e.name === 'xel:ui:notify') throw new Error(`${st.text}: ${e.args[0].text}`);
-      if (e.name === 'xel:ui:menu') { await ann.choose('Sell everything|x '); await sleep(400); continue; }
+      if (e.name === 'xel:ui:menu') {
+        if (e.args[1].items[0].label !== 'Sell everything') throw new Error('no Sell everything: ' + e.args[1].items.map(i => i.label));
+        await ann.choose('^Sell everything'); await sleep(400); continue;
+      }
       await sleep(e.args[1].ms + 60);
       ann.emit('xel:ui:result', e.args[0], true);
       await until('it to count', () => ann.events.slice(mark).some(x => x.name === 'xel_farm:state'), 8000)
@@ -526,6 +536,13 @@ for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'Vice-Dale County
     }
     if (car) ann.order({ do: 'seat', object: 0 });
     if (!round()) throw new Error('no end: ' + JSON.stringify(state(ann)));
+    if (name === 'Miner') {
+      // As in the game: a fresh player, ten blows. What is found is said; a furnace they have nothing for is said too.
+      const told = ann.notices(from);
+      if (!told.some(t => /You find: /.test(t))) throw new Error('nothing said of what was found: ' + told.join(' / '));
+      const melted = ann.events.slice(from).some(x => x.name === 'xel_farm:state' && x.args[0]?.text === 'Melt the ore in the furnace');
+      if (!melted && !told.some(t => /Melt the ore in the furnace: you have nothing for it/.test(t))) throw new Error('the furnace went without a word');
+    }
     console.log(`      ${cash(ann) - 2000} in cash, with the deposit out; in the pockets: ${JSON.stringify(ann.data.items)}`);
     await quit(ann);
     await sleep(1300);
