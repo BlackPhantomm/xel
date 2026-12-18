@@ -17,11 +17,33 @@ local function staff(name: string, help: string, args, fn)
 	end)
 end
 
--- What was done, and who did it, for the server's log.
-local function log(ctx, text: string)
-	local who = ctx.isConsole and "console" or `#{ctx.source} {ctx.player and ctx.player.fullname or "?"}`
+-- What staff did, for the server's log and for /admin (Server, Staff log): the last 100.
+Core.staffDone = {}
+function Core.staffSaid(who: string, text: string)
 	print(`[staff] {who}: {text}`)
+	table.insert(Core.staffDone, { at = os.time(), who = who, text = text })
+	if #Core.staffDone > 100 then
+		table.remove(Core.staffDone, 1)
+	end
 end
+
+-- What was done, and who did it.
+local function log(ctx, text: string)
+	Core.staffSaid(ctx.isConsole and "console" or `#{ctx.source} {ctx.player and ctx.player.fullname or "?"}`, text)
+end
+
+-- Whether someone may do this to them: nobody acts on someone of a higher group, or on
+-- one of the server's own admins, unless they are one too.
+function Core.outranks(source: number, them): boolean
+	if source == 0 or is_admin(source) then
+		return true
+	end
+	local me = XEL.getPlayer(source)
+	local groups = Core.shared.groups
+	local mine, theirs = me and groups[me.group], groups[them.group]
+	return mine ~= nil and not is_admin(them.source) and (theirs == nil or theirs.level <= mine.level)
+end
+
 
 -- "Done", or the reason in words.
 local function answer(ctx, ok, why, done: string)
@@ -475,6 +497,38 @@ staff("broadcast", "A notice to everyone", { { name = "text", type = "text" } },
 	net.emit(-1, "xel:ui:notify", { text = a.text, type = "info", title = L("announce"), ms = 12000 })
 	log(ctx, "announced: " .. a.text)
 end)
+
+-- Kept where they stand, until said again: they talk, write and use their phone, they
+-- don't walk or fight. It ends when they leave or go back to their characters.
+staff("freeze", "Keep someone where they stand; again to let them go", { PLAYER }, function(ctx, a)
+	local s = Core.sessions[a.player.source]
+	if not s then
+		return
+	end
+	if not Core.outranks(ctx.source, a.player) then
+		return ctx.reply(L("error.not_allowed"))
+	end
+	s.frozen = if s.frozen then nil else true
+	net.emit(a.player.source, "xel:body:freeze", s.frozen == true)
+	Core.tell(a.player.source, if s.frozen then "freeze.on" else "freeze.off", nil, if s.frozen then "warning" else "info")
+	answer(ctx, true, nil, `{a.player.fullname}: {if s.frozen then "frozen" else "free to move again"}`)
+end)
+
+-- A word from the staff to one player: a notice, and a line in their chat to read again.
+staff("dm", "A private message from the staff", { PLAYER, { name = "text", type = "text", max = 200 } }, function(ctx, a)
+	local text = XEL.trim(a.text)
+	if text == "" then
+		return
+	end
+	local line = L("dm.from", { text = text })
+	XEL.notify(a.player.source, line, "info", 12000)
+	net.emit(a.player.source, "chat:add", { kind = "system", text = line })
+	answer(ctx, true, nil, `message to {a.player.fullname}: {text}`)
+end)
+
+---------------------------------------------------------------------------
+-- Staff: places
+---------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------
 -- Staff: places
