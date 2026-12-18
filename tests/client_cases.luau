@@ -91,10 +91,11 @@ case("places: prompt in reach, for my job only, key sends it, marks on the map",
 		{ id = 2, type = "duty", label = "Desk", prompt = "Clinic", x = 100, y = 50.5, z = 10, radius = 5, blip = true, job = "ambulance" },
 		{ id = 3, type = "x", label = "A very long label that has more than thirty-two letters", prompt = "Far", x = 900, y = 0, z = 0, radius = 2, blip = true },
 		{ id = 4, type = "x", label = "Hidden", prompt = "Far", x = 800, y = 0, z = 0, radius = 2, blip = false },
+		{ id = 5, type = "x", label = "Showroom", prompt = "Far", x = 700, y = 0, z = 0, radius = 2, blip = true, job = "ambulance", seen = "everyone" },
 	})
 	HOST.wait(2.5)
 	eq(HOST.shown("prompt").text, "Open the bank")
-	eq(#HOST.marks, 2, "marks")
+	eq(#HOST.marks, 3, "marks: another job's icon for everyone too")
 	eq(HOST.marks[1].kind, "after", "a point, not the flag of a race")
 	eq(HOST.marks[1].listed, true, "in the list beside the map")
 	assert(#HOST.marks[2].label <= 32, "label too long for the platform")

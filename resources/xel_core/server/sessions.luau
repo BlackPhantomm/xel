@@ -61,6 +61,12 @@ function Sessions.staffChanged(user_id: number, group: string)
 			user.staff = group
 		end
 	end
+	-- Icons only staff see.
+	for source, s in Core.sessions do
+		if s.user and s.user.id == user_id and s.character and Core.places then
+			Core.places.sendTo(source)
+		end
+	end
 end
 
 -- The pieces of a character made with xel_character's creator, to show and make them whole; nil for

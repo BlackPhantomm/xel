@@ -464,9 +464,19 @@ local function marker_fields(data)
 	}
 end
 
+-- Who sees its icon: as usual (everyone, or its job when it has one), everyone, or staff only.
+local function seen_options()
+	local options = { { value = "", label = L("admin.seen.usual") } }
+	for _, v in { "everyone", "job", "staff" } do
+		table.insert(options, { value = v, label = L("admin.seen." .. v) })
+	end
+	return options
+end
+
 -- The fields of the map icon, for a new place: empty for its type's, none, or a name or code typed in.
 local function map_fields(type_: string)
 	return {
+		{ name = "seen", label = L("admin.place_seen"), type = "select", options = seen_options(), default = "" },
 		{ name = "mapicon", label = L("admin.place_icon_field"), type = "text", max = 60, default = "" },
 		{ name = "colour", label = L("admin.place_colour"), type = "select", options = colour_options(MAP_COLOURS), default = "" },
 	}
@@ -605,6 +615,18 @@ local function one_place(p, id: number)
 				end
 			end })
 			if shows(Core.places.types[first.type]) then
+				local seen = now_ and now_.data.seen
+				table.insert(lines, { label = L("admin.place_seen"), right = L("admin.seen." .. (if seen == "everyone" or seen == "job" or seen == "staff" then seen else "usual")), run = function()
+					local items = {}
+					for _, o in seen_options() do
+						table.insert(items, { label = o.label, value = o.value == "" and "usual" or o.value })
+					end
+					local choice = pick(p, L("admin.place_seen"), items)
+					if choice and may(p, "place") then
+						local ok, why = Core.places.setData(id, "seen", if choice == "usual" then nil else choice)
+						tell(ok, why, "seen")
+					end
+				end })
 				table.insert(lines, { label = L("admin.place_mapicon"), right = icon_now(find()), run = function()
 					pick_icon(p, id, tell)
 				end })

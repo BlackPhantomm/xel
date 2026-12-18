@@ -171,7 +171,8 @@ set_interval(2000, function()
 	local list = {}
 	if at and blips and blips.enabled then
 		for _, place in all do
-			if place.blip and mine(place) then
+			-- Its icon may be for everyone while its use stays for its job (a company's showroom).
+			if place.blip and (place.seen == "everyone" or mine(place)) then
 				table.insert(list, { place = place, distance = XEL.distance(place, at) })
 			end
 		end

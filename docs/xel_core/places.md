@@ -45,6 +45,10 @@ code such as `0x6BFA7A8B`. Find them on the [blips page](blips.md): click one to
 and the place keeps its icon. Then its [colour](blips.md#colours). In the form of **Put one here**, the same field:
 empty for its type's, `none`, a name or a code.
 
+**Who sees its map icon**: as usual (everyone, or its job only when it has a `job`), everyone, this job only, or nobody
+but staff. Using the place still follows its `job`: a company's showroom can show to everyone, an armoury stays the
+police's.
+
 **Ground marker**: as usual, none, a column, an arrow or a pink column; its colour; small, normal or large.
 [`markers`](configuration/main.md#markers) in the config gives the usual ones. Pink columns and colours other than
 red, blue, green, yellow and white haven't been seen in the game yet: the menu says so.
@@ -135,6 +139,7 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `icon` | Its icon on the map, instead of its type's: a [name](blips.md) | `/place set 4 icon blip_store_gun` |
 | `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
 | `blip` | `none`: not on the map | `/place set 4 blip none` |
+| `seen` | Who sees its icon: `everyone`, `job` (its job only: the usual when it has a `job`) or `staff`. Who may use it doesn't change | `/place set 4 seen everyone` |
 | `marker` | Its mark on the ground: `none`, `cylinder`, `chevron` or `pink_cylinder` | `/place set 4 marker none` |
 | `markerColour` | The colour of that mark: `red`, `blue`, `green`, `yellow`, `white`, or another colour name of the game | `/place set 4 markerColour red` |
 | `markerSize` | `small`, `normal` or `large`, times [`markers.scale`](configuration/main.md#markers) | `/place set 4 markerSize small` |

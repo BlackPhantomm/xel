@@ -59,7 +59,16 @@ local function marker_of(p)
 end
 
 -- What players' games need: nothing a script keeps in `data` but who may use it.
-local function for_clients()
+-- Who sees its icon on the map: "everyone", "job" (who may use it: the usual), or "staff".
+local function seen_by(p, staff: boolean): string?
+	local seen = p.data.seen
+	if seen == "everyone" or (seen == "staff" and staff) then
+		return "everyone"
+	end
+	return nil
+end
+
+local function for_clients(staff: boolean)
 	local list = {}
 	for _, p in all do
 		local t = Places.types[p.type]
@@ -75,7 +84,8 @@ local function for_clients()
 				radius = radius_of(p, t),
 				heading = p.heading,
 				ped = ped_of(p, t),
-				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false, -- one place may be off the map
+				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false and (p.data.seen ~= "staff" or staff), -- one place may be off the map
+				seen = seen_by(p, staff), -- "everyone": its icon, not its use, for people of other jobs too
 				marker = marker_of(p),
 				icon = type(p.data.icon) == "string" and p.data.icon or t.icon,
 				colour = type(p.data.colour) == "string" and p.data.colour:lower() or t.colour,
@@ -87,8 +97,12 @@ local function for_clients()
 	return list
 end
 
+local function is_staff(s): boolean
+	return s ~= nil and s.user ~= nil and s.user.staff ~= Core.registry.lowest
+end
+
 function Places.sendTo(source: number)
-	net.emit(source, "xel:client:places", for_clients())
+	net.emit(source, "xel:client:places", for_clients(is_staff(Core.sessions[source])))
 end
 
 local planned = false
@@ -99,10 +113,10 @@ local function tell_all()
 	planned = true
 	set_timeout(100, function()
 		planned = false
-		local list = for_clients()
+		local lists = { [false] = for_clients(false), [true] = for_clients(true) }
 		for source, s in Core.sessions do
 			if s.character then
-				net.emit(source, "xel:client:places", list)
+				net.emit(source, "xel:client:places", lists[is_staff(s)])
 			end
 		end
 	end)

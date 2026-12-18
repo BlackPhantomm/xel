@@ -595,7 +595,17 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
     await t.line(/place \d+: dealerdelivery "north"/);
     await a.choose('^Later$');
     const shop = await until('the showroom', () => a.places.find(p => p.type === 'dealership'));
-    if (shop.job) throw new Error('only for the job: ' + JSON.stringify(shop));
+    if (shop.job || shop.seen) throw new Error('only for the job: ' + JSON.stringify(shop));
+    // Who sees its icon: with a job, that job only, unless everyone; or staff only.
+    const b = await t.join('b', [4, 0, 10]); await b.hello(); await b.create('Bob', 'Dale');
+    const seen = (p) => p.places?.find(x => x.id === shop.id);
+    await t.run(`place set ${shop.id} job cardealer`, /./);
+    await until('job only', () => seen(b)?.job === 'cardealer' && !seen(b).seen && seen(b).blip === true);
+    await t.run(`place set ${shop.id} seen everyone`, /./);
+    await until('everyone', () => seen(b)?.seen === 'everyone');
+    await t.run(`place set ${shop.id} seen staff`, /./);
+    await until('staff only', () => seen(b)?.blip === false && seen(a)?.blip === true && seen(a)?.seen === 'everyone');
+    await t.run(`place set ${shop.id} seen`, /./); await t.run(`place set ${shop.id} job`, /./);
     await a.back();
     ui = await until('both there', () => a.ui.kind === 'menu' && a.ui.def.title === 'Car dealer' && /^1/.test(a.ui.def.items.find(i => i.label === 'Car dealer — delivery')?.right ?? '') && a.ui);
     if (!/^1/.test(ui.def.items.find(i => i.label === 'Car dealer — showroom').right)) throw new Error(JSON.stringify(ui.def.items));
