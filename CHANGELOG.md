@@ -42,7 +42,6 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   colours, for everyone or one job. They show on the whole map and do nothing else. Scripts make the same with
   `mapOnly = true` in a place type, and a menu row can show a map icon (`blip`).
 - The map takes 100 marks on FasterMP build 195 (20 before): blips first, then the nearest places.
-- The setup guide says how to take the game's own map icons, story, shops and phone off a server (`empty_world`).
 - The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
 - Fixed: the people who stand at shops were missing after the character list.
 - Fixed: a menu opened from the pockets was under them.

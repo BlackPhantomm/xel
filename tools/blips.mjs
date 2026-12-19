@@ -39,13 +39,18 @@ const lua = s => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const server = `-- Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
 -- The game's map icons, in the order of their pictures in ui/blips.webp. Each is
 -- {name, family, whether it stands on a pin, what it shows in English or ""}; the
--- families' names are the locales' "blip.family_<n>".
+-- families' names are the locales' "blip.family_<n>". byName has the same lines by their
+-- name: Core.blips.byName["blip_store_bar"], nil for an icon there isn't.
 Core.blips = {
 \tfamilies = ${groups.length},
 \tlist = {
 ${blips.map(([name, group, pin, what]) => `\t\t{ ${lua(name)}, ${group + 1}, ${pin ? 'true' : 'false'}, ${lua(what || '')} },`).join('\n')}
 \t},
+\tbyName = {},
 }
+for _, b in Core.blips.list do
+\tCore.blips.byName[b[1]] = b
+end
 `;
 const page = `// Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
 // The names of the game's map icons, in the order of their pictures in blips.webp.

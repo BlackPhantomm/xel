@@ -185,6 +185,29 @@ case("blips of the staff: on the map wherever they are, never a prompt or a mark
 	HOST.wait(2.5)
 end)
 
+case("blips of the staff keep the icon they were given, whatever the style of the places", function()
+	local settings = table.clone(INIT)
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	for style, kind in { race = "start", dot = "after" } do
+		settings.blips = { enabled = true, max = 9, style = style }
+		HOST.server("xel:client:init", settings)
+		HOST.server("xel:client:places", {
+			{ id = 100, type = "blip", label = "Beach", prompt = "x", x = 900, y = 50, z = 10, radius = 2, blip = true, mapOnly = true, icon = "blip_store_gun", pin = true, colour = "red" },
+			{ id = 1, type = "bank", label = "Bank", prompt = "Open", x = 150, y = 50, z = 10, radius = 2, blip = true, icon = "blip_location_bank", colour = "green" },
+		})
+		HOST.wait(2.5)
+		local got = {}
+		for _, m in HOST.marks do
+			got[m.label] = m
+		end
+		eq(got.Beach.kind, "place", style .. ": a staff blip") eq(got.Beach.icon, "blip_store_gun", style .. ": its icon") eq(got.Beach.colour, "red", style .. ": its colour")
+		eq(got.Bank.kind, kind, style .. ": a place") eq(got.Bank.icon, nil, style .. ": a place with an icon")
+	end
+	HOST.server("xel:client:places", {})
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(2.5)
+end)
+
 case("the world: a mark at places near, someone where a place has one, for my job only", function()
 	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
 	HOST.pos = { x = 100, y = 50, z = 10 }

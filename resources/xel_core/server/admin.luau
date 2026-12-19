@@ -577,13 +577,18 @@ local function new_blip(p)
 	if not at then
 		return
 	end
-	local place, why = Core.places.add({ type = "blip", name = free_name("blip"), label = form.label, x = at.x, y = at.y, z = at.z })
+	local place, why = Core.places.add({
+		type = "blip",
+		name = free_name("blip"),
+		label = form.label,
+		x = at.x,
+		y = at.y,
+		z = at.z,
+		data = { icon = icon, colour = colour, job = value_of(form.job) },
+	})
 	if not place then
 		return p:notify(L("error." .. tostring(why)), "error")
 	end
-	Core.places.setData(place.id, "icon", icon)
-	Core.places.setData(place.id, "colour", colour)
-	Core.places.setData(place.id, "job", value_of(form.job))
 	print(`[staff] #{p.source} {p.fullname}: blip {place.id}: "{place.label}" {icon} {colour}`)
 	p:notify(L("admin.place_made", { label = place.label }), "success")
 end

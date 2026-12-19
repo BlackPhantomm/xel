@@ -35,8 +35,6 @@ it can take, then the name on the map and who sees it, everyone or one job. The 
 
 Scripts make the same kind of place with [`mapOnly = true`](places.md#registerplacetype).
 
-To take the game's own icons off the map, see [the game's own icons and story](../getting-started/installation.md#the-games-own-icons-and-story).
-
 ## Which one to take
 
 - **On a pin**: `blip_store_gun`, `blip_garage`, `blip_activity_golf`. These are for places.
