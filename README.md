@@ -141,13 +141,22 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 0.5.0, for **build 196** of FasterMP. It is young: expect changes before 1.0.
+Version 1.0.0, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
+the list beside the map and moving gestures need.
 
-- Tested on a real FasterMP server, with scripted players who join over the network, trade, work, get hurt, leave and send
-  rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.
+- Tested on the official FasterMP release p11.201, on a real server, with scripted players who join over the network,
+  trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it
+  shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
-  cars, the chat, police, and restarting the framework while playing. Controllers, and servers with many real
-  players, are still to be tried.
+  cars, the chat, police, and restarting the framework while playing. On the 1.0.0 build were checked in the game: the
+  loading screen, the character creator making the player piece by piece, buying and cashing chips at the casino's cage,
+  and a whole round of a job made with `/farm`.
+
+Known limits:
+
+- Controllers, and servers with many real players at once, are still to be tried.
+- The newest parts, such as gestures and getting up after a fall, may still need fixing.
+- There is no housing, phone, crafting or drug trade yet, and car dealers have no work but [bills](docs/addons/xel_bills.md).
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/hDVnQeczrK)

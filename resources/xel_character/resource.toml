@@ -1,5 +1,5 @@
 description = "XEL character: a face, a body and clothes of one's own"
-version = "0.5.0"
+version = "1.0.0"
 server_scripts = ["xel.luau", "config.luau", "looks.luau", "pieces.luau", "server.luau"]
 client_scripts = ["xel.luau", "looks.luau", "sheets.luau", "pieces.luau", "client.luau"]
 ui_page = "ui/index.html"
