@@ -32,8 +32,14 @@ Pick a line:
   The first field is **Name on the map**: what players read on the map and next to the key, such as `Job Center`. It
   starts as the type's own; 32 characters at most. The form is filled in already: that name, the short name, the settings the type has (`stock` for a shop, the next `step`
   of a driving test), the map icon and the ground marker.
-- Below are those already there, nearest first: go there, **Name on the map**, change settings, map icon, ground marker, move,
-  remove.
+- Below are those already there, nearest first: go there, **Duplicate here**, **Name on the map**, change settings, where
+  its person stands, map icon, ground marker, move, remove.
+
+**Duplicate here** puts a copy where you stand, facing where you face: the same type, name on the map and settings (its
+job, icon, marker, who stands there, stock...). Its short name is the next free number, as for **Put one here**; a
+driving test point gets the next `step`; someone standing beside the point stands beside the copy the same way. The menu
+stays open: walk to the next pump or ATM and choose it again. A type that leads to another (a garage, then where its
+vehicles appear) asks for that one after each copy.
 
 Some points come in pairs, and the menu leads you through: after a garage, where its vehicles appear; after a
 dealership, where new vehicles are collected; after a jail, its exit; after a driving school, where the test vehicles

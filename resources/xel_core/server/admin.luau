@@ -580,6 +580,54 @@ local function pick_icon(p, id: number, tell)
 	end
 end
 
+-- Further down: what comes after a place of a type that has a `next`.
+local then_next
+
+-- The next `step` of a type that has steps, after those there are.
+local function next_step(type_: string): number
+	local most = 0
+	for _, place in Core.places.list(type_) do
+		most = math.max(most, tonumber(place.data.step) or 0)
+	end
+	return most + 1
+end
+
+-- A copy of a place where they stand and face: its type, label and every setting. Its name is the next free
+-- number, as for one put down; someone standing beside it stands beside the copy the same way. Waits.
+local function copy_here(p, place)
+	local at = p:position()
+	if not at then
+		return nil
+	end
+	local heading = heading_of(p)
+	if not p.source or not may(p, "place") then
+		return nil
+	end
+	local data = json.decode(json.encode(place.data))
+	data.pedAt = Core.places.carry(Core.places.standOf(place), place, { x = at.x, y = at.y, z = at.z, heading = heading })
+	local t = Core.places.types[place.type]
+	if t and t.fields and t.fields.step then
+		data.step = next_step(place.type)
+	end
+	local made, why = Core.places.add({
+		type = place.type,
+		name = free_name(place.type),
+		label = place.ownLabel ~= "" and place.ownLabel or nil,
+		x = at.x,
+		y = at.y,
+		z = at.z,
+		heading = heading,
+		data = data,
+	})
+	if not made then
+		p:notify(L("error." .. tostring(why)), "error")
+		return nil
+	end
+	print(`[staff] #{p.source} {p.fullname}: place {made.id}: copy of {place.id}, {made.type} "{made.name}"`)
+	p:notify(L("admin.place_copied", { label = made.label, name = made.name }), "success")
+	return made
+end
+
 local function one_place(p, id: number)
 	local function find()
 		for _, place in Core.places.list() do
@@ -607,6 +655,15 @@ local function one_place(p, id: number)
 				Core.life.teleport(p.source, place)
 			end
 		end } }
+		-- Many of the same (fuel pumps, ATMs): walk on with the menu open, and choose again at each.
+		table.insert(lines, { label = L("admin.place_copy"), description = L("admin.place_copy_about"), icon = "plus", run = function()
+			local place = find()
+			local made = place and may(p, "place") and copy_here(p, place)
+			if made then
+				then_next(p, made, { job = made.data.job })
+			end
+			return nil
+		end })
 		if id > 0 then
 			-- What the map and the prompt show: the owner's own words, else the type's.
 			local now_ = find()
@@ -963,18 +1020,9 @@ local function name_for(type_: string, scope, all): string
 	return free_name(type_)
 end
 
--- The next `step` of a type that has steps, after those there are.
-local function next_step(type_: string): number
-	local most = 0
-	for _, place in Core.places.list(type_) do
-		most = math.max(most, tonumber(place.data.step) or 0)
-	end
-	return most + 1
-end
-
 -- After a place, the one its type says comes next: they walk there with the menu open, then choose.
 -- Then the one after that, and so on (each point on the way of a driving test).
-local function then_next(p, place, scope)
+function then_next(p, place, scope)
 	for _ = 1, 50 do
 		local t = Core.places.types[place.type]
 		local next_ = t and t.next

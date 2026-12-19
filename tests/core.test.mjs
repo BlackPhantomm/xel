@@ -614,6 +614,45 @@ await test('/place: someone standing there or nobody, their model or one at rand
   } finally { await t.remove(); }
 });
 
+await test('/place: a place duplicated here, again and again with the menu open, with all its settings', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_shops'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place add shop corner Corner');
+    const shop = await until('the shop', () => a.places?.find(p => p.type === 'shop'));
+    await t.run(`place set ${shop.id} stock hardware`, /stock = hardware/);
+    await t.run(`place set ${shop.id} colour red`, /colour = red/);
+    await t.run(`place set ${shop.id} ped random`, /ped = random/);
+    a.move([2, 0, 10]); await sleep(500);
+    a.say('/place');
+    await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Where they stand'); await a.choose('^Here');
+    await until('their own spot', () => a.places.find(p => p.id === shop.id).pedAt);
+    const original = a.places.find(p => p.id === shop.id);
+    for (const [i, x] of [[1, 50], [2, 120]]) {
+      a.move([x, 0, 10]); await sleep(500);
+      await a.choose('^Duplicate here');
+      const copy = await until(`copy ${i}`, () => a.places.length === i + 1 && a.places.find(p => p.id !== shop.id && Math.abs(p.x - x) < 0.5));
+      if (copy.label !== 'Corner' || copy.colour !== 'red' || !/^[0-9a-f]{16}$/.test(copy.ped ?? '') || Math.abs(copy.pedAt.x - (x + 2)) > 0.5) throw new Error(JSON.stringify(copy));
+      await until('the menu stays open', () => a.ui.kind === 'menu' && a.ui.def.title === 'Corner');
+    }
+    await a.shut();
+    await t.run('place list shop', /shop 2 "Corner"/);
+    // Saved: names as for one put down, the next free number; the settings of the type too.
+    const rows = await until('the copies on the disk', async () => {
+      const disk = await t.disk();
+      const list = disk.all("SELECT name, data FROM xel_places WHERE type = 'shop' ORDER BY id");
+      disk.close();
+      return list.length === 3 && list;
+    });
+    if (rows[1].name !== '1' || rows[2].name !== '2' || !rows.every(r => /"stock":"hardware"/.test(r.data) && /"ped":"random"/.test(r.data))) throw new Error(JSON.stringify(rows));
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
 await test('the job dealer becomes cardealer in the database; its checklist has the showroom, then its delivery', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_garage', 'xel_shops', 'xel_society'] }).start();
   try {
