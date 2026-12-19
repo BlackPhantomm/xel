@@ -10,7 +10,7 @@
 <main id="screen" hidden>
   <video id="clip" muted playsinline loop preload="auto"></video>
   <div class="shade"></div>
-  <div id="cover" hidden><img id="logo" alt=""></div>
+  <div id="cover" hidden><canvas id="waves"></canvas><img id="logo" alt=""></div>
   <button id="hint" class="hint" type="button" hidden></button>
   <div class="status" aria-live="polite">
     <i class="dot" aria-hidden="true"></i>
@@ -25,6 +25,7 @@
     <button id="keep" class="icon" type="button" aria-pressed="false"></button>
   </div>
 </main>
+<script src="waves.js"></script>
 <script src="loading.js"></script>
 </body>
 </html>

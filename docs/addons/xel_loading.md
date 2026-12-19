@@ -7,8 +7,9 @@ It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
 
 ## What players see
 
-- The logo in the middle, XEL's or yours, until the clip plays. Alone, without a clip or a song, it goes by itself a
-  moment after the game is ready: there is nothing to stay for.
+- The logo in the middle, XEL's or yours, over the clip if there is one. With a song, it stands in a circle with the
+  waves of the song around it, and moves to the bass; they rest while the song is paused or muted. Alone, without a clip or a song, it goes by itself a moment after
+  the game is ready: there is nothing to stay for.
 - The clip, without its own sound, in a loop, and the song, in a loop.
 - Bottom left: **Loading**, then **Ready** and **Enter →** once the game is ready: the character list in its scene, or
   the character where they play.
@@ -42,7 +43,7 @@ for 75 seconds. Then put both in `resources/xel_loading/media/`, add them to `fi
 `config.luau`:
 
 ```toml
-files = ["ui/index.html", "ui/loading.css", "ui/loading.js", "ui/logo.svg", "media/clip.webm", "media/song.ogg"]
+files = ["ui/index.html", "ui/loading.css", "ui/loading.js", "ui/waves.js", "ui/logo.svg", "media/clip.webm", "media/song.ogg"]
 ```
 
 ```lua
@@ -55,6 +56,17 @@ the logo stays; without a song, there is no mute or volume.
 
 Your own logo goes the same way: a picture in `media/` (`.svg`, `.png`, `.webp`), listed in `files`, and named in
 `config.luau`: `logo = "media/logo.png"`. With `logo = ""`, and no clip or song, there is no loading screen.
+
+Choose what shows with `show`:
+
+```lua
+Config.show = "both" -- the logo over the clip
+Config.show = "clip" -- the clip alone
+Config.show = "logo" -- the logo alone, with the song if there is one
+Config.waves = false -- the logo as it is, without the circle and the waves of the song
+```
+
+With `"logo"`, players still download the clip: take it out of `files`, or stop its parts, if you don't use it.
 
 Only send what you have the right to send: every player who joins gets the files.
 
@@ -85,14 +97,27 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
-| `logo` | string | `"ui/logo.svg"` | The picture in the middle until the clip plays, a file of the resource. `""`: none |
+| `logo` | string | `"ui/logo.svg"` | The picture in the middle, a file of the resource. `""`: none |
+| `show` | string | `"both"` | `"logo"`: the logo, without the clip. `"clip"`: the clip, without the logo. `"both"`: the logo over the clip |
+| `waves` | boolean | `true` | With a song: the logo in a circle, with the waves of the song around it. `false`: the logo as it is |
 | `video` | string | `""` | The clip, a file of the resource: `"media/clip.webm"`. `""`: none, or one in parts |
 | `music` | string | `""` | The song: `"media/song.ogg"`. `""`: none |
+| `buttons` | boolean | `true` | Pause, mute and volume, bottom right. `false`: none; the keys still work |
+| `accent` | string | `nil` | The colour of the dot, the word Enter and the waves, `"#rrggbb"`. `nil`: the server's, from `xel_core` |
+| `background` | list | `{ "#343765", "#2b2d52", "#15162b" }` | Behind the logo where no clip plays, from the middle to the edges: one to three colours |
+| `logoSize` | number | `1` | How big the logo is, 0.2 to 3 |
+| `circleSize` | number | `1` | How big the circle is, with the logo in it, 0.4 to 2 |
+| `circleColour` | string | `"#15162b"` | Inside the circle, behind the logo |
+| `waveColours` | list | `nil` | Four colours, from the outside to the inside. `nil`: made from the accent |
+| `waveHeight` | number | `1` | How far the waves reach, 0 to 3 |
+| `pulse` | number | `1` | How much the logo moves to the bass, from 0, still, to 3 |
 | `fit` | string | `"cover"` | `"cover"`: the clip fills the screen, its edges cut. `"contain"`: all of it, with bars |
 | `dim` | number | `0.2` | How much darker the clip is, from 0 to 1 |
 | `volume` | number | `0.5` | Of the song, from 0 to 1, until a player chooses their own |
 | `quiet` | number | `300` | Metres above the street the camera waits while the screen shows, so that the game's people and cars aren't heard under the song. `0`: they are |
 | `arrive` | number | `5` | Seconds from **Enter →** to the game, in that one shot, 10 at most. `0`: a short fade |
+| `bars` | boolean | `true` | Film bars at the top and the bottom on the way in |
+| `alone` | number | `1.5` | Seconds the logo stays after the game is ready when there is no clip and no song, 0 to 60 |
 | `countdown` | number | `0` | With a clip or a song. `0`: the screen stays until they press Enter. More: it goes by itself that many seconds after the game is ready, unless they keep watching |
 | `most` | number | `120` | Seconds at most before **Enter** shows, even if the game hasn't said it is ready |
 | `Config.text` | table | | The words in the corner and the buttons' tooltips, by language |

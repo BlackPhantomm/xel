@@ -5,6 +5,10 @@
   --accent: #f29cbd;
   --on-accent: #23232c;
   --dim: .2;
+  --ground: radial-gradient(circle at 50% 46%, #343765, #2b2d52 34%, #15162b);
+  --logo: 1;
+  --circle: 1;
+  --waves: 900;
   --u: calc(100vh / 1080);
   --font: "Bahnschrift", "Segoe UI", sans-serif;
 }
@@ -28,16 +32,24 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
 #screen::after { bottom: 0; transform: translateY(101%); }
 #screen.cinema:not(.landing, .hurry)::before, #screen.cinema:not(.landing, .hurry)::after { transform: none; }
 #screen.hurry { opacity: 0; transition: opacity .3s ease; }
+#screen.no-bars::before, #screen.no-bars::after { display: none; }
 @keyframes arrive { from { opacity: 0; } }
 
 #clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #screen.no-video #clip { display: none; }
 #screen.outside { background: transparent; }
 #screen.outside #clip { display: none; }
-/* The logo, until the clip plays. */
-#cover { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, #343765, #2b2d52 34%, #15162b); transition: opacity .8s ease; }
-#screen:is(.playing:not(.no-video), .outside) #cover { opacity: 0; }
-#logo { width: calc(var(--u) * 800); max-width: 62vw; height: calc(var(--u) * 420); object-fit: contain; }
+/* The logo, on a ground of its own until a clip plays behind it. */
+#cover { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; overflow: hidden; }
+#cover > * { grid-area: 1 / 1; }
+#cover::before { content: ""; grid-area: 1 / 1; width: 100%; height: 100%; background: var(--ground); transition: opacity .8s ease; }
+#screen:is(.playing:not(.no-video), .outside) #cover::before { opacity: 0; }
+#logo { width: calc(var(--u) * 800 * var(--logo)); max-width: 92vw; height: calc(var(--u) * 420 * var(--logo)); max-height: 92vh; object-fit: contain; }
+#screen:not(.song):is(.playing:not(.no-video), .outside) #logo { width: calc(var(--u) * 560 * var(--logo)); }
+/* With a song: in a circle, the waves around it (waves.js). */
+#waves { display: none; width: calc(var(--u) * var(--waves)); height: calc(var(--u) * var(--waves)); }
+#screen.song #waves { display: block; }
+#screen.song #logo { width: calc(var(--u) * 356 * var(--logo) * var(--circle)); height: calc(var(--u) * 270 * var(--logo) * var(--circle)); }
 .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgb(0 0 0 / .45), transparent 22%), rgb(0 0 0 / var(--dim)); }
 
 /* The two corners at the bottom, on one line. */
@@ -129,4 +141,4 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
 /* No song: nothing to pause, mute or turn down but the clip. */
 #screen.no-music #mute, #screen.no-music #volume { display: none; }
 /* Neither: no buttons at all. */
-#screen.bare .controls { display: none; }
+#screen:is(.bare, .no-buttons) .controls { display: none; }

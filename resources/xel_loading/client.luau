@@ -15,7 +15,33 @@ local leaving = false -- they pressed Enter: the picture is about to show
 local silent = 0 -- times in a row the page was asked if it is there, and didn't answer
 local gone_by = math.huge -- on the way in: when the page must have said it is over
 local started = now()
-local language, accent = nil, nil
+local language = nil
+-- What the server shows of what it has: Config.show.
+local show_logo, show_clip = Config.show ~= "clip", Config.show ~= "logo"
+
+-- A file the config names, or "" for none.
+local function named(file: any, shown: boolean?): string
+	return if shown ~= false and type(file) == "string" then file else ""
+end
+
+-- A colour as "#rrggbb", or the one given instead.
+local function colour(v: any, default: string?): string?
+	return if type(v) == "string" and string.match(v, "^#%x%x%x%x%x%x$") then v else default
+end
+
+-- A list of that many colours, or the one given instead.
+local function colours(list: any, least: number, most: number, default: { string }?): { string }?
+	if type(list) ~= "table" or #list < least or #list > most then
+		return default
+	end
+	local out = {}
+	for i, v in ipairs(list) do
+		out[i] = colour(v) or colour(default and default[i], "#ffffff")
+	end
+	return out
+end
+
+local accent = colour(Config.accent) -- the server's own, once xel_core says it
 
 -- xel_core's answer, or nil when it isn't running in this game yet.
 local function core(up)
@@ -67,13 +93,26 @@ local function opening()
 	return {
 		action = "open",
 		words = words(),
-		logo = if type(Config.logo) == "string" then Config.logo else "",
-		video = if type(Config.video) == "string" then Config.video else "",
-		music = if type(Config.music) == "string" then Config.music else "",
+		logo = named(Config.logo, show_logo),
+		waves = Config.waves ~= false,
+		look = {
+			buttons = Config.buttons ~= false,
+			bars = Config.bars ~= false,
+			background = colours(Config.background, 1, 3, { "#343765", "#2b2d52", "#15162b" }),
+			logoSize = number(Config.logoSize, 0.2, 3, 1),
+			circleSize = number(Config.circleSize, 0.4, 2, 1),
+			circleColour = colour(Config.circleColour, "#15162b"),
+			waveColours = colours(Config.waveColours, 4, 4),
+			waveHeight = number(Config.waveHeight, 0, 3, 1),
+			pulse = number(Config.pulse, 0, 3, 1),
+		},
+		video = named(Config.video, show_clip),
+		music = named(Config.music),
 		fit = if Config.fit == "contain" then "contain" else "cover",
 		dim = number(Config.dim, 0, 1, 0.2),
 		countdown = math.floor(number(Config.countdown, 0, 60, 0)),
 		arrive = number(Config.arrive, 0, 10, 5) * 1000,
+		alone = number(Config.alone, 0, 60, 1.5) * 1000,
 		volume = volume,
 		muted = kvp(KVP.muted) == "1",
 		keep = kvp(KVP.keep) == "1",
@@ -118,7 +157,7 @@ local function each(what: string, options)
 end
 
 local function find()
-	while parts < 64 and part(parts + 1, "hello") == true do
+	while show_clip and parts < 64 and part(parts + 1, "hello") == true do
 		parts += 1
 		part(parts, "load", { fit = if Config.fit == "contain" then "contain" else "cover" })
 	end
@@ -176,7 +215,7 @@ end
 local first = core(nil)
 if first and first.joined then
 	state = "off"
-elseif (Config.logo or "") ~= "" or (Config.video or "") ~= "" or (Config.music or "") ~= "" then
+elseif named(Config.logo, show_logo) .. named(Config.video, show_clip) .. named(Config.music) ~= "" then
 	begin()
 end
 
@@ -261,7 +300,7 @@ set_interval(500, function()
 		local answer = core(nil)
 		if answer and answer.joined then
 			state = "off"
-		elseif part(1, "hello") == true then
+		elseif show_clip and part(1, "hello") == true then
 			begin()
 		end
 	end
@@ -294,7 +333,7 @@ set_interval(500, function()
 				SendNUIMessage({ action = "words", words = words() })
 			end
 		end
-		if type(answer.accent) == "string" and answer.accent ~= accent then
+		if not colour(Config.accent) and type(answer.accent) == "string" and answer.accent ~= accent then
 			accent = answer.accent
 			SendNUIMessage({ action = "theme", accent = accent })
 		end

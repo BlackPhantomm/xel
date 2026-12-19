@@ -225,6 +225,69 @@ case("as XEL comes: its logo, without a clip or a song", function()
 	DEFAULT = false
 end)
 
+case("a server chooses: the logo, the clip, or both, and the waves round the logo", function()
+	local function opened(show)
+		SHOW, CORE, PARTS.count, PARTS.told, HOST.focus = show, nil, 1, {}, false
+		LOAD()
+		HOST.route("hello", {})
+		HOST.wait(0.6)
+		local open = sent("open")[#sent("open")]
+		HOST.route("close", {})
+		return open
+	end
+	local both = opened(nil)
+	eq(both.logo, "ui/logo.svg") eq(both.video, "media/clip.webm") eq(both.waves, true, "no waves") eq(#told(1, "play"), 1, "no parts")
+	local logo = opened("logo")
+	eq(logo.logo, "ui/logo.svg") eq(logo.video, "", "a clip behind the logo") eq(logo.music, "media/song.ogg", "no song")
+	eq(#PARTS.told, 0, "a clip in parts behind the logo") eq(logo.waves, false, "waves where none are wanted")
+	local clip = opened("clip")
+	eq(clip.logo, "", "a logo over the clip") eq(clip.video, "media/clip.webm") eq(#told(1, "play"), 1, "no parts")
+	eq(opened("rubbish").logo, "ui/logo.svg", "rubbish")
+	SHOW, PARTS.count = nil, 0
+end)
+
+case("the looks an owner sets reach the page; what makes no sense is the usual one instead", function()
+	local function opened(look)
+		LOOK, CORE, PARTS.count, HOST.focus = look, nil, 0, false
+		LOAD()
+		LOOK = nil
+		HOST.route("hello", {})
+		return sent("open")[#sent("open")]
+	end
+	local open = opened({})
+	local look = open.look
+	eq(look.buttons, true) eq(look.bars, true) eq(look.logoSize, 1) eq(look.circleSize, 1) eq(look.waveHeight, 1) eq(look.pulse, 1)
+	eq(look.circleColour, "#15162b") eq(#look.background, 3) eq(look.waveColours, nil, "waves of another colour than the accent") eq(open.alone, 1500)
+	HOST.route("close", {})
+	open = opened({ buttons = false, bars = false, logoSize = 1.5, circleSize = 0.8, waveHeight = 2, pulse = 0, circleColour = "#FF0000", background = { "#000000" },
+		waveColours = { "#111111", "#222222", "#333333", "#444444" }, accent = "#00ff00", alone = 4 })
+	look = open.look
+	eq(look.buttons, false) eq(look.bars, false) eq(look.logoSize, 1.5) eq(look.circleSize, 0.8) eq(look.waveHeight, 2) eq(look.pulse, 0)
+	eq(look.circleColour, "#FF0000") eq(#look.background, 1) eq(look.waveColours[4], "#444444") eq(open.accent, "#00ff00") eq(open.alone, 4000)
+	-- Its own accent stays when the server says another.
+	CORE = { joined = false, accent = "#ff93b2" }
+	local themes = #sent("theme")
+	HOST.wait(0.6)
+	eq(#sent("theme"), themes, "the server's colour over the one set")
+	HOST.route("close", {})
+	open = opened({ logoSize = "big", circleSize = 99, waveHeight = -1, pulse = 0 / 0, circleColour = "red", background = { "#000000", 5 }, waveColours = { "#111111" }, accent = "pink", alone = {} })
+	look = open.look
+	eq(look.logoSize, 1) eq(look.circleSize, 2) eq(look.waveHeight, 0) eq(look.pulse, 1) eq(look.circleColour, "#15162b") eq(look.background[1], "#000000")
+	eq(look.background[2], "#2b2d52") eq(look.waveColours, nil) eq(open.accent, nil) eq(open.alone, 1500)
+	HOST.route("close", {})
+	eq(#opened({ background = "#000000" }).look.background, 3)
+	HOST.route("close", {})
+end)
+
+case("the logo only, and no song: a clip in parts makes no screen of it either", function()
+	local opens = #sent("open")
+	NOTHING, SHOW, CORE, PARTS.count, PARTS.told = true, "logo", nil, 1, {}
+	LOAD()
+	HOST.wait(3)
+	eq(#sent("open"), opens, "an empty screen") eq(#PARTS.told, 0, "parts asked")
+	NOTHING, SHOW, PARTS.count = false, nil, 0
+end)
+
 case("it stays as long as they watch, while its page answers", function()
 	PARTS.count, PARTS.told, CORE, TOLD = 1, {}, { joined = true }, {}
 	local first = true
