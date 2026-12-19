@@ -267,6 +267,8 @@ The salary goes to whoever is on duty when the time is up, and to jobs with
 | `inventory.slots` | number | `30` | Slots of a character's pockets, and of a stash that doesn't say |
 | `inventory.maxWeight` | number | `30000` | Grams they can carry |
 | `inventory.layout` | string | `"stacked"` | Where it stands on the screen. `"stacked"`: on the right, a stash or a trunk over the pockets. `"belt"`: along the bottom, wide and low. `"sides"`: larger, the pockets on the left and the other on the right |
+| `inventory.walk` | boolean | `true` | On foot, with mouse and keyboard, players walk, run and jump while their inventory is open; the pointer does the rest. `false`: they stand still, and the inventory has its keys |
+| `inventory.stillView` | boolean | `true` | While the inventory, or the edit mode of `/ui`, is open on foot, the view doesn't turn and the mouse only moves the pointer. It comes along with who walks. `false`: the game keeps its camera, which with some ways to run the game follows the mouse |
 | `inventory.drop.enabled` | boolean | `true` | Players can drop things [on the ground](../inventory.md#on-the-ground). `false`: only give or destroy them |
 | `inventory.drop.minutes` | number | `15` | How long something lies there |
 | `inventory.drop.perPlayer` | number | `8` | Piles one character may have lying around at once |

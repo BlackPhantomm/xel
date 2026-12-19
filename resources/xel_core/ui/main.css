@@ -1293,6 +1293,12 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   .details .acts .last { margin: 0; }
 }
 
+/* They walk meanwhile: the letters are the game's, so the card shows pictures in their place. */
+:root:root:root #inventory[data-free] .acts .action:not(.last) > .cap { display: none; }
+:root:root:root #inventory[data-free] .acts .action:not(.last) > .icon { display: block; }
+:root[data-style="game"]:root #inventory[data-free] .acts .action:not(.last, :has(> .icon)) { padding-inline-start: 3.75rem; }
+:root[data-style="game"]:root #inventory[data-free] .acts .action > .icon { width: 1.5rem; height: 1.5rem; margin-inline: .25rem 1.75rem; color: #fff; filter: drop-shadow(0 .0625rem .125rem rgb(0 0 0 / .6)); }
+
 /* ------------------------------------------------------------------ the player arranges their screen (edit.js)
 
    A frame over each piece, and a sheet with what can be changed about the chosen one. */

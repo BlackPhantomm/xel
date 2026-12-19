@@ -167,6 +167,7 @@
   }
 
   function drawDetails() {
+    if (!panel) keys(false);
     const item = chosen();
     const warning = error ? h('p', { class: 'error', role: 'alert' }, error) : null;
     let body;
@@ -609,7 +610,22 @@
     return (way === 'up' ? seen.at(-1) : seen[0])?.[0] ?? Math.min(column + 1, trays[to].slots.length);
   }
 
+  // With `free` the player walks meanwhile and the keys are the game's. Only a field that is clicked asks for them.
+  let free = false;
+  let typing = false;
+  function keys(on) {
+    if (typing === on || (on && !free)) return; // given back in any case
+    typing = on;
+    UI.post('inventoryKeys', { on });
+  }
+  root.addEventListener('pointerdown', (e) => keys(!!e.target.closest?.('input')), true);
+  // The page had no keyboard until now: what is typed replaces what is there.
+  const whole = () => { const el = document.activeElement; if (typing && root.contains(el) && el.matches('input')) el.select(); };
+  root.addEventListener('click', whole);
+  window.addEventListener('focus', () => setTimeout(whole, 50));
+
   function onLetter(key) {
+    if (free && !UI.isKey(key, 'inventory')) return false;
     const pressed = key.toLowerCase();
     const is = (name) => t(`key_${name}`).toLowerCase() === pressed;
     if (UI.isKey(key, 'inventory')) { close(); return true; }
@@ -694,6 +710,9 @@
     if (!player) return;
     const other = read(message.other);
     const fresh = !layer.open || String(data?.other?.id) !== String(other?.id) || !!data?.other !== !!other;
+    if (!layer.open) typing = false;
+    free = message.free === true;
+    root.toggleAttribute('data-free', free);
     const before = chosen();
     data = { player, other, nearby: list(message.nearby), drop: message.drop === true };
     if (fresh) {

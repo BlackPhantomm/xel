@@ -99,6 +99,13 @@ on("tick", function()
 end)
 
 on("tick", function()
+	-- Walking about with it, its keys are read here: the page has none.
+	if Page.walks() then
+		if Page.pressed("inventory") or input.pressed("escape") then
+			Page.closeInventory()
+		end
+		return
+	end
 	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen()
 		and not (type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen())
 	then

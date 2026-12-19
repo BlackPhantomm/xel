@@ -93,6 +93,10 @@ Config = {
 		-- Where it stands on the screen. "stacked": on the right, a stash or a trunk over the pockets. "belt": along
 		-- the bottom, wide and low. "sides": the pockets on the left, the other on the right.
 		layout = "stacked",
+		-- With mouse and keyboard they can walk about while it is open. false: they stand still.
+		walk = true,
+		-- While it is open on foot, the mouse doesn't turn the view. false: it may.
+		stillView = true,
 		-- Things dropped on the ground, for anyone to pick up. Not saved: gone after `minutes`, or a restart.
 		-- perPlayer: piles one character may have lying around.
 		drop = { enabled = true, minutes = 15, perPlayer = 8 },

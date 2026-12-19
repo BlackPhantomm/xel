@@ -125,6 +125,8 @@ local function send_init(source: number, s)
 		theme = Config.theme,
 		hudMode = Config.hud,
 		inventoryLayout = Config.inventory.layout,
+		stillView = Config.inventory.stillView ~= false,
+		walk = Config.inventory.walk ~= false,
 		ui = s.ui,
 		customize = Core.ui.allowed(),
 		hudShift = Config.hudShift,

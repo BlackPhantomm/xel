@@ -123,7 +123,7 @@ end }
 if not NO_PAGE then
 	function SendNUIMessage(m) table.insert(HOST.page, m) return true end
 	function RegisterNUICallback(name, fn) routes[name] = fn end
-	function SetNuiFocus(a) HOST.focus = a return true end
+	function SetNuiFocus(a, b) HOST.focus, HOST.keyboard = a or b, a return true end
 	function SetNuiFocusKeepInput() return true end
 	function IsNuiFocused() return HOST.focus end
 	function SetNuiPersistent() HOST.persistent = true return true end

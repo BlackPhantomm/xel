@@ -58,6 +58,8 @@ local Defaults = {
 		slots = 30,
 		maxWeight = 30000,
 		layout = "stacked",
+		walk = true,
+		stillView = true,
 		drop = { enabled = true, minutes = 15, perPlayer = 8 },
 	},
 	needs = {

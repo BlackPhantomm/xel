@@ -18,6 +18,11 @@ using it again. It doesn't open while they are down or in handcuffs, and closes 
 
 ![An inventory with a stash beside it](../images/inventory.jpg)
 
+With mouse and keyboard, on foot, they **go on walking** while it is open: W, A, S, D, running and jumping are still
+the game's, and the pointer does everything else. So the letters of the card (use, give, drop) aren't there then. Typing an
+amount takes the keyboard until it is done. In a vehicle, with a controller, or with `inventory.walk = false`, the
+player stands still and the inventory has its keys.
+
 The gear of the pockets lets each player [move and size](interface.md#each-players-own-screen) the pockets, the container and the card of
 the chosen item.
 
