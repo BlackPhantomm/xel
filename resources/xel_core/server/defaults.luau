@@ -82,7 +82,7 @@ local Defaults = {
 	},
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
 	pad = { inventory = "rb+down", interact = "right" },
-	blips = { enabled = true, max = 12, style = "icon", listed = true },
+	blips = { enabled = true, max = 70, style = "icon", listed = true },
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
 	people = {
 		"s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00", "s_m_x_aa_shopkeepercarsales_00",

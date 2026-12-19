@@ -122,9 +122,11 @@ Config = {
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
-	-- the game's own icon for each kind of place (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
-	blips = { enabled = true, max = 12, style = "icon", listed = true },
+	-- Places marked on the map, the nearest first: `max` of them. The game takes 100 marks from all resources together
+	-- (20 before FasterMP build 194): XEL's other resources keep 30 of them for rounds, jobs and tests. The 12 nearest
+	-- also have a row in the list beside the map (`listed`). style: "icon", the game's own icon for each kind of place
+	-- (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
+	blips = { enabled = true, max = 70, style = "icon", listed = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".

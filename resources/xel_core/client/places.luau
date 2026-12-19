@@ -109,7 +109,8 @@ on("tick", function()
 	end
 end)
 
--- The game takes 20 marks from all resources together: the nearest ones go in.
+-- The game takes 100 marks from all resources together (20 before FasterMP build 194): the nearest ones go in,
+-- `blips.max` of them, so that the other resources keep room for theirs.
 -- style "icon": each kind of place has the game's own icon, where the platform lets
 -- scripts choose one (it doesn't yet on build 192: a plain point then).
 local shown, icons = "", true
@@ -181,7 +182,7 @@ set_interval(2000, function()
 		end)
 	end
 	local marks, ids = {}, {}
-	for i = 1, math.min(#list, blips and blips.max or 0, 20) do
+	for i = 1, math.min(#list, blips and blips.max or 0, 100) do
 		local p = list[i].place
 		marks[i] = mark(p, blips.style)
 		-- The nearest have a row in the list beside the game's map (FasterMP after build 194; earlier ones ignore it).
@@ -192,7 +193,12 @@ set_interval(2000, function()
 	local key = table.concat(ids, "|")
 	if key ~= shown or Places.redraw then
 		shown, Places.redraw = key, false
-		if not pcall(map.marks, marks) and icons then
+		-- A build that takes 20 raises for more: the 20 nearest then.
+		local ok = pcall(map.marks, marks)
+		if not ok and #marks > 20 then
+			ok = pcall(map.marks, table.move(marks, 1, 20, 1, {}))
+		end
+		if not ok and icons then
 			icons, Places.redraw = false, true
 		end
 	end

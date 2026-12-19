@@ -160,6 +160,40 @@ case("places: their icon takes the colour asked for, and what has no pin is neve
 	end
 end)
 
+case("places: up to blips.max on the map, nearest first, the 12 nearest listed; a build that takes 20 gets 20", function()
+	local settings = table.clone(INIT)
+	settings.blips = { enabled = true, max = 70, style = "icon", listed = true }
+	HOST.server("xel:client:init", settings)
+	HOST.pos = { x = 0, y = 0, z = 10 }
+	local list = {}
+	for id = 1, 90 do
+		list[id] = { id = id, type = "fuel", label = "F" .. id, prompt = "x", x = 1000 - id * 10, y = 0, z = 10, radius = 1, blip = true }
+	end
+	HOST.server("xel:client:places", list)
+	HOST.wait(2.5)
+	eq(#HOST.marks, 70, "as many as blips.max")
+	local listed, far = 0, 0
+	for _, m in HOST.marks do
+		listed += m.listed and 1 or 0
+		far = math.max(far, m.x)
+	end
+	eq(listed, 12, "rows beside the map") eq(far, 790, "the nearest ones")
+	eq(HOST.marks[1].label, "F90") eq(HOST.marks[1].listed, true)
+	local marks = map.marks
+	map.marks = function(l)
+		if #l > 20 then error("at most 20 race marks") end
+		HOST.marks = l
+		return true
+	end
+	HOST.server("xel:client:places", table.move(list, 1, 89, 1, {}))
+	HOST.wait(2.5)
+	eq(#HOST.marks, 20, "an older build") eq(HOST.marks[1].kind, "place", "icons kept")
+	map.marks = marks
+	HOST.server("xel:client:init", INIT)
+	HOST.server("xel:client:places", {})
+	HOST.wait(2.5)
+end)
+
 case("the world: a place may have no mark on the ground, or one of its own", function()
 	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 }
 	HOST.pos = { x = 100, y = 50, z = 10 }
