@@ -104,6 +104,13 @@ local STEPS = {
 			'"company":"dealer"', '"company":"cardealer"'), '"company": "dealer"', '"company": "cardealer"')
 			WHERE data LIKE '%"dealer"%']],
 	},
+	-- A dealership's delivery point ("dealerdelivery") was a garage where nothing could be stored: now it is
+	-- one. Vehicles are stored by the garage's name, so one that shares its name with a garage was that
+	-- garage already, and goes.
+	{
+		"DELETE FROM xel_places WHERE type = 'dealerdelivery' AND name IN (SELECT name FROM xel_places WHERE type = 'garage')",
+		"UPDATE xel_places SET type = 'garage' WHERE type = 'dealerdelivery'",
+	},
 }
 
 -- The steps are written for SQLite. On PostgreSQL its names for whole numbers and

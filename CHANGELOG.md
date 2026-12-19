@@ -4,20 +4,33 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `xel_school`: a driving test failed (too many faults, too slow, away too long) ends at once: after `test.leave` seconds
+  the driver is put out of the vehicle the game's way and the vehicle is removed, even with them still at the wheel. They
+  start again from the desk and pay again. A passed test does the same after 8 seconds.
+
+- `xel_garage`: a vehicle paid for at the impound comes out at once at one of the impound's `vehiclespawn` spots (named
+  like it, then `-2`, `-3`...). With several the player picks one, or leaves it in the garage; else the nearest free one
+  (`spotRoom`). In `/place`, an impound is followed by where its vehicles appear.
+
+- No more delivery points: a vehicle bought at a dealership is stored in a garage, the one the dealership's `garage`
+  setting picks (a choice of the garages there are, in `/place`) or else the nearest one without a job, and the buyer is
+  told which. The database makes the old `dealerdelivery` places garages (schema 6), and removes one that had the name of
+  a garage, as it was that garage already. **One in `config/places.luau` must be written `garage`.** A place setting
+  whose help ends with a type in brackets, `"...: <garage>"`, is a choice of the places of that type.
+
 - The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
   meanwhile no longer brings it back over them.
 - A character comes into the game with empty hands: a weapon taken out before (a fishing rod too) is no longer put back in
   the hand after a rejoin or a change of character. Its item stays in the pockets.
 - The job `dealer` is now `cardealer`. The database moves its people, company account, journal and places by itself
-  (schema 5); `xel_bills` and `xel_jobcenter` move theirs. In `/place`, the car dealer's checklist has its showroom and its
-  delivery point. **A server that changed `dealer` in its configs must rename it there too.**
+  (schema 5); `xel_bills` and `xel_jobcenter` move theirs. In `/place`, the car dealer's checklist has its showroom. **A server that changed `dealer` in its configs must rename it there too.**
 - `xel_jobs`: service vehicles. At a `fleet` place, someone on duty takes one of their job's cars (`Config.fleet`, by grade); it
   comes out where the place's vehicles appear, belongs to nobody, and starts for them and colleagues on duty (`xel_keys`). It
   goes back at the place, off duty, when they leave, or after `fleet.alone` seconds with nobody in it.
 - `/place` alone: a menu by what players know. Each job of the server with its checklist (duty, armoury, company office,
   its own garages: `Police  2/3`, MISSING where one is), each service (banks, garages and vehicles, shops...), and
   **What's missing** everywhere. **Put one here** fills in the job by itself, and leads through pairs: a garage then where its
-  vehicles appear, a dealership then its delivery point, a jail then its exit, a driving school then its start and each
+  vehicles appear, a jail then its exit, a driving school then its start and each
   point of the way. Each place can have its own map icon (a name or a 0x code from the blips page, typed in) and colour, or none, and
   its own ground marker (kind, colour, size), or none. **Name on the map** is the first field, and a line of each place's menu. Who sees a place's icon: everyone, its job only (the usual with a `job`), or staff only. A type says where it goes with `group`, `need`, `jobs` and `next`.
   The usual ground marker is smaller (`markers.scale` 0.3).

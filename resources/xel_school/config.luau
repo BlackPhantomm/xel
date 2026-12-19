@@ -22,6 +22,8 @@ Config = {
 		away = 15, -- seconds out of the vehicle before the test is over
 		minutes = 10, -- for the whole way
 		pause = 300, -- seconds before another try after a failed one
+		leave = 3, -- seconds after a failed test before they are put out and the vehicle goes
+		out = 10, -- seconds at most to get out before the vehicle goes all the same
 	},
 }
 

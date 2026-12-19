@@ -120,6 +120,20 @@ await test('too fast and knocks: three faults and it is over', async () => {
   await ann.told(/Too many faults/, from);
   await over(from);
   if ((await meta(ann, 'licences')).bike) throw new Error('a licence all the same');
+  // Put out of the vehicle, the game's way, and the vehicle goes.
+  await ann.next('xel_school:out', a => a[0] === object, 8000, from);
+  ann.order({ do: 'seat', object: 0 });
+  await ann.next('removed', e => e.id === object, 8000, from);
+  // The test is over: she can start again from the desk, and pays again.
+  const bank = ann.data.money.bank;
+  const mark = ann.events.length;
+  const again = await begin('^Motorbike');
+  if (again === object) throw new Error('the same vehicle');
+  await until('paid again', () => ann.data.money.bank === bank - 400);
+  ann.say('/stoptest');
+  await ann.told(/You stopped the test/, mark);
+  ann.order({ do: 'seat', object: 0 });
+  await ann.next('removed', e => e.id === again, 8000, mark);
 });
 
 await test('out of the vehicle for too long; and /stoptest', async () => {

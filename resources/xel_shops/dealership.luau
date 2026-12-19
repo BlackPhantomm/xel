@@ -2,29 +2,24 @@
 
 local say = Shop.say
 
--- Where the new vehicle will wait: the garage the place names, else the nearest
--- delivery spot, else the nearest garage. Nil when the map has none.
+-- The garage the new vehicle is stored in: the one the place names, else the nearest
+-- one anybody may use. Nil when the map has none.
 local function delivery(place)
 	local wanted = place.data.garage and tostring(place.data.garage)
-	for _, kind in { "dealerdelivery", "garage" } do
-		local best, least = nil, math.huge
-		for _, p in XEL.getPlaces(kind) or {} do
-			if wanted and p.name == wanted then
-				return p
-			end
-			local d = XEL.distance(p, place)
-			if d < least and not p.data.job then
-				best, least = p, d
-			end
+	local best, least = nil, math.huge
+	for _, p in XEL.getPlaces("garage") or {} do
+		if wanted and p.name == wanted then
+			return p
 		end
-		if best and not wanted then
-			return best
+		local d = XEL.distance(p, place)
+		if d < least and not p.data.job then
+			best, least = p, d
 		end
 	end
 	if wanted then
-		print(`dealership "{place.name}": no garage called "{wanted}"`)
+		print(`dealership "{place.name}": no garage called "{wanted}", the nearest one instead`)
 	end
-	return nil
+	return best
 end
 
 local function buy(player, place, vehicle, account: string)
@@ -51,7 +46,8 @@ local function buy(player, place, vehicle, account: string)
 		-- No room, or another one of theirs in use: then it waits in the garage.
 		here = XEL.vehicles.takeOut(player, bought.id, spot and { at = spot, heading = tonumber(spot.data.heading) or spot.heading } or nil) ~= nil
 	end
-	player:notify(here and say("boughtHere", { label = vehicle.label }) or say("boughtVehicle", { label = vehicle.label, garage = `{garage.label} ({garage.name})` }), "success", 8000)
+	local called = garage.label == garage.name and garage.name or `{garage.label} ({garage.name})`
+	player:notify(say(here and "boughtHere" or "boughtVehicle", { label = vehicle.label, garage = called }), "success", 8000)
 	local cut = math.floor(vehicle.price * Config.dealership.share / 100)
 	if cut > 0 then
 		local ok
@@ -128,11 +124,10 @@ XEL.registerPlaceType("dealership", {
 	radius = 3,
 	group = "garages",
 	need = true,
-	next = "dealerdelivery",
 	jobs = { Config.dealership.society }, -- in the checklist of the job that gets a part of each sale
 	public = true, -- yet everyone buys there
 	fields = {
 		category = "to sell only one: " .. table.concat(ids, ", "),
-		garage = "name of the garage vehicles are delivered to (else the nearest)",
+		garage = "the garage its vehicles are stored in, else the nearest: <garage>",
 	},
 }, open)

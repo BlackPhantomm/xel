@@ -551,7 +551,7 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
   } finally { await t.remove(); }
 });
 
-await test('the job dealer becomes cardealer in the database; its checklist has the showroom, then its delivery', async () => {
+await test('the job dealer becomes cardealer in the database; its checklist has the showroom, which picks its garage', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_garage', 'xel_shops', 'xel_society'] }).start();
   try {
     await t.line(/XEL .* ready/);
@@ -568,12 +568,19 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
         DELETE FROM xel_societies WHERE name IN ('dealer', 'cardealer');
         INSERT INTO xel_societies(name, balance) VALUES ('dealer', 700);
         INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('office', 'cars', '', 5, 5, 10, 0, '{"job":"dealer"}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', 'docks', 'Docks delivery', 40, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('garage', 'south', '', 60, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', 'south', '', 65, 5, 10, 0, '{}', 0);
         UPDATE xel_meta SET value = '4' WHERE key = 'schema';`);
       db.close();
       await t.start();
       await t.line(/now at schema 5/);
+      await t.line(/now at schema 6/);
       await t.line(/XEL .* ready/);
       const disk = await t.disk();
+      // Delivery points are garages; one with a garage's name was that garage, and goes.
+      const kept = disk.all("SELECT type, name, label FROM xel_places WHERE name IN ('docks', 'south') ORDER BY name, type");
+      if (JSON.stringify(kept) !== JSON.stringify([{ type: 'garage', name: 'docks', label: 'Docks delivery' }, { type: 'garage', name: 'south', label: '' }])) throw new Error(JSON.stringify(kept));
       const job = disk.get("SELECT job FROM xel_characters").job;
       const money = disk.all("SELECT name, balance FROM xel_societies WHERE name IN ('dealer', 'cardealer')");
       const office = disk.get("SELECT data FROM xel_places WHERE name = 'cars'").data;
@@ -582,19 +589,26 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
       a = await t.join('a'); await a.hello(); await a.select(0);
       if (a.data.job.name !== 'cardealer') throw new Error(JSON.stringify(a.data.job));
     }
+    a.say('/place add garage harbour Harbour garage');
+    await t.line(/place \d+: garage "Harbour garage"/);
     a.say('/place');
     await until('the places menu', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
     await a.choose('^Car dealer$');
     let ui = await until('its checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Car dealer' && a.ui);
     if (ui.def.items.find(i => i.label === 'Car dealer — showroom')?.right !== 'MISSING') throw new Error(JSON.stringify(ui.def.items));
+    if (ui.def.items.some(i => /delivery/i.test(i.label))) throw new Error('a delivery point: ' + JSON.stringify(ui.def.items));
     await a.choose('^Car dealer — showroom$'); await a.choose('^Put one here');
     const form = await until('the form', () => a.ui.kind === 'dialog' && a.ui);
     if (form.def.fields.some(f => f.name === 'job')) throw new Error('asked about the job');
-    await a.fill({ name: 'north' });
-    await a.choose('^Here$');
-    await t.line(/place \d+: dealerdelivery "north"/);
-    await a.choose('^Later$');
+    // Its garage: a choice of those there are.
+    const pick = form.def.fields.find(f => f.name === 'garage');
+    if (pick?.type !== 'select' || !pick.options.some(o => o.value === 'harbour' && o.label === 'Harbour garage (harbour)')) throw new Error(JSON.stringify(pick));
+    await a.fill({ name: 'north', garage: 'harbour' });
     const shop = await until('the showroom', () => a.places.find(p => p.type === 'dealership'));
+    await t.run('place list dealership', /dealership north /);
+    // Nothing comes after it now: no point to put down next.
+    await sleep(500);
+    if (a.ui.kind === 'menu' && /delivery/i.test(a.ui.def.title)) throw new Error('asked for a delivery point');
     if (shop.job || shop.seen) throw new Error('only for the job: ' + JSON.stringify(shop));
     // Who sees its icon: with a job, that job only, unless everyone; or staff only.
     const b = await t.join('b', [4, 0, 10]); await b.hello(); await b.create('Bob', 'Dale');
@@ -607,8 +621,8 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
     await until('staff only', () => seen(b)?.blip === false && seen(a)?.blip === true && seen(a)?.seen === 'everyone');
     await t.run(`place set ${shop.id} seen`, /./); await t.run(`place set ${shop.id} job`, /./);
     await a.back();
-    ui = await until('both there', () => a.ui.kind === 'menu' && a.ui.def.title === 'Car dealer' && /^1/.test(a.ui.def.items.find(i => i.label === 'Car dealer — delivery')?.right ?? '') && a.ui);
-    if (!/^1/.test(ui.def.items.find(i => i.label === 'Car dealer — showroom').right)) throw new Error(JSON.stringify(ui.def.items));
+    ui = await until('the showroom there', () => a.ui.kind === 'menu' && a.ui.def.title === 'Car dealer' && /^1/.test(a.ui.def.items.find(i => i.label === 'Car dealer — showroom')?.right ?? '') && a.ui);
+    if (ui.def.items.some(i => /delivery/i.test(i.label))) throw new Error(JSON.stringify(ui.def.items));
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
 });
