@@ -18,6 +18,9 @@ using it again. It doesn't open while they are down or in handcuffs, and closes 
 
 ![An inventory with a stash beside it](../images/inventory.jpg)
 
+The gear of the pockets lets each player [move and size](interface.md#each-players-own-screen) the pockets, the container and the card of
+the chosen item.
+
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
 ## On the ground

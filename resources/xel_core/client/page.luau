@@ -272,6 +272,9 @@ function Page.dismiss()
 		Page.hide(kind)
 	end
 	TextUI.dismiss()
+	if modal.edit then
+		Page.hide("edit")
+	end
 	if modal.inventory then
 		Page.hide("inventory")
 		net.emit("xel:inv:close")
@@ -385,6 +388,20 @@ if has_page then
 	route("inventoryDrop", function(d)
 		net.emit("xel:inv:drop", d.slot, d.count)
 	end)
+	-- The player arranges their screen (ui/edit.js): what they chose is theirs, and kept by the server for them.
+	route("editOpen", function(d)
+		Page.edit(d.scene)
+	end)
+	route("editSave", function(d)
+		if type(d.ui) == "table" and Page.settings then
+			Page.settings.ui = d.ui
+			Page.init() -- for a page that is loaded again
+			net.emit("xel:ui:save", d.ui)
+		end
+	end)
+	route("editClose", function()
+		Page.hide("edit")
+	end)
 	route("inventoryClose", function()
 		Page.hide("inventory")
 		net.emit("xel:inv:close")
@@ -427,6 +444,8 @@ function Page.init()
 		theme = m.theme,
 		hudMode = m.hudMode,
 		inventoryLayout = m.inventoryLayout,
+		ui = m.ui,
+		customize = m.customize,
 		hudShift = m.hudShift,
 		drive = m.drive,
 		safeZone = XEL.player and tonumber(XEL.player.metadata.hudZone) or 0,
@@ -551,6 +570,19 @@ net.on("xel:client:charactersError", function(text)
 	else
 		ui.notify(text, 8000)
 	end
+end)
+
+-- The edit mode, on the inventory or on the HUD. Not on the list of characters, and not while they are down.
+function Page.edit(scene: any)
+	if not Page.works then
+		return ui.notify("This needs the interface, which can't open here.", 6000)
+	end
+	if XEL.player and not Body.down and not modal.edit and Page.settings and Page.settings.customize ~= false then
+		Page.show("edit", { open = true, scene = scene == "hud" and "hud" or "inventory" }, true)
+	end
+end
+net.on("xel:client:edit", function()
+	Page.edit("hud")
 end)
 
 net.on("xel:client:inventory", function(message)

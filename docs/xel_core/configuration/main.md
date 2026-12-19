@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -97,6 +97,12 @@ when they change.
 `hudShift` (number, `0`) moves the money down, in pixels of a 1080-line screen. Use it if the game's own money
 shows in the same place on your server. Each player can also move their whole HUD in from the edges with
 [`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
+
+### ui
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `ui.customize` | boolean | `true` | Players may [arrange their own screen](../interface.md#each-players-own-screen) with `/ui` or the gear of their pockets. `hud`, `speedometer` and `inventory.layout` are then where they begin. `false`: everyone has it as it is set here |
 
 ### speedometer
 

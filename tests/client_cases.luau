@@ -796,12 +796,44 @@ case("a loading screen asks for quiet: the camera high above its place meanwhile
 	camera = nil
 end)
 
-case("where the inventory stands reaches the page", function()
+case("the player's own screen: what the server kept reaches the page, the edit mode opens and saves", function()
 	local settings = table.clone(INIT)
-	settings.inventoryLayout = "belt"
+	settings.inventoryLayout, settings.customize, settings.ui = "belt", true, { layout = "sides" }
+	HOST.server("xel:client:load", PLAYER(), { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
 	HOST.server("xel:client:init", settings)
-	eq(HOST.shown("init").inventoryLayout, "belt")
+	local init = HOST.shown("init")
+	eq(init.inventoryLayout, "belt", "the server's layout") eq(init.customize, true) eq(init.ui.layout, "sides", "theirs")
+	HOST.server("xel:client:edit")
+	eq(HOST.shown("edit").open, true, "open") eq(HOST.shown("edit").scene, "hud") eq(HOST.focus, true, "the mouse")
+	local sent = HOST.count("xel:ui:save")
+	HOST.route("editSave", { ui = "rubbish" })
+	eq(HOST.count("xel:ui:save"), sent, "rubbish sent")
+	HOST.route("editSave", { ui = { layout = "stacked" } })
+	eq(HOST.count("xel:ui:save"), sent + 1) eq(HOST.last("xel:ui:save")[1].layout, "stacked")
+	eq(HOST.shown("init").ui.layout, "stacked", "a page loaded again has the old one")
+	HOST.route("editClose", {})
+	eq(HOST.shown("edit").open, false, "closed") eq(HOST.focus, false, "focus back")
+	-- The gear of the pockets, which stay open behind it.
+	HOST.route("editOpen", { scene = "inventory" })
+	eq(HOST.shown("edit").scene, "inventory") eq(HOST.focus, true)
+	Page.dismiss() -- they went down
+	eq(HOST.shown("edit").open, false, "still open when they went down") eq(HOST.focus, false)
+	settings.customize = false
+	HOST.server("xel:client:init", settings)
+	local n = #HOST.page
+	HOST.server("xel:client:edit") HOST.route("editOpen", { scene = "inventory" })
+	for i = n + 1, #HOST.page do assert(HOST.page[i].action ~= "edit", "opened though switched off") end
 	HOST.server("xel:client:init", INIT)
+end)
+
+case("health for the HUD: from the resource that can read it, a number from 0 to 100", function()
+	for _, pair in { { 73.6, 74 }, { 140, 100 }, { -5, 0 } } do
+		HOST.provided.vitals({ health = pair[1] })
+		eq(HOST.shown("hud").health, pair[2])
+	end
+	local n = #HOST.page
+	for _, bad in { {}, { health = "x" }, { health = 0 / 0 }, 5 } do HOST.provided.vitals(bad) end
+	eq(#HOST.page, n, "rubbish reached the page")
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

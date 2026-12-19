@@ -120,6 +120,7 @@
     create() { showCharacters({}); },
     inventory() { showInventory(true); },
     pockets() { showInventory(false); },
+    edit() { hud(); send({ action: 'hud', health: 82 }); send({ action: 'edit', open: true, scene: query.get('scene') ?? 'inventory' }); },
     menu() {
       send({ action: 'menu', open: true, id: 'm1', title: 'Bayside corner store', subtitle: 'Open all night', items: [
         { label: 'Water bottle', right: '$2', icon: 'water' },
@@ -191,6 +192,8 @@
     inventoryMove(body) { const error = moveItem(body); if (!error) showInventory(current !== 'pockets'); return error; },
     inventoryUse(body) { return take(body.slot, 1); },
     inventoryGive(body) { return take(body.slot, body.count); },
+    editOpen(body) { setTimeout(() => send({ action: 'edit', open: true, scene: body.scene }), 50); },
+    editSave(body) { window.demo.ui = body.ui; },
     inventoryDrop(body) { return take(body.slot, body.count); },
     inventoryDestroy(body) { return take(body.slot, body.count); },
     characterSelect() { setTimeout(() => send({ action: 'characters', open: false }), 900); },

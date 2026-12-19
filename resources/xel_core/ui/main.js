@@ -31,6 +31,7 @@ const DEFAULT_STRINGS = {
   "inventory_drawn": "Out",
   "hud_off_duty": "Off duty",
   "hud_id": "ID {id}",
+  "hud_health": "Health",
   "hud_hunger": "Hunger",
   "hud_thirst": "Thirst",
   "hud_height": "Altitude",
@@ -134,6 +135,49 @@ const DEFAULT_STRINGS = {
   "inventory_close": "Close",
   "inventory_no_room": "There is no free slot in {label}.",
 
+  "edit_title": "Your screen",
+  "edit_help": "Drag a piece to move it, its corner to size it.",
+  "edit_help_keys": "Space goes to the piece and back. There the arrows move it, Page Up and Page Down size it.",
+  "edit_open": "Arrange your screen",
+  "edit_tab_inventory": "Inventory",
+  "edit_tab_hud": "HUD",
+  "edit_layout": "Layout",
+  "edit_layout_stacked": "Stacked",
+  "edit_layout_belt": "Belt",
+  "edit_layout_sides": "Sides",
+  "edit_pockets": "Pockets",
+  "edit_container": "Trunk or stash",
+  "edit_card": "Chosen item",
+  "edit_status": "Status bars",
+  "edit_money": "Money and job",
+  "edit_drive": "Speedometer",
+  "edit_prompt": "Button prompt",
+  "edit_notes": "Notifications",
+  "edit_news": "Items you get",
+  "edit_show": "Show",
+  "edit_show_auto": "When needed",
+  "edit_show_always": "Always",
+  "edit_show_never": "Never",
+  "edit_show_yes": "Yes",
+  "edit_previous": "Previous piece",
+  "edit_next": "Next piece",
+  "edit_size": "Size",
+  "edit_solid": "Opacity",
+  "edit_look": "Look",
+  "edit_bars": "Bars",
+  "edit_rings": "Rings",
+  "edit_dial": "Dial",
+  "edit_way": "Direction",
+  "edit_down": "Down",
+  "edit_across": "Across",
+  "edit_unit": "Unit",
+  "edit_health": "Health too. The game shows its own as well when you are hurt",
+  "edit_reset": "Reset",
+  "edit_cancel": "Cancel",
+  "edit_done": "Done",
+  "edit_sample_note": "A message looks like this.",
+  "edit_sample_prompt": "Open the trunk",
+  "edit_sample_item": "Item",
   "menu_select": "Select",
   "menu_back": "Back",
   "menu_close": "Close",
@@ -692,18 +736,20 @@ const UI = (() => {
   const SHOW_NEED = 4000;
   const LOW = 25;
   const PURSES = { bank: 'bank', cash: 'wallet', dirty: 'cash', society: 'work' };
-  const NEEDS = { hunger: 'food', thirst: 'drop' };
+  const NEEDS = { health: 'heart', hunger: 'food', thirst: 'drop' };
   const JOBS = [
     [/medic|ambul|doctor|m[ée]dec|nurse|hospital/i, 'medkit'],
     [/police|sheriff|officer|trooper|marshal/i, 'star'],
     [/mechan|m[ée]can|tow|garage/i, 'tool'],
     [/taxi|driver|chauffeur|truck|courier/i, 'car'],
   ];
-  const state = {};
+  const real = {}; // what the Luau side says
   const rows = {}; // what the HUD is made of
   const timers = {}; // rows that are up for a moment
   const sums = {}; // what came and went while a money line was up
   let hudMode = 'auto';
+  // Shown while the player arranges their screen (edit.js), where there is nothing to see otherwise.
+  const SAMPLE = { cash: 1240, bank: 18300, job: 'Mechanic', onDuty: true, health: 82, hunger: 64, thirst: 38 };
 
   function svg(tag, props, ...children) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -743,18 +789,22 @@ const UI = (() => {
     for (const [key, picture] of Object.entries(NEEDS)) {
       const fill = h('i');
       const el = h('div', { class: 'need', 'data-need': key, role: 'meter', 'aria-label': t(`hud_${key}`), 'aria-valuemin': 0, 'aria-valuemax': 100 },
-        disc(picture, 24), h('span', { class: 'gauge-bar' }, fill));
+        disc(picture, 24), h('span', { class: 'gauge-bar' }, fill), disc(picture, 33));
       rows[key] = { el, fill };
     }
-    hud.replaceChildren(rows.hunger.el, rows.thirst.el, h('div', { id: 'lines' },
+    hud.replaceChildren(h('div', { id: 'status' }, Object.keys(NEEDS).map((key) => rows[key].el)), h('div', { id: 'lines' },
       ...Object.keys(PURSES).flatMap((key) => [rows[key].el, rows[`${key}Diff`].el]), rows.job.el, rows.gang.el, rows.id.el));
   }
 
 
   function drawHud() {
-    hud.hidden = !state.visible || hudMode === 'off';
+    const arranging = UI.editing === 'hud';
+    const state = arranging ? { ...SAMPLE, ...Object.fromEntries(Object.entries(real).filter(([, v]) => v !== undefined && v !== '')) } : real;
+    hud.hidden = !(state.visible || arranging) || hudMode === 'off';
     const peek = state.peek === true;
-    const all = peek || hudMode === 'always';
+    // The player's own choice for each side, or the server's for all of it.
+    const always = (piece) => peek || arranging || (UI.custom?.show(piece) ?? hudMode) === 'always';
+    let all = always('money');
     const on = (key, yes) => rows[key].el.toggleAttribute('data-on', !!yes);
     for (const key of Object.keys(PURSES)) {
       const value = number(state[key]);
@@ -779,12 +829,19 @@ const UI = (() => {
     on('gang', gang && (all || timers.job));
     rows.id.words.textContent = t('hud_id', { id: text(state.id) });
     on('id', peek && state.id !== undefined);
+    const status = document.getElementById('status');
+    const look = UI.custom?.status ?? {};
+    status.dataset.look = look.look ?? 'bars';
+    status.toggleAttribute('data-row', look.row === true);
+    all = always('status');
     for (const key of Object.keys(NEEDS)) {
+      if (key === 'health') rows[key].el.hidden = !look.health || state.health === undefined;
       const value = Math.max(0, Math.min(100, Math.round(number(state[key], 100))));
       rows[key].el.setAttribute('aria-valuenow', value);
       rows[key].fill.style.width = `${value}%`;
+      rows[key].el.style.setProperty('--left', 100 - value);
       rows[key].fill.toggleAttribute('data-full', value >= 100 || value <= 0);
-      on(key, state[key] !== undefined && (all || timers[key] || value < LOW));
+      on(key, state[key] !== undefined && (all || timers[key] || value < (key === 'health' ? 100 : LOW)));
     }
   }
 
@@ -801,17 +858,27 @@ const UI = (() => {
 
   handlers.hud = (message) => {
     // Only what changes in front of the player is news: not the first values, nor those of another character.
-    const before = state.visible ? { ...state } : {};
-    for (const [key, value] of Object.entries(message)) if (key !== 'action') state[key] = value;
+    const before = real.visible ? { ...real } : {};
+    for (const [key, value] of Object.entries(message)) if (key !== 'action') real[key] = value;
     for (const key of Object.keys(PURSES)) {
-      const by = typeof before[key] !== 'number' || typeof state[key] !== 'number' ? 0 : Math.round(number(state[key]) - number(before[key]));
+      const by = typeof before[key] !== 'number' || typeof real[key] !== 'number' ? 0 : Math.round(number(real[key]) - number(before[key]));
       if (by) { sums[key] = (sums[key] ?? 0) + by; reveal(key, SHOW); }
     }
-    const changed = (key) => before[key] !== undefined && text(before[key]) !== text(state[key]);
+    const changed = (key) => before[key] !== undefined && text(before[key]) !== text(real[key]);
     if (changed('job') || changed('onDuty') || changed('gang')) reveal('job', SHOW);
-    for (const key of Object.keys(NEEDS)) if (number(state[key]) > number(before[key], Infinity)) reveal(key, SHOW_NEED);
+    for (const key of Object.keys(NEEDS)) if (number(real[key]) > number(before[key], Infinity)) reveal(key, SHOW_NEED);
     drawHud();
   };
+
+  // While the player arranges the HUD: one of each, to have something to move.
+  function samples(on) {
+    for (const el of document.querySelectorAll('#notes > [data-sample], #news > [data-sample]')) el.remove();
+    if (on) {
+      notes.append(h('div', { class: 'note card', 'data-type': 'info', 'data-sample': true }, h('span', { class: 'badge' }, icon('info')), h('div', { class: 'body' }, h('p', {}, t('edit_sample_note')))));
+      news.append(h('div', { class: 'got', 'data-sign': 'up', 'data-sample': true }, picture('water'), h('b', { class: 'by' }, '+1'), h('span', { class: 'name' }, t('edit_sample_item'))));
+      drawPrompt({ visible: true, text: t('edit_sample_prompt') });
+    } else drawPrompt(lastPrompt);
+  }
 
   // ---------------------------------------------------------------- notifications
 
@@ -897,12 +964,17 @@ const UI = (() => {
 
   // In the style of the game's own button prompts, in the row above them.
   const prompt = document.getElementById('prompt');
+  let lastPrompt = { visible: false };
   handlers.prompt = (message) => {
+    lastPrompt = message;
+    if (UI.editing !== 'hud') drawPrompt(message);
+  };
+  function drawPrompt(message) {
     prompt.hidden = !message.visible;
     if (!message.visible) return;
     const key = text(message.key) || text(keys.interact);
     prompt.replaceChildren(h('span', { class: 'caps outlined' }, text(message.text)), ...(key ? [h('kbd', {}, key)] : []));
-  };
+  }
 
   // ---------------------------------------------------------------- progress
 
@@ -1022,15 +1094,15 @@ const UI = (() => {
       applyTheme(message.theme);
     }
     hudMode = ['always', 'off'].includes(message.hudMode) ? message.hudMode : 'auto';
-    document.documentElement.dataset.layout = ['sides', 'belt'].includes(message.inventoryLayout) ? message.inventoryLayout : 'stacked';
+    const drive = UI.custom ? UI.custom.load(message) : message.drive;
     // How far the player moved the game's HUD inwards (0 to 1, up to a tenth of the height), and how far
     // down our money starts where the game shows its own.
     const root = document.documentElement.style;
     root.setProperty('--safe', `${Math.max(0, Math.min(1, number(message.safeZone))) * 10}vh`);
     root.setProperty('--shift', `calc(var(--u) * ${Math.max(0, Math.min(800, number(message.hudShift)))})`);
-    const dash = JSON.stringify(message.drive ?? null);
+    const dash = JSON.stringify(drive ?? null);
     if (fresh) buildHud();
-    if (fresh || dash !== lastDash) UI.drive?.(message.drive);
+    if (fresh || dash !== lastDash) UI.drive?.(drive);
     lastDash = dash;
     drawHud();
     if (fresh) for (const redraw of onInit) redraw();
@@ -1059,6 +1131,10 @@ const UI = (() => {
   return {
     t, has, list, number, text, count, money, weight, date, h, cap, picture, hint, post, errorText, handlers, onInit,
     layer, focus, stops, step, choice, notify, setInput, svg,
+    redrawHud: drawHud, samples,
+    get hudOff() { return hudMode === 'off'; },
+    get hudMode() { return hudMode; },
+    get hasHealth() { return real.health !== undefined; },
     isFront: (l) => front === l,
     get keys() { return keys; },
     isKey,

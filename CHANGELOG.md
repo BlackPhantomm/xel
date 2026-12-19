@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Every player can arrange their own screen, with `/ui` or the gear of their pockets: move and size the pockets, the trunk, the chosen item,
+  the status bars, the money, the speedometer, the prompt and the messages, and choose how they look. Bars or rings, colours,
+  when they show, km/h or mph. It is kept for them. `ui.customize = false` switches it off.
+- A health bar of XEL's own, for who wants one in `/ui`, with the new resource `xel_vitals`.
 - Things can be dropped on the ground, for anyone to pick up: **Drop** in the inventory, or a drag out of the window
   (`inventory.drop`). They lie there for 15 minutes.
 - Nothing twice: whatever goes from one inventory to another is counted before and after, and undone if it doesn't add up. A

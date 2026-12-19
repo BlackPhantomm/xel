@@ -7,11 +7,8 @@
   const { t, h, text, list, number } = UI;
   const root = document.getElementById('inventory');
   const dragLayer = document.getElementById('drag');
-  // Tiles in a row, as the layout of main.css has them. Away from "sides" the container stands over the pockets.
-  const ROW = { stacked: 5, belt: 10, sides: 5 };
-  const layout = () => document.documentElement.dataset.layout;
-  const columns = () => ROW[layout()] ?? 5;
-  const together = () => layout() !== 'sides';
+  // Tiles in a row, as the layout of main.css has them.
+  const columns = () => (document.documentElement.dataset.layout === 'belt' ? 10 : 5);
 
   let data = null; // {player, other, nearby, drop}
   const trays = {}; // side -> {el, grid, slots, ...}
@@ -44,8 +41,11 @@
       drawn: [],
     };
     tray.gauge = h('div', { class: 'track', 'aria-hidden': 'true' }, tray.fill);
+    // The gear: for the mouse. With the keys there is /ui.
+    const gear = side === 'player' && UI.custom?.allowed
+      ? h('button', { class: 'cog', tabindex: -1, title: t('edit_open'), 'aria-label': t('edit_open'), onclick: () => UI.post('editOpen', { scene: 'inventory' }) }, icon('gear')) : null;
     tray.el = h('section', { class: 'tray panel', 'data-side': side },
-      h('header', {}, tray.title, tray.used, tray.gauge), tray.grid);
+      h('header', {}, tray.title, tray.used, gear, tray.gauge), tray.grid);
     return tray;
   }
 
@@ -537,43 +537,56 @@
     return walk(act);
   }
 
-  // Slots sit in rows. The trays stand side by side with the card below, or one over the other with it beside them.
+  // What lies on that side of the tray, wherever the player has put things: the other tray, or else the card.
+  function beyond(side, way) {
+    const from = trays[side].el.getBoundingClientRect();
+    const slack = 24; // they may overlap a little
+    const lies = (el, anywhere) => {
+      const to = el.getBoundingClientRect();
+      const level = anywhere || Math.min(from.bottom, to.bottom) - Math.max(from.top, to.top) > 0;
+      const above = anywhere || Math.min(from.right, to.right) - Math.max(from.left, to.left) > 0;
+      return { left: level && to.right <= from.left + slack, right: level && to.left >= from.right - slack,
+        up: above && to.bottom <= from.top + slack, down: above && to.top >= from.bottom - slack }[way];
+    };
+    const other = otherSide(side);
+    const open = trays[other] && data[other];
+    if (open && lies(trays[other].el)) return other;
+    if (lies(details)) return 'card';
+    // Not straight that way, but that way: with the arrows alone there must be a way over.
+    return open && way !== 'down' && lies(trays[other].el, true) ? other : '';
+  }
+
+  // Slots sit in rows. Over the edge of a tray the arrows go on to what lies there.
   function walk(act) {
     const total = inv(at.side).slots;
     const row = columns();
     const column = (at.slot - 1) % row;
     let { side, slot } = at;
-    if (act === 'left') {
-      if (column > 0) slot -= 1;
-      else if (together()) { if (layout() === 'stacked' && !carry) focusActions(); return true; }
-      else if (side === 'other') { side = 'player'; slot = across('other', 'player', row - 1); }
-    } else if (act === 'right') {
-      if (column < row - 1 && slot < total) slot += 1;
-      else if (together()) { if (layout() === 'belt' && !carry) focusActions(); return true; }
-      else if (side === 'player' && data.other) { side = 'other'; slot = across('player', 'other', 0); }
-    } else if (act === 'up') {
-      slot -= row;
-      if (slot < 1 && together() && side === 'player' && data.other) {
-        // Into the lowest row of the container that is in sight: it may be scrolled.
-        side = 'other';
-        const end = trays.other.grid.getBoundingClientRect().bottom;
-        slot = Math.min(column + 1, data.other.slots);
-        while (slot + row <= data.other.slots && trays.other.slots[slot + row - 1].getBoundingClientRect().bottom <= end) slot += row;
-      }
-    } else if (act === 'down') {
-      slot += row;
-      if (slot > total && together() && side === 'other') { side = 'player'; slot = Math.min(column + 1, data.player.slots); }
-      else if (slot > total && !carry) { focusActions(); return true; }
-    }
+    const way = act === 'left' && column === 0 ? act
+      : act === 'right' && (column === row - 1 || slot === total) ? act
+        : act === 'up' && slot <= row ? act
+          : act === 'down' && slot + row > total ? act : '';
+    if (way) {
+      const to = beyond(side, way);
+      // Down always ends at what can be done with the thing.
+      if (to === 'card' || (!to && way === 'down')) { if (!carry) focusActions(); return true; }
+      if (!to) return true;
+      side = to;
+      slot = way === 'left' || way === 'right' ? across(at.side, to, way === 'left' ? row - 1 : 0) : into(to, column, way);
+    } else if (act === 'left') slot -= 1;
+    else if (act === 'right') slot += 1;
+    else if (act === 'up') slot -= row;
+    else if (act === 'down') slot += row;
     else if (act === 'page_up') slot = Math.max(column + 1, slot - row * 5);
     else if (act === 'page_down') slot = Math.min(total, slot + row * 5);
     else if (act === 'home') slot = 1;
     else if (act === 'end') slot = total;
     else return false;
-    if (slot < 1 || slot > inv(side).slots) return true;
-    UI.focus(trays[side].slots[slot - 1]);
+    UI.focus(trays[side].slots[within(slot, 1, inv(side).slots) - 1]);
     return true;
   }
+
+  const within = (n, low, high) => Math.max(low, Math.min(high, n));
 
   // The slot straight across, as seen on screen: either tray may be scrolled.
   function across(from, to, column) {
@@ -586,6 +599,14 @@
       if (d < off) { off = d; best = i + 1; }
     });
     return best;
+  }
+
+  // The first row in sight, coming from above; the last one, coming from below.
+  function into(to, column, way) {
+    const box = trays[to].grid.getBoundingClientRect();
+    const seen = trays[to].slots.map((el, i) => [i + 1, el.getBoundingClientRect()])
+      .filter(([n, r]) => (n - 1) % columns() === column && r.top >= box.top - 2 && r.bottom <= box.bottom + 2);
+    return (way === 'up' ? seen.at(-1) : seen[0])?.[0] ?? Math.min(column + 1, trays[to].slots.length);
   }
 
   function onLetter(key) {
@@ -646,7 +667,28 @@
     };
   }
 
+  // While the player arranges their screen: what is really open, or something to look at, with a container in any case.
+  const thing = (slot, name, count = 1) => ({ slot, name, label: t('edit_sample_item'), count, weight: 500 * count });
+  const example = (name, label, slots) => ({ id: name, label, slots, weight: 4000, maxWeight: 30000, items: [thing(1, 'phone'), thing(2, 'water', 3), thing(3, 'bread', 2), thing(7, 'medkit')] });
+  let open = null; // the last message of one that is open
+  let previewing = false;
+  const previewed = () => ({ open: true, nearby: [], drop: true, player: open?.player ?? example('pockets', t('edit_pockets'), 30), other: open?.other ?? example('example', t('edit_container'), 30) });
+
+  // true: to be arranged; false: out of the way of the HUD; null: over, back to how it was.
+  UI.inventoryPreview = (on) => {
+    previewing = on !== null;
+    if (on) show(previewed());
+    else if (on === null) show(open ?? { open: false });
+    root.hidden = on === false || !layer.open;
+  };
+
   UI.handlers.inventory = (message) => {
+    open = message.open ? message : null;
+    if (!previewing) show(message);
+    else if (!root.hidden) show(previewed());
+  };
+
+  function show(message) {
     if (!message.open) { if (layer.open) hide(); return; }
     const player = read(message.player);
     if (!player) return;
@@ -683,7 +725,7 @@
     drawAll();
     if (fresh) { if (layer.open) focusSlot(); else layer.show(); }
     fitNames();
-  };
+  }
 
   UI.onInit.push(() => { if (layer.open) { drawAll(); fitNames(true); } });
 })();

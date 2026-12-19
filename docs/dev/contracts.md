@@ -116,8 +116,8 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 
 | action | Fields |
 |---|---|
-| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `inventoryLayout?` (`stacked`, `belt`, `sides`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`). It may come again at any time: what is open stays open. |
-| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst` (needs from 0 to 100, 100 is full), `peek` (true while the player holds the show key) |
+| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `inventoryLayout?` (`stacked`, `belt`, `sides`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`), `customize?` (false: no edit mode), `ui?` (what this player chose, below). It may come again at any time: what is open stays open. |
+| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst, health?` (needs from 0 to 100, 100 is full; `health` only with `xel_vitals`), `peek` (true while the player holds the show key) |
 | `drive` | What the HUD shows in a vehicle. A patch: `open, kind` (`car`, `boat`, `air`, `pedal`), `speed` (km/h), `body` and `fuel` (0 to 100), `odometer` (km), `height` (m), `headlights, beams, locked, engine, belt, peek` (booleans), `indicators` (`off`, `left`, `right`, `hazard`), `rpm` (0 to 1), `gear`. `false` for a number: not known, not shown. The speed comes ten times a second at most, and only when it changes |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
@@ -125,6 +125,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}], drop` (true: things can be dropped on the ground). Sent again on each change. |
 | `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
+| `edit` | `open, scene` (`inventory`, `hud`): the player arranges their screen (`edit.js`) |
 | `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
@@ -157,6 +158,12 @@ the notifications inwards, by a tenth of the height at 1. `hudShift` moves only 
 does the picture (`ITEM_WORDS` in `icons.js`).
 `Field = {name, label, type: "text"|"number"|"select"|"check", required?, min?, max?, placeholder?, default?, options?: [{value, label}]}`.
 
+`ui = {layout?, at?, fade?, show?, status?, drive?}`: `at = {piece: [x, y, size]}`, x and y from 0 to 1 of the free room (1: at the right or
+lower edge), size 0.6 to 1.5; `fade = {piece: 20 to 100}`; `show = {piece: "auto" | "always" | "never"}`; `status = {look: "bars" | "rings",
+row, health, colours = {health, hunger, thirst}}`; `drive = {style, unit}`. The pieces are `pockets, container, card, status, money, drive,
+prompt, notes, news`. What is left out is as the server has it. The server cleans what it keeps (`server/ui.luau`), the page
+cleans what it gets (`clean` in `edit.js`): a new choice goes in both.
+
 ### Routes from the page
 
 | Route | Body |
@@ -170,6 +177,9 @@ does the picture (`ITEM_WORDS` in `icons.js`).
 | `inventoryDestroy` | `{slot, count}` |
 | `inventoryDrop` | `{slot, count}`: on the ground where they stand |
 | `inventoryClose` | `{}` |
+| `editOpen` | `{scene}`: the gear of the pockets |
+| `editSave` | `{ui}`: what they chose, as above |
+| `editClose` | `{}` |
 | `menuSelect` | `{id, index}` (from 1) |
 | `menuBack` | `{id}`: one step back |
 | `menuClose`, `dialogClose` | `{id}` |

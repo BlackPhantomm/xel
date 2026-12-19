@@ -125,6 +125,8 @@ local function send_init(source: number, s)
 		theme = Config.theme,
 		hudMode = Config.hud,
 		inventoryLayout = Config.inventory.layout,
+		ui = s.ui,
+		customize = Core.ui.allowed(),
 		hudShift = Config.hudShift,
 		drive = Config.speedometer,
 		death = Config.death.enabled,
@@ -291,6 +293,10 @@ net.on("xel:hello:player", function(source, story)
 			return start_over(source, s, why)
 		end
 		s.user = user
+		Core.ui.load(s)
+		if not alive(source, s) then
+			return
+		end
 		local before = s.resume
 		if before then
 			s.resume = nil

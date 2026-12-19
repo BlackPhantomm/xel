@@ -254,6 +254,18 @@ await test('leaving and coming back keeps everything', async () => {
   bob.move([2, 0, 10]);
 });
 
+await test('their own screen is kept for them, cleaned', async () => {
+  bob.emit('xel:ui:save', { layout: 'belt', at: { pockets: [0.2, 0.5, 9], evil: [0, 0, 1] }, show: { money: 'never', status: 'x' }, status: { colours: { hunger: 'red' } }, big: 'x'.repeat(5000) });
+  await sleep(500);
+  await bob.leave();
+  bob = await s.join('bob', [2, 0, 10]);
+  await bob.hello();
+  const ui = bob.events.findLast(e => e.name === 'xel:client:init').args[0].ui;
+  if (JSON.stringify([ui?.layout, ui?.at, ui?.show, ui?.status, ui?.big]) !== JSON.stringify(['belt', { pockets: [0.2, 0.5, 1.5] }, { money: 'never' }, undefined, undefined])) throw new Error(JSON.stringify(ui));
+  await bob.select();
+  bob.move([2, 0, 10]);
+});
+
 await test("nobody plays or deletes another player's character", async () => {
   const eve = await s.join('eve');
   await eve.hello();

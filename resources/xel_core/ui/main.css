@@ -25,6 +25,7 @@
   /* The HUD carries on the game's own, so these are the game's colours, not the theme's. */
   --ink: #2b2d52;       /* outlines */
   --hud-text: #ffffff;
+  --hud-health: #f27a7a;
   --hud-hunger: #f0bb7c;
   --hud-thirst: #84bdf0;
   --hud-bank: #a878e0;
@@ -269,9 +270,17 @@ body:has(:is(#characters, #inventory, #loading):not([hidden])) #hud { visibility
 .disc .arc { fill: none; stroke: var(--tone); stroke-width: 4; stroke-dasharray: 100 100; opacity: 0; }
 .disc .mark { fill: var(--tone); }
 
-.need {
+#status {
   position: absolute;
   left: calc(var(--u) * 34);
+  top: calc(var(--u) * 126);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 7);
+}
+#status[data-row] { flex-direction: row; gap: calc(var(--u) * 16); }
+.need {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 7);
@@ -279,9 +288,16 @@ body:has(:is(#characters, #inventory, #loading):not([hidden])) #hud { visibility
   transition: opacity .25s;
 }
 .need[data-on] { opacity: 1; }
-.need[data-need="hunger"] { --tone: var(--hud-hunger); top: calc(var(--u) * 126); }
-.need[data-need="thirst"] { --tone: var(--hud-thirst); top: calc(var(--u) * 157); }
+.need[data-need="health"] { --tone: var(--hud-health); }
+.need[data-need="hunger"] { --tone: var(--hud-hunger); }
+.need[data-need="thirst"] { --tone: var(--hud-thirst); }
 .need .disc { width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
+/* "rings": the large disc of the money lines, its arc as long as there is something left. */
+.need .disc:last-child { display: none; width: calc(var(--u) * 46); height: calc(var(--u) * 46); }
+.need .disc:last-child .arc { opacity: 1; stroke-dashoffset: var(--left, 0); transition: stroke-dashoffset .4s; }
+#status[data-look="rings"] .need > :not(:last-child) { display: none; }
+#status[data-look="rings"] .need .disc:last-child { display: block; }
+#status[data-look="rings"][data-row] { gap: calc(var(--u) * 10); }
 /* Flat, 12 px inside a thin edge. What is missing has the colour too, greyed and lighter. */
 .gauge-bar {
   width: calc(var(--u) * 224);
@@ -1276,6 +1292,128 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   .details .acts .cap { min-width: 3.5rem; justify-items: start; }
   .details .acts .last { margin: 0; }
 }
+
+/* ------------------------------------------------------------------ the player arranges their screen (edit.js)
+
+   A frame over each piece, and a sheet with what can be changed about the chosen one. */
+
+#edit { position: fixed; inset: 0; z-index: 3; }
+/* The view goes back a little, and the pieces don't: their colours are being chosen. */
+:root[data-edit] body::before { content: ""; position: fixed; inset: 0; background: rgb(10 9 16 / .35); }
+:root[data-edit="hud"] :is(#hud, #prompt, #news) { visibility: visible !important; }
+:root[data-edit] :is(#hud, #prompt, #news, #notes, #inventory) { z-index: 1; }
+
+.frame-of {
+  position: fixed;
+  cursor: move;
+  outline: .125rem dashed rgb(255 255 255 / .55);
+  outline-offset: .25rem;
+  touch-action: none;
+}
+.frame-of:hover { background: rgb(255 255 255 / .06); }
+html:not(#_) .frame-of[data-cur] { outline: .1875rem solid var(--accent); outline-offset: .25rem; }
+.frame-of .tag {
+  position: absolute;
+  left: -.25rem;
+  bottom: calc(100% + .25rem);
+  padding: .125rem .5rem;
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  color: var(--text);
+  font: 700 1rem/1.35 var(--label);
+  text-transform: uppercase;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.frame-of[data-under] .tag { bottom: auto; top: calc(100% + .25rem); }
+.frame-of[data-cur] .tag { background: var(--accent); color: var(--on-accent); }
+.frame-of .corner {
+  position: absolute;
+  right: -.75rem;
+  bottom: -.75rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: #fff;
+  box-shadow: 0 0 0 .125rem var(--ink, #1c1e2b);
+  cursor: nwse-resize;
+  opacity: 0;
+}
+.frame-of:is(:hover, [data-cur]) .corner { opacity: 1; }
+.guide { position: fixed; background: var(--accent); pointer-events: none; }
+.guide[data-way="x"] { top: 0; bottom: 0; width: .125rem; translate: -50% 0; }
+.guide[data-way="y"] { left: 0; right: 0; height: .125rem; translate: 0 -50%; }
+
+#edit .sheet {
+  position: absolute;
+  z-index: 1;
+  left: var(--panel-x, calc(50% - 15rem));
+  top: var(--panel-y, 11rem);
+  background: color-mix(in srgb, var(--surface) 84%, #8d8699);
+  width: 30rem;
+  max-height: calc(100vh - 4rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#edit .sheet > header { flex: none; padding: 1.25rem 1.5rem .25rem; cursor: move; touch-action: none; }
+#edit .sheet > header p { color: var(--muted); font-size: var(--small); line-height: 1.25; }
+:root[data-input="mouse"] #edit .by-keys, :root:not([data-input="mouse"]) #edit .by-mouse { display: none; }
+#edit .parts { display: flex; flex-direction: column; gap: .875rem; padding: 1rem 1.5rem; overflow-y: auto; }
+#edit .parts h2 { font-size: 1.375rem; flex: 1; }
+#edit .which { display: flex; align-items: center; gap: .25rem; margin-bottom: -.25rem; }
+#edit .which .turn { width: 2rem; height: 2rem; font-size: 1.375rem; line-height: 1; }
+#edit .sheet > footer { flex: none; display: flex; gap: .5rem; padding: .25rem 1.5rem 1.5rem; }
+#edit footer .button { flex: 1; min-height: 2.75rem; padding: .25rem .5rem; }
+#edit .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .875rem; }
+#edit .segments { min-height: 2.5rem; cursor: default; }
+#edit .segment { padding: .125rem .375rem; line-height: 1.1; text-align: center; cursor: pointer; }
+#edit .segment:hover:not([aria-checked="true"]) { background: var(--control-hover); }
+#edit .stepper { align-items: stretch; }
+#edit .stepper output { flex: 1; display: grid; place-items: center; min-height: 2.5rem; background: var(--control-back); border-radius: var(--control-radius); font-weight: 700; }
+#edit .stepper .turn { width: 2.75rem; height: auto; min-height: 2.5rem; }
+#edit .check { text-align: start; line-height: 1.2; }
+.swatches { display: flex; gap: .375rem; }
+.swatch { flex: 1; height: 1.75rem; background: var(--swatch); border-radius: calc(var(--control-radius) * .5); box-shadow: 0 0 0 .0625rem rgb(20 18 28 / .6); }
+.swatch[aria-checked="true"] { box-shadow: 0 0 0 .125rem var(--surface), 0 0 0 .3125rem var(--text); }
+
+/* The layouts, drawn small: the container, and the pockets under or beside it. */
+.layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.layout { display: grid; justify-items: center; gap: .375rem; padding: .5rem .375rem .375rem; background: var(--control-back); border-radius: var(--control-radius); font-weight: 600; }
+.layout:hover { background: var(--control-hover); }
+.layout[aria-checked="true"] { background: var(--chosen-back); color: var(--chosen-ink); text-shadow: none; }
+.sketch { position: relative; width: 100%; aspect-ratio: 16 / 9; background: rgb(20 18 28 / .55); }
+.sketch i { position: absolute; background: var(--accent); }
+.sketch i:first-child { opacity: .6; }
+.sketch[data-sketch="stacked"] i { right: 6%; width: 24%; }
+.sketch[data-sketch="stacked"] i:first-child { top: 10%; height: 28%; }
+.sketch[data-sketch="stacked"] i:last-child { top: 42%; height: 48%; }
+.sketch[data-sketch="belt"] i { left: 26%; width: 48%; }
+.sketch[data-sketch="belt"] i:first-child { top: 44%; height: 19%; }
+.sketch[data-sketch="belt"] i:last-child { top: 67%; height: 25%; }
+.sketch[data-sketch="sides"] i { top: 14%; height: 70%; width: 30%; }
+.sketch[data-sketch="sides"] i:first-child { right: 5%; }
+.sketch[data-sketch="sides"] i:last-child { left: 5%; }
+
+/* The gear of the pockets. */
+.cog { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: -.375rem 0; color: var(--muted); align-self: center; }
+.cog:hover { color: var(--text); }
+.cog .icon { width: 1.25rem; height: 1.25rem; }
+.tray:has(.cog) header { grid-template-columns: 1fr auto auto; }
+
+:root[data-style="game"] {
+  #edit .sheet > header { padding: .75rem 1.25rem; background: var(--bar); color: var(--text); text-shadow: none; }
+  #edit .sheet > header h1 { font-size: 1.75rem; }
+  #edit .sheet > header p { color: var(--muted); }
+  #edit .parts { padding: 1rem 1.25rem; }
+  #edit .sheet > footer { padding: .25rem 1.25rem 1.25rem; }
+  #edit :is(.segment, .layout, .stepper output, .button) { font-family: var(--label); font-size: 1.1875rem; font-weight: 700; text-transform: uppercase; }
+  #edit .segment[aria-checked="true"] { text-shadow: none; }
+  #edit .stepper .turn { font-size: 1.375rem; }
+  .tray:has(.cog) .track { grid-column: 1 / -1; }
+  .cog { grid-area: 1 / 3; margin: 0 .75rem 0 0; color: var(--text); opacity: .7; }
+  .cog:hover { opacity: 1; }
+  .tray:has(.cog) .used { padding-inline-end: .625rem; }
+}
+:root[data-style="glass"] .tray:has(.cog) .track { grid-column: 1 / -1; }
 
 /* ------------------------------------------------------------------ */
 

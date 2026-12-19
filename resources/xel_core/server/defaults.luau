@@ -10,6 +10,7 @@ local Defaults = {
 	},
 	hud = "auto",
 	hudShift = 0,
+	ui = { customize = true },
 	speedometer = {
 		enabled = true,
 		style = "dial",

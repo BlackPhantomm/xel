@@ -12,6 +12,7 @@ Locales.en = {
 	["item.gave"] = "You gave {count} {item} to {name}.",
 	["item.got"] = "{name} gave you {count} {item}.",
 	["drop.label"] = "On the ground",
+	["ui.off"] = "Players can't arrange their screen on this server.",
 	["drop.take"] = "Pick up: {what}",
 	["drop.look"] = "Look through {count} things",
 	["cash.gave"] = "You gave {amount} to {name}.",
