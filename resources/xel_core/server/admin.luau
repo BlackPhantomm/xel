@@ -277,6 +277,21 @@ end
 
 -- A setting whose help ends in a list ("what it sells: general, hardware") is a choice.
 local function choices_of(help: string, current: any)
+	-- Ending with a type in brackets, as in "where vehicles go: <garage>": the places of that type, by name.
+	local kind = help:match(":%s*<([%w_%-]+)>$")
+	if kind then
+		local options, seen = { { value = "", label = "-" } }, {}
+		for _, place in Core.places.list(kind) do
+			if not seen[place.name] then
+				seen[place.name] = true
+				table.insert(options, { value = place.name, label = place.label ~= "" and place.label ~= place.name and `{place.label} ({place.name})` or place.name })
+			end
+		end
+		if current ~= nil and current ~= "" and not seen[tostring(current)] then
+			table.insert(options, { value = tostring(current), label = tostring(current) })
+		end
+		return options
+	end
 	local list = help:match(":%s*([%w_%-, ]+)$")
 	if not list then
 		return nil

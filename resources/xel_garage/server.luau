@@ -1,4 +1,4 @@
--- Garages, the impound, and the spot where a dealership hands over what it sold.
+-- Garages and the impound. A dealership delivers what it sold into a garage.
 -- The core keeps the papers of every vehicle and makes the cars; this decides who
 -- may ask for which one, and where.
 
@@ -73,15 +73,13 @@ end
 
 -- Where vehicles can wait, by name. Nil when the core didn't answer.
 local function garages()
+	local list = XEL.getPlaces("garage")
+	if not list then
+		return nil
+	end
 	local out = {}
-	for _, kind in { "garage", "dealerdelivery" } do
-		local list = XEL.getPlaces(kind)
-		if not list then
-			return nil
-		end
-		for _, p in list do
-			out[p.name] = out[p.name] or p
-		end
+	for _, p in list do
+		out[p.name] = p
 	end
 	return out
 end
@@ -215,13 +213,13 @@ local function whereabouts(v, known): string
 	return say("stored", { garage = garage and called(garage) or v.garage })
 end
 
-local function open_garage(player, place, can_store: boolean)
+local function open_garage(player, place)
 	if not here(player, place) or not allowed(player, place) then
 		return
 	end
 	-- At the wheel, the key means "put it away": no menu to go through.
 	local me = record(player.source)
-	if can_store and me and type(me.car) == "table" then
+	if me and type(me.car) == "table" then
 		return store(player, place, me.car.object)
 	end
 	while near(player, place) do
@@ -232,7 +230,7 @@ local function open_garage(player, place, can_store: boolean)
 		end
 		local items, others = {}, {}
 		for _, v in list do
-			if can_store and v.state == "out" and v.position and XEL.distance(v.position, place) <= 25 and not in_use(v) then
+			if v.state == "out" and v.position and XEL.distance(v.position, place) <= 25 and not in_use(v) then
 				table.insert(items, 1, { label = say("storeThis", { label = v.label }), right = v.plate, value = { store = v.id, label = v.label } })
 			elseif waits_at(player, v, place, known) then
 				table.insert(items, { label = v.label, right = v.plate, value = v.id })
@@ -394,15 +392,7 @@ XEL.registerPlaceType(
 	"garage",
 	{ label = function() return say("garage") end, prompt = function() return say("garagePrompt") end, icon = "blip_garage", colour = "teal", radius = 4, fields = ACCESS, next = "vehiclespawn", group = "garages", need = true, jobs = "optional" },
 	function(player, place)
-		open_garage(player, place, true)
-	end
-)
-
-XEL.registerPlaceType(
-	"dealerdelivery",
-	{ label = function() return say("dealerdelivery") end, prompt = function() return say("deliveryPrompt") end, icon = "blip_car", colour = "teal", radius = 3, fields = ACCESS, next = "vehiclespawn", group = "garages" },
-	function(player, place)
-		open_garage(player, place, false)
+		open_garage(player, place)
 	end
 )
 
@@ -419,3 +409,12 @@ XEL.registerPlaceType("vehiclespawn", {
 	group = "garages",
 	fields = { heading = "the way vehicles face, in degrees: 0 north, 90 west" },
 }, function() end)
+
+-- "dealerdelivery" was a garage where nothing could be stored. The database made its places garages
+-- (schema 6); one written in config/places.luau is the owner's to change.
+XEL.thread(function()
+	local old = XEL.getPlaces("dealerdelivery")
+	if old and #old > 0 then
+		print(`{#old} place(s) of type "dealerdelivery" in config/places.luau: write "garage" instead`)
+	end
+end)

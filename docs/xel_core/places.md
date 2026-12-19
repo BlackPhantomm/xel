@@ -23,7 +23,7 @@ fishing spots, slot machines): they show their count, never a warning.
 In a job, the lines are what that job needs, already tied to it: **Duty** (on and off duty), **Armoury** (its
 equipment, if [`xel_jobs`](../addons/xel_jobs.md) has a list for it), **Company office**, **Service vehicles** (if
 `xel_jobs` has a fleet for it) and where those appear. The car dealer's has its **showroom** (`dealership`, where players
-buy vehicles) and, right after, its **delivery** point. Its own **Garage**, for the vehicles people own, is there too, as
+buy vehicles; what they buy is stored in a garage, the one its `garage` setting picks or the nearest). Its own **Garage**, for the vehicles people own, is there too, as
 many as you like.
 
 Pick a line:
@@ -35,8 +35,7 @@ Pick a line:
 - Below are those already there, nearest first: go there, **Name on the map**, change settings, map icon, ground marker, move,
   remove.
 
-Some points come in pairs, and the menu leads you through: after a garage, where its vehicles appear; after a
-dealership, where new vehicles are collected; after a jail, its exit; after a driving school, where the test vehicles
+Some points come in pairs, and the menu leads you through: after a garage, where its vehicles appear; after a jail, its exit; after a driving school, where the test vehicles
 wait, then each point of the way, one after another until you choose **Later**. Walk there, face the way, choose
 **Here**.
 
@@ -91,7 +90,6 @@ name.
 | [`atm`](../addons/xel_banking.md#places) | `xel_banking` | Deposit and withdraw, up to a limit |
 | [`garage`](../addons/xel_garage.md#places) | `xel_garage` | Store their vehicle, take one out |
 | [`impound`](../addons/xel_garage.md#places) | `xel_garage` | Pay to get a vehicle back |
-| [`dealerdelivery`](../addons/xel_garage.md#places) | `xel_garage` | Collect a new vehicle |
 | [`vehiclespawn`](../addons/xel_garage.md#places) | `xel_garage` | Nothing: it says where vehicles appear |
 | [`driving_school`](../addons/xel_school.md#opening-a-school) | `xel_school` | Pass the theory test, then a driving test |
 | [`driving_check`](../addons/xel_school.md#opening-a-school) | `xel_school` | No key: a point on the way of the driving test |
@@ -202,7 +200,7 @@ name nobody else uses.
 | `colour` | string | The [colour](blips.md#colours) of that icon. One place can have another: `/place set <number> colour <name>` |
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
-| `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down. Ending with a list, as in `"what it sells: general, hardware"`, makes it a choice in the menu |
+| `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down. Ending with a list, as in `"what it sells: general, hardware"`, makes it a choice in the menu. Ending with a type in brackets, as in `"where they go: <garage>"`, makes it a choice of the places of that type, by name |
 | `description` | string | What players do there, in one line, for the menu of `/place` |
 | `next` | string | A type the menu offers right after one of these, with the same name. `xel_garage`'s garages have `"vehiclespawn"`. In the menu it is needed once there is one of these |
 | `group` | string | The service the menu shows it under: `banks`, `garages`, `fuel`, `repair`, `shops`, `clothes`, `hospital`, `prison`, `school`, `fishing`, `delivery`, `casino`, `jobcenter`, `farm`, or a name of your own. Without it and without `jobs`: under Other |

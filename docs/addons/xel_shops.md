@@ -13,15 +13,16 @@ Shops that sell items, and dealerships that sell vehicles.
 |---|---|---|
 | `stock` | `shop` | Which list of `Config.stock` it sells: `general` (without this setting), `hardware`, `clinic` or `guns` |
 | `category` | `dealership` | Sells only that category of `vehicles.luau`. Without it, all of them |
-| `garage` | `dealership` | The name of the garage where vehicles are delivered |
+| `garage` | `dealership` | The garage its vehicles are stored in. The menu of the place offers the garages there are |
 
 ```text
 /place add shop harbour Harbour tools
 /place set 12 stock hardware
 ```
 
-A bought vehicle waits at the garage the place names. Without that setting: at the nearest `dealerdelivery`,
-else at the nearest `garage`. With none on the map, nothing is sold.
+A bought vehicle is stored in the garage the place names. Without that setting, or if that garage is gone: in
+the nearest `garage` without a `job`. The buyer is told which. With no garage on the map, nothing is sold.
+With `dealership.handOver`, it also stands at the dealership for them to drive away, when it can.
 
 More on putting places down: [Places](../xel_core/places.md).
 

@@ -62,7 +62,7 @@ await test('four people arrive', async () => {
 await test('the admin builds the map by walking it', async () => {
   for (const [where, line, settings] of [
     ['bank', 'bank central Central bank'], ['garage', 'garage central Central garage'], ['impound', 'impound city City impound'],
-    ['shop', 'shop corner Corner shop', ['stock general']], ['dealer', 'dealership north North cars'],
+    ['shop', 'shop corner Corner shop', ['stock general']], ['dealer', 'dealership north North cars', ['garage central']],
     ['office', 'office police Police office', ['job police']], ['duty', 'duty station Front desk', ['job police']],
     ['armoury', 'armoury station Armoury', ['job police']], ['stand', 'flyerstand first Flyers'],
     ['clothes', 'clothing main Wardrobe'],
@@ -136,7 +136,8 @@ await test('dealership to garage: buy, take out, drive, store', async () => {
   const bank = bob.data.money.bank;
   bob.emit('xel:ui:result', bob.ui.id, i + 1); bob.ui = {};
   await bob.choose('bank');
-  await bob.told(/is yours/);
+  // Its papers name the garage the dealership picked.
+  await bob.told(/is yours\. Its garage: Central garage \(central\)/);
   if (bob.data.money.bank !== bank - price) throw new Error('charged ' + (bank - bob.data.money.bank));
   // Handed over on the spot.
   const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));

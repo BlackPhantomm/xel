@@ -10,10 +10,11 @@ Settings are given with the number it answers: `/place set <number> stock hardwa
 | Type | Settings | What it does |
 |---|---|---|
 | `shop` | `stock`: a list of `Config.stock` (`general`, `hardware`, `clinic`, `guns`). Without it: `general` | Sells items, for cash or by bank |
-| `dealership` | `category`: sell only that category of `vehicles.luau`. `garage`: where vehicles are delivered. Both optional | Sells vehicles |
+| `dealership` | `category`: sell only that category of `vehicles.luau`. `garage`: the garage its vehicles are stored in. Both optional | Sells vehicles |
 
-A bought vehicle waits at the garage the place names, else at the nearest `dealerdelivery`, else at
-the nearest `garage` (both from `xel_garage`). With none on the map, nothing is sold.
+A bought vehicle is stored in the garage the place names, else in the nearest `garage` of `xel_garage`
+without a `job`; the buyer is told which. With `dealership.handOver` it also stands at the dealership,
+ready to go. With no garage on the map, nothing is sold.
 
 ## Settings
 
