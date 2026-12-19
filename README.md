@@ -13,7 +13,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 [Installation](docs/getting-started/installation.md) ·
 [Writing a script](docs/getting-started/scripting.md) ·
 [Coming from ESX or QBCore](docs/from-fivem.md) ·
-[Discord](https://discord.gg/WEaXbfWsn)
+[Discord](https://discord.gg/hDVnQeczrK)
 
 <img src="docs/images/hero.jpg" alt="In the game by day, in a park: a character with a helmet, an open shirt and tattoos, health, hunger and thirst at the top left, bank, cash and job at the top right, and the map" width="100%">
 
@@ -143,7 +143,7 @@ Version 0.4.1, for **build 193** of FasterMP (it runs on 192 too, without what i
   players, are still to be tried.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/WEaXbfWsn)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/hDVnQeczrK)
 
 ## Licence and credits
 
