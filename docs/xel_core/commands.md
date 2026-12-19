@@ -220,6 +220,9 @@ Keeps someone where they stand: they can't walk or fight, and still talk, write 
 go. It also ends when they leave or go back to their characters. They are told both times. Nobody can freeze someone
 of a higher group.
 
+It is their own game that holds them: a modified one can ignore it, and going back to the list of characters ends it. It is
+a way to talk to someone, not to stop a cheater: kick them.
+
 **Who may:** mod
 
 **Example:** `/freeze 12`

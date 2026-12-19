@@ -278,6 +278,11 @@ await test('/admin in parts: freeze, a message, the world, the staff log, other 
   await ann.told(/Done, for everyone/);
   const world = await until('the world again', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'World' && ann.ui.def);
   if (!/^21:0/.test(world.items.find(i => i.label === 'Time').right)) throw new Error('time: ' + world.items.find(i => i.label === 'Time').right);
+  // Another time, and no time given after all: that is no time badly written.
+  mark = ann.events.length;
+  await ann.choose('^Time'); await ann.choose('^Another time'); await close(ann);
+  await until('the world once more', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'World');
+  if (ann.events.slice(mark).some(e => /A time is written/.test(JSON.stringify(e)))) throw new Error('told how a time is written');
   await back(ann);
   // What staff did, newest first, and nothing to choose in it.
   await ann.choose('^Server'); await ann.choose('^Staff log');

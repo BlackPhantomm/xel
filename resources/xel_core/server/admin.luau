@@ -322,7 +322,7 @@ local function person(p, them)
 		local reason = XEL.trim(form.reason or "")
 		local name = them.fullname
 		if kick(them.source, if reason ~= "" then reason else L("admin.kicked_by")) then
-			said(p, `kicked {name}{if reason ~= "" then ": " .. reason else ""}`)
+			said(p, L("done.kicked", { name = name }) .. if reason ~= "" then ": " .. reason else "")
 			p:notify(L("admin.kicked", { name = name }), "success")
 			return "close"
 		end
@@ -643,7 +643,7 @@ local function new_place(p)
 		return p:notify(L("error." .. tostring(why)), "error")
 	end
 	settle(p, place.id, fields, form)
-	said(p, `place {place.id}: {type_} "{place.label}"`)
+	said(p, L("done.place", { id = place.id, type = type_, label = place.label }))
 	p:notify(L("admin.place_made", { label = place.label }), "success")
 end
 
@@ -662,7 +662,7 @@ local function one_place(p, id: number)
 	end
 	local function tell(ok, why, done: string)
 		if ok then
-			said(p, `place {id}: {done}`)
+			said(p, done)
 			return p:notify(L("admin.place_saved"), "success")
 		end
 		p:notify(L("error." .. tostring(why)), "error")
@@ -685,7 +685,7 @@ local function one_place(p, id: number)
 				if form and may(p, "place") then
 					local ok, why = Core.places.change(id, nil, form.label)
 					settle(p, id, fields, form)
-					tell(ok, why, "changed")
+					tell(ok, why, L("done.place_changed", { id = id }))
 				end
 				return nil
 			end })
@@ -696,13 +696,13 @@ local function one_place(p, id: number)
 					if ok then
 						ok, why = Core.places.turn(id, heading_of(p))
 					end
-					tell(ok, why, "moved")
+					tell(ok, why, L("done.place_moved", { id = id }))
 				end
 			end })
 			table.insert(lines, { label = L("admin.place_remove"), run = function()
 				if p:confirm(L("admin.place_remove"), `{first.label} ({first.type} {first.name})`) and may(p, "place") then
 					local ok, why = Core.places.remove(id)
-					tell(ok, why, "removed")
+					tell(ok, why, L("done.place_removed", { id = id }))
 					return "close"
 				end
 				return nil
@@ -848,7 +848,7 @@ local function new_blip(p)
 	if not place then
 		return p:notify(L("error." .. tostring(why)), "error")
 	end
-	said(p, `blip {place.id}: "{place.label}" {icon} {colour}`)
+	said(p, L("done.blip", { id = place.id, label = place.label, icon = icon, colour = L("colour." .. colour) }))
 	p:notify(L("admin.place_made", { label = place.label }), "success")
 end
 
@@ -863,7 +863,7 @@ local function one_blip(p, id: number)
 	end
 	local function tell(ok, why, done: string)
 		if ok then
-			said(p, `blip {id}: {done}`)
+			said(p, done)
 			return p:notify(L("admin.place_saved"), "success")
 		end
 		p:notify(L("error." .. tostring(why)), "error")
@@ -892,7 +892,7 @@ local function one_blip(p, id: number)
 				if ok then
 					ok, why = Core.places.setData(id, "job", value_of(form.job))
 				end
-				tell(ok, why, `"{form.label}", for {form.job ~= "" and form.job or "everyone"}`)
+				tell(ok, why, L("done.blip_about", { id = id, label = form.label, who = if form.job ~= "" then form.job else L("admin.everyone") }))
 			end
 		end })
 		table.insert(lines, { label = L("admin.blip_icon"), blip = place.data.icon, right = place.data.icon and "" or "-", run = function()
@@ -903,27 +903,27 @@ local function one_blip(p, id: number)
 				if ok and not table.find(colours_of(icon), find().data.colour) then
 					ok, why = Core.places.setData(id, "colour", "white")
 				end
-				tell(ok, why, `icon {icon}`)
+				tell(ok, why, L("done.blip_icon", { id = id, icon = icon }))
 			end
 		end })
 		table.insert(lines, { label = L("admin.blip_colour"), right = place.data.colour and L("colour." .. place.data.colour) or "", run = function()
 			local colour = pick_colour(p, place.data.icon)
 			if colour and find() and may(p, "place") then
 				local ok, why = Core.places.setData(id, "colour", colour)
-				tell(ok, why, `colour {colour}`)
+				tell(ok, why, L("done.blip_colour", { id = id, colour = L("colour." .. colour) }))
 			end
 		end })
 		table.insert(lines, { label = L("admin.place_move"), run = function()
 			local at = may(p, "place") and p:position()
 			if at and find() then
 				local ok, why = Core.places.change(id, at, nil)
-				tell(ok, why, "moved")
+				tell(ok, why, L("done.blip_moved", { id = id }))
 			end
 		end })
 		table.insert(lines, { label = L("admin.place_remove"), run = function()
 			if p:confirm(L("admin.place_remove"), place.label) and may(p, "place") then
 				local ok, why = Core.places.remove(id)
-				tell(ok, why, "removed")
+				tell(ok, why, L("done.blip_removed", { id = id }))
 				return "close"
 			end
 			return nil
@@ -1020,7 +1020,7 @@ local function world_ok(): boolean
 	return type(world) == "table" and type(world.get) == "function"
 end
 
--- One change of the world: what it says when it can't, and the log when it can.
+-- One change of the world: what it says when it can't, and when it can the log, with `what`.
 local function change(p, what: string, fn, ...)
 	if not allowed(p, "world") then
 		return
@@ -1029,7 +1029,7 @@ local function change(p, what: string, fn, ...)
 	if not called or ok == false then
 		return p:notify(L("admin.world_no", { why = tostring(if called then why else ok) }), "error")
 	end
-	said(p, "world: " .. what)
+	said(p, what)
 	p:notify(L("admin.world_done"), "success")
 end
 
@@ -1074,23 +1074,26 @@ local function world_menu(p)
 				local t = pick(p, L("admin.time"), items)
 				if t == "other" then
 					t = ask(p, L("admin.time"), { name = "t", label = "HH:MM", type = "text", min = 4, max = 5, required = true })
-					local h, m = tonumber(t and t:match("^(%d%d?):%d%d$")), tonumber(t and t:match(":(%d%d)$"))
+					if not t then
+						return nil -- closed
+					end
+					local h, m = tonumber(t:match("^(%d%d?):%d%d$")), tonumber(t:match(":(%d%d)$"))
 					if not h or h > 23 or m > 59 then
 						return p:notify(L("admin.time_bad"), "warning")
 					end
 					t = string.format("%02d:%02d", h, m)
 				end
 				if t then
-					change(p, "time " .. t, world.set_time, t)
+					change(p, L("done.time", { time = t }), world.set_time, t)
 				end
 			end },
 			{ label = L("admin.clock"), icon = "clock", right = L(if (w.minute_ms or 0) > 0 then "admin.clock_running" else "admin.clock_stopped"), run = function()
 				local now_ = world.get()
 				if (now_.minute_ms or 0) > 0 then
 					clock_was = now_.minute_ms
-					change(p, "clock stopped", world.set_minute_ms, 0)
+					change(p, L("done.clock_off"), world.set_minute_ms, 0)
 				else
-					change(p, "clock running", world.set_minute_ms, clock_was)
+					change(p, L("done.clock_on"), world.set_minute_ms, clock_was)
 				end
 			end },
 			{ label = L("admin.weather"), icon = "light", right = weather_name(w), run = function()
@@ -1100,28 +1103,28 @@ local function world_menu(p)
 				end
 				local name = pick(p, L("admin.weather"), items)
 				if name then
-					change(p, "weather " .. name, world.set_weather, name)
+					change(p, L("done.weather", { name = L("weather." .. name) }), world.set_weather, name)
 				end
 			end },
 			{ label = L("admin.traffic"), icon = "car", right = share(w.traffic), run = function()
 				local n = pick_share(p, L("admin.traffic"))
 				if n then
-					change(p, "traffic " .. share(n), world.set_traffic, n)
+					change(p, L("done.traffic", { share = share(n) }), world.set_traffic, n)
 				end
 			end },
 			{ label = L("admin.walkers"), icon = "people", right = share(w.people), run = function()
 				local n = pick_share(p, L("admin.walkers"))
 				if n then
-					change(p, "people on foot " .. share(n), world.set_people, n)
+					change(p, L("done.walkers", { share = share(n) }), world.set_people, n)
 				end
 			end },
 			{ label = L("admin.nameplates"), icon = "person", right = on_off(w.nameplates ~= false), run = function()
 				local on_ = world.get().nameplates == false
-				change(p, "names over heads " .. (if on_ then "on" else "off"), world.set_nameplates, on_)
+				change(p, L(if on_ then "done.names_on" else "done.names_off"), world.set_nameplates, on_)
 			end },
 			{ label = L("admin.wanted"), icon = "star", right = on_off(w.wanted), run = function()
 				local on_ = not world.get().wanted
-				change(p, "wanted levels " .. (if on_ then "on" else "off"), world.set_wanted_ai, on_)
+				change(p, L(if on_ then "done.wanted_on" else "done.wanted_off"), world.set_wanted_ai, on_)
 			end },
 		}
 	end, L("admin.world_note"))

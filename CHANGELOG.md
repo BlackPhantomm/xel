@@ -48,6 +48,7 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   points, the time, weather, traffic and wanted levels for everyone, the staff log, and the staff commands of other
   resources.
 - `/freeze` keeps someone where they stand, `/dm` sends them a word from the staff. Moderators have both.
+- Answers to staff commands, and the staff log, are in the server's language.
 - Fixed: announcements had "announce" for a title.
 - The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
 - Fixed: the people who stand at shops were missing after the character list.
