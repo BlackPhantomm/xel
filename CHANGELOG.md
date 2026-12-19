@@ -8,6 +8,12 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   column or none, a colour and a size, saved with the job. What is left as usual follows the core's `markers` (a small
   blue column): the large column of before is gone. The names over the points are drawn by XEL's page in the hand of its
   prompt; the platform's labels only without it.
+- `xel_farm`: one mark a point: none of the job's on top of the mark of its start or of a place of the map, and points
+  at the same spot share one. A job's points other than its start show only to the people of a round; staff's view of
+  them ends when `/farm` is closed.
+- `xel_farm`: the work vehicle shows on the map of its crew (`blip_car`, its name), and goes from it with the vehicle. In
+  a job for one job only, leaving that job or going off duty ends one's round: the vehicle goes and its deposit comes
+  back, as with `/work`.
 - Client: `call("xel_core", "worldLabels", name, list)` puts texts over points of the world, drawn by XEL's page and
   placed from `camera.get` each frame ([names over the world](docs/xel_core/client/functions.md#names-over-the-world)).
   `XEL.shared.config.markers` gives the server's marks of places to other resources.

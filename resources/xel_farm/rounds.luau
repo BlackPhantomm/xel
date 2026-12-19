@@ -184,7 +184,8 @@ local function state_of(round)
 			round.empty += 1
 		else
 			local s = round.spots[i]
-			table.insert(spots, { s[1], s[2], s[3], s.label })
+			-- false: a place of the map stands there and has its mark already (the start, a bank): not a second one.
+			table.insert(spots, { s[1], s[2], s[3], s.label or false, if s.marked or Jobs.atStart(round.job, s) then false else nil })
 		end
 	end
 	return {
@@ -199,6 +200,7 @@ local function state_of(round)
 		spots = spots,
 		mark = Jobs.markOf(round.job, step),
 		car = round.object,
+		carLabel = round.object and (round.job.carLabel ~= "" and round.job.carLabel or Say("car")) or nil,
 	}
 end
 
@@ -268,12 +270,16 @@ function Rounds.dissolve(round)
 	finish(round, "crewOver", nil, "warning")
 end
 
--- One leaves. A round belongs to whoever started it: theirs are the vehicle and its deposit.
-function Rounds.leave(player)
+-- One leaves. A round belongs to whoever started it: theirs are the vehicle and its deposit, which comes back with the
+-- vehicle taken away by the server, as at any end but a wreck. `word`: why, when it isn't their choice.
+function Rounds.leave(player, word: string?)
 	local round = Rounds.of[player.citizenid]
 	if not round then
 		return
 	elseif round.leader == player.citizenid then
+		if word and player.source then
+			player:notify(Say(word, { job = round.job.label }), "warning", 8000)
+		end
 		return finish(round, "stoppedBy", { name = player.fullname })
 	end
 	Rounds.of[player.citizenid] = nil
@@ -284,8 +290,9 @@ function Rounds.leave(player)
 	end
 	if player.source then
 		net.emit(player.source, "xel_farm:state", false)
-		player:notify(Say("youLeft"))
+		player:notify(Say(word or "youLeft", { job = round.job.label }))
 	end
+	round.carShown = nil -- the others' maps are told again; theirs is cleared with the state
 	tell(round, "leftCrew", { name = player.fullname }, "warning")
 	show(round)
 end
@@ -864,6 +871,36 @@ set_interval(500, function()
 	end
 end)
 
+-- The work vehicle on the map of its crew, and of nobody else: where the platform says it is, else where one of them sat
+-- in it last. Gone from the map once it is gone from the world.
+local function car_on_maps()
+	local where, can = {}, type(objects) == "function"
+	if can then
+		local ok, list = pcall(objects)
+		for _, o in ok and type(list) == "table" and list or {} do
+			where[o.id] = o.pos
+		end
+	end
+	local seen = {}
+	for _, round in table.clone(Rounds.of) do
+		if not seen[round] and round.object and not round.over then
+			seen[round] = true
+			local at = where[round.object] or (not can and round.carAt) or nil
+			local key = at and `{math.round(at.x / 3)},{math.round(at.y / 3)}` or "gone"
+			if key ~= round.carShown then
+				round.carShown = key
+				each(round, function(member)
+					if member.player.source then
+						net.emit(member.player.source, "xel_farm:carAt", at and { x = at.x, y = at.y, z = at.z } or false)
+					end
+				end)
+			end
+		end
+	end
+end
+Rounds.carOnMaps = car_on_maps
+set_interval(2000, car_on_maps)
+
 -- The body of the work vehicle, from the game of someone in it. It only ever goes down, and only costs: a lie brings no
 -- more than an honest drive would.
 net.on("xel_farm:car", function(source, body)
@@ -968,7 +1005,7 @@ function Rounds.begin(round)
 		if step.map then
 			for _, p in XEL.getPlaces() or {} do
 				if table.find(Config.mapTypes, p.type) and not p.data.job and not p.data.gang and XEL.distance(p, point(round.start)) > 60 then
-					table.insert(round.mapSpots, { p.x, p.y, p.z, label = p.label })
+					table.insert(round.mapSpots, { p.x, p.y, p.z, label = p.label, marked = true })
 				end
 			end
 			break
@@ -1012,6 +1049,14 @@ XEL.on("playerLoaded", function(player)
 	end
 	books[player.citizenid] = nil
 	give_back(player, Rounds.book(player)) -- left in the middle of a round, or the server went down
+end)
+
+-- A job only for some: who is no longer of it, or goes off duty, is out of its round.
+XEL.on("jobChanged", function(player, new)
+	local round = Rounds.of[player.citizenid]
+	if round and round.job.job ~= "" and not round.test and (not Rounds.allowed(player, round.job) or (type(new) == "table" and new.onDuty == false)) then
+		Rounds.leave(player, "notYourJob")
+	end
 end)
 
 XEL.on("playerUnloaded", function(player)

@@ -53,8 +53,11 @@ local function mark_of(s, own)
 	}
 end
 
+local car_at = nil -- where the work vehicle is, as the server says: only the crew hears it
+
 local function draw_map(list, title: string)
-	local key = title
+	local car = state and car_at
+	local key = (car and `car {car.x},{car.y}|` or "") .. title
 	for i = 1, math.min(#list, MAP) do
 		local s = list[i].spot
 		key ..= `|{s[1]},{s[2]},{i == 1 and state ~= nil},{s[4]}`
@@ -69,6 +72,9 @@ local function draw_map(list, title: string)
 			local s = list[i].spot
 			out[i] = { x = s[1], y = s[2], z = s[3], kind = if i == 1 and state then first else kind, label = cut(s[4] or title, 32) }
 		end
+		if car then
+			table.insert(out, 1, { x = car.x, y = car.y, z = car.z, kind = "place", icon = "blip_car", label = cut(state.carLabel or title, 32) })
+		end
 		return out
 	end
 	-- The nearest has a beam one sees from far. The map takes fewer marks when other resources have theirs.
@@ -76,6 +82,9 @@ local function draw_map(list, title: string)
 		local few = marks("after", "next")
 		for i = #few, 5, -1 do
 			few[i] = nil
+		end
+		if car then
+			few[1].icon = nil -- a build that has no icons on the map: a plain mark, with its name
 		end
 		pcall(map.marks, few)
 	end
@@ -93,16 +102,29 @@ local function draw()
 	end)
 	draw_map(near, state and state.text or "")
 	local ground, names, words = {}, {}, {}
-	for i, n in near do
+	local here = {} -- one mark and one name a spot: points within half a metre are one, their names put together
+	local n_ = 0
+	for _, n in near do
 		local s = n.spot
-		local id = `{s[1]},{s[2]},{s[3]}`
-		local spot = can_mark and i <= GROUND and n.d < 70 and mark_of(s, if plan then s[5] else state and state.mark)
+		local id = `{math.round(s[1] * 2) / 2},{math.round(s[2] * 2) / 2},{math.round(s[3] * 2) / 2}`
+		local text = s[4] or (state and state.text)
+		local seen = here[id]
+		if seen then
+			if text and seen.word and not seen.word.text:find(text, 1, true) then
+				seen.word.text = cut(`{seen.word.text} / {text}`, 64)
+			end
+			continue
+		end
+		n_ += 1
+		here[id] = {}
+		-- false: a place of the map stands there with its own mark (the start of the job, a bank).
+		local spot = can_mark and s[5] ~= false and n_ <= GROUND and n.d < 70 and mark_of(s, if plan then s[5] else state and state.mark)
 		if spot and pcall(marker.set, id, spot) then
 			ground[id] = true
 		end
-		local text = s[4] or (state and state.text)
-		if text and i <= NAMES and n.d < 45 then
-			table.insert(words, { id = id, x = s[1], y = s[2], z = s[3] + 0.6, text = cut(text, 64), range = plan and 45 or 20 })
+		if text and n_ <= NAMES and n.d < 45 then
+			here[id].word = { id = id, x = s[1], y = s[2], z = s[3] + 0.6, text = cut(text, 64), range = plan and 45 or 20 }
+			table.insert(words, here[id].word)
 		end
 	end
 	-- The names in XEL's own hand, on its page; the platform's when the page can't.
@@ -211,8 +233,16 @@ on("tick", function()
 	end
 end)
 
+net.on("xel_farm:carAt", function(at)
+	car_at = type(at) == "table" and type(at.x) == "number" and at or nil
+	draw()
+end)
+
 net.on("xel_farm:state", function(s)
 	state = type(s) == "table" and s or nil
+	if not state or not state.car then
+		car_at = nil
+	end
 	if state then
 		state.spots = type(state.spots) == "table" and state.spots or {}
 	end

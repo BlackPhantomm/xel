@@ -25,7 +25,7 @@ local function plan_of(job)
 	local out = {}
 	local function add(list, name: string, mark)
 		for i, s in list do
-			table.insert(out, { s[1], s[2], s[3], #list > 1 and `{name} {i}` or name, mark })
+			table.insert(out, { s[1], s[2], s[3], #list > 1 and `{name} {i}` or name, if Jobs.atStart(job, s) then false else mark })
 		end
 	end
 	add(job.start, Named("fields", "start"), Jobs.markOf(job))
@@ -994,7 +994,13 @@ XEL.registerCommand("farm", {
 		if not player then
 			return ctx.reply("farm list | export <id> | import <text> | on <id> | off <id>")
 		end
-		return edit(player)
+		edit(player)
+		-- The points of a job are for staff at work in /farm: once it is closed, only those of a round show.
+		if player.source then
+			showing[player.source] = nil
+			show_plan(player.source)
+		end
+		return
 	elseif action == "list" then
 		for _, job in Jobs.sorted() do
 			ctx.reply(`{job.id}: {job.label} ({Say(job.live and "on" or "off")})`)

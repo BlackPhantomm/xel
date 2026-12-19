@@ -185,6 +185,12 @@ for key, f in marks("usualJob") do
 	StepFields[key] = f
 end
 
+-- Whether a point is where the job's place on the map stands, which has its mark on the ground already.
+function Jobs.atStart(job, s): boolean
+	local at = job.live and job.start[1]
+	return at ~= nil and at ~= false and math.abs(at[1] - s[1]) < 1 and math.abs(at[2] - s[2]) < 1 and math.abs(at[3] - s[3]) < 2
+end
+
 -- The mark of a step's points as players' games want it: what the step says, else the job; nil where it is as usual.
 function Jobs.markOf(job, step)
 	local out = {}
@@ -418,7 +424,8 @@ local function place_now(id: string)
 		if p.name == id then
 			local same = want and p.id > 0 and p.label == want.label and XEL.distance(p, want) < 0.05
 				and p.data.icon == want.data.icon and p.data.colour == want.data.colour and p.data.job == want.data.job
-			if same then
+			-- One place a job: a second one of the same name (two changes that crossed) goes too, mark and all.
+			if same and not there then
 				there = true
 			else
 				XEL.removePlace(p.id)
