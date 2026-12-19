@@ -72,7 +72,7 @@ Templates = {
 		},
 	},
 	{
-		label = T("Vice-Dale County Water and Sewage", "Vice-Dale County Water and Sewage"),
+		label = T("County Water and Sewage", "Eaux et assainissement du comté"),
 		about = T("Meters to read, drains to clear, tanks to empty, water to test.", "Compteurs à relever, égouts à déboucher, cuves à vider, eau à analyser."),
 		icon = "blip_ambient_safehouse_repair", colour = "green",
 		crew = 4, cooldown = 2, bonus = 120, levelXp = 40, levelMax = 10, levelPay = 4,

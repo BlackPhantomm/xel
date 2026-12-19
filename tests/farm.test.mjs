@@ -550,7 +550,7 @@ await test('a step of another resource', async () => {
 });
 
 // Every template, placed with the walk of /farm as staff would, then worked to the end of a round.
-for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'Vice-Dale County', 'Baggage handler']) {
+for (const name of ['Postal round', 'Pizza delivery', 'Miner', 'County Water and Sewage', 'Baggage handler']) {
   await test(`the template "${name}": placed while walking, then a round of it`, async () => {
     ann.move([0, 50, 10]); ann.ui = {}; await sleep(200);
     ann.say('/farm');
