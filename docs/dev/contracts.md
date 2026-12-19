@@ -116,14 +116,14 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 
 | action | Fields |
 |---|---|
-| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`). It may come again at any time: what is open stays open. |
+| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `inventoryLayout?` (`stacked`, `belt`, `sides`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`). It may come again at any time: what is open stays open. |
 | `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst` (needs from 0 to 100, 100 is full), `peek` (true while the player holds the show key) |
 | `drive` | What the HUD shows in a vehicle. A patch: `open, kind` (`car`, `boat`, `air`, `pedal`), `speed` (km/h), `body` and `fuel` (0 to 100), `odometer` (km), `height` (m), `headlights, beams, locked, engine, belt, peek` (booleans), `indicators` (`off`, `left`, `right`, `hazard`), `rpm` (0 to 1), `gear`. `false` for a number: not known, not shown. The speed comes ten times a second at most, and only when it changes |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
-| `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |
+| `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}], drop` (true: things can be dropped on the ground). Sent again on each change. |
 | `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
 | `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
@@ -152,7 +152,7 @@ when it goes up and for as long as it is under 25. Values sent while `visible` i
 shows everything, and the player's id. `safeZone` is the game's own setting: it moves the HUD, the prompt and
 the notifications inwards, by a tenth of the height at 1. `hudShift` moves only the money down.
 
-`Inv = {id, label, slots, weight, maxWeight, items = [{slot, name, label, count, weight, description, usable, metadata, kind?}]}` (weights in grams).
+`Inv = {id, label, slots, weight, maxWeight, items = [{slot, name, label, count, weight, description, usable, metadata, kind?, drawn?, held?}]}` (weights in grams, an item's for the whole stack). `id` is only good to tell one container from another, and `metadata` has what the page shows and nothing else. `held`: a weapon in their hand, which using puts away.
 `kind` is `food`, `drink`, `care`, `weapon`, `gear` or `other`; without it the page tells it from the item's name, as it
 does the picture (`ITEM_WORDS` in `icons.js`).
 `Field = {name, label, type: "text"|"number"|"select"|"check", required?, min?, max?, placeholder?, default?, options?: [{value, label}]}`.
@@ -164,10 +164,11 @@ does the picture (`ITEM_WORDS` in `icons.js`).
 | `ready` | `{}` once the listeners are in place |
 | `characterSelect`, `characterDelete` | `{citizenid}` |
 | `characterCreate` | `{firstname, lastname, dob: "YYYY-MM-DD", sex: "m"|"f", nationality, model}` |
-| `inventoryMove` | `{from: "player"|"other", fromSlot, to: "player"|"other", toSlot, count}` |
+| `inventoryMove` | `{from: "player"|"other", fromSlot, to: "player"|"other", toSlot, count}`. `toSlot` 0, to the other side: wherever it fits |
 | `inventoryUse` | `{slot}` |
 | `inventoryGive` | `{slot, count, target}` |
 | `inventoryDestroy` | `{slot, count}` |
+| `inventoryDrop` | `{slot, count}`: on the ground where they stand |
 | `inventoryClose` | `{}` |
 | `menuSelect` | `{id, index}` (from 1) |
 | `menuBack` | `{id}`: one step back |

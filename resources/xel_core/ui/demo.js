@@ -6,6 +6,7 @@
 //   &bg=day | night | white | black, or &image=<address> for a picture of your own
 //   &safe=0.5 &shift=90     the player's safe zone, and the money moved down
 //   &hud=always             init.hudMode
+//   &layout=stacked | belt | sides   init.inventoryLayout
 //   &clean                  hides the switcher; &nogame leaves out the stand-ins for the game's own HUD
 'use strict';
 
@@ -47,7 +48,8 @@
     const [label, weight, description, usable] = CATALOG[name];
     return { slot, name, label, count, weight, description, usable, metadata };
   };
-  const weigh = (inv) => ({ ...inv, weight: inv.items.reduce((sum, i) => sum + i.weight * i.count, 0) });
+  // As the server sends it: an entry's weight is the whole stack's.
+  const weigh = (inv) => ({ ...inv, weight: inv.items.reduce((sum, i) => sum + i.weight * i.count, 0), items: inv.items.map((i) => ({ ...i, weight: i.weight * i.count })) });
 
   let player = { id: 'player', label: 'Pockets', slots: 30, maxWeight: 30000, items: [
     item(1, 'phone', 1), item(2, 'id_card', 1), item(3, 'water', 3), item(4, 'sandwich', 2), item(5, 'bandage', 8),
@@ -72,7 +74,7 @@
 
   const hud = () => send({ action: 'hud', visible: true, peek: false, id: 12, fullname: 'Rosa Delgado', job: 'Paramedic', grade: 'Field supervisor',
     onDuty: true, gang: '', cash: 3146, bank: 15150, dirty: 0, hunger: 64, thirst: 38 });
-  const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby });
+  const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby, drop: true });
   const showCharacters = (list) => {
     send({ action: 'characters', open: true, max: 4, canDelete: true, list, models });
     if (!new URLSearchParams(location.search).has('own')) send({ action: 'characterState', ready: true, wait: 0, outfits: true });
@@ -164,7 +166,11 @@
     const to = box[body.to].items;
     const source = from.find((i) => i.slot === body.fromSlot);
     if (!source || body.count > source.count) return 'That item has moved.';
-    const target = to.find((i) => i.slot === body.toSlot);
+    let target = to.find((i) => i.slot === body.toSlot);
+    if (body.toSlot === 0) {
+      target = to.find((i) => i.name === source.name);
+      for (body.toSlot = target?.slot ?? 1; !target && to.some((i) => i.slot === body.toSlot);) body.toSlot += 1;
+    }
     if (body.from !== body.to && weigh(box[body.to]).weight + source.weight * body.count > box[body.to].maxWeight) return 'That is too heavy to fit.';
     if (target && target.name !== source.name) {
       if (body.count < source.count) return 'That slot is taken.';
@@ -185,6 +191,7 @@
     inventoryMove(body) { const error = moveItem(body); if (!error) showInventory(current !== 'pockets'); return error; },
     inventoryUse(body) { return take(body.slot, 1); },
     inventoryGive(body) { return take(body.slot, body.count); },
+    inventoryDrop(body) { return take(body.slot, body.count); },
     inventoryDestroy(body) { return take(body.slot, body.count); },
     characterSelect() { setTimeout(() => send({ action: 'characters', open: false }), 900); },
     // As the game does with people shown: no wait, and an outfit at random read back
@@ -343,7 +350,7 @@
   // main.js starts the page when this file has loaded; the first messages follow.
   setTimeout(() => {
     send({ action: 'init', locale: { meta_plate: 'Plate' }, currency: '$', keys: { inventory: 'i', interact: 'e', hud: 'z', cancel: 'x' }, theme: copy(theme),
-      hudMode: query.get('hud') ?? 'auto', drive: { style: query.get('dash') ?? undefined, side: query.get('side') ?? 'map', unit: query.get('unit') ?? 'kmh', full: { car: 260, boat: 120, air: 500, pedal: 60 } }, safeZone: Number(query.get('safe') ?? 0), hudShift: Number(query.get('shift') ?? 0) });
+      hudMode: query.get('hud') ?? 'auto', inventoryLayout: query.get('layout') ?? 'stacked', drive: { style: query.get('dash') ?? undefined, side: query.get('side') ?? 'map', unit: query.get('unit') ?? 'kmh', full: { car: 260, boat: 120, air: 500, pedal: 60 } }, safeZone: Number(query.get('safe') ?? 0), hudShift: Number(query.get('shift') ?? 0) });
     show(current);
   }, 0);
 })();

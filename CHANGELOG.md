@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Things can be dropped on the ground, for anyone to pick up: **Drop** in the inventory, or a drag out of the window
+  (`inventory.drop`). They lie there for 15 minutes.
+- Nothing twice: whatever goes from one inventory to another is counted before and after, and undone if it doesn't add up. A
+  weapon, or anything else with a slot of its own, has a number; a copy of it is taken away.
+- A stash, or someone's pockets, closes when you walk away, go down or are cuffed. Until now it stayed open and went on
+  showing what changed in it.
+- What a script keeps on an item, the name of a stash and the citizen ID of someone searched are no longer sent to
+  players' games, and a game that asks for too much at once is ignored.
+- The inventory stands on the right of the screen, smaller, with a stash or a trunk over the pockets. `inventory.layout` has
+  two others: `"belt"`, along the bottom, and `"sides"`, the one before.
+- A weapon in hand is put away by using it again. Things beyond the size of a stash that was made smaller can be reached.
+  Who stands near to be given something is always up to date.
+- Fixed: the weight of a stack was shown times the number of items in it.
+- Fixed: something put in an inventory that couldn't be read from the database was lost. It is refused now.
 - `xel_loading`: a loading screen while joining. XEL's logo, written as with a pen, or yours, until the game is ready;
   or a clip and a song of yours in a loop, with pause, mute and volume, until the player presses Enter. `show` chooses
   the logo, the clip or both; with a song, its waves move around the logo. `xel_core` leaves it the mouse while it

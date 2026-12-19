@@ -86,6 +86,12 @@ Config = {
 	inventory = {
 		slots = 30,
 		maxWeight = 30000, -- grams
+		-- Where it stands on the screen. "stacked": on the right, a stash or a trunk over the pockets. "belt": along
+		-- the bottom, wide and low. "sides": the pockets on the left, the other on the right.
+		layout = "stacked",
+		-- Things dropped on the ground, for anyone to pick up. Not saved: gone after `minutes`, or a restart.
+		-- perPlayer: piles one character may have lying around.
+		drop = { enabled = true, minutes = 15, perPlayer = 8 },
 	},
 
 	needs = {

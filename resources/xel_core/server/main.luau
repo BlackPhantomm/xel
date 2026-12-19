@@ -65,6 +65,8 @@ on("resource_started", function()
 end)
 
 every(1, Core.vehicles.watch)
+every(1, Core.inventory.look)
+every(1, Core.drops.look)
 every(5, Core.life.locate)
 every(60, Core.life.minute)
 every(60, function()

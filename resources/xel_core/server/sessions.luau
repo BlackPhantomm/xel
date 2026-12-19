@@ -124,6 +124,7 @@ local function send_init(source: number, s)
 		pad = Config.pad,
 		theme = Config.theme,
 		hudMode = Config.hud,
+		inventoryLayout = Config.inventory.layout,
 		hudShift = Config.hudShift,
 		drive = Config.speedometer,
 		death = Config.death.enabled,
@@ -573,7 +574,7 @@ function Sessions.release(source: number, s, reason: string)
 	emit("xel:playerUnloaded", source, Core.characters.mirror(c), reason)
 	c.source, c.usedAt = nil, now()
 	c.inventory.viewers, c.inventory.told = {}, nil
-	s.character, s.settled = nil, false
+	s.character, s.settled, s.piles = nil, false, nil
 	if s.frozen then
 		s.frozen = nil
 		net.emit(source, "xel:body:freeze", false)

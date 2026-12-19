@@ -79,6 +79,13 @@ function Weapons.drawn(c, weapon: any): boolean
 	return type(drawn) == "table" and drawn[weapon] == true
 end
 
+-- Whether it is in their hand now, as their game says: used again, it is put away.
+function Weapons.held(c, weapon: any): boolean
+	local w = Config.weaponHashes[weapon]
+	local p = c and c.source and player(c.source)
+	return w ~= nil and Weapons.drawn(c, weapon) and p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(w.hash, 16)
+end
+
 local function take_back(source: number, list)
 	local hashes = {}
 	for weapon in list do
@@ -107,6 +114,20 @@ function Weapons.check(c)
 		Core.characters.setMeta(c, "weapons", kept)
 		take_back(c.source, gone)
 	end
+end
+
+-- Out of their hands, and still in their pockets.
+function Weapons.putAway(source: number, weapon: string)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	if not c or not Weapons.drawn(c, weapon) then
+		return
+	end
+	local drawn = table.clone(c.metadata.weapons)
+	drawn[weapon] = nil
+	Core.characters.setMeta(c, "weapons", drawn)
+	take_back(source, { [weapon] = true })
+	Core.inventory.refresh(c.inventory)
 end
 
 -- The character leaves and the player stays: the next one starts with empty hands.

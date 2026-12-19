@@ -56,6 +56,8 @@ local Defaults = {
 	inventory = {
 		slots = 30,
 		maxWeight = 30000,
+		layout = "stacked",
+		drop = { enabled = true, minutes = 15, perPlayer = 8 },
 	},
 	needs = {
 		enabled = true,

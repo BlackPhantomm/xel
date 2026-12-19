@@ -260,9 +260,13 @@ The salary goes to whoever is on duty when the time is up, and to jobs with
 |---|---|---|---|
 | `inventory.slots` | number | `30` | Slots of a character's pockets, and of a stash that doesn't say |
 | `inventory.maxWeight` | number | `30000` | Grams they can carry |
+| `inventory.layout` | string | `"stacked"` | Where it stands on the screen. `"stacked"`: on the right, a stash or a trunk over the pockets. `"belt"`: along the bottom, wide and low. `"sides"`: larger, the pockets on the left and the other on the right |
+| `inventory.drop.enabled` | boolean | `true` | Players can drop things [on the ground](../inventory.md#on-the-ground). `false`: only give or destroy them |
+| `inventory.drop.minutes` | number | `15` | How long something lies there |
+| `inventory.drop.perPlayer` | number | `8` | Piles one character may have lying around at once |
 
 If you lower them, nothing is lost. Someone over the weight limit keeps what they have and can't add to it.
-Things in slots that no longer exist are kept too, but players don't see them any more.
+Things in slots that no longer exist are kept too: players can take them out, and put nothing in their place.
 
 ### vehicles
 

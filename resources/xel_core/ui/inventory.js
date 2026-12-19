@@ -7,17 +7,22 @@
   const { t, h, text, list, number } = UI;
   const root = document.getElementById('inventory');
   const dragLayer = document.getElementById('drag');
-  const COLUMNS = 5;
+  // Tiles in a row, as the layout of main.css has them. Away from "sides" the container stands over the pockets.
+  const ROW = { stacked: 5, belt: 10, sides: 5 };
+  const layout = () => document.documentElement.dataset.layout;
+  const columns = () => ROW[layout()] ?? 5;
+  const together = () => layout() !== 'sides';
 
-  let data = null; // {player, other, nearby}
+  let data = null; // {player, other, nearby, drop}
   const trays = {}; // side -> {el, grid, slots, ...}
   let details = null;
   let at = { side: 'player', slot: 1 }; // the chosen slot
-  let panel = ''; // '', split, give, destroy
+  let panel = ''; // '', split, give, drop, destroy
   let amount = 1;
   let carry = null; // {side, slot, count}: picked up with the keyboard or a controller
   let drag = null;
   let pending = false;
+  let asked = null; // {side, slot}: where the thing was that was just moved, in case it stays there
   let error = '';
 
   const layer = UI.layer(root, 10, { key: onKey, letter: onLetter, focus: () => focusSlot() });
@@ -151,8 +156,9 @@
     }
     return {
       main: [
-        item.usable ? ['use', t('inventory_use'), 'check', use] : null,
+        item.usable ? ['use', t(item.held ? 'inventory_put_away' : 'inventory_use'), 'check', use] : null,
         ['give', t('inventory_give'), 'people', () => openPanel('give', 1)],
+        data.drop ? ['drop', t('inventory_drop'), 'parcel', () => (item.count > 1 ? openPanel('drop', item.count) : drop(1))] : null,
         ['destroy', t('inventory_destroy'), 'trash', () => openPanel('destroy', item.count)]].filter(Boolean),
       minor: [
         there ? ['send', t('inventory_put_in', { label: text(there.label) }), 'send', () => send(item.count)] : null,
@@ -243,6 +249,12 @@
       };
     }
     const steps = item.count > 1 ? stepper(item.count) : null;
+    if (panel === 'drop') {
+      return {
+        inside: [steps, h('p', { class: 'say' }, t('inventory_drop_text'))],
+        buttons: [button('primary', words((n) => t('inventory_drop_do', { n })), () => drop(amount))],
+      };
+    }
     if (panel === 'destroy') {
       return {
         inside: [steps, h('p', { class: 'say' }, t('inventory_destroy_text'))],
@@ -348,10 +360,15 @@
     request('inventoryDestroy', { slot: at.slot, count: amount });
   }
 
+  // On the ground where they stand.
+  function drop(n, slot = at.slot) {
+    request('inventoryDrop', { slot, count: n });
+  }
+
   function move(from, to, n, follow) {
     if (from.side === to.side && from.slot === to.slot) return;
     request('inventoryMove', { from: from.side, fromSlot: from.slot, to: to.side, toSlot: to.slot, count: n },
-      () => { if (follow) at = { side: to.side, slot: to.slot }; });
+      () => { if (follow) { asked = { side: from.side, slot: from.slot }; at = { side: to.side, slot: to.slot }; } });
   }
 
   function freeSlot(side) {
@@ -361,18 +378,12 @@
     return 0;
   }
 
-  // Where an item lands when only the side was chosen: on the same thing if there is some, else in a free slot.
-  function landing(side, item) {
-    const same = (a, b) => JSON.stringify(list(a).length || !a ? null : a) === JSON.stringify(list(b).length || !b ? null : b);
-    return inv(side).items.find((i) => i.name === item.name && same(i.metadata, item.metadata))?.slot || freeSlot(side);
-  }
-
+  // To the other side, wherever it fits: the server chooses the slot (0), as it alone knows which things are alike.
   function send(n, from = at) {
     const item = itemAt(from.side, from.slot);
     const side = otherSide(from.side);
     if (!item || !data[side]) return;
-    const slot = landing(side, item);
-    if (slot) move({ ...from }, { side, slot }, n, false);
+    if (freeSlot(side) || inv(side).items.some((i) => i.name === item.name)) move({ ...from }, { side, slot: 0 }, n, false);
     else { error = t('inventory_no_room', { label: text(inv(side).label) }); drawDetails(); }
   }
 
@@ -432,7 +443,9 @@
     const slot = el?.closest?.('[data-slot]');
     if (slot) return { side: slot.dataset.side, slot: Number(slot.dataset.slot), el: slot };
     const tray = el?.closest?.('.tray');
-    return tray ? { side: tray.dataset.side, slot: 0, el: tray } : null;
+    if (tray) return { side: tray.dataset.side, slot: 0, el: tray };
+    // Let go of outside of everything: on the ground.
+    return data.drop && drag.side === 'player' && !(el && details.contains(el)) ? { side: 'ground', slot: 0, el: root } : null;
   }
 
   function endDrag() {
@@ -463,7 +476,7 @@
       drag.over = over;
     }
     // Near the top or bottom of a long tray: scroll it.
-    const grid = over && trays[over.side].grid;
+    const grid = over && trays[over.side]?.grid;
     if (grid) {
       const box = grid.getBoundingClientRect();
       if (e.clientY < box.top + 24) grid.scrollTop -= 12;
@@ -482,7 +495,8 @@
     window.addEventListener('click', swallow, { capture: true });
     setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
     if (!over) return;
-    if (over.slot) move({ side, slot }, over, count, true);
+    if (over.side === 'ground') drop(count, slot);
+    else if (over.slot) move({ side, slot }, over, count, true);
     else if (over.side !== side) send(count, { side, slot });
   });
   window.addEventListener('pointercancel', endDrag);
@@ -523,24 +537,36 @@
     return walk(act);
   }
 
-  // Slots sit in rows of five, the trays stand side by side, and the card is below.
+  // Slots sit in rows. The trays stand side by side with the card below, or one over the other with it beside them.
   function walk(act) {
     const total = inv(at.side).slots;
-    const column = (at.slot - 1) % COLUMNS;
+    const row = columns();
+    const column = (at.slot - 1) % row;
     let { side, slot } = at;
     if (act === 'left') {
       if (column > 0) slot -= 1;
-      else if (side === 'other') { side = 'player'; slot = across('other', 'player', COLUMNS - 1); }
+      else if (together()) { if (layout() === 'stacked' && !carry) focusActions(); return true; }
+      else if (side === 'other') { side = 'player'; slot = across('other', 'player', row - 1); }
     } else if (act === 'right') {
-      if (column < COLUMNS - 1 && slot < total) slot += 1;
+      if (column < row - 1 && slot < total) slot += 1;
+      else if (together()) { if (layout() === 'belt' && !carry) focusActions(); return true; }
       else if (side === 'player' && data.other) { side = 'other'; slot = across('player', 'other', 0); }
-    } else if (act === 'up') slot -= COLUMNS;
-    else if (act === 'down') {
-      slot += COLUMNS;
-      if (slot > total && !carry) { focusActions(); return true; }
+    } else if (act === 'up') {
+      slot -= row;
+      if (slot < 1 && together() && side === 'player' && data.other) {
+        // Into the lowest row of the container that is in sight: it may be scrolled.
+        side = 'other';
+        const end = trays.other.grid.getBoundingClientRect().bottom;
+        slot = Math.min(column + 1, data.other.slots);
+        while (slot + row <= data.other.slots && trays.other.slots[slot + row - 1].getBoundingClientRect().bottom <= end) slot += row;
+      }
+    } else if (act === 'down') {
+      slot += row;
+      if (slot > total && together() && side === 'other') { side = 'player'; slot = Math.min(column + 1, data.player.slots); }
+      else if (slot > total && !carry) { focusActions(); return true; }
     }
-    else if (act === 'page_up') slot = Math.max(column + 1, slot - COLUMNS * 5);
-    else if (act === 'page_down') slot = Math.min(total, slot + COLUMNS * 5);
+    else if (act === 'page_up') slot = Math.max(column + 1, slot - row * 5);
+    else if (act === 'page_down') slot = Math.min(total, slot + row * 5);
     else if (act === 'home') slot = 1;
     else if (act === 'end') slot = total;
     else return false;
@@ -555,7 +581,7 @@
     let best = 1;
     let off = Infinity;
     trays[to].slots.forEach((el, i) => {
-      if (i % COLUMNS !== column) return;
+      if (i % columns() !== column) return;
       const d = Math.abs(el.getBoundingClientRect().top - y);
       if (d < off) { off = d; best = i + 1; }
     });
@@ -568,7 +594,7 @@
     if (UI.isKey(key, 'inventory')) { close(); return true; }
     if (carry || panel) return false;
     const { main, minor } = actions();
-    const hit = [...main, ...minor].find(([name]) => ['use', 'send', 'split', 'give'].includes(name) && is(name));
+    const hit = [...main, ...minor].find(([name]) => ['use', 'send', 'split', 'give', 'drop'].includes(name) && is(name));
     if (!hit) return false;
     hit[3]();
     return true;
@@ -612,7 +638,11 @@
       slots: Math.max(0, Math.min(500, Math.round(number(box.slots)))),
       weight: number(box.weight),
       maxWeight: number(box.maxWeight),
-      items: list(box.items).map((i) => ({ ...i, slot: number(i.slot), count: number(i.count, 1), weight: number(i.weight) })),
+      // `weight` comes for the whole stack; here it is that of one.
+      items: list(box.items).map((i) => {
+        const count = Math.max(1, number(i.count, 1));
+        return { ...i, slot: number(i.slot), count, weight: number(i.weight) / count };
+      }),
     };
   }
 
@@ -623,7 +653,7 @@
     const other = read(message.other);
     const fresh = !layer.open || String(data?.other?.id) !== String(other?.id) || !!data?.other !== !!other;
     const before = chosen();
-    data = { player, other, nearby: list(message.nearby) };
+    data = { player, other, nearby: list(message.nearby), drop: message.drop === true };
     if (fresh) {
       endDrag();
       carry = null;
@@ -636,6 +666,8 @@
       details = h('aside', { class: 'details frame' });
       root.replaceChildren(...[trays.player.el, trays.other?.el, details].filter(Boolean));
     } else {
+      // The server said no: back to where it still is.
+      if (asked && !itemAt(at.side, at.slot) && itemAt(asked.side, asked.slot)) at = asked;
       if (carry) {
         const held = itemAt(carry.side, carry.slot);
         if (!held) carry = null;
@@ -647,6 +679,7 @@
       if (panel) amount = Math.max(1, Math.min(amount, chosen().count - (panel === 'split' ? 1 : 0)));
       if (panel === 'split' && chosen().count < 2) panel = '';
     }
+    asked = null;
     drawAll();
     if (fresh) { if (layer.open) focusSlot(); else layer.show(); }
     fitNames();

@@ -137,6 +137,32 @@ case("places: their icon takes the colour asked for, and what has no pin is neve
 	end
 end)
 
+case("what lies on the ground: a prompt next to it, and nothing in the world", function()
+	HOST.server("xel:client:places", {})
+	HOST.wait(1.2)
+	local marks, labels = 0, 0
+	for _ in HOST.marker do marks += 1 end
+	for _ in HOST.labels or {} do labels += 1 end
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	HOST.server("xel:client:drops", {
+		{ id = 4, x = 101, y = 50, z = 10, prompt = "Pick up: Water ×2" },
+		{ id = 5, x = 103, y = 50, z = 10, prompt = "Look through 3 things" },
+	})
+	HOST.wait(0.6)
+	eq(HOST.shown("prompt").text, "Pick up: Water ×2")
+	for _ in HOST.marker do marks -= 1 end
+	for _ in HOST.labels or {} do labels -= 1 end
+	eq(marks, 0, "a mark") eq(labels, 0, "a text")
+	HOST.press("e")
+	eq(HOST.last("xel:drop:take")[1], 4)
+	HOST.server("xel:client:drops", { { id = 5, x = 103, y = 50, z = 10, prompt = "Look through 2 things" } })
+	HOST.wait(0.6)
+	eq(HOST.shown("prompt").visible, false, "from too far")
+	HOST.pos = { x = 102, y = 50, z = 10 } HOST.wait(0.6)
+	eq(HOST.shown("prompt").text, "Look through 2 things")
+	HOST.server("xel:client:drops", "x") HOST.wait(0.6) eq(HOST.shown("prompt").visible, false)
+end)
+
 case("blips of the staff: on the map wherever they are, never a prompt or a mark on the ground", function()
 	local settings = table.clone(INIT)
 	settings.blips = { enabled = true, max = 2, style = "icon" }

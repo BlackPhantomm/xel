@@ -296,6 +296,17 @@ function Places.nearest(type_: string, pos)
 	return best and public(best), least
 end
 
+-- Whether a spot is a place's own: something lying there would take its prompt away from everyone.
+function Places.at(pos): boolean
+	for _, p in all do
+		local t = Places.types[p.type]
+		if t and not t.hidden and not t.mapOnly and XEL.distance(p, pos) <= math.min(radius_of(p, t), 3) + 2 then
+			return true
+		end
+	end
+	return false
+end
+
 -- Whether a character may use it: places can be for one job or gang.
 local function allowed(p, c): boolean
 	if p.data.job and p.data.job ~= c.job.name then

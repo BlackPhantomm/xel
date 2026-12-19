@@ -13,11 +13,36 @@ What a character carries, and what is in shared containers.
 - Everything is decided on the server. The player's game only asks.
 
 A player opens it with the inventory key. There they can use an item, move it, split a stack, give it to
-someone within 5 metres, or destroy it. It doesn't open while they are down or in handcuffs.
+someone within 5 metres, drop it [on the ground](#on-the-ground), or destroy it. A weapon in their hand is put away by
+using it again. It doesn't open while they are down or in handcuffs, and closes when that happens to them.
 
 ![An inventory with a stash beside it](../images/inventory.jpg)
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
+
+## On the ground
+
+**Drop**, or a drag out of the window, puts things on the ground where the player stands. Nothing is drawn in the world:
+FasterMP has no way for a script to put an object there. Whoever stands next to them gets the prompt to pick them up.
+
+- Anyone can, with the key of places. One thing goes straight into their pockets; a pile of several opens
+  beside them, and two people can look through the same one.
+- What is dropped within a metre and a half of a pile goes onto it.
+- It is **not saved**: after 15 minutes, or when `xel_core` or the server restarts, it is gone.
+- Not from a vehicle, not in handcuffs, and not on a place that people use: it would take the place's prompt away.
+- A character has 8 piles around at most. Both numbers are [settings](configuration/main.md#inventory), and so is whether
+  there is any dropping at all.
+
+## Nothing twice
+
+- All of it is decided on the server, one change after the other. Two players who reach for the same thing at the same
+  moment: one has it.
+- Whatever goes from one inventory to another is counted before and after. If there were suddenly more or less, or if
+  something broke half way, both are put back as they were, and the console says so (`a move between … was undone`).
+- Something with a slot of its own, such as a weapon, has a number that nobody else's has. It is kept with it and never
+  sent to a game. When the same number turns up a second time, that copy is taken away, and the console names both places.
+- What is saved is always the state of one past moment. A server that is killed loses what lay on the ground, and the
+  last instant, but never has a thing in two places.
 
 ## In a script
 
@@ -30,7 +55,7 @@ Which items exist, and what using one does, is in [items](configuration/items.md
 | Containers | [`player:openStash`](server/player.md#openstash) |
 
 These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial` and
-`plate`. The others stay out of sight, but the player's game receives them.
+`plate`. The others never leave the server: a mark you put on an item is yours alone to read.
 
 ## Stashes
 
@@ -46,7 +71,9 @@ end)
 ```
 
 - Two players can have the same one open. Each sees what the other does.
-- Once someone is more than 8 metres from where they opened it, they can't move anything any more.
+- Once someone is more than 8 metres from where they opened it, it closes. So do someone's pockets, 8 metres from that
+  person. Staff who look into pockets with `/openinv` may do so from anywhere, but have to go there to move something.
+- Made smaller, a stash keeps what was beyond its new size: those things can be taken out, and nothing put in their place.
 - Give ids a prefix of your own (`"evidence:"`), so that two scripts don't share one by accident.
 - The id `"player:<citizen id>"` is someone's pockets: that is how a search works.
 

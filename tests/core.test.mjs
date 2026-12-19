@@ -134,6 +134,43 @@ await test('inventory: using, giving, destroying', async () => {
   ann.emit('xel:inv:close');
 });
 
+await test('dropping: on the ground, onto the same pile, picked up by whoever stands there', async () => {
+  const piles = p => p.events.findLast(e => e.name === 'xel:client:drops')?.args[0] ?? [];
+  const slot = (p, name, side = 'player') => p.inventory?.[side]?.items.find(i => i.name === name)?.slot;
+  const all = name => (ann.data.items[name] ?? 0) + (bob.data.items[name] ?? 0);
+  await s.run(`giveitem ${ann.id} rope 3`, /\+3 rope/);
+  await s.run(`giveitem ${ann.id} scrap 1`, /\+1 scrap/);
+  ann.emit('xel:inv:open');
+  await until('the ropes', () => slot(ann, 'rope') && ann.inventory.drop === true);
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  await until('bob sees it', () => piles(bob).length === 1 && /Rope$/.test(piles(bob)[0].prompt));
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  await until('two on one pile', () => piles(bob).length === 1 && /×2/.test(piles(bob)[0].prompt));
+  // One kind of thing: straight into the pockets, and only once.
+  const id = piles(bob)[0].id;
+  bob.emit('xel:drop:take', id);
+  ann.emit('xel:drop:take', id);
+  await until('bob has both', () => bob.data.items.rope === 2 && !piles(ann).length);
+  await sleep(500);
+  if (all('rope') !== 3) throw new Error('ropes: ' + all('rope'));
+  // Several: looked through.
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  ann.emit('xel:inv:drop', slot(ann, 'scrap'), 1);
+  await until('two things', () => /2 things/.test(piles(bob)[0]?.prompt));
+  bob.emit('xel:drop:take', piles(bob)[0].id);
+  await until('the pile', () => slot(bob, 'scrap', 'other'));
+  bob.emit('xel:inv:move', 'other', slot(bob, 'scrap', 'other'), 'player', 0, 1);
+  bob.emit('xel:inv:move', 'other', slot(bob, 'rope', 'other'), 'player', 0, 1);
+  await until('nothing left', () => !bob.inventory.other && !piles(bob).length && bob.data.items.scrap === 1);
+  // Nothing that isn't there.
+  for (const bad of [[77, 1], [slot(ann, 'phone'), 5], [slot(ann, 'phone'), -1], ['x', 1], [null, null]]) ann.emit('xel:inv:drop', ...bad);
+  for (const bad of [999, -1, 'x', null, id]) bob.emit('xel:drop:take', bad);
+  await sleep(500);
+  if (piles(bob).length || all('rope') !== 3 || ann.data.items.phone !== 1) throw new Error('something moved');
+  ann.emit('xel:inv:close');
+  bob.emit('xel:inv:close');
+});
+
 await test('weapons: given by item, and worthless without it', async () => {
   await s.run(`giveitem ${ann.id} pistol 1`, /\+1 pistol/);
   ann.emit('xel:inv:open');

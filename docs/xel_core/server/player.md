@@ -883,9 +883,9 @@ Who may open it is your business: anyone you call this for can.
 
 - `true`, or `nil` and a reason
 
-**Reasons:** `offline`, `not_found`, `same_person`
+**Reasons:** `offline`, `not_found`, `same_person`, `too_far`
 
-`offline` also for the pockets of someone who isn't there.
+`offline` also for the pockets of someone who isn't there, `too_far` for those of someone more than 8 metres away.
 
 **Example**
 

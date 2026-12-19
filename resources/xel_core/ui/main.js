@@ -22,6 +22,7 @@ const DEFAULT_STRINGS = {
   "key_give": "G",
   "key_send": "T",
   "key_destroy": "Del",
+  "key_drop": "D",
 
   "hud_cash": "Cash",
   "hud_bank": "Bank",
@@ -96,6 +97,7 @@ const DEFAULT_STRINGS = {
   "inventory_slot_empty": "Empty slot",
   "inventory_count": "Amount",
   "inventory_use": "Use",
+  "inventory_put_away": "Put away",
   "inventory_move": "Move",
   "inventory_place": "Put down",
   "inventory_moving": "Choose a slot for {label}.",
@@ -108,6 +110,9 @@ const DEFAULT_STRINGS = {
   "inventory_give": "Give",
   "inventory_give_to": "Give {n} to",
   "inventory_give_nobody": "Nobody is close enough. Stand next to the player and try again.",
+  "inventory_drop": "Drop",
+  "inventory_drop_do": "Drop {n}",
+  "inventory_drop_text": "It stays on the ground, for anyone to pick up.",
   "inventory_destroy": "Destroy",
   "inventory_destroy_text": "Destroyed items are gone for good.",
   "inventory_destroy_do": "Destroy {n}",
@@ -1017,6 +1022,7 @@ const UI = (() => {
       applyTheme(message.theme);
     }
     hudMode = ['always', 'off'].includes(message.hudMode) ? message.hudMode : 'auto';
+    document.documentElement.dataset.layout = ['sides', 'belt'].includes(message.inventoryLayout) ? message.inventoryLayout : 'stacked';
     // How far the player moved the game's HUD inwards (0 to 1, up to a tenth of the height), and how far
     // down our money starts where the game shows its own.
     const root = document.documentElement.style;
