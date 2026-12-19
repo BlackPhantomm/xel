@@ -146,11 +146,11 @@ await test('dropping: on the ground, onto the same pile, picked up by whoever st
   await until('bob sees it', () => piles(bob).length === 1 && /Rope$/.test(piles(bob)[0].prompt));
   ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
   await until('two on one pile', () => piles(bob).length === 1 && /×2/.test(piles(bob)[0].prompt));
-  // One kind of thing: straight into the pockets, and only once.
+  // One kind of thing: straight into the pockets, and only once. Two connections: either may be first.
   const id = piles(bob)[0].id;
   bob.emit('xel:drop:take', id);
   ann.emit('xel:drop:take', id);
-  await until('bob has both', () => bob.data.items.rope === 2 && !piles(ann).length);
+  await until('one of them has both', () => (bob.data.items.rope === 2 || ann.data.items.rope === 3) && !piles(ann).length && !piles(bob).length);
   await sleep(500);
   if (all('rope') !== 3) throw new Error('ropes: ' + all('rope'));
   // Several: looked through.
