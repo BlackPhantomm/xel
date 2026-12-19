@@ -32,8 +32,26 @@ end
 -- Marks
 ---------------------------------------------------------------------------
 
-local drawn, named = {}, {} -- ids of the marks on the ground and of the names over them
+local drawn, named = {}, {} -- ids of the marks on the ground and of the names over them (the platform's)
 local on_map = ""
+local paged = false -- xel_core's page has our names
+
+-- The mark at a point: what the job or the step says, else as at the server's places (xel_core's `markers`).
+-- nil for none.
+local SIZES = { small = 0.6, normal = 1, large = 1.8 } -- as xel_core's places: times the server's size
+local function mark_of(s, own)
+	local usual = type(XEL.shared.config.markers) == "table" and XEL.shared.config.markers or {}
+	own = type(own) == "table" and own or {}
+	local kind = own.kind or (usual.enabled == false and "none") or usual.kind or "cylinder"
+	if kind == "none" then
+		return nil
+	end
+	-- A point is where someone stood: the ground is a metre lower.
+	return {
+		x = s[1], y = s[2], z = s[3] - 0.95, kind = kind, colour = own.colour or usual.colour or "blue",
+		scale = math.clamp((tonumber(usual.scale) or 0.3) * (SIZES[own.size] or 1), 0.1, 10),
+	}
+end
 
 local function draw_map(list, title: string)
 	local key = title
@@ -74,20 +92,26 @@ local function draw()
 		return a.d < b.d
 	end)
 	draw_map(near, state and state.text or "")
-	local ground, names = {}, {}
+	local ground, names, words = {}, {}, {}
 	for i, n in near do
 		local s = n.spot
 		local id = `{s[1]},{s[2]},{s[3]}`
-		if can_mark and i <= GROUND and n.d < 70 then
-			-- A point is where someone stood: the ground is a metre lower.
-			local wide = not plan and state and not state.prompt and math.clamp(state.reach, 1, 10) or 1.2
-			if pcall(marker.set, id, { x = s[1], y = s[2], z = s[3] - 0.95, colour = "blue", scale = wide }) then
-				ground[id] = true
-			end
+		local spot = can_mark and i <= GROUND and n.d < 70 and mark_of(s, if plan then s[5] else state and state.mark)
+		if spot and pcall(marker.set, id, spot) then
+			ground[id] = true
 		end
 		local text = s[4] or (state and state.text)
-		if can_label and text and i <= NAMES and n.d < 45 and pcall(label.set, id, { x = s[1], y = s[2], z = s[3] + 0.6, text = cut(text, 64), range = plan and 45 or 20 }) then
-			names[id] = true
+		if text and i <= NAMES and n.d < 45 then
+			table.insert(words, { id = id, x = s[1], y = s[2], z = s[3] + 0.6, text = cut(text, 64), range = plan and 45 or 20 })
+		end
+	end
+	-- The names in XEL's own hand, on its page; the platform's when the page can't.
+	if core and (#words > 0 or paged) then
+		paged = call("xel_core", "worldLabels", "xel_farm", #words > 0 and words or false) == true
+	end
+	for _, w in if paged or not can_label then {} else words do
+		if pcall(label.set, w.id, { x = w.x, y = w.y, z = w.z, text = w.text, range = w.range }) then
+			names[w.id] = true
 		end
 	end
 	for id in drawn do
@@ -104,7 +128,7 @@ local function draw()
 end
 
 set_interval(1000, function()
-	if plan or state or next(drawn) or next(named) or on_map ~= "" then
+	if plan or state or next(drawn) or next(named) or paged or on_map ~= "" then
 		draw()
 	end
 end)

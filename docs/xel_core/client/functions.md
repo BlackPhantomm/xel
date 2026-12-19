@@ -75,6 +75,26 @@ more; `done` of `count` fills a bar; `seconds` counts down to nothing. Say it ag
 takes it away. It answers `false` when the player's game can't show the page: tell them another way. The time runs on the
 page, so the same values again change nothing.
 
+## Names over the world
+
+A text over a point of the world, in the hand of XEL's prompt rather than the platform's nameplates. A client script gives
+its list; XEL's page puts each one where the camera sees it, every frame:
+
+```lua
+set_interval(1000, function()
+	local shown = call("xel_core", "worldLabels", "my_job", { { x = 120, y = -40, z = 31, text = "Break the rock", range = 20 } })
+	if not shown then
+		-- No page, or no camera.get in this FasterMP: label.set draws it.
+	end
+end)
+```
+
+Each label is `{x, y, z, text, range?}`: `text` up to 64 characters, `range` in metres (20 by default, 50 at most), past
+which it is gone, fading over its last quarter. Give the name of your resource, and the list again at least every three
+seconds: if your script stops, they go by themselves. `false` takes them away at once. Up to 32 for a resource, 64 in all.
+They hide behind the camera, over the game's map and menus, and behind XEL's screens and `clearScreen`. It answers `true`
+when the page draws them. Needs FasterMP's `camera.get`.
+
 ## Functions
 
 ### isLoaded

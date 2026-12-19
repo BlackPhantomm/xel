@@ -174,5 +174,6 @@ function Registry.load()
 		accounts = { "cash", "bank", "dirty" },
 		keys = Config.keys,
 		theme = Config.theme, -- for other resources' pages to look the same
+		markers = Config.markers, -- and their marks on the ground
 	}
 end

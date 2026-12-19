@@ -197,6 +197,7 @@ local function state_of(round)
 		prompt = not kind.auto and PromptOf(step) or nil,
 		reach = kind.auto and step.radius or Config.reach,
 		spots = spots,
+		mark = Jobs.markOf(round.job, step),
 		car = round.object,
 	}
 end

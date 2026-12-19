@@ -23,15 +23,15 @@ local showing = {} -- player number -> the id of the job whose points they see
 
 local function plan_of(job)
 	local out = {}
-	local function add(list, name: string)
+	local function add(list, name: string, mark)
 		for i, s in list do
-			table.insert(out, { s[1], s[2], s[3], #list > 1 and `{name} {i}` or name })
+			table.insert(out, { s[1], s[2], s[3], #list > 1 and `{name} {i}` or name, mark })
 		end
 	end
-	add(job.start, Named("fields", "start"))
-	add(job.garage, Named("fields", "car"))
+	add(job.start, Named("fields", "start"), Jobs.markOf(job))
+	add(job.garage, Named("fields", "car"), Jobs.markOf(job))
 	for i, step in job.steps do
-		add(step.spots, `{i}. {StepName(step)}`)
+		add(step.spots, `{i}. {StepName(step)}`, Jobs.markOf(job, step))
 	end
 	return out
 end
@@ -264,7 +264,8 @@ local function form(player, title: string, specs, keys, current, names)
 		elseif f.type == "select" then
 			field.type, field.options = "select", {}
 			for i, o in f.options do
-				field.options[i] = { value = o, label = Named("options", o) }
+				local label = if o == "" and f.usual then Say(f.usual) else Named("options", o)
+				field.options[i] = { value = o, label = if MarkerUntried[o] then Say("untried", { label = label }) else label }
 			end
 		elseif f.type == "item" then
 			field.type, field.options = "select", item_options()
@@ -356,6 +357,7 @@ local LOOK = { "label", "prompt", "seconds", "gesture", "prop", "tool", "wear" }
 local WHERE = { "pick", "count", "map", "radius", "stock", "back" }
 local OWN = { "cargo", "item", "per", "into", "batch" }
 local PAY = { "pay", "perKm", "tip", "limit", "late", "damage", "level", "xp" }
+local MARK = { "marker", "markerColour", "markerSize" }
 
 -- Recipes have a form of their own: up to three things in, and three out.
 local RECIPE, RECIPE_KEYS, RECIPE_NAMES = {}, {}, {}
@@ -526,6 +528,7 @@ local function edit_step(player, id: string, index: number)
 			{ label = Say("points"), description = Say("pointsHelp"), right = tostring(#step.spots), icon = "pin", value = "points" },
 			{ label = Say("stepLook"), icon = "paper", value = LOOK },
 			{ label = Say("stepWhere"), icon = "split", value = WHERE },
+			{ label = Say("stepMark"), icon = "pin", value = MARK },
 		}
 		for _, key in { "items", "draw", "prices" } do
 			if specs[key] then
@@ -792,6 +795,7 @@ local FORMS = {
 	what = { "label", "about", "icon", "colour", "account", "bonus" },
 	rules = { "crew", "loops", "minutes", "cooldown", "levelXp", "levelMax", "levelPay" },
 	who = { "job", "grade", "company", "percent" },
+	marks = { "marker", "markerColour", "markerSize" },
 }
 
 local function switch(player, id: string)
@@ -834,6 +838,7 @@ local function edit_job(player, id: string): boolean?
 			{ label = Say("what"), icon = "paper", value = "what" },
 			{ label = Say("rules"), icon = "people", value = "rules" },
 			{ label = Say("who"), icon = "lock", value = "who" },
+			{ label = Say("marks"), description = Say("marksHelp"), icon = "pin", value = "marks" },
 			{ label = Say("car"), right = job.car ~= "" and job.carLabel or Say("none"), icon = "car", value = "car" },
 			{ label = Say("outfit"), icon = "shirt", value = "outfit" },
 			{ label = Say("goods"), right = tostring(#job.shop), icon = "shop", value = "goods" },

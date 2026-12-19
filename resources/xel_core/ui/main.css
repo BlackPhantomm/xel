@@ -522,6 +522,11 @@ body:has(#death:not([hidden])) #drive { visibility: hidden; }
 }
 body:has(.screen:not([hidden])) #prompt { visibility: hidden; }
 
+/* Names over points of the world: the prompt's text, where the point is. */
+#labels { position: fixed; inset: 0; overflow: hidden; color: var(--hud-text); pointer-events: none; }
+#labels .caps { position: absolute; left: 0; top: 0; padding: calc(var(--u) * 3); }
+body:has(.screen:not([hidden])) #labels { visibility: hidden; }
+
 /* ------------------------------------------------------------------ notifications: upwards from the mini-map */
 
 #notes {

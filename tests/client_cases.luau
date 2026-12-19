@@ -644,6 +644,67 @@ case("at the wheel: the page comes back with it, passengers by the setting, and 
 	HOST.wait(0.5)
 end)
 
+case("names over the world: the camera's projection", function()
+	local function near(a, b, what) if math.abs((a or 99) - b) > 1e-6 then error(`{what or "value"}: {tostring(a)} instead of {b}`, 2) end end
+	local P = WorldLabels.project
+	local cam = { x = 0, y = 0, z = 0, pitch = 0, heading = 0, fov = 90 }
+	local x, y, d = P(cam, { x = 0, y = 10, z = 0 })
+	near(x, 0, "ahead, x") near(y, 0, "ahead, y") near(d, 10, "ahead, distance")
+	x, y = P(cam, { x = 10, y = 10, z = 0 })
+	near(x, 1, "east while facing north: right, at the edge of a 90 degree height") near(y, 0)
+	x, y = P(cam, { x = 0, y = 10, z = 5 })
+	near(x, 0) near(y, 0.5, "up")
+	eq(P(cam, { x = 0, y = -10, z = 0 }), nil, "behind")
+	cam.heading = 90 -- west
+	x, y, d = P(cam, { x = -10, y = 0, z = 0 })
+	near(x, 0, "west ahead") near(d, 10)
+	near(P(cam, { x = -10, y = 10, z = 0 }), 1, "north is on the right when facing west")
+	cam.heading, cam.pitch = 0, 45
+	x, y = P(cam, { x = 0, y = 10, z = 0 })
+	near(y, -1, "looking up, what is level is lower")
+	cam.pitch, cam.fov = 0, 60
+	x = P(cam, { x = 10, y = 10, z = 0 })
+	near(x, 1 / math.tan(math.rad(30)), "narrower")
+	near(WorldLabels.alpha(10, 20), 1) near(WorldLabels.alpha(17.5, 20), 0.5, "fading") eq(WorldLabels.alpha(21, 20), 0, "too far")
+end)
+
+case("names over the world: given by another resource, placed each frame, gone when not said again", function()
+	local at = HOST.pos
+	eq(HOST.provided.worldLabels("job", { { x = at.x, y = at.y + 10, z = at.z, text = "Rock" } }), false, "no camera on this game: label.set then")
+	camera = { get = function() return HOST.camera end }
+	HOST.camera = { x = at.x, y = at.y, z = at.z, pitch = 0, heading = 0, fov = 90 }
+	eq(HOST.provided.worldLabels("job", { { x = at.x, y = at.y + 10, z = at.z, text = "Rock" }, { x = at.x + 10, y = at.y + 10, z = at.z, text = "Furnace", range = 40 } }), true)
+	HOST.wait(0.1)
+	local list = HOST.shown("worldLabels").list
+	eq(#list, 2) eq(list[1], "Furnace") eq(list[2], "Rock")
+	local p = HOST.shown("worldLabelsAt").at
+	eq(p[1], 1, "furnace x") eq(p[2], 0) eq(p[3], 1, "furnace seen")
+	eq(p[4], 0, "rock x") eq(p[6], 1, "rock seen")
+	local n = #HOST.page
+	HOST.frame() HOST.frame()
+	eq(#HOST.page, n, "nothing moved: nothing sent")
+	HOST.camera.heading = 180
+	HOST.wait(0.1)
+	p = HOST.shown("worldLabelsAt").at
+	eq(p[3], 0, "behind") eq(p[6], 0, "behind")
+	HOST.camera.heading = 0
+	HOST.map_open = true
+	HOST.wait(0.1)
+	eq(HOST.shown("worldLabelsAt").at[3], 0, "over the map")
+	HOST.map_open = false
+	HOST.wait(0.1)
+	eq(HOST.shown("worldLabelsAt").at[3], 1)
+	HOST.wait(3.5)
+	eq(#HOST.shown("worldLabels").list, 0, "not said again")
+	HOST.provided.worldLabels("job", { { x = at.x, y = at.y + 10, z = at.z, text = "Rock" } })
+	HOST.wait(0.1)
+	eq(#HOST.shown("worldLabels").list, 1)
+	HOST.provided.worldLabels("job", false)
+	HOST.wait(0.1)
+	eq(#HOST.shown("worldLabels").list, 0, "taken away")
+	camera = nil
+end)
+
 case("the browser restarts: everything on screen comes back", function()
 	HOST.server("xel:ui:menu", "lost", { title = "Lost", items = { { label = "x" } } })
 	emit("nui_unloaded")

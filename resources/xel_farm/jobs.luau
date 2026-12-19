@@ -7,6 +7,13 @@ local MOST_TEXT = 24000 -- bytes of a job as text
 
 Colours = { "white", "grey", "black", "blue", "green", "pink", "purple", "red", "teal", "yellow" }
 
+-- The mark on the ground at the points: "" is as usual (the server's marks of places for a job, the job's for a step).
+-- FasterMP lists more than were seen in the game: `untried` says which.
+MarkerKinds = { "", "cylinder", "chevron", "pink_cylinder", "none" }
+MarkerColours = { "", "red", "blue", "green", "yellow", "white", "orange", "purple", "pink", "black", "grey" }
+MarkerSizes = { "", "small", "normal", "large" }
+MarkerUntried = { pink_cylinder = true, orange = true, purple = true, pink = true, black = true, grey = true }
+
 -- type: text, number, check, select (one of `options`), item (a name of an item), job (a name of a job), hex, icon, or a
 -- function that checks the value itself.
 local function number(min: number, max: number, default: number, decimals: boolean?)
@@ -17,6 +24,14 @@ local function text(max: number, default: string?)
 end
 local function select(options, default: string)
 	return { type = "select", options = options, default = default }
+end
+-- `usual`: the word that names "" in the form.
+local function marks(usual: string)
+	return {
+		marker = { type = "select", options = MarkerKinds, default = "", usual = usual },
+		markerColour = { type = "select", options = MarkerColours, default = "", usual = usual },
+		markerSize = { type = "select", options = MarkerSizes, default = "", usual = usual },
+	}
 end
 
 local function finite(n: any, most: number): boolean
@@ -128,6 +143,9 @@ Fields = {
 	outfit = OUTFIT,
 	shop = list(8, { name = SOME, price = number(0, 100000, 10) }),
 }
+for key, f in marks("usualServer") do
+	Fields[key] = f
+end
 
 -- What a step can have, whatever its kind. Each kind says which ones it uses (steps.luau).
 StepFields = {
@@ -163,6 +181,19 @@ StepFields = {
 	item = ITEM,
 	prices = list(12, { name = SOME, min = number(0, 100000, 5), max = number(1, 100000, 10), drop = number(0, 50, 1, true), back = number(0, 1000, 2, true) }),
 }
+for key, f in marks("usualJob") do
+	StepFields[key] = f
+end
+
+-- The mark of a step's points as players' games want it: what the step says, else the job; nil where it is as usual.
+function Jobs.markOf(job, step)
+	local out = {}
+	for key, name in { marker = "kind", markerColour = "colour", markerSize = "size" } do
+		local value = step and step[key] ~= "" and step[key] or job[key]
+		out[name] = value ~= "" and value or nil
+	end
+	return out
+end
 
 local function check_text(value: any, max: number): string?
 	if type(value) ~= "string" or #value > max * 4 or value:find("%c") then

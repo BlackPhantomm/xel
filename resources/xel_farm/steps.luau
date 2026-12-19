@@ -11,7 +11,7 @@
 Kinds = {}
 KindOrder = { "go", "do", "gather", "turn", "load", "unload", "deliver", "sell" }
 
-local COMMON = { "label", "spots", "map", "pick", "count", "level", "xp", "pay", "perKm" }
+local COMMON = { "label", "spots", "map", "pick", "count", "level", "xp", "pay", "perKm", "marker", "markerColour", "markerSize" }
 local HAND = { "prompt", "seconds", "gesture", "prop", "tool", "wear" }
 
 local function fields(...)

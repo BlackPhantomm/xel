@@ -4,6 +4,14 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `xel_farm`: **Ground markers** in a job's menu of `/farm`, and **Ground marker** in a step's: a column, an arrow, a pink
+  column or none, a colour and a size, saved with the job. What is left as usual follows the core's `markers` (a small
+  blue column): the large column of before is gone. The names over the points are drawn by XEL's page in the hand of its
+  prompt; the platform's labels only without it.
+- Client: `call("xel_core", "worldLabels", name, list)` puts texts over points of the world, drawn by XEL's page and
+  placed from `camera.get` each frame ([names over the world](docs/xel_core/client/functions.md#names-over-the-world)).
+  `XEL.shared.config.markers` gives the server's marks of places to other resources.
+
 - Character list: Enter plays the character that shows, the one under the mouse or in focus, in one press (it played
   the one chosen before when the mouse pointed at another). `tests/page.test.mjs` tries the page in a browser.
 

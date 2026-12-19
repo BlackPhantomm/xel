@@ -190,6 +190,36 @@ await test('a round of it: where, the gesture, the pay, the end', async () => {
   await s.line(/FINISHED night_watch round 1 with 1/);
 });
 
+await test('ground markers: the job\'s, a step\'s own, sent with the work and with the points staff see', async () => {
+  ann.move(START); ann.ui = {};
+  ann.say('/farm');
+  await ann.choose('^Night watch');
+  await ann.choose('^Ground markers');
+  const form = await ann.fill({ marker: 'chevron', markerColour: 'red', markerSize: '' });
+  const kinds = form.def.fields.find(f => f.name === 'marker').options.map(o => o.label);
+  same(kinds, ['As at the server\'s places', 'Column', 'Arrow', 'Pink column (not seen in game yet)', 'None'], 'the kinds');
+  await ann.told(/^Saved/);
+  let from = ann.events.length;
+  await ann.choose('^Show its points');
+  const plan = (await ann.next('xel_farm:plan', a => a[0], 4000, from)).args[0];
+  const mark = Object.values(plan)[0][4];
+  same([mark.kind, mark.colour, mark.size], ['chevron', 'red', undefined], 'the start, as the job');
+  await ann.choose('^Hide its points');
+  await ann.choose('^Steps'); await ann.choose('^1\\. Check the door'); await ann.choose('^Ground marker');
+  const own = await ann.fill({ marker: '', markerColour: '', markerSize: 'large' });
+  same(own.def.fields.find(f => f.name === 'marker').options[0].label, 'As the job\'s', 'a step\'s usual');
+  await ann.shut();
+  await begin(bob, 'Night watch');
+  const st = state(bob).mark;
+  same([st.kind, st.colour, st.size], ['chevron', 'red', 'large'], 'the step, over the job');
+  await quit(bob);
+  // Back as it was for the tests after this one.
+  ann.ui = {}; ann.say('/farm'); await ann.choose('^Night watch'); await ann.choose('^Ground markers');
+  await ann.fill({ marker: '', markerColour: '', markerSize: '' });
+  await ann.told(/^Saved/);
+  await ann.shut();
+});
+
 await test('too far, too early, walked off, in a row, with no round: nothing', async () => {
   bob.emit('xel_farm:use'); await sleep(300);
   await begin(bob, 'Night watch');
@@ -443,6 +473,7 @@ await test('a pasted job is looked at like anything from outside', async () => {
     [{ steps: [{ kind: 'nothing' }] }, 'steps.1.kind'], [{ steps: [{ ...step, pay: -1 }] }, 'steps.1.pay'], [{ steps: [{ ...step, pay: 1e12 }] }, 'steps.1.pay'],
     [{ steps: [{ ...step, gesture: 'a b' }] }, 'steps.1.gesture'], [{ steps: Array(21).fill(step) }, 'steps'], [{ shop: [{ name: 'fish', price: -1 }] }, 'shop'],
     [{ steps: [{ kind: 'sell', prices: [{ name: 'fish', min: 'x' }] }] }, 'steps.1.prices'], [{ outfit: { m: { items: ['hello'] } } }, 'outfit'],
+    [{ marker: 'beam' }, 'marker'], [{ markerColour: 'gold' }, 'markerColour'], [{ steps: [{ ...step, markerSize: 'huge' }] }, 'steps.1.markerSize'],
   ]) same(await bad('XELFARM1:' + JSON.stringify({ ...full, ...change })), where, JSON.stringify(change).slice(0, 80));
   // And what makes something out of nothing can't be switched on.
   const id = await make({ label: 'Free gold', steps: [{ kind: 'turn', recipes: [{ take: [], give: [{ name: 'goldbar', count: 1 }] }] }] }, false);
