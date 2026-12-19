@@ -41,12 +41,8 @@ local function ped_of(p, t): string?
 end
 
 -- The game's map icons (server/blips.luau): whether one stands on a pin, nil for a name it doesn't know.
-local icons = {}
-for _, b in Core.blips.list do
-	icons[b[1]] = b
-end
 function Places.onPin(icon: any): boolean?
-	local b = type(icon) == "string" and icons[icon]
+	local b = type(icon) == "string" and Core.blips.byName[icon]
 	if b then
 		return b[3]
 	end

@@ -107,6 +107,9 @@ end
 local function mark(p, style: string)
 	local cut = utf8.offset(p.label, 33)
 	local m = { x = p.x, y = p.y, z = p.z, kind = "after", label = p.label:sub(1, cut and cut - 1 or -1) }
+	if p.mapOnly then
+		style = "icon" -- chosen for its icon, and no race flag with a ring on the ground
+	end
 	if style == "race" then
 		m.kind = "start"
 	elseif style == "icon" and icons then

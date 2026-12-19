@@ -1,7 +1,8 @@
 -- Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
 -- The game's map icons, in the order of their pictures in ui/blips.webp. Each is
 -- {name, family, whether it stands on a pin, what it shows in English or ""}; the
--- families' names are the locales' "blip.family_<n>".
+-- families' names are the locales' "blip.family_<n>". byName has the same lines by their
+-- name: Core.blips.byName["blip_store_bar"], nil for an icon there isn't.
 Core.blips = {
 	families = 13,
 	list = {
@@ -1545,4 +1546,8 @@ Core.blips = {
 		{ "0xFEE672BE", 13, false, "" },
 		{ "0xFEF0EFCA", 13, false, "" },
 	},
+	byName = {},
 }
+for _, b in Core.blips.list do
+	Core.blips.byName[b[1]] = b
+end
