@@ -426,6 +426,7 @@ function Page.init()
 		keys = m.keys,
 		theme = m.theme,
 		hudMode = m.hudMode,
+		inventoryLayout = m.inventoryLayout,
 		hudShift = m.hudShift,
 		drive = m.drive,
 		safeZone = XEL.player and tonumber(XEL.player.metadata.hudZone) or 0,

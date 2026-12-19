@@ -796,4 +796,12 @@ case("a loading screen asks for quiet: the camera high above its place meanwhile
 	camera = nil
 end)
 
+case("where the inventory stands reaches the page", function()
+	local settings = table.clone(INIT)
+	settings.inventoryLayout = "belt"
+	HOST.server("xel:client:init", settings)
+	eq(HOST.shown("init").inventoryLayout, "belt")
+	HOST.server("xel:client:init", INIT)
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)
