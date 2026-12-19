@@ -55,6 +55,10 @@ them from near; `false` brings them back.
 `xel:client:vehicle` with a table (`{fuel = 62}`) says what the server knows of the vehicle a player sits in: `odometer`
 comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows.
 
+`xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
+
+`xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
+
 `xel:client:init` has `language`, the core's `locale`.
 
 In the player's game, `call("xel_core", "loadingScreen", up, quiet, arrive)` is for a loading screen of another resource
@@ -65,10 +69,6 @@ camera waits that many metres (1000 at most) above its place while the screen is
 milliseconds (10000 at most), and the list waits out of sight until it is there; `false` cuts it short. The answer: `{joined, language,
 accent}`, `joined` true once the world was in sight since joining (the character list in its scene, or the character
 where they play).
-
-`xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
-
-`xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
 
 ## 4. The player mirror
 
