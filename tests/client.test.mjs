@@ -19,14 +19,19 @@ function load(resource, only, settings = '') {
 }
 const dir = mkdtempSync(join(tmpdir(), 'xelclient-'));
 let bad = 0;
-for (const [head, cases, resource, only, settings] of [
+// The client script the documentation gives for a loading screen of one's own: its names of the page's functions
+// are the test's, as they would be another resource's.
+const page = readFileSync(join(root, 'docs/addons/xel_loading.md'), 'utf8').replace(/\r/g, '');
+const example = `function EXAMPLE(SetNuiFocus, IsNuiFocused, SendNUIMessage, RegisterNUICallback, SetNuiVisible, SetNuiRect, call)\n${page.match(/```lua\n-- client\.luau\n([\s\S]*?)```/)[1]}\nend`;
+for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'client_cases.luau', 'xel_core'], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'sheets.luau', 'pieces.luau']],
-  ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music = "both", "", "" if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
+  ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
+  ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
 ]) {
   const file = join(dir, cases);
-  writeFileSync(file, [head, readFileSync(join(root, 'tests/client_host.luau'), 'utf8'), `resource = ${JSON.stringify(resource)}`, 'function LOAD()', load(resource, only, settings), 'end', readFileSync(join(root, 'tests', cases), 'utf8')].join('\n'));
+  writeFileSync(file, [head, readFileSync(join(root, 'tests/client_host.luau'), 'utf8'), `resource = ${JSON.stringify(resource)}`, 'function LOAD()', load(resource, only, settings), 'end', extra, readFileSync(join(root, 'tests', cases), 'utf8')].join('\n'));
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout);
   process.stderr.write(r.stderr);

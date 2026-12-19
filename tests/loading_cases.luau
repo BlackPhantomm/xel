@@ -256,13 +256,13 @@ case("the looks an owner sets reach the page; what makes no sense is the usual o
 	end
 	local open = opened({})
 	local look = open.look
-	eq(look.buttons, true) eq(look.bars, true) eq(look.logoSize, 1) eq(look.circleSize, 1) eq(look.waveHeight, 1) eq(look.pulse, 1)
+	eq(look.loadingLine, false) eq(look.buttons, true) eq(look.bars, true) eq(look.logoSize, 1) eq(look.circleSize, 1) eq(look.waveHeight, 1) eq(look.pulse, 1)
 	eq(look.circleColour, "#15162b") eq(#look.background, 3) eq(look.waveColours, nil, "waves of another colour than the accent") eq(open.alone, 1500)
 	HOST.route("close", {})
-	open = opened({ buttons = false, bars = false, logoSize = 1.5, circleSize = 0.8, waveHeight = 2, pulse = 0, circleColour = "#FF0000", background = { "#000000" },
+	open = opened({ loadingLine = true, buttons = false, bars = false, logoSize = 1.5, circleSize = 0.8, waveHeight = 2, pulse = 0, circleColour = "#FF0000", background = { "#000000" },
 		waveColours = { "#111111", "#222222", "#333333", "#444444" }, accent = "#00ff00", alone = 4 })
 	look = open.look
-	eq(look.buttons, false) eq(look.bars, false) eq(look.logoSize, 1.5) eq(look.circleSize, 0.8) eq(look.waveHeight, 2) eq(look.pulse, 0)
+	eq(look.loadingLine, true) eq(look.buttons, false) eq(look.bars, false) eq(look.logoSize, 1.5) eq(look.circleSize, 0.8) eq(look.waveHeight, 2) eq(look.pulse, 0)
 	eq(look.circleColour, "#FF0000") eq(#look.background, 1) eq(look.waveColours[4], "#444444") eq(open.accent, "#00ff00") eq(open.alone, 4000)
 	-- Its own accent stays when the server says another.
 	CORE = { joined = false, accent = "#ff93b2" }

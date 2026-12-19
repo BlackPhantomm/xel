@@ -54,11 +54,10 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
 
 /* The two corners at the bottom, on one line. */
 .status, .controls { position: absolute; bottom: calc(var(--u) * 40); display: flex; align-items: center; }
-.status { left: calc(var(--u) * 48); gap: calc(var(--u) * 10); font-size: calc(var(--u) * 15); letter-spacing: .2em; text-transform: uppercase; }
+.status { left: calc(var(--u) * 48); gap: calc(var(--u) * 10); font-size: calc(var(--u) * 15); letter-spacing: .2em; text-transform: uppercase; animation: arrive .6s ease-out both; }
 .controls { right: calc(var(--u) * 40); gap: calc(var(--u) * 6); }
 
 .dot { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; background: var(--accent); animation: beat 1.4s ease-in-out infinite; }
-@keyframes beat { 50% { opacity: .25; } }
 #screen.ready .dot { animation: none; }
 #status { opacity: .85; }
 #count { opacity: .5; font-variant-numeric: tabular-nums; }
@@ -120,6 +119,7 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
   background: #fff;
 }
 
+@keyframes beat { 50% { opacity: .25; } }
 /* Sound the game wouldn't start by itself: one click. */
 .hint {
   position: absolute;

@@ -96,6 +96,7 @@ local function opening()
 		logo = named(Config.logo, show_logo),
 		waves = Config.waves ~= false,
 		look = {
+			loadingLine = Config.loadingLine == true,
 			buttons = Config.buttons ~= false,
 			bars = Config.bars ~= false,
 			background = colours(Config.background, 1, 3, { "#343765", "#2b2d52", "#15162b" }),

@@ -62,15 +62,16 @@
     $('keep').innerHTML = ICONS.loop;
     $('keep').title = $('keep').ariaLabel = t('keep');
     $('keep').setAttribute('aria-pressed', String(keep));
+    $('corner').hidden = !ready && !line; // the logo says it loads
     $('status').textContent = ready ? t('ready') : t('loading');
+    screen.classList.toggle('ready', ready);
     $('count').textContent = ready && !keep && timer ? left : '';
     $('enter').hidden = !ready;
     $('hint').hidden = !blocked || paused || muted;
-    screen.classList.toggle('ready', ready);
   }
 
   // The song's waves round the logo, in the server's colour, as long as there are both.
-  let waves = null, waving = true, painted = false;
+  let waves = null, waving = true, painted = false, line = false;
   let shape = { radius: 0.262, reach: 0.115, pulse: 1 };
   const colours = ['#4a4d8f', '#c2557d', '#f29cbd', '#ffffff', '#15162b']; // the waves', then the circle's
 
@@ -89,6 +90,7 @@
     colours[4] = look.circleColour;
     painted = Array.isArray(look.waveColours);
     if (painted) colours.splice(0, 4, ...look.waveColours);
+    line = look.loadingLine === true;
     screen.classList.toggle('no-buttons', !look.buttons);
     screen.classList.toggle('no-bars', !look.bars);
   }

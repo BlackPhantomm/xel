@@ -7,12 +7,13 @@ It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
 
 ## What players see
 
-- The logo in the middle, XEL's or yours, over the clip if there is one. With a song, it stands in a circle with the
+- The logo in the middle, XEL's or yours, over the clip if there is one. XEL's is written letter by letter, as with a pen,
+  then its bar is drawn again and again while the game loads. With a song, it stands in a circle with the
   waves of the song around it, and moves to the bass; they rest while the song is paused or muted. Alone, without a clip or a song, it goes by itself a moment after
   the game is ready: there is nothing to stay for.
 - The clip, without its own sound, in a loop, and the song, in a loop.
-- Bottom left: **Loading**, then **Ready** and **Enter →** once the game is ready: the character list in its scene, or
-  the character where they play.
+- Bottom left: **Ready** and **Enter →**, once the game is ready: the character list in its scene, or the character
+  where they play. With `loadingLine = true`, a small **Loading** stands there until then.
 - Bottom right: pause and play (the clip and the song), mute, and the song's volume.
 - With a clip or a song, the screen stays until they press **Enter →**, so anyone can watch the whole clip.
 - Then they go in, in one shot: film bars close in, the clip dissolves into the world seen from above, and the camera
@@ -102,6 +103,7 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | `waves` | boolean | `true` | With a song: the logo in a circle, with the waves of the song around it. `false`: the logo as it is |
 | `video` | string | `""` | The clip, a file of the resource: `"media/clip.webm"`. `""`: none, or one in parts |
 | `music` | string | `""` | The song: `"media/song.ogg"`. `""`: none |
+| `loadingLine` | boolean | `false` | A small **Loading**, bottom left, until the game is ready |
 | `buttons` | boolean | `true` | Pause, mute and volume, bottom right. `false`: none; the keys still work |
 | `accent` | string | `nil` | The colour of the dot, the word Enter and the waves, `"#rrggbb"`. `nil`: the server's, from `xel_core` |
 | `background` | list | `{ "#343765", "#2b2d52", "#15162b" }` | Behind the logo where no clip plays, from the middle to the edges: one to three colours |
@@ -121,6 +123,152 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | `countdown` | number | `0` | With a clip or a song. `0`: the screen stays until they press Enter. More: it goes by itself that many seconds after the game is ready, unless they keep watching |
 | `most` | number | `120` | Seconds at most before **Enter** shows, even if the game hasn't said it is ready |
 | `Config.text` | table | | The words in the corner and the buttons' tooltips, by language |
+
+## Your own loading screen
+
+This screen is only the one XEL comes with. A server can have any other, made from nothing, as a resource of its own.
+
+Turn this one off first: in `resources/xel_loading/resource.toml`, `autostart = false`, then `stop xel_loading` in the
+server's window. Then make a folder, here `resources/my_loading/`, with three files. This is a whole loading screen:
+
+```toml
+description = "My loading screen"
+version = "1.0.0"
+client_scripts = ["client.luau"]
+ui_page = "index.html"
+files = ["index.html"]
+```
+
+```lua
+-- client.luau
+local up, there, ready, leaving = false, false, false, false
+local silent = 0 -- times in a row the page was asked if it is there, and didn't answer
+local since = now()
+
+-- Says to the core whether the screen is up. Its answer: {joined, language, accent}, or nil while it isn't running.
+local function tell(shown: boolean?)
+	local quiet, arrive = 300, nil -- the camera waits 300 metres up, where the street isn't heard
+	if leaving then
+		quiet, arrive = 0, 3000 -- and comes down in 3 seconds
+	end
+	local ok, answer = pcall(call, "xel_core", "loadingScreen", shown, quiet, arrive)
+	return if ok and type(answer) == "table" then answer else nil
+end
+
+local function finish()
+	if up then
+		up = false
+		SetNuiFocus(false, false)
+		SetNuiVisible(false)
+		tell(false) -- gone: the core takes the mouse back now
+	end
+end
+
+-- The resource started again in the middle of play: nothing to show.
+local first = tell(nil)
+if not (first and first.joined) then
+	up = true
+	SetNuiRect(0, 0, 1, 1, true) -- over the whole window, above every other page
+	SetNuiFocus(true, true)
+end
+
+-- The page answers that it is there.
+RegisterNUICallback("alive", function(_, cb)
+	cb({ ok = true })
+	there, silent = true, 0
+end)
+
+-- They want in.
+RegisterNUICallback("enter", function(_, cb)
+	cb({ ok = true })
+	if up and ready and not leaving then
+		leaving = true
+		tell(true)
+		set_timeout(3000, finish)
+	end
+end)
+
+set_interval(500, function()
+	if not up then
+		return
+	end
+	-- A page that never came, or broke, must not hold anyone: 20 seconds without a word and the screen goes.
+	silent += 1
+	if silent > 40 then
+		return finish()
+	end
+	SendNUIMessage({ action = "alive" })
+	-- Told at least every 3 seconds; and only once the page is there, so that the core keeps the mouse until then.
+	local answer = tell(there)
+	if not there or leaving then
+		return
+	end
+	if not ready and ((answer and answer.joined) or now() - since > 120) then
+		ready = true -- or after two minutes, whatever the core says
+		SendNUIMessage({ action = "ready" })
+	end
+	if not IsNuiFocused() then
+		SetNuiFocus(true, true) -- the console had it, for example
+	end
+end)
+```
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; background: #101020; transition: opacity 3s; }
+  body.gone { opacity: 0; }
+  button { font: 32px sans-serif; color: #fff; background: none; border: 0; }
+</style>
+<button id="enter" disabled>Loading</button>
+<script>
+  const post = route => fetch('/' + route, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: '{}',
+  });
+  const enter = document.getElementById('enter');
+  enter.addEventListener('click', () => {
+    document.body.classList.add('gone');
+    post('enter');
+  });
+  window.addEventListener('message', ({ data }) => {
+    if (data.action === 'alive') post('alive');
+    if (data.action === 'ready') {
+      enter.disabled = false;
+      enter.textContent = 'Enter';
+    }
+  });
+</script>
+```
+
+In the server's window: `refresh`, then `ensure my_loading`. It shows the next time you join.
+
+`call("xel_core", "loadingScreen", up, quiet, arrive)` is all there is between the two:
+
+| You give | What it says |
+|---|---|
+| `up` | `true`: the screen shows. Say it again at least every 3 seconds. `false`: it is gone, or not there yet. `nil`: you only ask |
+| `quiet` | Metres above the street the camera waits while the screen is up, 1000 at most. `0` or nothing: where it is |
+| `arrive` | With `quiet` at `0`, as the player goes in: the camera comes down in that many milliseconds, 10000 at most |
+
+It answers `{joined, language, accent}`, or nothing while the core isn't running in that game yet. `joined` turns `true`
+when the player can go in: the character list is in its scene, or the character where they play. `language` is the server's
+(`"en"`), `accent` its colour (`"#ff93b2"`).
+
+**The core does this for it:**
+
+- It leaves the mouse and the keyboard to your page while it is told `true`.
+- It keeps the camera up, then brings it down, with the character list out of sight until it is there.
+- Told nothing for 3 seconds, because your script stopped or failed, it takes the mouse and the camera back.
+
+**Your screen does the rest:**
+
+- It takes the mouse (`SetNuiFocus`), and gives it back when it goes.
+- It shows once a visit: `joined` already `true` when it starts means the player is in the middle of play.
+- It has a way out of its own. While your script goes on saying `true`, the core waits, even if the page is broken or empty.
+  No script sees a key while a page has them, so ask the page if it is there, as above, and go when it doesn't answer.
 
 ## Good to know
 

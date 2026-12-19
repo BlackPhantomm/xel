@@ -7,6 +7,7 @@ Config = {
 	-- WHAT SHOWS ------------------------------------------------------------------------------
 	show = "both", -- "logo": the logo, without the clip. "clip": the clip, without the logo. "both"
 	waves = true, -- the logo in a circle, with the waves of the song around it. false: the logo as it is
+	loadingLine = false, -- a small "Loading" bottom left too, until the game is ready. The logo says it already
 	buttons = true, -- pause, mute and volume, bottom right. false: none; the keys still work
 
 	-- Files of this folder that resource.toml's `files` lists too, or "" for none. The clip plays
@@ -49,7 +50,7 @@ Config = {
 -- What players read: the words in the corner, and the tooltips of the buttons.
 Config.text = {
 	en = {
-		loading = "Loading",
+		loading = "Loading", -- with loadingLine
 		ready = "Ready",
 		enter = "Enter",
 		keep = "Keep watching, in a loop", -- the loop button's tooltip
