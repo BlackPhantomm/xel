@@ -297,13 +297,13 @@ await test('/admin in parts: freeze, a message, the world, the staff log, other 
   await ann.choose('^/reports$');
   await ann.next('xel:client:run', l => l[0] === 'reports', 4000, mark);
   await nothing(ann);
-  // A kick, with what they are told.
-  const eve = await s.join('eve', at.bank);
-  await eve.hello(); await eve.create('Eve', 'Rook');
-  ann.say('/admin'); await ann.choose('^Players'); await ann.choose('^Eve'); await ann.choose('^Kick');
+  // A kick, with what they are told. Someone of their own: whoever joins under a name again has its characters.
+  const kim = await s.join('kim', at.bank);
+  await kim.hello(); await kim.create('Kim', 'Rook');
+  ann.say('/admin'); await ann.choose('^Players'); await ann.choose('^Kim'); await ann.choose('^Kick');
   await ann.fill({ reason: 'Read the rules' });
-  await until('eve to be kicked', () => eve.gone);
-  if (!/Read the rules/.test(eve.gone)) throw new Error('told: ' + eve.gone);
+  await until('kim to be kicked', () => kim.gone);
+  if (!/Read the rules/.test(kim.gone)) throw new Error('told: ' + kim.gone);
   await ann.told(/was kicked/);
   await nothing(ann);
 });
