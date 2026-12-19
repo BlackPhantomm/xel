@@ -66,8 +66,8 @@ What the impound asks, and where vehicles go when people leave, are
 - A vehicle is stored under the **name** of the garage. If you remove or rename a garage, what was in it can be
   taken out at any other one. So can a vehicle left in the garage of a job its owner has lost.
 - There is no delivery point any more: a dealership stores what it sells in a garage. The database made the old
-  `dealerdelivery` places garages (schema 6); one that had the name of a garage was removed, as it was that garage
-  already. Write `garage` for one in `config/places.luau`: the console says when there is one.
+  `dealerdelivery` places garages (schema 6); one that had the name of a garage got the next free
+  name, and the vehicles stored under its old name and its nearby spawn spot followed it. Write `garage` for one in `config/places.luau`: the console says when there is one.
 - A vehicle that was paid for at the impound comes out there at once. With several spots the player picks one, or
   **Leave it at** the garage; closing the menu takes the nearest free spot. With one spot, that one; with none, in
   front of them. If it can't come out (another one of theirs is in use, no room anywhere), it waits at the nearest

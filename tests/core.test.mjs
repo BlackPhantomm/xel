@@ -571,6 +571,11 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
         INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', 'docks', 'Docks delivery', 40, 5, 10, 0, '{}', 0);
         INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('garage', 'south', '', 60, 5, 10, 0, '{}', 0);
         INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', 'south', '', 65, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('garage', '1', '', 300, 5, 10, 0, '{"job":"police"}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', '1', '', 20, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('vehiclespawn', '1', '', 24, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 1', citizenid, '3d45e1e69ec09232', 'Tulip', '1', 'stored', 0 FROM xel_characters LIMIT 1;
+        INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 2', citizenid, '3d45e1e69ec09232', 'Tulip', 'south', 'stored', 0 FROM xel_characters LIMIT 1;
         UPDATE xel_meta SET value = '4' WHERE key = 'schema';`);
       db.close();
       await t.start();
@@ -578,9 +583,13 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
       await t.line(/now at schema 6/);
       await t.line(/XEL .* ready/);
       const disk = await t.disk();
-      // Delivery points are garages; one with a garage's name was that garage, and goes.
-      const kept = disk.all("SELECT type, name, label FROM xel_places WHERE name IN ('docks', 'south') ORDER BY name, type");
-      if (JSON.stringify(kept) !== JSON.stringify([{ type: 'garage', name: 'docks', label: 'Docks delivery' }, { type: 'garage', name: 'south', label: '' }])) throw new Error(JSON.stringify(kept));
+      // Delivery points are garages, none removed. One with an unrelated garage's name (names are counters) gets the
+      // next free one; its vehicles follow, and so does its spawn spot, nearer to it than to that garage.
+      const kept = disk.all("SELECT type, name, x FROM xel_places WHERE type IN ('garage', 'dealerdelivery', 'vehiclespawn') ORDER BY x");
+      const want = [['garage', '3', 20], ['vehiclespawn', '3', 24], ['garage', 'docks', 40], ['garage', 'south', 60], ['garage', '2', 65], ['garage', '1', 300]];
+      if (JSON.stringify(kept.map(r => [r.type, r.name, r.x])) !== JSON.stringify(want)) throw new Error(JSON.stringify(kept));
+      const cars = disk.all("SELECT plate, garage FROM xel_vehicles WHERE plate LIKE 'OLD %' ORDER BY plate").map(r => r.garage).join();
+      if (cars !== '3,2') throw new Error(cars);
       const job = disk.get("SELECT job FROM xel_characters").job;
       const money = disk.all("SELECT name, balance FROM xel_societies WHERE name IN ('dealer', 'cardealer')");
       const office = disk.get("SELECT data FROM xel_places WHERE name = 'cars'").data;

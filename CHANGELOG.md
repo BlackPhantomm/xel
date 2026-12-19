@@ -14,8 +14,8 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 
 - No more delivery points: a vehicle bought at a dealership is stored in a garage, the one the dealership's `garage`
   setting picks (a choice of the garages there are, in `/place`) or else the nearest one without a job, and the buyer is
-  told which. The database makes the old `dealerdelivery` places garages (schema 6), and removes one that had the name of
-  a garage, as it was that garage already. **One in `config/places.luau` must be written `garage`.** A place setting
+  told which. The database makes the old `dealerdelivery` places garages (schema 6), none removed: one that had a
+  garage's name gets the next free name, and its stored vehicles and nearby spawn spot follow it. **One in `config/places.luau` must be written `garage`.** A place setting
   whose help ends with a type in brackets, `"...: <garage>"`, is a choice of the places of that type.
 
 - The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
