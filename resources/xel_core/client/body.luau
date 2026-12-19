@@ -698,17 +698,6 @@ net.on("xel:client:spawn", function(where)
 	end)
 end)
 
--- Staff's /noclip: on, or off again. FasterMP flies the player (or the car they drive) where the camera
--- looks: W A S D, Space up, Ctrl down, Shift faster. Gone when the resource stops or they leave.
-net.on("xel:body:noclip", function(words)
-	if type(noclip) ~= "table" or type(noclip.set) ~= "function" then
-		return Page.notify({ text = tostring(words.none), type = "warning" })
-	end
-	local on = not noclip.on()
-	noclip.set(on)
-	Page.notify({ text = tostring(if on then words.on else words.off), type = "info" })
-end)
-
 -- `/startspot`: the server knows where they stand, not the way they face.
 net.on("xel:body:askHeading", function()
 	local self = me()

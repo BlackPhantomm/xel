@@ -5,7 +5,6 @@
 For FasterMP build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.
 
 - Hunger or thirst at zero hurts: `needs.hurt` percent of their health each minute (10 by default) until they collapse. `needs.deadly` is now `true` by default; `false` keeps the warnings only. **A server that wants the old way sets `deadly = false`.**
-- `/noclip` for staff (admin): fly through everything, again to land. Needs a FasterMP with noclip.
 - `xel_farm`: **Ground markers** in a job's menu of `/farm`, and **Ground marker** in a step's: a column, an arrow, a pink
   column or none, a colour and a size, saved with the job. What is left as usual follows the core's `markers` (a small
   blue column): the large column of before is gone. The names over the points are drawn by XEL's page in the hand of its
