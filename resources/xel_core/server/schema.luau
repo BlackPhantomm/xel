@@ -105,13 +105,67 @@ local STEPS = {
 			WHERE data LIKE '%"dealer"%']],
 	},
 	-- A dealership's delivery point ("dealerdelivery") was a garage where nothing could be stored: now it is
-	-- one. Vehicles are stored by the garage's name, so one that shares its name with a garage was that
-	-- garage already, and goes.
-	{
-		"DELETE FROM xel_places WHERE type = 'dealerdelivery' AND name IN (SELECT name FROM xel_places WHERE type = 'garage')",
-		"UPDATE xel_places SET type = 'garage' WHERE type = 'dealerdelivery'",
-	},
+	-- one. Its steps depend on what is there, so they are worked out first: see `deliveries`.
+	"deliveries",
 }
+
+-- Rows of a query, before the database is ready for anything else. Waits.
+local function rows_of(sql: string)
+	return XEL.await(function(resolve)
+		db.all(sql, {}, function(result, reason)
+			resolve(result, reason)
+		end)
+	end)
+end
+
+-- Every delivery point becomes a garage, none is removed. Names are counters of each type ("1", "2"), so one
+-- may have the name of an unrelated garage: it gets the next name no garage, delivery point or spawn spot has,
+-- the vehicles stored under its old name follow it, and so does a spawn spot of that name nearer to it than to
+-- the garage.
+local function deliveries()
+	local rows, reason = rows_of("SELECT id, type, name, x, y, z FROM xel_places WHERE type IN ('garage', 'dealerdelivery', 'vehiclespawn') ORDER BY id")
+	if not rows then
+		return nil, reason
+	end
+	local garages, spawns, taken, moved = {}, {}, {}, {}
+	for _, r in rows do
+		taken[r.name] = true
+		if r.type == "garage" then
+			garages[r.name] = r
+		elseif r.type == "vehiclespawn" then
+			spawns[r.name] = r
+		end
+	end
+	local function far(a, b): number
+		return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
+	end
+	local list = {}
+	for _, r in rows do
+		if r.type == "dealerdelivery" then
+			local other = garages[r.name]
+			if not other then
+				table.insert(list, { query = "UPDATE xel_places SET type = 'garage' WHERE id = ?", values = { r.id } })
+			else
+				local n = 1
+				while taken[tostring(n)] do
+					n += 1
+				end
+				local name = tostring(n)
+				taken[name] = true
+				table.insert(list, { query = "UPDATE xel_places SET type = 'garage', name = ? WHERE id = ?", values = { name, r.id } })
+				table.insert(list, { query = "UPDATE xel_vehicles SET garage = ? WHERE garage = ?", values = { name, r.name } })
+				local spawn = spawns[r.name]
+				if spawn and not moved[spawn.id] and far(spawn, r) < far(spawn, other) then
+					moved[spawn.id] = true
+					table.insert(list, { query = "UPDATE xel_places SET name = ? WHERE id = ?", values = { name, spawn.id } })
+				end
+				print(`database: delivery point "{r.name}" (place {r.id}) shares its name with garage {other.id}: it is garage "{name}" now`)
+			end
+		end
+	end
+	return list
+end
+local BUILT = { deliveries = deliveries }
 
 -- The steps are written for SQLite. On PostgreSQL its names for whole numbers and
 -- fractions are too small, and the journal numbers its lines in a column of its own.
@@ -143,8 +197,16 @@ function Core.migrate(): boolean
 	end
 	for step = version + 1, #STEPS do
 		local list = {}
-		for i, sql in STEPS[step] do
-			list[i] = for_this(sql)
+		local made = STEPS[step]
+		if type(made) == "string" then
+			made, reason = BUILT[made]()
+			if not made then
+				print(`database: step {step} failed, nothing was changed: {reason}`)
+				return false
+			end
+		end
+		for i, sql in made do
+			list[i] = if type(sql) == "string" then for_this(sql) else sql
 		end
 		table.insert(list, {
 			query = "INSERT INTO xel_meta(key, value) VALUES('schema', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
