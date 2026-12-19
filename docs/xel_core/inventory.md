@@ -78,6 +78,9 @@ must be running.
 
 On FasterMP build 193 or later, a weapon also leaves the hand when its item leaves the pockets, and when the player changes character.
 
+A character comes into the game with empty hands, after a rejoin too: the weapon items stay in the pockets, and using one
+takes it out again.
+
 The game hands out weapons by itself too. So the server looks at each hit:
 one made with a weapon that isn't in the attacker's pockets is cancelled
 ([`weapons.enforce`](configuration/main.md#weapons)). A thrown weapon still counts for two minutes after it

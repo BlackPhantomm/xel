@@ -28,10 +28,15 @@ net.on("xel:client:again", function()
 	hello()
 end)
 
+-- The game's own map or pause menu is up: the HUD keeps out of its way.
+local function overlay(): boolean
+	return type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen() == true
+end
+
 local function hud_from(p)
 	local self = me()
 	return {
-		visible = true,
+		visible = not overlay(),
 		id = self and self.id,
 		fullname = p.fullname,
 		job = p.job.label,
@@ -66,10 +71,10 @@ XEL.on("playerUnloaded", function()
 	Page.hud({ visible = false })
 end)
 
--- Out of the way of the game's own map and menus.
-set_interval(300, function()
+-- Out of the way of the game's own map and menus, from the frame they open (only a change is sent).
+on("tick", function()
 	if XEL.player then
-		Page.hud({ visible = not (type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen()) })
+		Page.hud({ visible = not overlay() })
 	end
 end)
 
@@ -83,7 +88,7 @@ end)
 
 on("tick", function()
 	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen() and not Page.clear()
-		and not (type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen())
+		and not overlay()
 	then
 		net.emit("xel:inv:open")
 	end

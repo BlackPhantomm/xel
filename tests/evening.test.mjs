@@ -420,7 +420,7 @@ await test('a boss sees the company money, and a call to 911 reaches its caller 
   await bob.next('xel:client:society', l => typeof l[0] !== 'number', 4000, mark);
 });
 
-await test('two characters never have the same name; weapons and needs are there again after coming back', async () => {
+await test('two characters never have the same name; needs are there again after coming back, and the hands are empty', async () => {
   const carl = await s.join('carl', at.bank);
   await carl.hello();
   carl.emit('xel:char:create', { firstname: 'bob', lastname: 'MOSS', dob: '1990-05-17', sex: 'm', nationality: 'American', model: 'casual' });
@@ -438,7 +438,12 @@ await test('two characters never have the same name; weapons and needs are there
   await until('the list', () => carl.characters && !carl.data);
   const mark = carl.events.length;
   await carl.select();
-  await carl.next('weapons:apply', () => true, 9000, mark);
+  await sleep(7000); // weapons were given back from 5 s after the spawn, one each 3 s
+  if (carl.events.slice(mark).some(x => x.event === 'weapons:apply')) throw new Error('a weapon put back in the hand');
+  carl.inventory = null; // the one seen before the logout
+  carl.emit('xel:inv:open');
+  const kept = await until('the pistol kept', () => carl.inventory?.player.items.find(i => i.name === 'pistol'));
+  if (kept.drawn) throw new Error('still marked as out');
   if (typeof carl.data.metadata.hunger !== 'number') throw new Error('no hunger kept');
   await carl.leave();
 });

@@ -59,7 +59,7 @@ function Weapons.equip(source: number, weapon: string)
 		end
 	end
 	net.emit(source, "weapons:apply", w.hash)
-	-- Remembered, so that it is there again after coming back.
+	-- Remembered, so that it is taken back when its item leaves the pockets or the character leaves.
 	local s = Core.sessions[source]
 	if s and s.character and not w.thrown then
 		local drawn = s.character.metadata.weapons
@@ -110,41 +110,20 @@ function Weapons.check(c)
 end
 
 -- The character leaves and the player stays: the next one starts with empty hands.
--- What was out is remembered, and comes back with them.
 function Weapons.leave(source: number, c)
 	if type(c.metadata.weapons) == "table" then
 		take_back(source, c.metadata.weapons)
 	end
 end
 
--- A character just came into the game: the weapons they had taken out, if they still
--- have them, one after the other (the platform hands out one at a time).
-function Weapons.restore(source: number, s)
+-- A character just came into the game: empty hands. The platform can only give a weapon
+-- by putting it in the hand, so none is given back; the items stay in the pockets, and
+-- using one takes it out again.
+function Weapons.restore(_source: number, s)
 	local c = s.character
-	local drawn = c and c.metadata.weapons
-	if type(drawn) ~= "table" or not platform_ready() then
-		return
-	end
-	local list, kept, lost = {}, {}, false
-	for weapon in drawn do
-		if Config.weaponHashes[weapon] and owns(c, weapon) then
-			table.insert(list, weapon)
-			kept[weapon] = true
-		else
-			lost = true
-		end
-	end
-	if lost then
-		Core.characters.setMeta(c, "weapons", kept)
-	end
-	table.sort(list)
-	for i, weapon in list do
-		set_timeout(2000 + i * 3000, function()
-			local p = player(source)
-			if Core.sessions[source] == s and s.character == c and owns(c, weapon) and p and type(p.car) ~= "table" then
-				net.emit(source, "weapons:apply", Config.weaponHashes[weapon].hash)
-			end
-		end)
+	if c and type(c.metadata.weapons) == "table" and next(c.metadata.weapons) then
+		Core.characters.setMeta(c, "weapons", {})
+		Core.inventory.refresh(c.inventory)
 	end
 end
 

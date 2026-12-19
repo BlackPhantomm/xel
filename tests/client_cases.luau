@@ -43,6 +43,21 @@ case("what comes before the page is ready is shown once it is", function()
 	eq(HOST.focus, true, "focus")
 end)
 
+case("the character list hears Enter, even when the page captures the keys and nothing is typed", function()
+	HOST.wait(0.5)
+	local function typed()
+		local m = HOST.page[#HOST.page]
+		return m.action == "typed" and m.free == nil and m or nil
+	end
+	local n = #HOST.page
+	HOST.press("enter")
+	eq(#HOST.page, n + 1, "Enter not handed")
+	eq(table.concat(typed().keys, " "), "accept")
+	-- Where the platform types it as well, it comes once.
+	HOST.typed = "\r" HOST.press("enter")
+	eq(typed().text, "\r") eq(#typed().keys, 0, "Enter handed twice")
+end)
+
 case("choosing a character: focus back to the game, HUD on, put in place", function()
 	HOST.route("characterSelect", { citizenid = "ABCD2345" })
 	eq(HOST.last("xel:char:select")[1], "ABCD2345")
@@ -67,9 +82,15 @@ case("the HUD gets only what changed", function()
 	eq(HOST.page[#HOST.page].bank, nil, "bank again")
 	HOST.server("xel:client:update", "metadata", { hunger = 80.2, thirst = 50 })
 	eq(#HOST.page, n + 1, "a fraction of hunger")
-	HOST.map_open = true HOST.wait(0.5)
+	HOST.map_open = true HOST.frame()
 	eq(HOST.shown("hud").visible, false, "over the map")
-	HOST.map_open = false HOST.wait(0.5)
+	-- Hunger going down while the map is up doesn't bring it back over it.
+	HOST.server("xel:client:update", "metadata", { hunger = 70, thirst = 50 })
+	HOST.wait(0.1)
+	for i = #HOST.page, 1, -1 do
+		if HOST.page[i].action == "hud" and HOST.page[i].visible ~= nil then eq(HOST.page[i].visible, false, "shown over the map") break end
+	end
+	HOST.map_open = false HOST.frame()
 	eq(HOST.shown("hud").visible, true)
 end)
 
