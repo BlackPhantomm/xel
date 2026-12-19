@@ -173,7 +173,8 @@ title of its own.
 player:input(def: FormDef): { [string]: any }?
 ```
 
-Waits. A form with one or more fields.
+Waits. A form with one or more fields. A form taller than the screen scrolls between its title and its buttons, which
+stay in sight: with the mouse wheel, and with the arrows or the controller, which go field by field.
 
 **Parameters**
 

@@ -138,10 +138,21 @@
     key(action, el) {
       if (action === 'back') { closeDialog(); return true; }
       if (action === 'accept' && el && !el.matches('button')) { submit(); return true; } // a field, or a list
+      if ((action === 'up' || action === 'down') && el) return walkForm(action === 'down' ? 1 : -1, el);
       return false;
     },
     focus: () => UI.focus(form?.fields[0]?.stop ?? root.querySelector('.button')),
   });
+
+  // A long form scrolls, and what is out of sight is still below: up and down go field by field in their order,
+  // from the last one to the buttons and back. The focus brings each into sight.
+  function walkForm(by, el) {
+    const fields = UI.stops(root.querySelector('.body') ?? root);
+    const at = fields.indexOf(el);
+    if (at < 0) return by < 0 && !!fields.length && UI.focus(fields[fields.length - 1]); // from the buttons
+    const next = fields[at + by];
+    return next ? UI.focus(next) : false; // past the last field: to the buttons, as before
+  }
 
   UI.handlers.dialog = (message) => {
     if (!message.open) {

@@ -10,6 +10,8 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   the staff stand, facing their way, up to 30 metres off (setting `pedAt`); they move and turn with the place.
 - `/place`: **Duplicate here** in each place's menu puts a copy where the staff stand and face, with its label and every
   setting; the short name is the next free number. The menu stays open, to walk to the next fuel pump and choose it again.
+- A form taller than the screen (the `/place` form of a casino table) scrolls between its title and its buttons, which stay
+  in sight: mouse wheel, arrows and controller go field by field. `?demo=longform` shows one.
 - The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
   meanwhile no longer brings it back over them.
 - A character comes into the game with empty hands: a weapon taken out before (a fishing rod too) is no longer put back in
