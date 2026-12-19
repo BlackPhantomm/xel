@@ -930,6 +930,27 @@ const UI = (() => {
     prompt.replaceChildren(h('span', { class: 'caps outlined' }, text(message.text)), ...(key ? [h('kbd', {}, key)] : []));
   };
 
+  // ---------------------------------------------------------------- names over the world
+
+  // The text of the prompt, standing over points of the world. `worldLabels` gives the texts, `worldLabelsAt` three
+  // numbers for each, as often as thirty times a second: from the middle of the screen in half-heights, right and up,
+  // and how solid (0: not shown).
+  const labels = document.getElementById('labels');
+  handlers.worldLabels = (message) => {
+    const list = Array.isArray(message.list) ? message.list : [];
+    labels.replaceChildren(...list.map(t => h('span', { class: 'caps outlined', style: 'opacity: 0' }, text(t))));
+  };
+  handlers.worldLabelsAt = (message) => {
+    const at = Array.isArray(message.at) ? message.at : [];
+    const half = window.innerHeight / 2, middle = window.innerWidth / 2;
+    [...labels.children].forEach((el, i) => {
+      const [x, y, a] = [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]].map(Number);
+      const shown = a > 0 && Number.isFinite(x) && Number.isFinite(y);
+      el.style.opacity = shown ? String(Math.min(a, 1)) : '0';
+      if (shown) el.style.transform = `translate(${(middle + x * half).toFixed(1)}px, ${(half - y * half).toFixed(1)}px) translate(-50%, -100%)`;
+    });
+  };
+
   // ---------------------------------------------------------------- progress
 
   // It takes no focus: the player goes on playing, and the Luau side listens for the cancel key. The page

@@ -107,6 +107,8 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
 | `task` | `open, title, text?, note?, done?, count?, seconds?`: the work in hand of another resource, under the money |
+| `worldLabels` | `list` (texts): the names over points of the world, in this order. Sent again when it changes |
+| `worldLabelsAt` | `at`: three numbers for each of `list`, up to thirty times a second and only when they change: from the middle of the screen in half-heights, right and up, then how solid from 0 to 1 (0: not shown) |
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |

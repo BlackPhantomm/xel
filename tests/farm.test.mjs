@@ -45,6 +45,8 @@ local function go(name, fn)
 end
 go("t_give", function(w) return tostring(XEL.getPlayer(tonumber(w[1])):addItem(w[2], tonumber(w[3]))) end)
 go("t_society", function(w) return tostring(XEL.society.balance(w[1])) end)
+go("t_job", function(w) return tostring(XEL.getPlayer(tonumber(w[1])):setJob(w[2], tonumber(w[3]) or 0)) end)
+go("t_duty", function(w) return tostring(XEL.getPlayer(tonumber(w[1])):setDuty(w[2] == "on")) end)
 go("t_deal", function(w)
 	local ok, why = XEL.getPlayer(tonumber(w[1])):exchange(json.decode(table.concat(w, " ", 2)), "Test")
 	return tostring(ok) .. " " .. tostring(why)
@@ -190,6 +192,52 @@ await test('a round of it: where, the gesture, the pay, the end', async () => {
   await s.line(/FINISHED night_watch round 1 with 1/);
 });
 
+await test('ground markers: the job\'s, a step\'s own, sent with the work and with the points staff see', async () => {
+  ann.move(START); ann.ui = {};
+  ann.say('/farm');
+  await ann.choose('^Night watch');
+  await ann.choose('^Ground markers');
+  const form = await ann.fill({ marker: 'chevron', markerColour: 'red', markerSize: '' });
+  const kinds = form.def.fields.find(f => f.name === 'marker').options.map(o => o.label);
+  same(kinds, ['As at the server\'s places', 'Column', 'Arrow', 'Pink column (not seen in game yet)', 'None'], 'the kinds');
+  await ann.told(/^Saved/);
+  let from = ann.events.length;
+  await ann.choose('^Show its points');
+  const plan = (await ann.next('xel_farm:plan', a => a[0], 4000, from)).args[0];
+  // The start has the mark of its place on the map: none of the job's on top of it.
+  same(Object.values(plan)[0][4], false, 'the start');
+  const mark = Object.values(plan).find(p => p[3] === '1. Check the door 1')[4];
+  same([mark.kind, mark.colour, mark.size], ['chevron', 'red', undefined], 'a point, as the job');
+  await ann.choose('^Hide its points');
+  await ann.choose('^Steps'); await ann.choose('^1\\. Check the door'); await ann.choose('^Ground marker');
+  const own = await ann.fill({ marker: '', markerColour: '', markerSize: 'large' });
+  same(own.def.fields.find(f => f.name === 'marker').options[0].label, 'As the job\'s', 'a step\'s usual');
+  from = ann.events.length;
+  await ann.shut();
+  await ann.next('xel_farm:plan', a => !a[0], 4000, from); // the points of a job go with /farm
+  const others = ann.events.length;
+  await begin(bob, 'Night watch');
+  const st = state(bob).mark;
+  same([st.kind, st.colour, st.size], ['chevron', 'red', 'large'], 'the step, over the job');
+  await sleep(500);
+  if (ann.events.slice(others).some(e => /^xel_farm:(state|plan)$/.test(e.name))) throw new Error('someone not in the round got its points');
+  await quit(bob);
+  // Back as it was for the tests after this one.
+  ann.ui = {}; ann.say('/farm'); await ann.choose('^Night watch'); await ann.choose('^Ground markers');
+  await ann.fill({ marker: '', markerColour: '', markerSize: '' });
+  await ann.told(/^Saved/);
+  await ann.shut();
+});
+
+await test('one mark a point: none of the job\'s where its place on the map has one', async () => {
+  await make({ label: 'Stand here', steps: [{ kind: 'do', label: 'Wait', prompt: 'Wait', seconds: 1 }] });
+  await begin(bob, 'Stand here');
+  const spots = spotsOf(bob);
+  same(spots.length, 1, 'points');
+  same([spots[0].slice(0, 3), spots[0][4]], [START, false], 'the start, marked by its place');
+  await quit(bob);
+});
+
 await test('too far, too early, walked off, in a row, with no round: nothing', async () => {
   bob.emit('xel_farm:use'); await sleep(300);
   await begin(bob, 'Night watch');
@@ -313,6 +361,9 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   await until('the round', () => state(bob) && state(ann));
   await until('the deposit', () => cash(bob) === before[1] - 200);
   const car = await until('the vehicle', () => carOf(bob));
+  // On the map of the crew, and nobody else's: it is sent to them only.
+  for (const p of [bob, ann]) await until(`the vehicle on ${p.name}'s map`, () => p.events.some(e => e.name === 'xel_farm:carAt' && typeof e.args[0]?.x === 'number'));
+  same(state(bob).carLabel, 'Tulip', 'its name on the map');
   // The server can't see where an object is: the vehicle is where someone sat in it last.
   const sit = (p, on) => p.order({ do: 'seat', object: on ? car.id : 0, seat: -1, model: car.model });
   sit(bob, true);
@@ -384,6 +435,28 @@ await test('changed in the middle: told, deposit back, over', async () => {
   await until('its place to be back', () => bob.places.some(p => p.label === 'Moving'));
 });
 
+await test('a job of a company: off duty or out of it, out of its round; deposit back, vehicle gone', async () => {
+  const id = await make({ label: 'Patrol', job: 'police', car: '3d45e1e69ec09232', deposit: 100, steps: [{ kind: 'do', seconds: 1, pay: 10, spots: [[5, 0, 10]] }] });
+  await s.run(`t_job ${bob.id} police 0`, /t_job: true/);
+  await s.run(`t_duty ${bob.id} on`, /t_duty: true/);
+  for (const [why, how] of [['off duty', `t_duty ${bob.id} off`], ['another job', `t_job ${bob.id} unemployed 0`]]) {
+    const had = cash(bob);
+    await begin(bob, 'Patrol');
+    await until('the deposit', () => cash(bob) === had - 100);
+    const car = await until('the vehicle', () => carOf(bob));
+    const from = bob.events.length;
+    await s.run(how, /: true/);
+    await bob.told(/Not on duty for it any more/, from);
+    await until(`${why}: no round`, () => state(bob) === null);
+    await until(`${why}: the deposit back`, () => cash(bob) === had);
+    await until(`${why}: the vehicle gone`, () => !bob.objects.has(car.id), 10000);
+    await s.run(`t_job ${bob.id} police 0`, /t_job: true/);
+    await s.run(`t_duty ${bob.id} on`, /t_duty: true/);
+  }
+  await s.run(`t_job ${bob.id} unemployed 0`, /t_job: true/);
+  await s.run(`farm off ${id}`, /is off/);
+});
+
 await test('gone in the middle, and a killed server: the deposit comes back, once', async () => {
   const had = cash(bob);
   await begin(bob, 'Moving');
@@ -443,6 +516,7 @@ await test('a pasted job is looked at like anything from outside', async () => {
     [{ steps: [{ kind: 'nothing' }] }, 'steps.1.kind'], [{ steps: [{ ...step, pay: -1 }] }, 'steps.1.pay'], [{ steps: [{ ...step, pay: 1e12 }] }, 'steps.1.pay'],
     [{ steps: [{ ...step, gesture: 'a b' }] }, 'steps.1.gesture'], [{ steps: Array(21).fill(step) }, 'steps'], [{ shop: [{ name: 'fish', price: -1 }] }, 'shop'],
     [{ steps: [{ kind: 'sell', prices: [{ name: 'fish', min: 'x' }] }] }, 'steps.1.prices'], [{ outfit: { m: { items: ['hello'] } } }, 'outfit'],
+    [{ marker: 'beam' }, 'marker'], [{ markerColour: 'gold' }, 'markerColour'], [{ steps: [{ ...step, markerSize: 'huge' }] }, 'steps.1.markerSize'],
   ]) same(await bad('XELFARM1:' + JSON.stringify({ ...full, ...change })), where, JSON.stringify(change).slice(0, 80));
   // And what makes something out of nothing can't be switched on.
   const id = await make({ label: 'Free gold', steps: [{ kind: 'turn', recipes: [{ take: [], give: [{ name: 'goldbar', count: 1 }] }] }] }, false);

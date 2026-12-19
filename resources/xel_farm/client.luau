@@ -32,11 +32,32 @@ end
 -- Marks
 ---------------------------------------------------------------------------
 
-local drawn, named = {}, {} -- ids of the marks on the ground and of the names over them
+local drawn, named = {}, {} -- ids of the marks on the ground and of the names over them (the platform's)
 local on_map = ""
+local paged = false -- xel_core's page has our names
+
+-- The mark at a point: what the job or the step says, else as at the server's places (xel_core's `markers`).
+-- nil for none.
+local SIZES = { small = 0.6, normal = 1, large = 1.8 } -- as xel_core's places: times the server's size
+local function mark_of(s, own)
+	local usual = type(XEL.shared.config.markers) == "table" and XEL.shared.config.markers or {}
+	own = type(own) == "table" and own or {}
+	local kind = own.kind or (usual.enabled == false and "none") or usual.kind or "cylinder"
+	if kind == "none" then
+		return nil
+	end
+	-- A point is where someone stood: the ground is a metre lower.
+	return {
+		x = s[1], y = s[2], z = s[3] - 0.95, kind = kind, colour = own.colour or usual.colour or "blue",
+		scale = math.clamp((tonumber(usual.scale) or 0.3) * (SIZES[own.size] or 1), 0.1, 10),
+	}
+end
+
+local car_at = nil -- where the work vehicle is, as the server says: only the crew hears it
 
 local function draw_map(list, title: string)
-	local key = title
+	local car = state and car_at
+	local key = (car and `car {car.x},{car.y}|` or "") .. title
 	for i = 1, math.min(#list, MAP) do
 		local s = list[i].spot
 		key ..= `|{s[1]},{s[2]},{i == 1 and state ~= nil},{s[4]}`
@@ -51,6 +72,9 @@ local function draw_map(list, title: string)
 			local s = list[i].spot
 			out[i] = { x = s[1], y = s[2], z = s[3], kind = if i == 1 and state then first else kind, label = cut(s[4] or title, 32) }
 		end
+		if car then
+			table.insert(out, 1, { x = car.x, y = car.y, z = car.z, kind = "place", icon = "blip_car", label = cut(state.carLabel or title, 32) })
+		end
 		return out
 	end
 	-- The nearest has a beam one sees from far. The map takes fewer marks when other resources have theirs.
@@ -58,6 +82,9 @@ local function draw_map(list, title: string)
 		local few = marks("after", "next")
 		for i = #few, 5, -1 do
 			few[i] = nil
+		end
+		if car then
+			few[1].icon = nil -- a build that has no icons on the map: a plain mark, with its name
 		end
 		pcall(map.marks, few)
 	end
@@ -74,20 +101,39 @@ local function draw()
 		return a.d < b.d
 	end)
 	draw_map(near, state and state.text or "")
-	local ground, names = {}, {}
-	for i, n in near do
+	local ground, names, words = {}, {}, {}
+	local here = {} -- one mark and one name a spot: points within half a metre are one, their names put together
+	local n_ = 0
+	for _, n in near do
 		local s = n.spot
-		local id = `{s[1]},{s[2]},{s[3]}`
-		if can_mark and i <= GROUND and n.d < 70 then
-			-- A point is where someone stood: the ground is a metre lower.
-			local wide = not plan and state and not state.prompt and math.clamp(state.reach, 1, 10) or 1.2
-			if pcall(marker.set, id, { x = s[1], y = s[2], z = s[3] - 0.95, colour = "blue", scale = wide }) then
-				ground[id] = true
-			end
-		end
+		local id = `{math.round(s[1] * 2) / 2},{math.round(s[2] * 2) / 2},{math.round(s[3] * 2) / 2}`
 		local text = s[4] or (state and state.text)
-		if can_label and text and i <= NAMES and n.d < 45 and pcall(label.set, id, { x = s[1], y = s[2], z = s[3] + 0.6, text = cut(text, 64), range = plan and 45 or 20 }) then
-			names[id] = true
+		local seen = here[id]
+		if seen then
+			if text and seen.word and not seen.word.text:find(text, 1, true) then
+				seen.word.text = cut(`{seen.word.text} / {text}`, 64)
+			end
+			continue
+		end
+		n_ += 1
+		here[id] = {}
+		-- false: a place of the map stands there with its own mark (the start of the job, a bank).
+		local spot = can_mark and s[5] ~= false and n_ <= GROUND and n.d < 70 and mark_of(s, if plan then s[5] else state and state.mark)
+		if spot and pcall(marker.set, id, spot) then
+			ground[id] = true
+		end
+		if text and n_ <= NAMES and n.d < 45 then
+			here[id].word = { id = id, x = s[1], y = s[2], z = s[3] + 0.6, text = cut(text, 64), range = plan and 45 or 20 }
+			table.insert(words, here[id].word)
+		end
+	end
+	-- The names in XEL's own hand, on its page; the platform's when the page can't.
+	if core and (#words > 0 or paged) then
+		paged = call("xel_core", "worldLabels", "xel_farm", #words > 0 and words or false) == true
+	end
+	for _, w in if paged or not can_label then {} else words do
+		if pcall(label.set, w.id, { x = w.x, y = w.y, z = w.z, text = w.text, range = w.range }) then
+			names[w.id] = true
 		end
 	end
 	for id in drawn do
@@ -104,7 +150,7 @@ local function draw()
 end
 
 set_interval(1000, function()
-	if plan or state or next(drawn) or next(named) or on_map ~= "" then
+	if plan or state or next(drawn) or next(named) or paged or on_map ~= "" then
 		draw()
 	end
 end)
@@ -187,8 +233,16 @@ on("tick", function()
 	end
 end)
 
+net.on("xel_farm:carAt", function(at)
+	car_at = type(at) == "table" and type(at.x) == "number" and at or nil
+	draw()
+end)
+
 net.on("xel_farm:state", function(s)
 	state = type(s) == "table" and s or nil
+	if not state or not state.car then
+		car_at = nil
+	end
 	if state then
 		state.spots = type(state.spots) == "table" and state.spots or {}
 	end

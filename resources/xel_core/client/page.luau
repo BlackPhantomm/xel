@@ -17,6 +17,7 @@ local function send(message)
 		SendNUIMessage(message)
 	end
 end
+Page.send = send -- for what changes too often to be kept: it is not shown again after a reload
 
 -- The black loading screen over everything (the move to the scene, a spawn).
 -- Kept with the rest, so that a page that only now got ready shows it too (joining).

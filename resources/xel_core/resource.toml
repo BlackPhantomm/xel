@@ -46,6 +46,7 @@ client_scripts = [
     "client/body.luau",
     "client/world.luau",
     "client/places.luau",
+    "client/labels.luau",
     "client/drive.luau",
     "client/main.luau",
 ]

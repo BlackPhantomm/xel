@@ -90,6 +90,30 @@ try {
       console.log(`FAIL ${name}: ${e.message}`);
     }
   }
+  // Names over the world: in the prompt's own hand, where the Luau side says, and nothing where it says 0.
+  try {
+    await open('characters');
+    const at = await page(`(async () => {
+      const post = (data) => window.postMessage(data, '*');
+      post({ action: 'worldLabels', list: ['Furnace', 'Rock'] });
+      post({ action: 'worldLabelsAt', at: [0.5, 0, 1, 0, 0, 0] });
+      await new Promise((done) => setTimeout(done, 100));
+      const [one, two] = document.querySelectorAll('#labels span');
+      const r = one.getBoundingClientRect(), look = getComputedStyle(one), prompt = getComputedStyle(document.querySelector('#prompt') ?? one);
+      const W = innerWidth, H = innerHeight;
+      return { x: Math.round(r.x + r.width / 2) - Math.round(W / 2 + H / 4), bottom: Math.round(r.bottom) - Math.round(H / 2), text: one.textContent, shown: look.opacity, hidden: getComputedStyle(two).opacity,
+        caps: one.className, font: look.fontFamily, upper: look.textTransform, colour: look.color, edge: look.textShadow !== 'none' };
+    })()`);
+    const want = { x: 0, text: 'Furnace', shown: '1', hidden: '0', caps: 'caps outlined', upper: 'uppercase', edge: true };
+    for (const [k, v] of Object.entries(want)) if (at[k] !== v) throw new Error(`${k}: ${JSON.stringify(at[k])} instead of ${JSON.stringify(v)}`);
+    if (Math.abs(at.bottom) > 4 || !/Barlow/.test(at.font)) throw new Error(JSON.stringify(at));
+    console.log('ok   names over the world, in the hand of the prompt, where they are said to be');
+    cases.push([]);
+  } catch (e) {
+    failed++;
+    cases.push([]);
+    console.log(`FAIL names over the world: ${e.message}`);
+  }
   console.log(`${cases.length - failed} passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
 } finally {
