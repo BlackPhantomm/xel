@@ -35,7 +35,7 @@ Pick a line:
 - Below are those already there, nearest first: go there, **Name on the map**, change settings, map icon, ground marker, move,
   remove.
 
-Some points come in pairs, and the menu leads you through: after a garage, where its vehicles appear; after a jail, its exit; after a driving school, where the test vehicles
+Some points come in pairs, and the menu leads you through: after a garage or an impound, where its vehicles appear; after a jail, its exit; after a driving school, where the test vehicles
 wait, then each point of the way, one after another until you choose **Later**. Walk there, face the way, choose
 **Here**.
 

@@ -122,6 +122,36 @@ local function spot(place)
 	return nil
 end
 
+-- Where the vehicles of the impound appear: the "vehiclespawn" places with its name, or with its name,
+-- a dash and a number ("city", "city-2", "city-3"). Several: the player picks one.
+local function spots(place)
+	local list, start = {}, place.name .. "-"
+	for _, p in XEL.getPlaces("vehiclespawn") or {} do
+		if p.name == place.name or (p.name:sub(1, #start) == start and p.name:sub(#start + 1):match("^%d+$")) then
+			table.insert(list, {
+				name = p.name,
+				label = p.ownLabel ~= nil and p.ownLabel ~= "" and p.ownLabel or nil,
+				at = { x = p.x, y = p.y, z = p.z },
+				heading = tonumber(p.data.heading) or p.heading,
+			})
+		end
+	end
+	table.sort(list, function(a, b)
+		return (tonumber(a.name:match("%-(%d+)$")) or 1) < (tonumber(b.name:match("%-(%d+)$")) or 1)
+	end)
+	return list
+end
+
+-- Somebody stands there, or sits in something there.
+local function taken(spot): boolean
+	for _, p in players() do
+		if p.pos and XEL.distance(p.pos, spot.at) < Config.spotRoom then
+			return true
+		end
+	end
+	return false
+end
+
 -- What to call a place: its label, with its name when the label is the usual one.
 local function called(p): string
 	if p.label == say(p.type) or p.label == p.type then
@@ -283,12 +313,82 @@ local function nearest(place, known)
 	return best
 end
 
+-- Which spot first: the one they pick when there are several, then the free ones nearest them.
+-- "garage": they would rather leave it there.
+local function order_of(player, place, list, home: string)
+	local me = player:position()
+	local function far(spot)
+		return me and XEL.distance(me, spot.at) or 0
+	end
+	local free = {}
+	for _, spot in list do
+		free[spot] = not taken(spot)
+	end
+	local order = table.clone(list)
+	table.sort(order, function(a, b)
+		if free[a] ~= free[b] then
+			return free[a]
+		end
+		return far(a) < far(b)
+	end)
+	if #list < 2 then
+		return order
+	end
+	local items = {}
+	for i, spot in list do
+		items[i] = {
+			label = spot.label or say("spot", { n = i }),
+			right = `{math.floor(far(spot))} m`,
+			description = not free[spot] and say("spotTaken") or nil,
+			value = i,
+		}
+	end
+	table.insert(items, { label = say("leaveIt", { garage = home }), value = "garage" })
+	-- Closed: the nearest free one, as with a single spot.
+	local choice = player:menu({ title = say("whereTitle"), subtitle = say("whereHelp"), items = items })
+	if choice == "garage" then
+		return "garage"
+	end
+	local picked = list[choice]
+	if picked then
+		table.remove(order, table.find(order, picked))
+		table.insert(order, 1, picked)
+	end
+	return order
+end
+
+-- Brings a vehicle just paid for out at the impound. False: it stays in its garage.
+local function bring_out(player, place, v, home: string): boolean
+	local list = spots(place)
+	if #list == 0 then
+		-- No spot put down: in front of them.
+		return near(player, place) and XEL.vehicles.takeOut(player, v.id) ~= nil
+	end
+	local order = order_of(player, place, list, home)
+	if order == "garage" then
+		return false
+	end
+	for _, spot in order do
+		if not near(player, place) then
+			return false
+		end
+		local car, reason = XEL.vehicles.takeOut(player, v.id, { at = spot.at, heading = spot.heading })
+		if car then
+			return true
+		elseif reason ~= "no_space" then
+			player:notify(why(reason), "warning")
+			return false
+		end
+	end
+	return false
+end
+
 -- `shown` is the price they agreed to.
 local function pay(player, place, id, shown: number, account: string)
 	if not here(player, place) or not ready(player) then
 		return
 	end
-	local garage, where = nearest(place, garages()), spot(place)
+	local garage = nearest(place, garages())
 	local v = find(player, id)
 	if not here(player, place) then
 		return
@@ -331,11 +431,12 @@ local function pay(player, place, id, shown: number, account: string)
 		return
 	end
 
-	-- Theirs again. If it can't come out now, it waits in the garage.
-	if near(player, place) and XEL.vehicles.takeOut(player, v.id, where) then
+	-- Theirs again: out at once, at one of the impound's spots. If it can't, it waits in the garage.
+	local home = garage and called(garage) or v.garage
+	if bring_out(player, place, v, home) then
 		return player:notify(say("takenOut", { label = v.label }), "success")
 	end
-	player:notify(say("released", { label = v.label, garage = garage and called(garage) or v.garage }), "success", 8000)
+	player:notify(say("released", { label = v.label, garage = home }), "success", 8000)
 end
 
 local function open_impound(player, place)
@@ -398,7 +499,7 @@ XEL.registerPlaceType(
 
 XEL.registerPlaceType(
 	"impound",
-	{ label = function() return say("impound") end, prompt = function() return say("impoundPrompt") end, icon = "blip_car", colour = "teal", radius = 3, fields = ACCESS, group = "garages", need = true },
+	{ label = function() return say("impound") end, prompt = function() return say("impoundPrompt") end, icon = "blip_car", colour = "teal", radius = 3, fields = ACCESS, next = "vehiclespawn", group = "garages", need = true },
 	open_impound
 )
 
@@ -408,6 +509,7 @@ XEL.registerPlaceType("vehiclespawn", {
 	hidden = true,
 	group = "garages",
 	fields = { heading = "the way vehicles face, in degrees: 0 north, 90 west" },
+	-- The name of its garage or impound; an impound's others add -2, -3...
 }, function() end)
 
 -- "dealerdelivery" was a garage where nothing could be stored. The database made its places garages

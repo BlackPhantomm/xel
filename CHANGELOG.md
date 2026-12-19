@@ -4,6 +4,10 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `xel_garage`: a vehicle paid for at the impound comes out at once at one of the impound's `vehiclespawn` spots (named
+  like it, then `-2`, `-3`...). With several the player picks one, or leaves it in the garage; else the nearest free one
+  (`spotRoom`). In `/place`, an impound is followed by where its vehicles appear.
+
 - No more delivery points: a vehicle bought at a dealership is stored in a garage, the one the dealership's `garage`
   setting picks (a choice of the garages there are, in `/place`) or else the nearest one without a job, and the buyer is
   told which. The database makes the old `dealerdelivery` places garages (schema 6), and removes one that had the name of

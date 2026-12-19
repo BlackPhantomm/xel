@@ -9,6 +9,7 @@ Config = {
 	-- fetches it for this price, if nobody sits in it. nil: it doesn't.
 	towFee = 750,
 	pause = 3, -- seconds between two vehicles brought out by the same player
+	spotRoom = 3.5, -- metres: someone this close to where a vehicle appears makes that spot taken
 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.
@@ -43,6 +44,11 @@ Config.text = {
 		feeChanged = "The fee has changed. Please look again.",
 		released = "{label} is yours again. It waits at: {garage}",
 		refunded = "You got your money back.",
+		whereTitle = "Where should it be brought?",
+		whereHelp = "It comes out at once",
+		spot = "Spot {n}",
+		spotTaken = "Somebody is there: another spot if it can't",
+		leaveIt = "Leave it at: {garage}",
 		walkedAway = "You went too far away.",
 		slowDown = "One moment.",
 		impoundReason = "Impound: {label}",
@@ -97,6 +103,11 @@ Config.text = {
 		feeChanged = "Les frais ont changé. Regardez de nouveau.",
 		released = "{label} est de nouveau à vous. Il attend ici : {garage}",
 		refunded = "Votre argent vous a été rendu.",
+		whereTitle = "Où faut-il l'amener ?",
+		whereHelp = "Il sort tout de suite",
+		spot = "Place {n}",
+		spotTaken = "Quelqu'un s'y trouve : une autre place si besoin",
+		leaveIt = "Le laisser ici : {garage}",
 		walkedAway = "Vous êtes allé trop loin.",
 		slowDown = "Un instant.",
 		impoundReason = "Fourrière : {label}",
