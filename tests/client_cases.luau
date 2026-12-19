@@ -82,9 +82,15 @@ case("the HUD gets only what changed", function()
 	eq(HOST.page[#HOST.page].bank, nil, "bank again")
 	HOST.server("xel:client:update", "metadata", { hunger = 80.2, thirst = 50 })
 	eq(#HOST.page, n + 1, "a fraction of hunger")
-	HOST.map_open = true HOST.wait(0.5)
+	HOST.map_open = true HOST.frame()
 	eq(HOST.shown("hud").visible, false, "over the map")
-	HOST.map_open = false HOST.wait(0.5)
+	-- Hunger going down while the map is up doesn't bring it back over it.
+	HOST.server("xel:client:update", "metadata", { hunger = 70, thirst = 50 })
+	HOST.wait(0.1)
+	for i = #HOST.page, 1, -1 do
+		if HOST.page[i].action == "hud" and HOST.page[i].visible ~= nil then eq(HOST.page[i].visible, false, "shown over the map") break end
+	end
+	HOST.map_open = false HOST.frame()
 	eq(HOST.shown("hud").visible, true)
 end)
 

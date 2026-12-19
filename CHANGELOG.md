@@ -4,6 +4,8 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
+  meanwhile no longer brings it back over them.
 - A character comes into the game with empty hands: a weapon taken out before (a fishing rod too) is no longer put back in
   the hand after a rejoin or a change of character. Its item stays in the pockets.
 - The job `dealer` is now `cardealer`. The database moves its people, company account, journal and places by itself
