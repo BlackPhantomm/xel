@@ -57,7 +57,7 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 
 ## Status
 
-Version 0.4.1, for build 193 of FasterMP. It runs on 192 too, without what is new in 193. It is tested on a real FasterMP server with scripted players, who join over
+Version 0.5.0, for build 196 of FasterMP. It is tested on a real FasterMP server with scripted players, who join over
 the network, trade, work, get hurt and leave in the middle of it, and played in the game since 15 December 2026.
 It is young: the newest parts, such as gestures and getting up after a fall, may still need fixing.
 

@@ -1,5 +1,5 @@
 description = "XEL loading screen: a logo, or a clip and a song, while joining"
-version = "0.4.1"
+version = "0.5.0"
 client_scripts = ["config.luau", "client.luau"]
 ui_page = "ui/index.html"
 # Add your clip and song here too, as `video` and `music` in config.luau name them:

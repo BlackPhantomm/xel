@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-Waits for a version of FasterMP that can make people (`skin.make`).
+For FasterMP build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.
 
 - Hunger or thirst at zero hurts: `needs.hurt` percent of their health each minute (10 by default) until they collapse. `needs.deadly` is now `true` by default; `false` keeps the warnings only. **A server that wants the old way sets `deadly = false`.**
 - `/noclip` for staff (admin): fly through everything, again to land. Needs a FasterMP with noclip.
@@ -81,8 +81,8 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   own is open. The character screen and the job sheet of mechanics use it.
 - `xel_repair`: a new vehicle whose model has no glass somewhere isn't broken any more.
 - The papers of a vehicle have an `odometer`, in metres.
-- Merged XEL main (blips made in `/admin`, `/admin` in parts, `xel_loading`) into this branch. `Core.blips` has main's
-  shape, `{families, list, byName}`: `/place` checks a typed icon with `Core.blips.byName`, and `blip_` may be left out
+- `Core.blips` has the shape
+  `{families, list, byName}`: `/place` checks a typed icon with `Core.blips.byName`, and `blip_` may be left out
   of a typed name. A place's **Map icon** can now also be picked from the pictures, with the same picker as the staff's
   blips. On the map the staff's blips come first, then the nearest places up to `blips.max` (70), 100 in all at most;
   the 12 nearest of all keep their row in the list beside the map. Places made in `/place` go in the staff log.
@@ -93,10 +93,10 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   song: the camera waits high above it. On Enter the clip dissolves into the world seen from above, the music drifts
   off, and the camera comes down to the character in one shot. A clip of good quality goes in parts, a resource each,
   cut by `tools/loading-clip.mjs` and played without a seam. The documentation has a whole example of one of your own.
-- `xel_emotes`: 2,000 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
+- `xel_emotes`: 1,982 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
   eating and drinking, machines, jobs, cars, drunk, hurt, scared, held up. The names you know haven't changed. Big groups
   open on their parts, a search takes several words, and a wave is done once instead of again and again. The names come
-  from a public list: some 390 were tried in the game. They hold still until FasterMP [plays them](https://github.com/traidy2222/FasterMP/pull/638).
+  from a public list: some 390 were tried in the game. They move on FasterMP build 196 ([its PR 638](https://github.com/traidy2222/FasterMP/pull/638)).
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
 - 558 styles of clothes with their colours, from the clothes shop, and a tab for hats, glasses, watches, jewellery and nails.
