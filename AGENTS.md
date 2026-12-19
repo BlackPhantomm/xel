@@ -237,6 +237,7 @@ node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
 node tools/parts.mjs names.txt    only for new names of vehicle parts: writes xel_mechanic/parts.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program
+node tests/page.test.mjs          needs CHROME, Chrome or Edge
 node tests/emotes.test.mjs
 node tests/core.test.mjs          needs SIXM_SERVER and SIXM_RESOURCES, as do the two below
 node tests/evening.test.mjs

@@ -43,21 +43,6 @@ case("what comes before the page is ready is shown once it is", function()
 	eq(HOST.focus, true, "focus")
 end)
 
-case("the character list hears Enter, even when the page captures the keys and nothing is typed", function()
-	HOST.wait(0.5)
-	local function typed()
-		local m = HOST.page[#HOST.page]
-		return m.action == "typed" and m.free == nil and m or nil
-	end
-	local n = #HOST.page
-	HOST.press("enter")
-	eq(#HOST.page, n + 1, "Enter not handed")
-	eq(table.concat(typed().keys, " "), "accept")
-	-- Where the platform types it as well, it comes once.
-	HOST.typed = "\r" HOST.press("enter")
-	eq(typed().text, "\r") eq(#typed().keys, 0, "Enter handed twice")
-end)
-
 case("choosing a character: focus back to the game, HUD on, put in place", function()
 	HOST.route("characterSelect", { citizenid = "ABCD2345" })
 	eq(HOST.last("xel:char:select")[1], "ABCD2345")

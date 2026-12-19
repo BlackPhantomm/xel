@@ -72,11 +72,6 @@ on("tick", function()
 			table.insert(pressed, key)
 		end
 	end
-	-- While the page captures the keys, the platform types nothing to this side (no "\r"):
-	-- Enter is read as a key then, or a page without the keyboard never hears it.
-	if input.pressed("enter") and not string.find(text, "\r", 1, true) then
-		table.insert(pressed, "accept")
-	end
 	if text ~= "" or #pressed > 0 then
 		send({ action = "typed", text = text, keys = pressed })
 	end

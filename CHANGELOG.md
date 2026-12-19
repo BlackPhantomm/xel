@@ -4,6 +4,9 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- Character list: Enter plays the character that shows, the one under the mouse or in focus, in one press (it played
+  the one chosen before when the mouse pointed at another). `tests/page.test.mjs` tries the page in a browser.
+
 - `xel_school`: a driving test failed (too many faults, too slow, away too long) ends at once: after `test.leave` seconds
   the driver is put out of the vehicle the game's way and the vehicle is removed, even with them still at the wheel. They
   start again from the desk and pay again. A passed test does the same after 8 seconds.

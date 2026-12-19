@@ -29,6 +29,7 @@ players join it over the network and send what their games would.
 | `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
 | `tests/seats.test.mjs` | `/putin` and `/takeout` of `xel_jobs`: who may, from where, and games that don't do as asked | The same; `LUAU` for its last test |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
+| `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
@@ -67,6 +68,7 @@ Say where the server program and its resources are:
 | `SIXM_RESOURCES` | The folder `FasterMP/apps/sixm-server/resources` |
 | `TESTCLIENT` | Only if the test player is somewhere else than `tests/client/target/release/` |
 | `LUAU` | The `luau` program, for `client.test.mjs` |
+| `CHROME` | Chrome or Edge, for `page.test.mjs` |
 | `XEL_TEST_POSTGRES` | To run the server tests on PostgreSQL: the address of a superuser, without a database, such as `postgres://me:secret@127.0.0.1:5432`. Each test server gets a database of its own, taken away at the end. Needs a FasterMP with `[database] url` |
 | `PSQL` | Only with the above, if `psql` isn't on the path |
 | `LUAU_COMPILE` | The `luau-compile` program, for `check-docs.mjs` |
@@ -79,6 +81,7 @@ node tests/core.test.mjs
 node tests/core.test.mjs money
 node tests/attacks.test.mjs
 LUAU=path/to/luau node tests/client.test.mjs
+CHROME=path/to/chrome node tests/page.test.mjs
 node tests/emotes.test.mjs
 VERBOSE=1 node tests/evening.test.mjs
 ```
