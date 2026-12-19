@@ -92,7 +92,10 @@ Config = {
 		enabled = true,
 		hungerMinutes = 100, -- minutes from full to empty
 		thirstMinutes = 70,
-		deadly = false, -- true: at zero for 5 minutes, they collapse
+		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, until they collapse.
+		-- false: it only warns them.
+		deadly = true,
+		hurt = 10,
 	},
 
 	death = {

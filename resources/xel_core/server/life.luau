@@ -39,10 +39,12 @@ local function needs(source: number, s)
 		return
 	end
 	s.starving = (s.starving or 0) + 1
-	if Config.needs.deadly and s.starving >= 5 then
-		s.starving = nil
-		net.emit(source, "xel:body:kill")
-	elseif s.starving % 3 == 1 then
+	if Config.needs.deadly then
+		-- A part of their health each minute: the game itself takes them down at zero.
+		local percent = math.clamp(tonumber(Config.needs.hurt) or 10, 1, 100)
+		net.emit(source, "xel:body:hurt", percent)
+	end
+	if s.starving % 3 == 1 then
 		Core.tell(source, "need.empty", nil, "error")
 	end
 end

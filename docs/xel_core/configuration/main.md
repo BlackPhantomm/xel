@@ -241,7 +241,8 @@ Hunger and thirst.
 | `needs.enabled` | boolean | `true` | `false`: no hunger, no thirst |
 | `needs.hungerMinutes` | number | `100` | Minutes of play from full to empty |
 | `needs.thirstMinutes` | number | `70` | The same for thirst |
-| `needs.deadly` | boolean | `false` | `true`: after 5 minutes at zero, they collapse |
+| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute until they collapse; `false`: it only warns them |
+| `needs.hurt` | number | `10` | Percent of their most health lost each minute at zero (1 to 100): 10 takes a full health down in 10 minutes |
 
 Players are warned below 20, and reminded at zero.
 
