@@ -77,7 +77,9 @@ Anyone can fish or deliver without the job. With it, and on duty, there is a pay
 ### Config.jobs
 
 ```lua
-{ name = "fisher", open = true, about = { en = "Catch fish and sell them at the market" } },
+Config.jobs = {
+	{ name = "fisher", open = true, about = { en = "Catch fish and sell them at the market" } },
+}
 ```
 
 | Setting | Type | What it does |

@@ -124,6 +124,7 @@ local function send_init(source: number, s)
 	s.init = true
 	net.emit(source, "xel:client:init", {
 		locale = Core.pageText(),
+		language = Config.locale or "en",
 		currency = Config.currency,
 		keys = Config.keys,
 		pad = Config.pad,
@@ -579,6 +580,10 @@ function Sessions.release(source: number, s, reason: string)
 	c.source, c.usedAt = nil, now()
 	c.inventory.viewers, c.inventory.told = {}, nil
 	s.character, s.settled = nil, false
+	if s.frozen then
+		s.frozen = nil
+		net.emit(source, "xel:body:freeze", false)
+	end
 	Core.vehicles.holderLeft(c.citizenid, source)
 end
 

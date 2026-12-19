@@ -73,6 +73,15 @@ local function marker_of(p)
 	return { kind = kind, colour = colour, size = size }
 end
 
+-- The game's map icons (server/blips.luau): whether one stands on a pin, nil for a name it doesn't know.
+function Places.onPin(icon: any): boolean?
+	local b = type(icon) == "string" and Core.blips.byName[icon]
+	if b then
+		return b[3]
+	end
+	return nil
+end
+
 -- What players' games need: nothing a script keeps in `data` but who may use it.
 -- Who sees its icon on the map: "everyone", "job" (who may use it: the usual), or "staff".
 local function seen_by(p, staff: boolean): string?
@@ -88,6 +97,7 @@ local function for_clients(staff: boolean)
 	for _, p in all do
 		local t = Places.types[p.type]
 		if t and not t.hidden then
+			local icon = type(p.data.icon) == "string" and p.data.icon or t.icon
 			table.insert(list, {
 				id = p.id,
 				type = p.type,
@@ -103,7 +113,9 @@ local function for_clients(staff: boolean)
 				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false and (p.data.seen ~= "staff" or staff), -- one place may be off the map
 				seen = seen_by(p, staff), -- "everyone": its icon, not its use, for people of other jobs too
 				marker = marker_of(p),
-				icon = type(p.data.icon) == "string" and p.data.icon or t.icon,
+				mapOnly = t.mapOnly or nil,
+				icon = icon,
+				pin = Places.onPin(icon), -- which colours it takes; the game can say it only by its name
 				colour = type(p.data.colour) == "string" and p.data.colour:lower() or t.colour,
 				job = p.data.job,
 				gang = p.data.gang,
@@ -201,6 +213,7 @@ function Places.register(type_: any, def: any, resource: string?)
 		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
 		colour = type(def.colour) == "string" and def.colour or nil, -- and its colour
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
+		mapOnly = def.mapOnly == true and def.hidden ~= true, -- a mark on the whole map, and nothing else
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
 		description = type(def.description) == "string" and def.description or nil, -- what players do there, in /place
 		next = type(def.next) == "string" and def.next or nil, -- the type /place offers right after one, with its name
@@ -409,7 +422,7 @@ net.on("xel:place:use", function(source, id)
 	if s.character.metadata.cuffed then
 		return Core.tell(source, "error.cuffed", nil, "error")
 	end
-	if not t or t.hidden or s.character.metadata.isDead or not XEL.cooldown(source, "place", 0.7) then
+	if not t or t.hidden or t.mapOnly or s.character.metadata.isDead or not XEL.cooldown(source, "place", 0.7) then
 		return
 	end
 	local reach = radius_of(p, t) + 3 -- the position is a moment old

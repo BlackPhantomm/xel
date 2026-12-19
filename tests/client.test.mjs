@@ -10,20 +10,28 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const luau = process.env.LUAU;
 if (!luau) { console.error('Set LUAU to the luau program (github.com/luau-lang/luau/releases).'); process.exit(2); }
 // Each file is a function of its own: their locals stay apart, their globals don't.
-function load(resource, only) {
+// `settings`: what an owner would write in config.luau.
+function load(resource, only, settings = '') {
   const folder = join(root, 'resources', resource);
   const manifest = readFileSync(join(folder, 'resource.toml'), 'utf8');
   const scripts = only ?? manifest.match(/client_scripts = \[([^\]]*)\]/)[1].match(/"[^"]+"/g).map(s => s.slice(1, -1));
-  return scripts.map(f => `do local run = function(...)\n${readFileSync(join(folder, f), 'utf8')}\nend run() end`).join('\n');
+  return scripts.map(f => `do local run = function(...)\n${readFileSync(join(folder, f), 'utf8')}\n${f === 'config.luau' ? settings : ''}\nend run() end`).join('\n');
 }
 const dir = mkdtempSync(join(tmpdir(), 'xelclient-'));
 let bad = 0;
-for (const [head, cases, resource, only] of [
+// The client script the documentation gives for a loading screen of one's own: its names of the page's functions
+// are the test's, as they would be another resource's.
+const page = readFileSync(join(root, 'docs/addons/xel_loading.md'), 'utf8').replace(/\r/g, '');
+const example = `function EXAMPLE(SetNuiFocus, IsNuiFocused, SendNUIMessage, RegisterNUICallback, SetNuiVisible, SetNuiRect, call)\n${page.match(/```lua\n-- client\.luau\n([\s\S]*?)```/)[1]}\nend`;
+for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'client_cases.luau', 'xel_core'], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'sheets.luau', 'pieces.luau']],
+  ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
+  ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
+  ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
 ]) {
   const file = join(dir, cases);
-  writeFileSync(file, [head, readFileSync(join(root, 'tests/client_host.luau'), 'utf8'), `resource = ${JSON.stringify(resource)}`, 'function LOAD()', load(resource, only), 'end', readFileSync(join(root, 'tests', cases), 'utf8')].join('\n'));
+  writeFileSync(file, [head, readFileSync(join(root, 'tests/client_host.luau'), 'utf8'), `resource = ${JSON.stringify(resource)}`, 'function LOAD()', load(resource, only, settings), 'end', extra, readFileSync(join(root, 'tests', cases), 'utf8')].join('\n'));
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout);
   process.stderr.write(r.stderr);
@@ -41,5 +49,23 @@ for (const name of readdirSync(join(root, 'resources'))) {
   if (!ok) bad++;
   if (!ok || listed.length > 20) console.log(`${ok ? 'ok   ' : 'FAIL '} size: ${name} sends ${(size / 1048576).toFixed(2)} MiB in ${listed.length} files`);
 }
+// Every text the core's scripts name is in each language: one that isn't shows its key to players.
+const scripts = folder => readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.luau')).map(f => join(folder, f));
+const locales = join(root, 'resources/xel_core/locales'), keys = {};
+for (const f of readdirSync(locales)) keys[f.slice(0, -5)] = new Set([...readFileSync(join(locales, f), 'utf8').matchAll(/\["([a-z]+\.\w+)"\] = /g)].map(m => m[1]));
+const families = new Set([...keys.en].map(k => k.split('.')[0]));
+const missing = new Set();
+for (const file of [...scripts(join(root, 'resources/xel_core/server')), ...scripts(join(root, 'resources/xel_core/client'))]) {
+  // Where a text is looked up: L("..."), Core.tell(source, "...").
+  const lines = readFileSync(file, 'utf8').split('\n').filter(l => /\bL\(|\btell\(/.test(l)).join('\n');
+  for (const [, key] of lines.matchAll(/"([a-z]+\.\w+)"/g)) {
+    // One that ends in _ is the start of several.
+    if (!families.has(key.split('.')[0]) || key.endsWith('_')) continue;
+    for (const lang in keys) if (!keys[lang].has(key)) missing.add(`${lang}: ${key}`);
+  }
+}
+for (const key of keys.en) if (!keys.fr.has(key)) missing.add(`fr: ${key}`);
+if (missing.size) bad++;
+console.log(missing.size ? `FAIL  texts missing: ${[...missing].sort().join(', ')}` : `ok    texts: ${keys.en.size} in each language`);
 rmSync(dir, { recursive: true, force: true });
 process.exit(bad ? 1 : 0);

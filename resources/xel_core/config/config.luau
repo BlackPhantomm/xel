@@ -125,9 +125,10 @@ Config = {
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- Places marked on the map, the nearest first: `max` of them. The game takes 100 marks from all resources together
-	-- (20 before FasterMP build 194): XEL's other resources keep 30 of them for rounds, jobs and tests. The 12 nearest
-	-- also have a row in the list beside the map (`listed`). style: "icon", the game's own icon for each kind of place
+	-- Places marked on the map, the nearest first: `max` of them. FasterMP takes 100 marks from each resource
+	-- (500 from all together; 20 on older builds). The blips staff make in /admin all go in first, then these:
+	-- 70 leaves 30 for staff blips before places are cut, and 100 is the most in any case. The 12 nearest also
+	-- have a row in the list beside the map (`listed`). style: "icon", the game's own icon for each kind of place
 	-- (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
 	blips = { enabled = true, max = 70, style = "icon", listed = true },
 

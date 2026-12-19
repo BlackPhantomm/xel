@@ -133,13 +133,14 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `blips.enabled` | boolean | `true` | Places are marked on the map |
-| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
-| `blips.listed` | boolean | `true` | The 12 nearest places also have a row in the list beside the game's map, from where a player goes to them. After build 194 of FasterMP |
-| `blips.max` | number | `70` | How many places are on the map: the nearest ones, up to 100. Fewer when the platform takes fewer: 20 before build 194 |
+| `blips.enabled` | boolean | `true` | The places near the player are marked on the map. [Blips](../blips.md#blips-made-in-game) made in `/admin` show either way |
+| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground. Blips made in `/admin` always show their icon |
+| `blips.listed` | boolean | `true` | The 12 nearest marks, places or blips, also have a row in the list beside the game's map, from where a player goes to them. After build 194 of FasterMP |
+| `blips.max` | number | `70` | How many places are on the map: the nearest ones. Blips made in `/admin` come first, then these; 100 at most in all. Fewer when the platform takes fewer: 20 before build 194 |
 
-The game takes 100 marks on the map, from all resources together, given out in the order of their names: `xel_core`
-asks first. So `blips.max` leaves room for the others. XEL's own need at most:
+FasterMP takes 100 marks on the map from each resource, 500 from all together. `xel_core`'s 100 hold the staff's
+blips and the places: 70 places leave room for 30 blips before the farthest places are cut. XEL's other resources
+draw their own marks, from their own 100:
 
 | Resource | Marks | When |
 |---|---|---|
@@ -148,7 +149,7 @@ asks first. So `blips.max` leaves room for the others. XEL's own need at most:
 | [`xel_school`](../../addons/xel_school.md) | 1 | The next point of a driving test |
 | [`xel_taxi`](../../addons/xel_taxi.md) | 1 | Where the driver goes |
 
-70 leaves 30. With resources of your own that draw marks, lower `blips.max` by what they draw.
+With many blips made in `/admin`, lower `blips.max` so that they all fit with the places.
 
 ### markers
 

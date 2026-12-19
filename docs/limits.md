@@ -21,7 +21,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **More than one page per resource**, or adding to another resource's page | Menus and forms from the server, so that most scripts need no page |
 | **Being hurt by the people of the game** | FasterMP stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
 | **Places that show from afar on the map** | Zoomed out, every icon of a script is a small square: FasterMP gives them all the same [style](xel_core/blips.md#zooming-out) |
-| **More than 100 marks on the map** (20 before build 194), for all resources together | XEL shows the nearest places, 70 unless you change [`blips.max`](xel_core/configuration/main.md#blips), and leaves the rest to other resources |
+| **More than 100 marks on the map from one resource** (500 from all together; 20 before build 194) | XEL shows the staff's [blips](xel_core/blips.md#blips-made-in-game) first, then the nearest places, 70 unless you change [`blips.max`](xel_core/configuration/main.md#blips), 100 in all at most |
 | **Names of characters** over heads and in the player list | Those are FasterMP's and show the name in FasterMP. XEL shows the character's name in its chat, menus and messages |
 
 ## Limits worth knowing as an author

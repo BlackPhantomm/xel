@@ -81,6 +81,18 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   own is open. The character screen and the job sheet of mechanics use it.
 - `xel_repair`: a new vehicle whose model has no glass somewhere isn't broken any more.
 - The papers of a vehicle have an `odometer`, in metres.
+- Merged XEL main (blips made in `/admin`, `/admin` in parts, `xel_loading`) into this branch. `Core.blips` has main's
+  shape, `{families, list, byName}`: `/place` checks a typed icon with `Core.blips.byName`, and `blip_` may be left out
+  of a typed name. A place's **Map icon** can now also be picked from the pictures, with the same picker as the staff's
+  blips. On the map the staff's blips come first, then the nearest places up to `blips.max` (70), 100 in all at most;
+  the 12 nearest of all keep their row in the list beside the map. Places made in `/place` go in the staff log.
+- `xel_loading`: a loading screen while joining. XEL's logo, written as with a pen, or yours, until the game is ready;
+  or a clip and a song of yours in a loop, with pause, mute and volume, until the player presses Enter. `show` chooses
+  the logo, the clip or both; with a song, its waves move around the logo. `xel_core` leaves it the mouse while it
+  shows, and says when the game is ready (`call("xel_core", "loadingScreen", up)`). The street isn't heard under the
+  song: the camera waits high above it. On Enter the clip dissolves into the world seen from above, the music drifts
+  off, and the camera comes down to the character in one shot. A clip of good quality goes in parts, a resource each,
+  cut by `tools/loading-clip.mjs` and played without a seam. The documentation has a whole example of one of your own.
 - `xel_emotes`: 2,000 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
   eating and drinking, machines, jobs, cars, drunk, hurt, scared, held up. The names you know haven't changed. Big groups
   open on their parts, a search takes several words, and a wave is done once instead of again and again. The names come
@@ -122,6 +134,18 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
 - Joining is quicker and quiet: that move is one cut.
 - `/wp`: staff go to the waypoint on their map. `/repair`: the vehicle they drive, as new.
+- Blips in `/admin`: staff put marks on the map with the game's own icons, chosen by their pictures, in the game's
+  colours, for everyone or one job. They show on the whole map and do nothing else. Scripts make the same with
+  `mapOnly = true` in a place type, and a menu row can show a map icon (`blip`).
+- The map takes 100 marks on FasterMP build 195 (20 before): blips first, then the nearest places.
+- `/admin` in parts: Me, Players, Vehicles, Map, World, Server and Other tools, each line with an icon and the parts
+  with a word on what is in them. New in it: finding a player, the nearest first, money, pockets (take an item, empty
+  them) and work of one player in parts of their own, a kick, vehicles chosen from a list or found by a word, spawn
+  points, the time, weather, traffic and wanted levels for everyone, the staff log, and the staff commands of other
+  resources.
+- `/freeze` keeps someone where they stand, `/dm` sends them a word from the staff. Moderators have both.
+- Answers to staff commands, and the staff log, are in the server's language.
+- Fixed: announcements had "announce" for a title.
 - The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
 - Fixed: the people who stand at shops were missing after the character list.
 - Fixed: a menu opened from the pockets was under them.

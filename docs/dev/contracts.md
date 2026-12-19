@@ -55,9 +55,24 @@ them from near; `false` brings them back.
 `xel:client:vehicle` with a table (`{fuel = 62}`) says what the server knows of the vehicle a player sits in: `odometer`
 comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows.
 
+`xel:body:freeze` with `true` keeps the player's walking and fighting from the game, and `false` gives them back
+(`/freeze`). `xel:client:run` with a command's name runs it in the player's game as if typed: a tool of another
+resource chosen in `/admin`. Only a name of letters, digits, `-` and `_` is run.
+
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
 
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
+
+`xel:client:init` has `language`, the core's `locale`.
+
+In the player's game, `call("xel_core", "loadingScreen", up, quiet, arrive)` is for a loading screen of another resource
+([`xel_loading`](../addons/xel_loading.md), or [one of your own](../addons/xel_loading.md#your-own-loading-screen)): `true` says it is up, and the core leaves it the mouse and keyboard for 3
+seconds; `false` says it is gone, and the core takes them back now; `nil` only asks. With `quiet`, the
+camera waits that many metres (1000 at most) above its place while the screen is up, out of hearing of the street: give
+`0` just before the picture shows. With `arrive` too, once, the camera comes down from above in one shot of that many
+milliseconds (10000 at most), and the list waits out of sight until it is there; `false` cuts it short. The answer: `{joined, language,
+accent}`, `joined` true once the world was in sight since joining (the character list in its scene, or the character
+where they play).
 
 ## 4. The player mirror
 
@@ -112,7 +127,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |
-| `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
+| `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
 | `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
