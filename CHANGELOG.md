@@ -4,6 +4,8 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- A character comes into the game with empty hands: a weapon taken out before (a fishing rod too) is no longer put back in
+  the hand after a rejoin or a change of character. Its item stays in the pockets.
 - The job `dealer` is now `cardealer`. The database moves its people, company account, journal and places by itself
   (schema 5); `xel_bills` and `xel_jobcenter` move theirs. In `/place`, the car dealer's checklist has its showroom and its
   delivery point. **A server that changed `dealer` in its configs must rename it there too.**
