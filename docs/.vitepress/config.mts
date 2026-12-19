@@ -172,7 +172,10 @@ export default defineConfig({
     sidebar,
     outline: { level: [2, 3], label: 'On this page' },
     search: { provider: 'local' },
-    socialLinks: repository ? [{ icon: 'github', link: repository }] : [],
+    socialLinks: [
+      ...(repository ? [{ icon: 'github', link: repository }] : []),
+      { icon: 'discord', link: 'https://discord.gg/WEaXbfWsn' },
+    ],
     editLink: repository ? { pattern: `${repository}/edit/main/docs/:path`, text: 'Edit this page' } : undefined,
   },
 })
