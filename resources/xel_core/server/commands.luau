@@ -402,6 +402,14 @@ staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
 	end
 end)
 
+staff("noclip", "Fly through everything, and again to land", {}, function(ctx)
+	if ctx.isConsole then
+		return ctx.reply("Only in the game.")
+	end
+	log(ctx, "noclip")
+	net.emit(ctx.source, "xel:body:noclip", { on = L("noclip.on"), off = L("noclip.off"), none = L("noclip.none") })
+end)
+
 staff("tphere", "Bring a player to you", { PLAYER }, function(ctx, a)
 	local at = not ctx.isConsole and ctx.player:position()
 	if at then

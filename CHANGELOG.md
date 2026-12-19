@@ -4,6 +4,7 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `/noclip` for staff (admin): fly through everything, again to land. Needs a FasterMP with noclip.
 - Character list: Enter plays the character that shows, the one under the mouse or in focus, in one press (it played
   the one chosen before when the mouse pointed at another). `tests/page.test.mjs` tries the page in a browser.
 
