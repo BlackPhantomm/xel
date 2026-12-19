@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -149,6 +149,20 @@ A mark on the ground where a place is. It needs FasterMP build 193; before that,
 | `markers.kind` | string | `"cylinder"` | `"cylinder"`, `"chevron"` or `"pink_cylinder"` |
 | `markers.colour` | string | `"blue"` | A colour name of the game, such as `"red"` or `"green"` |
 | `markers.scale` | number | `0.3` | The size, 0.1 to 10. One place can be smaller or larger: [its marker](../places.md#the-menu) |
+
+### people
+
+Type: list. Default: eleven shop and counter staff of [`config/peds.luau`](peds.md).
+
+Who stands at a place set in `/place` to **Someone** without a model: one of these, picked by the place's number, so
+everyone sees the same person there, and still after a restart. Names of [`config/peds.luau`](peds.md), or hashes.
+
+```lua
+Config = {
+	-- ...
+	people = { "s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00" },
+}
+```
 
 ## Characters
 

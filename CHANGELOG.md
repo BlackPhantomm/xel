@@ -4,6 +4,10 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `/place`: whether someone stands at a place (as usual, nobody, someone) and their model, in the form of **Put one here**
+  and **Change its settings**; an empty model is one of the new [`people`](docs/xel_core/configuration/main.md#people) of the
+  config, the same at that place for everyone (`/place set <n> ped random`). **Where they stand**: on the point, or where
+  the staff stand, facing their way, up to 30 metres off (setting `pedAt`); they move and turn with the place.
 - The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
   meanwhile no longer brings it back over them.
 - A character comes into the game with empty hands: a weapon taken out before (a fishing rod too) is no longer put back in

@@ -130,5 +130,14 @@ Config = {
 	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
 
+	-- Who stands at a place set in /place to "someone" without a model: one of these, by the place's number, so
+	-- the same one for everyone and after a restart. Names of config/peds.luau, or hashes.
+	people = {
+		"s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00", "s_m_x_aa_shopkeepercarsales_00",
+		"s_f_x_aa_shopkeepercarsales_00", "s_f_x_aa_shopkeeperclothingmid_00", "s_m_x_aa_gasstation_00",
+		"s_f_x_aa_gasstation_uniform_mixed_mid_00", "s_m_x_aa_carrentalstaff_00", "s_f_x_aa_carrentalstaff_00",
+		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
+	},
+
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }

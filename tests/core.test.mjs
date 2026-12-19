@@ -551,6 +551,69 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
   } finally { await t.remove(); }
 });
 
+await test('/place: someone standing there or nobody, their model or one at random, and where they stand', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_shops'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place add shop corner Corner');
+    const shop = await until('the shop', () => a.places?.find(p => p.type === 'shop'));
+    if (!/^[0-9a-f]{16}$/.test(shop.ped) || shop.pedAt) throw new Error('its type has someone: ' + JSON.stringify(shop));
+    const mine = () => a.places.find(p => p.id === shop.id);
+    const settings = async (values, check) => {
+      a.say('/place');
+      await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Change its settings');
+      const form = await a.fill(values);
+      if (check) check(form.def.fields);
+      await a.shut();
+    };
+    await settings({ people: 'none' }, (fields) => {
+      for (const name of ['people', 'pedModel']) if (!fields.some(f => f.name === name)) throw new Error(`no ${name}`);
+      if (fields.find(f => f.name === 'people').default !== '') throw new Error('not as usual at first');
+    });
+    await until('nobody', () => mine().ped === undefined);
+    await settings({ people: 'yes', pedModel: '' });
+    await until('someone at random', () => /^[0-9a-f]{16}$/.test(mine().ped ?? ''));
+    const random = mine().ped;
+    await t.run(`place set ${shop.id} ped random`, /ped = random/);
+    await sleep(400);
+    if (mine().ped !== random) throw new Error('another one at random each time');
+    await settings({ people: 'yes', pedModel: 's_m_x_aa_shopkeepercarsales_00' });
+    await until('that model', () => mine().ped === '6e1532fdbd31239d');
+    let from = a.events.length;
+    await settings({ people: 'yes', pedModel: 'nobody_at_all' });
+    await a.told(/No person of that name/, from);
+    if (mine().ped !== '6e1532fdbd31239d') throw new Error('changed after all');
+    // Where they stand: here, facing my way; too far from the point is refused; back on the point.
+    const stand = async (at, choice) => {
+      a.move(at); await sleep(500);
+      a.say('/place');
+      await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Where they stand'); await a.choose(choice);
+      await until('the menu of the place', () => a.ui.kind === 'menu' && a.ui.def.title === 'Corner');
+      await a.shut();
+    };
+    await stand([3, 1, 10], '^Here');
+    await until('their own spot', () => mine().pedAt && Math.abs(mine().pedAt.x - 3) < 0.5 && Math.abs(mine().pedAt.y - 1) < 0.5);
+    from = a.events.length;
+    await stand([100, 0, 10], '^Here');
+    await a.told(/isn't a valid place/, from);
+    if (Math.abs(mine().pedAt.x - 3) > 0.5) throw new Error('too far, yet moved');
+    await t.run(`place set ${shop.id} pedAt 5`, /valid/);
+    if (Math.abs(mine().pedAt.x - 3) > 0.5) throw new Error('typed in');
+    await stand([0, 0, 10], '^Back on the point');
+    await until('on the point', () => mine().pedAt === undefined);
+    // Nobody there yet: someone at random stands where I put them.
+    await t.run(`place set ${shop.id} ped none`, /ped = none/);
+    await until('nobody', () => mine().ped === undefined);
+    await stand([2, 0, 10], '^Here');
+    await until('someone, aside', () => /^[0-9a-f]{16}$/.test(mine().ped ?? '') && mine().pedAt);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
 await test('the job dealer becomes cardealer in the database; its checklist has the showroom, then its delivery', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_garage', 'xel_shops', 'xel_society'] }).start();
   try {

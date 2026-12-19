@@ -34,11 +34,26 @@ local function radius_of(p, t): number
 	return own and math.clamp(own, 0.5, 50) or t.radius
 end
 
--- Who stands there: the model as the game wants it, or nil for nobody.
+-- Who stands there: the model as the game wants it, or nil for nobody. "random": one of Config.people,
+-- the same one at that place for everyone, and after a restart.
 local function ped_of(p, t): string?
 	local name = p.data.ped or t.ped
+	if name == "random" then
+		local list = Config.people or {}
+		name = #list > 0 and list[math.abs(p.id) % #list + 1] or nil
+	end
 	return Config.peds[name] or (type(name) == "string" and name:match("^%x+$") and #name <= 16 and name:lower()) or nil
 end
+
+-- Where they stand when it isn't on the point itself: behind a counter, beside the pumps.
+local function stand_of(p)
+	local at = p.data.pedAt
+	if type(at) ~= "table" or type(at.x) ~= "number" or type(at.y) ~= "number" or type(at.z) ~= "number" then
+		return nil
+	end
+	return { x = at.x, y = at.y, z = at.z, heading = tonumber(at.heading) or 0 }
+end
+Places.standOf = stand_of
 
 local MARKER_KINDS = { cylinder = true, chevron = true, pink_cylinder = true }
 local MARKER_SIZES = { small = 0.6, normal = 1, large = 1.8 } -- times markers.scale of the config
@@ -84,6 +99,7 @@ local function for_clients(staff: boolean)
 				radius = radius_of(p, t),
 				heading = p.heading,
 				ped = ped_of(p, t),
+				pedAt = stand_of(p), -- nil: on the point, facing its way
 				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false and (p.data.seen ~= "staff" or staff), -- one place may be off the map
 				seen = seen_by(p, staff), -- "everyone": its icon, not its use, for people of other jobs too
 				marker = marker_of(p),
@@ -226,6 +242,22 @@ function Places.add(def: any)
 	return public(p)
 end
 
+-- Where someone standing at `from` stands once the point is at `to`: the same spot beside it, turned with it.
+-- Headings go counter-clockwise from north, as the game's do.
+function Places.carry(stand, from, to)
+	if type(stand) ~= "table" then
+		return nil
+	end
+	local turn = math.rad(((tonumber(to.heading) or 0) - (tonumber(from.heading) or 0)) % 360)
+	local dx, dy = stand.x - from.x, stand.y - from.y
+	return {
+		x = to.x + dx * math.cos(turn) - dy * math.sin(turn),
+		y = to.y + dx * math.sin(turn) + dy * math.cos(turn),
+		z = to.z + (stand.z - from.z),
+		heading = ((tonumber(stand.heading) or 0) + math.deg(turn)) % 360,
+	}
+end
+
 local function save(p)
 	Core.db.touch("place:" .. p.id, function()
 		return "UPDATE xel_places SET label = ?, x = ?, y = ?, z = ?, heading = ?, data = ? WHERE id = ?",
@@ -247,6 +279,8 @@ function Places.turn(id: any, heading: any)
 	if not heading or heading ~= heading or math.abs(heading) > 100000 then
 		return nil, "invalid_place"
 	end
+	-- Someone standing beside it turns with it.
+	p.data.pedAt = Places.carry(stand_of(p), p, { x = p.x, y = p.y, z = p.z, heading = heading % 360 })
 	p.heading = heading % 360
 	save(p)
 	return true
@@ -266,6 +300,8 @@ function Places.change(id: any, at: any, label: any)
 		if not to then
 			return nil, "invalid_place"
 		end
+		-- Someone standing beside it goes with it.
+		p.data.pedAt = Places.carry(stand_of(p), p, { x = to.x, y = to.y, z = to.z, heading = p.heading })
 		p.x, p.y, p.z = to.x, to.y, to.z
 	end
 	if label ~= nil then
@@ -291,9 +327,18 @@ function Places.setData(id: any, key: string, value: any)
 	end
 	if key == "ped" and value ~= nil then
 		value = tostring(value):lower()
-		if value ~= "none" and not Config.peds[value] and not (value:match("^%x+$") and #value <= 16) then
+		if value ~= "none" and value ~= "random" and not Config.peds[value] and not (value:match("^%x+$") and #value <= 16) then
 			return nil, "unknown_ped"
 		end
+	end
+	if key == "pedAt" and value ~= nil then
+		-- Near its point: someone across the street from where the key is pressed makes no sense.
+		local at = type(value) == "table" and Core.point(value)
+		local heading = type(value) == "table" and tonumber(value.heading) or 0
+		if not at or heading ~= heading or math.abs(heading) > 100000 or XEL.distance(at, p) > 30 then
+			return nil, "invalid_place"
+		end
+		value = { x = at.x, y = at.y, z = at.z, heading = heading % 360 }
 	end
 	p.data[key] = value
 	save(p)

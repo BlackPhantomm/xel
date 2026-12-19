@@ -49,6 +49,13 @@ empty for its type's, `none`, a name or a code.
 but staff. Using the place still follows its `job`: a company's showroom can show to everyone, an armoury stays the
 police's.
 
+**Someone standing there**: as usual (shops, clothes shops and dealerships have someone, other places nobody), nobody, or
+someone. **Their model**: a name of [`config/peds.luau`](./configuration/peds.md) or a hash; empty, one chosen at random
+among [`people`](configuration/main.md#people) of the config, always the same at that place. Both are in the form of
+**Put one here** and of **Change its settings**. **Where they stand**, a line of each place's menu: on the point, facing
+its way, or **Here, facing my way**: where you stand now, up to 30 metres from the point, such as behind a counter. A place
+with nobody gets someone at random then. They move and turn with the place.
+
 **Ground marker**: as usual, none, a column, an arrow or a pink column; its colour; small, normal or large.
 [`markers`](configuration/main.md#markers) in the config gives the usual ones. Pink columns and colours other than
 red, blue, green, yellow and white haven't been seen in the game yet: the menu says so.
@@ -134,8 +141,8 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
-| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, or `none`. Shops and dealerships have someone unless you write `none`. They look the way you looked when you put the place down. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
-
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `pedAt` | Where they stand, when not on the point: `{x, y, z, heading}`, 30 metres from the point at most. Set with **Where they stand** in [the menu](#the-menu) | |
 | `icon` | Its icon on the map, instead of its type's: a [name](blips.md) | `/place set 4 icon blip_store_gun` |
 | `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
 | `blip` | `none`: not on the map | `/place set 4 blip none` |

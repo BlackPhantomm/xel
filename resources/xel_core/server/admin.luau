@@ -340,6 +340,40 @@ local function own_fields(type_: string, data, fresh: boolean)
 	return own
 end
 
+local function shows(t): boolean
+	return t ~= nil and not t.hidden
+end
+
+-- Who stands there: as its type says, nobody, or someone; their model, empty for one chosen at random.
+-- Both go in the setting `ped`: nil, "none", "random" or a model.
+local function people_fields(data)
+	local ped = data.ped
+	local mode = if ped == nil then "" elseif ped == "none" or ped == false then "none" else "yes"
+	local options = { { value = "", label = L("admin.place_default") }, { value = "none", label = L("admin.people.none") }, { value = "yes", label = L("admin.people.yes") } }
+	return {
+		{ name = "people", label = L("admin.place_people"), type = "select", options = options, default = mode },
+		{ name = "pedModel", label = L("admin.place_ped_model"), type = "text", max = 80, default = if mode == "yes" and ped ~= "random" then tostring(ped) else "" },
+	}
+end
+
+local function set_people(p, id: number, form)
+	if form.people == nil and form.pedModel == nil then
+		return true
+	end
+	local model = type(form.pedModel) == "string" and XEL.trim(form.pedModel) or ""
+	local value = nil
+	if form.people == "none" then
+		value = "none"
+	elseif form.people == "yes" or model ~= "" then
+		value = if model ~= "" then model else "random"
+	end
+	local ok, why = Core.places.setData(id, "ped", value)
+	if not ok then
+		p:notify(L("error." .. tostring(why)), "error")
+	end
+	return ok
+end
+
 -- The settings every place may have, then those of its type.
 local function place_fields(type_: string, place)
 	local data = place and place.data or {}
@@ -347,8 +381,11 @@ local function place_fields(type_: string, place)
 		{ name = "label", label = L("admin.place_label"), type = "text", max = 60, default = place and place.ownLabel or "" },
 		job_field(data),
 		{ name = "radius", label = L("admin.place_radius"), type = "text", max = 5, default = data.radius and tostring(data.radius) or "" },
-		{ name = "ped", label = L("admin.place_ped"), type = "text", max = 80, default = data.ped or "" },
 	}
+	if shows(Core.places.types[type_]) then
+		local people = people_fields(data)
+		table.move(people, 1, #people, #fields + 1, fields)
+	end
 	local own = own_fields(type_, data, false)
 	return table.move(own, 1, #own, #fields + 1, fields)
 end
@@ -366,13 +403,14 @@ end
 
 local function settle(p, id: number, fields, form)
 	for _, field in fields do
-		if field.name ~= "label" and field.name ~= "name" and field.name ~= "mapicon" then
+		if field.name ~= "label" and field.name ~= "name" and field.name ~= "mapicon" and field.name ~= "people" and field.name ~= "pedModel" then
 			local ok, why = Core.places.setData(id, field.name, value_of(form[field.name]))
 			if not ok then
 				p:notify(L("error." .. tostring(why)), "error")
 			end
 		end
 	end
+	set_people(p, id, form)
 end
 
 local function free_name(type_: string): string
@@ -487,10 +525,6 @@ local function set_icon(id: number, icon: string)
 	local own = icon ~= "none" and icon ~= "" and icon ~= "default"
 	Core.places.setData(id, "blip", if icon == "none" then "none" else nil)
 	return Core.places.setData(id, "icon", if own then icon else nil)
-end
-
-local function shows(t): boolean
-	return t ~= nil and not t.hidden
 end
 
 local function icon_now(place): string
@@ -615,6 +649,35 @@ local function one_place(p, id: number)
 				end
 			end })
 			if shows(Core.places.types[first.type]) then
+				-- Where its person stands: on the point, or where the staff stand now, facing their way.
+				local own_spot = now_ and type(now_.data.pedAt) == "table"
+				table.insert(lines, { label = L("admin.place_stand"), right = L(own_spot and "admin.place_stand_own" or "admin.place_stand_point"), run = function()
+					local choice = pick(p, L("admin.place_stand"), {
+						{ label = L("admin.place_stand_here"), icon = "plus", value = "here" },
+						{ label = L("admin.place_stand_back"), value = "point" },
+					})
+					local place = find()
+					if not choice or not place or not may(p, "place") then
+						return nil
+					end
+					if choice == "point" then
+						local ok, why = Core.places.setData(id, "pedAt", nil)
+						tell(ok, why, "person on the point")
+						return nil
+					end
+					local at = p:position()
+					if not at then
+						return nil
+					end
+					local ok, why = Core.places.setData(id, "pedAt", { x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
+					-- Nobody stood there: someone does now, chosen at random.
+					local t = Core.places.types[place.type]
+					if ok and (place.data.ped == "none" or (place.data.ped == nil and not t.ped)) then
+						ok, why = Core.places.setData(id, "ped", "random")
+					end
+					tell(ok, why, "person placed")
+					return nil
+				end })
 				local seen = now_ and now_.data.seen
 				table.insert(lines, { label = L("admin.place_seen"), right = L("admin.seen." .. (if seen == "everyone" or seen == "job" or seen == "staff" then seen else "usual")), run = function()
 					local items = {}
@@ -673,7 +736,8 @@ local function place_lines(p, list, with_type: boolean)
 		end
 		table.sort(keys)
 		for _, key in keys do
-			table.insert(about, `{key} {tostring(place.data[key])}`)
+			local value = place.data[key]
+			table.insert(about, if type(value) == "table" then key else `{key} {tostring(value)}`)
 		end
 		table.insert(lines, {
 			far = far,
@@ -968,7 +1032,7 @@ local function put_here(p, type_: string, scope)
 		table.insert(fields, field)
 	end
 	if shows(t) then
-		for _, list in { map_fields(type_), marker_fields({}) } do
+		for _, list in { people_fields({}), map_fields(type_), marker_fields({}) } do
 			table.move(list, 1, #list, #fields + 1, fields)
 		end
 	end
