@@ -21,7 +21,7 @@
 
   let words = {};
   let opened = false, ready = false, keep = false, paused = false, muted = false, leaving = false, blocked = false;
-  let volume = 0.5, countdown = 5, left = 0, timer = null, saving = null;
+  let volume = 0.5, countdown = 0, arrive = 0, left = 0, timer = null, saving = null;
 
   const t = (key, vars = {}) => String(words[key] ?? '').replace(/\{(\w+)\}/g, (all, name) => (name in vars ? vars[name] : all));
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -135,25 +135,76 @@
     }, 1000);
   }
 
-  function leave() {
-    if (leaving || !ready) return;
-    leaving = true;
-    stopCountdown();
-    screen.classList.add('leaving');
-    post('leaving');
-    // The song fades with the picture.
+  // The song goes through a filter from the start, wide open: on the way in it closes, as if the
+  // music were further and further away. Put in only then, it would cut the song for a moment.
+  // Only where the game lets a page make sound this way at once; asleep, it would silence it.
+  const FULL = 18000, FAR = 260; // Hz: all of the song, and what is heard of it from afar
+  let low = null;
+  function route() {
+    let ctx = null;
+    try {
+      ctx = new AudioContext();
+      if (ctx.state !== 'running') throw new Error('asleep');
+      low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = FULL;
+      ctx.createMediaElementSource(song).connect(low).connect(ctx.destination);
+      ctx.addEventListener('statechange', () => { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); });
+    } catch {
+      low = null;
+      ctx?.close().catch(() => {});
+    }
+  }
+
+  // The song from its volume to nothing in `ms`, under the world's own sounds as they come.
+  function drift(ms, cinema) {
     const from = song.volume, start = performance.now();
-    const fade = now => {
-      const k = clamp((now - start) / 900, 0, 1);
-      song.volume = from * (1 - k);
-      if (k < 1) requestAnimationFrame(fade);
+    const step = now => {
+      const k = clamp((now - start) / ms, 0, 1), eased = k * k * (3 - 2 * k);
+      if (!gone) song.volume = from * Math.pow(1 - eased, 0.9) * hurried;
+      if (low && cinema) low.frequency.value = FULL * Math.pow(FAR / FULL, eased);
+      if (k < 1 && !gone) requestAnimationFrame(step);
     };
-    requestAnimationFrame(fade);
-    setTimeout(() => {
-      clip.pause();
-      song.pause();
-      post('close');
-    }, 950);
+    requestAnimationFrame(step);
+  }
+
+  let gone = false, hurried = 1, since = 0;
+  function finish() {
+    if (gone) return;
+    gone = true;
+    clip.pause();
+    song.pause();
+    post('close');
+  }
+
+  // Going in. With `arrive`, one shot: the buttons go, film bars close in, the clip dissolves
+  // into the world seen from above while the camera comes down to them; the bars open as it lands.
+  function leave() {
+    if (leaving) return hurry();
+    if (!ready) return;
+    leaving = true;
+    since = performance.now();
+    stopCountdown();
+    const cinema = arrive > 0, ms = cinema ? arrive : 900;
+    const dissolve = cinema ? Math.min(2600, ms * 0.5) : 900, before = cinema ? Math.min(350, ms * 0.1) : 0;
+    screen.style.setProperty('--dissolve', `${dissolve}ms`);
+    screen.style.setProperty('--before', `${before}ms`);
+    screen.classList.add('leaving');
+    if (cinema) screen.classList.add('cinema');
+    post('leaving', { ms: dissolve, wait: before });
+    drift(ms, cinema);
+    if (cinema) setTimeout(() => screen.classList.add('landing'), Math.max(0, ms - 800));
+    setTimeout(finish, ms + 50);
+  }
+
+  // Pressed again on the way: straight to the game.
+  function hurry() {
+    if (gone || performance.now() - since < 600) return; // a double click isn't that
+    screen.classList.add('hurry');
+    const start = performance.now();
+    const quick = now => { hurried = clamp(1 - (now - start) / 300, 0, 1); if (hurried > 0) requestAnimationFrame(quick); };
+    requestAnimationFrame(quick);
+    setTimeout(finish, 350);
   }
 
   // ---------------------------------------------------------------- messages from the game
@@ -165,6 +216,7 @@
       muted = m.muted === true;
       keep = m.keep === true;
       countdown = clamp(Math.floor(Number(m.countdown) || 0), 0, 60);
+      arrive = clamp(Number(m.arrive) || 0, 0, 10000);
       theme(m.accent);
       document.documentElement.style.setProperty('--dim', String(clamp(Number(m.dim) || 0, 0, 1)));
       clip.style.objectFit = m.fit === 'contain' ? 'contain' : 'cover';
@@ -180,6 +232,7 @@
           song.src = file(m.music);
           song.loop = true;
           song.preload = 'auto';
+          if (arrive > 0) route();
           sing();
         } else {
           screen.classList.add('no-music');
@@ -232,12 +285,13 @@
   // A button keeps no focus after a click: Space and Enter are the shortcuts', not its.
   document.addEventListener('click', e => e.target.closest?.('button')?.blur());
   // Any click or key may be the one that lets the song play.
-  document.addEventListener('pointerdown', () => { if (blocked) sing(); }, true);
+  document.addEventListener('pointerdown', () => { if (leaving) hurry(); else if (blocked) sing(); }, true);
 
   document.addEventListener('keydown', e => {
+    const key = e.key.toLowerCase();
+    if (leaving && (key === 'enter' || key === 'escape') && !e.repeat) return hurry();
     if (!opened || leaving) return;
     if (blocked) sing();
-    const key = e.key.toLowerCase();
     if (key === ' ' || key === 'spacebar') setPaused(!paused);
     else if (key === 'm') setMuted(!muted);
     else if (key === 'arrowup') setVolume(volume + 0.05);
@@ -255,7 +309,7 @@
     on.open({
       words: { loading: 'Loading', ready: 'Ready', enter: 'Enter', keep: 'Keep watching, in a loop', play: 'Play', pause: 'Pause',
         mute: 'Mute', unmute: 'Sound on', volume: 'Volume', sound: 'Click for sound' },
-      video: 'media/clip.webm', music: 'media/song.ogg', volume: 0.5, countdown: 5, dim: 0.2,
+      video: 'media/clip.webm', music: 'media/song.ogg', volume: 0.5, countdown: 0, arrive: 5000, dim: 0.2,
     });
     setTimeout(() => on.ready(), 6000);
   }

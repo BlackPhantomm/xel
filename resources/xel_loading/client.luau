@@ -11,6 +11,7 @@ local KVP = { volume = "xel_loading_volume", muted = "xel_loading_muted", keep =
 local state = "waiting" -- for a clip in parts, where there is no other; "on" while the screen shows; then "off" for good
 local page = false -- the page said it is there
 local ready = false -- the game behind is ready (or `most` seconds went by)
+local leaving = false -- they pressed Enter: the picture is about to show
 local started = now()
 local language, accent = nil, nil
 
@@ -19,7 +20,13 @@ local function core(up)
 	if type(call) ~= "function" then
 		return nil
 	end
-	local ok, answer = pcall(call, "xel_core", "loadingScreen", up)
+	local ok, answer
+	if leaving then
+		local arrive = math.clamp(tonumber(Config.arrive) or 5, 0, 10) * 1000
+		ok, answer = pcall(call, "xel_core", "loadingScreen", up, 0, arrive)
+	else
+		ok, answer = pcall(call, "xel_core", "loadingScreen", up, tonumber(Config.quiet) or 0)
+	end
 	return if ok and type(answer) == "table" then answer else nil
 end
 
@@ -63,6 +70,7 @@ local function opening()
 		fit = if Config.fit == "contain" then "contain" else "cover",
 		dim = number(Config.dim, 0, 1, 0.2),
 		countdown = math.floor(number(Config.countdown, 0, 60, 0)),
+		arrive = number(Config.arrive, 0, 10, 5) * 1000,
 		volume = volume,
 		muted = kvp(KVP.muted) == "1",
 		keep = kvp(KVP.keep) == "1",
@@ -100,9 +108,9 @@ local function part(i: number, what: string, options): any
 	return if ok then answer else nil
 end
 
-local function each(what: string)
+local function each(what: string, options)
 	for i = 1, parts do
-		part(i, what)
+		part(i, what, options)
 	end
 end
 
@@ -213,10 +221,15 @@ RegisterNUICallback("media", function(data, cb)
 	end
 end)
 
--- Going in: the parts fade with the page.
-RegisterNUICallback("leaving", function(_, cb)
+-- Going in: the parts dissolve with the page, as long as it says, and the camera comes down.
+RegisterNUICallback("leaving", function(data, cb)
 	cb({ ok = true })
-	each("fade")
+	if state == "on" then
+		leaving = true
+		core(page)
+	end
+	data = if type(data) == "table" then data else {}
+	each("fade", { ms = number(data.ms, 0, 10000, 900), wait = number(data.wait, 0, 5000, 0) })
 end)
 
 -- A page that was unloaded and loaded again knows nothing: told again.

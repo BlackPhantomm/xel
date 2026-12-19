@@ -11,7 +11,10 @@ It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
 - Bottom left: **Loading**, then **Ready** and **Enter →** once the game is ready: the character list in its scene, or
   the character where they play.
 - Bottom right: pause and play (the clip and the song), mute, and the song's volume.
-- The screen stays until they press **Enter →**, so anyone can watch the whole clip. Then it fades out with the song.
+- The screen stays until they press **Enter →**, so anyone can watch the whole clip.
+- Then they go in, in one shot: film bars close in, the clip dissolves into the world seen from above, and the camera
+  comes down to their character while the music drifts off and the street's own sounds rise. The list of characters
+  shows once the camera is there. Pressing Enter again skips the rest of it.
 - Keys: Space pauses, M mutes, the arrows change the volume, Enter or Escape goes in once ready.
 - Their volume and mute are kept for their next visit to the server.
 - With `countdown` above 0, it goes by itself that many seconds after the game is ready, and a fourth button, **keep
@@ -82,6 +85,8 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | `fit` | string | `"cover"` | `"cover"`: the clip fills the screen, its edges cut. `"contain"`: all of it, with bars |
 | `dim` | number | `0.2` | How much darker the clip is, from 0 to 1 |
 | `volume` | number | `0.5` | Of the song, from 0 to 1, until a player chooses their own |
+| `quiet` | number | `300` | Metres above the street the camera waits while the screen shows, so that the game's people and cars aren't heard under the song. `0`: they are |
+| `arrive` | number | `5` | Seconds from **Enter →** to the game, in that one shot, 10 at most. `0`: a short fade |
 | `countdown` | number | `0` | `0`: the screen stays until they press Enter. More: it goes by itself that many seconds after the game is ready, unless they keep watching |
 | `most` | number | `120` | Seconds at most before **Enter** shows, even if the game hasn't said it is ready |
 | `Config.text` | table | | The words in the corner and the buttons' tooltips, by language |
@@ -89,7 +94,10 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 ## Good to know
 
 - The screen is a page pinned over every other, with the mouse while it shows. `xel_core` leaves it the mouse as long
-  as it says it is up, every half second, and answers whether the game is ready: `call("xel_core", "loadingScreen", up)`.
+  as it says it is up, every half second, and answers whether the game is ready: `call("xel_core", "loadingScreen", up, quiet, arrive)`.
+- No script can mute the game. Instead, the camera waits `quiet` metres up while nobody sees through it, too far from
+  the street to hear it, and comes back down as the screen fades. The world stays loaded: the game loads it around the
+  player, not the camera.
 - The first time a player joins, their game downloads the resource before anything shows; after that it is kept.
 - With parts, a part that is still downloading joins the sequence when it is there; until then, the parts before it
   play round.

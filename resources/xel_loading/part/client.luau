@@ -24,7 +24,7 @@ local function stop()
 end
 
 -- What the page may be told, with what it needs.
-local SIMPLE = { play = true, pause = true, hide = true, cancel = true, again = true, fade = true }
+local SIMPLE = { play = true, pause = true, hide = true, cancel = true, again = true }
 
 provide("part", function(what, options)
 	heard = now()
@@ -45,6 +45,14 @@ provide("part", function(what, options)
 		if at and at == at then
 			SendNUIMessage({ action = what, at = at })
 		end
+	elseif what == "fade" and loaded then
+		local o = if type(options) == "table" then options else {}
+		local ms, wait = tonumber(o.ms), tonumber(o.wait)
+		SendNUIMessage({
+			action = "fade",
+			ms = if ms and ms == ms then math.clamp(ms, 0, 10000) else 900,
+			wait = if wait and wait == wait then math.clamp(wait, 0, 5000) else 0,
+		})
 	elseif what == "stop" then
 		stop()
 	elseif type(what) == "string" and SIMPLE[what] and loaded then

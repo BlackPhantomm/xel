@@ -5,9 +5,10 @@
 <title>Clip</title>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
-  #clip { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; opacity: 0; transition: opacity .9s ease; }
-  #clip.on { opacity: 1; transition: none; }
-  #clip.on.fading { opacity: 0; transition: opacity .9s ease; }
+  #clip { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; opacity: 0; }
+  #clip.on { opacity: 1; }
+  /* A last slow push in while it dissolves. */
+  #clip.on.fading { opacity: 0; transform: scale(1.07); transition: opacity var(--ms) ease-in-out var(--wait), transform calc(var(--ms) + var(--wait)) ease-in; }
 </style>
 </head>
 <body>
@@ -20,10 +21,11 @@
   const clip = document.getElementById('clip');
   const post = (route, data = {}) => fetch(`/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(data) }).catch(() => {});
   const file = path => (typeof path === 'string' && /^[\w-]+(\/[\w-][\w.-]*)*$/.test(path) ? '/' + path : '');
-  let told = false, timer = null, rescue = null, last = 0;
+  let told = false, timer = null, rescue = null, last = 0, going = false;
 
   function show() { clip.classList.remove('fading'); clip.classList.add('on'); }
   function start() {
+    if (going) return; // dissolving for good: no part comes back over the game
     clearTimeout(timer);
     timer = null;
     told = false;
@@ -46,12 +48,14 @@
   // Nobody took over at the end (the next part missing): from the start again, rather than a frozen picture.
   clip.addEventListener('ended', () => {
     clearTimeout(rescue);
+    if (going) return;
     rescue = setTimeout(() => { if (clip.classList.contains('on') && clip.ended) { clip.currentTime = 0; start(); } }, 1500);
   });
 
   const on = {
     load(m) {
       if (!file(m.video)) return;
+      going = false;
       clip.style.objectFit = m.fit === 'contain' ? 'contain' : 'cover';
       if (clip.getAttribute('src') !== file(m.video)) clip.src = file(m.video);
       clip.load();
@@ -81,7 +85,14 @@
     },
     // The only part: round again by itself, without a seam.
     again() { clip.loop = true; },
-    fade() { clip.classList.add('fading'); },
+    fade(m) {
+      clearTimeout(timer);
+      clearTimeout(rescue);
+      going = told = true;
+      clip.style.setProperty('--ms', `${Number(m.ms) || 0}ms`);
+      clip.style.setProperty('--wait', `${Number(m.wait) || 0}ms`);
+      clip.classList.add('fading');
+    },
     stop() {
       clearTimeout(timer);
       clearTimeout(rescue);

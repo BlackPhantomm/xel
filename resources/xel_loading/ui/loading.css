@@ -16,6 +16,18 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
 
 #screen { position: fixed; inset: 0; background: #000; animation: arrive .9s ease-out both; transition: opacity .9s ease; }
 #screen.leaving { opacity: 0; }
+
+/* Going in, in one shot: the corners go, two film bars close in, the clip dissolves with a last
+   slow push in, and the bars open again as the camera lands. */
+#screen.cinema { opacity: 1; background: transparent; transition: background-color var(--dissolve) ease-in-out var(--before); cursor: none; }
+#screen.cinema :is(.status, .controls, .hint) { opacity: 0; pointer-events: none; transition: opacity .4s ease; animation: none; }
+#screen.cinema :is(#clip, .shade) { opacity: 0; transition: opacity var(--dissolve) ease-in-out var(--before), transform calc(var(--dissolve) + var(--before)) ease-in; }
+#screen.cinema #clip { transform: scale(1.07); }
+#screen::before, #screen::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 11.5%; background: #000; transition: transform .8s cubic-bezier(.4, 0, .2, 1); pointer-events: none; }
+#screen::before { top: 0; transform: translateY(-101%); }
+#screen::after { bottom: 0; transform: translateY(101%); }
+#screen.cinema:not(.landing, .hurry)::before, #screen.cinema:not(.landing, .hurry)::after { transform: none; }
+#screen.hurry { opacity: 0; transition: opacity .3s ease; }
 @keyframes arrive { from { opacity: 0; } }
 
 #clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

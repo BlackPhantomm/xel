@@ -59,10 +59,12 @@ case("what it may be told reaches its page; nothing else", function()
 	eq(sent("leave")[1].at, 1700000000123, "the time to give way")
 	part("leave", { at = "now" })
 	eq(#sent("leave"), 1, "told to give way with rubbish")
-	for _, what in { "play", "pause", "hide", "cancel", "again", "fade" } do
+	for _, what in { "play", "pause", "hide", "cancel", "again" } do
 		part(what)
 		eq(#sent(what), 1, what)
 	end
+	part("fade", { ms = 2500, wait = 350 }) part("fade") part("fade", { ms = 1e9, wait = "x" })
+	eq(sent("fade")[1].ms, 2500) eq(sent("fade")[1].wait, 350) eq(sent("fade")[2].ms, 900, "without a length") eq(sent("fade")[3].ms, 10000, "no limit") eq(sent("fade")[3].wait, 0)
 	local n = #HOST.page
 	part("explode") part(12) part(nil)
 	eq(#HOST.page, n, "something else reached the page")

@@ -19,7 +19,7 @@ end
 
 -- xel_core's answer (nil: not running yet), and what it was told. The clip's parts: how many
 -- run, and what each was told.
-local CORE, TOLD = nil, {}
+local CORE, TOLD, QUIET, ARRIVE = nil, {}, nil, nil
 local PARTS = { count = 0, told = {} }
 local function told(i, what)
 	local list = {}
@@ -28,7 +28,7 @@ local function told(i, what)
 	end
 	return list
 end
-function call(resource, name, up, options)
+function call(resource, name, up, options, arrive)
 	local i = tonumber(string.match(resource, "^xel_loading_clip_(%d+)$"))
 	if i and name == "part" then
 		if i > PARTS.count then return nil, "not running" end
@@ -37,6 +37,7 @@ function call(resource, name, up, options)
 	end
 	if resource ~= "xel_core" or name ~= "loadingScreen" then return nil, "no such" end
 	table.insert(TOLD, up == nil and "ask" or up)
+	QUIET, ARRIVE = options, arrive
 	if not CORE then return nil, "not running" end
 	return table.clone(CORE)
 end
@@ -57,13 +58,13 @@ case("over everything at once, with the player's own volume; the mouse kept from
 	eq(open.video, "media/clip.webm") eq(open.music, "media/song.ogg")
 	eq(open.volume, 0.3, "volume") eq(open.muted, true, "muted") eq(open.keep, false, "keep")
 	eq(open.words.ready, "Ready") eq(open.fit, "cover")
-	eq(open.countdown, 0, "goes by itself without being asked to")
+	eq(open.countdown, 0, "goes by itself without being asked to") eq(open.arrive, 5000, "the way in")
 	eq(HOST.focus, true, "the mouse")
 	HOST.wait(1.2)
 	eq(TOLD[#TOLD], false, "told the core it is up before its page was")
 	HOST.route("hello", {})
 	HOST.wait(0.6)
-	eq(TOLD[#TOLD], true, "the core wasn't told")
+	eq(TOLD[#TOLD], true, "the core wasn't told") eq(QUIET, 300, "the street still heard") eq(ARRIVE, nil, "already on the way in")
 	eq(#sent("ready"), 0, "ready before the core said so")
 end)
 
@@ -134,8 +135,15 @@ case("the parts pause, play and fade with the page", function()
 	HOST.route("media", { paused = false })
 	eq(#told(2, "play"), plays + 1, "not played again")
 	HOST.route("media", { paused = "no" })
-	HOST.route("leaving", {})
+	HOST.route("leaving", { ms = 2500, wait = 350 })
 	eq(#told(1, "fade"), 1) eq(#told(2, "fade"), 1)
+	eq(told(2, "fade")[1].options.ms, 2500, "how long the dissolve is") eq(told(2, "fade")[1].options.wait, 350)
+	eq(ARRIVE, 5000, "the camera not told to come down")
+	HOST.route("leaving", { ms = "long", wait = -5 }) HOST.route("leaving", "x")
+	eq(told(2, "fade")[2].options.ms, 900, "rubbish") eq(told(2, "fade")[2].options.wait, 0, "rubbish") eq(told(2, "fade")[3].options.ms, 900)
+	eq(TOLD[#TOLD], true, "the mouse given up before it is gone") eq(QUIET, 0, "the camera still up as the picture shows")
+	HOST.wait(0.6)
+	eq(QUIET, 0, "the camera sent up again")
 end)
 
 case("they go in: the screen stops, hides, and the core gets the mouse back", function()
