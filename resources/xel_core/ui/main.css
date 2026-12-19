@@ -742,6 +742,10 @@ html:not([data-input="mouse"]) :is(input, .choose, .segments):focus, input:focus
 #dialog .text { margin-top: -.75rem; color: var(--muted); white-space: pre-line; }
 #dialog .buttons { margin-top: .375rem; }
 #dialog .buttons .button { flex: 1; }
+/* A long form scrolls between its top and its buttons, which stay in sight. The body's padding, given back by its
+   margin, leaves room for the outline of a field. */
+#dialog .sheet { max-height: calc(100vh - 4rem); }
+#dialog .body { display: flex; flex-direction: column; gap: 1.25rem; min-height: 0; overflow-y: auto; padding: .25rem; margin: -.25rem; }
 
 /* ------------------------------------------------------------------ characters: on the left, the view stays free */
 
@@ -1185,7 +1189,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
 
   /* ---- dialog, characters, death */
   #dialog .sheet { gap: 1.125rem; padding: 0; }
-  #dialog .body { gap: 1rem; padding-bottom: 1.375rem; overflow: visible; }
+  #dialog .body { gap: 1rem; padding: 0 0 1.375rem; margin: 0; }
   #dialog .body > :not(h1) { margin-inline: 1.25rem; }
   #dialog .text { margin-top: 0; color: #fff; font-size: 1.3125rem; font-weight: 600; }
   #dialog .acts .button { flex: none; }

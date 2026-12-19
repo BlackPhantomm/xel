@@ -355,6 +355,40 @@ local function own_fields(type_: string, data, fresh: boolean)
 	return own
 end
 
+local function shows(t): boolean
+	return t ~= nil and not t.hidden
+end
+
+-- Who stands there: as its type says, nobody, or someone; their model, empty for one chosen at random.
+-- Both go in the setting `ped`: nil, "none", "random" or a model.
+local function people_fields(data)
+	local ped = data.ped
+	local mode = if ped == nil then "" elseif ped == "none" or ped == false then "none" else "yes"
+	local options = { { value = "", label = L("admin.place_default") }, { value = "none", label = L("admin.people.none") }, { value = "yes", label = L("admin.people.yes") } }
+	return {
+		{ name = "people", label = L("admin.place_people"), type = "select", options = options, default = mode },
+		{ name = "pedModel", label = L("admin.place_ped_model"), type = "text", max = 80, default = if mode == "yes" and ped ~= "random" then tostring(ped) else "" },
+	}
+end
+
+local function set_people(p, id: number, form)
+	if form.people == nil and form.pedModel == nil then
+		return true
+	end
+	local model = type(form.pedModel) == "string" and XEL.trim(form.pedModel) or ""
+	local value = nil
+	if form.people == "none" then
+		value = "none"
+	elseif form.people == "yes" or model ~= "" then
+		value = if model ~= "" then model else "random"
+	end
+	local ok, why = Core.places.setData(id, "ped", value)
+	if not ok then
+		p:notify(L("error." .. tostring(why)), "error")
+	end
+	return ok
+end
+
 -- The settings every place may have, then those of its type.
 local function place_fields(type_: string, place)
 	local data = place and place.data or {}
@@ -362,8 +396,11 @@ local function place_fields(type_: string, place)
 		{ name = "label", label = L("admin.place_label"), type = "text", max = 60, default = place and place.ownLabel or "" },
 		job_field(data),
 		{ name = "radius", label = L("admin.place_radius"), type = "text", max = 5, default = data.radius and tostring(data.radius) or "" },
-		{ name = "ped", label = L("admin.place_ped"), type = "text", max = 80, default = data.ped or "" },
 	}
+	if shows(Core.places.types[type_]) then
+		local people = people_fields(data)
+		table.move(people, 1, #people, #fields + 1, fields)
+	end
 	local own = own_fields(type_, data, false)
 	return table.move(own, 1, #own, #fields + 1, fields)
 end
@@ -381,13 +418,14 @@ end
 
 local function settle(p, id: number, fields, form)
 	for _, field in fields do
-		if field.name ~= "label" and field.name ~= "name" and field.name ~= "mapicon" then
+		if field.name ~= "label" and field.name ~= "name" and field.name ~= "mapicon" and field.name ~= "people" and field.name ~= "pedModel" then
 			local ok, why = Core.places.setData(id, field.name, value_of(form[field.name]))
 			if not ok then
 				p:notify(L("error." .. tostring(why)), "error")
 			end
 		end
 	end
+	set_people(p, id, form)
 end
 
 local function free_name(type_: string): string
@@ -504,10 +542,6 @@ local function set_icon(id: number, icon: string)
 	return Core.places.setData(id, "icon", if own then icon else nil)
 end
 
-local function shows(t): boolean
-	return t ~= nil and not t.hidden
-end
-
 local function icon_now(place): string
 	if not place then
 		return ""
@@ -561,6 +595,54 @@ local function pick_icon(p, id: number, tell)
 	end
 end
 
+-- Further down: what comes after a place of a type that has a `next`.
+local then_next
+
+-- The next `step` of a type that has steps, after those there are.
+local function next_step(type_: string): number
+	local most = 0
+	for _, place in Core.places.list(type_) do
+		most = math.max(most, tonumber(place.data.step) or 0)
+	end
+	return most + 1
+end
+
+-- A copy of a place where they stand and face: its type, label and every setting. Its name is the next free
+-- number, as for one put down; someone standing beside it stands beside the copy the same way. Waits.
+local function copy_here(p, place)
+	local at = p:position()
+	if not at then
+		return nil
+	end
+	local heading = heading_of(p)
+	if not p.source or not may(p, "place") then
+		return nil
+	end
+	local data = json.decode(json.encode(place.data))
+	data.pedAt = Core.places.carry(Core.places.standOf(place), place, { x = at.x, y = at.y, z = at.z, heading = heading })
+	local t = Core.places.types[place.type]
+	if t and t.fields and t.fields.step then
+		data.step = next_step(place.type)
+	end
+	local made, why = Core.places.add({
+		type = place.type,
+		name = free_name(place.type),
+		label = place.ownLabel ~= "" and place.ownLabel or nil,
+		x = at.x,
+		y = at.y,
+		z = at.z,
+		heading = heading,
+		data = data,
+	})
+	if not made then
+		p:notify(L("error." .. tostring(why)), "error")
+		return nil
+	end
+	print(`[staff] #{p.source} {p.fullname}: place {made.id}: copy of {place.id}, {made.type} "{made.name}"`)
+	p:notify(L("admin.place_copied", { label = made.label, name = made.name }), "success")
+	return made
+end
+
 local function one_place(p, id: number)
 	local function find()
 		for _, place in Core.places.list() do
@@ -588,6 +670,15 @@ local function one_place(p, id: number)
 				Core.life.teleport(p.source, place)
 			end
 		end } }
+		-- Many of the same (fuel pumps, ATMs): walk on with the menu open, and choose again at each.
+		table.insert(lines, { label = L("admin.place_copy"), description = L("admin.place_copy_about"), icon = "plus", run = function()
+			local place = find()
+			local made = place and may(p, "place") and copy_here(p, place)
+			if made then
+				then_next(p, made, { job = made.data.job })
+			end
+			return nil
+		end })
 		if id > 0 then
 			-- What the map and the prompt show: the owner's own words, else the type's.
 			local now_ = find()
@@ -630,6 +721,35 @@ local function one_place(p, id: number)
 				end
 			end })
 			if shows(Core.places.types[first.type]) then
+				-- Where its person stands: on the point, or where the staff stand now, facing their way.
+				local own_spot = now_ and type(now_.data.pedAt) == "table"
+				table.insert(lines, { label = L("admin.place_stand"), right = L(own_spot and "admin.place_stand_own" or "admin.place_stand_point"), run = function()
+					local choice = pick(p, L("admin.place_stand"), {
+						{ label = L("admin.place_stand_here"), icon = "plus", value = "here" },
+						{ label = L("admin.place_stand_back"), value = "point" },
+					})
+					local place = find()
+					if not choice or not place or not may(p, "place") then
+						return nil
+					end
+					if choice == "point" then
+						local ok, why = Core.places.setData(id, "pedAt", nil)
+						tell(ok, why, "person on the point")
+						return nil
+					end
+					local at = p:position()
+					if not at then
+						return nil
+					end
+					local ok, why = Core.places.setData(id, "pedAt", { x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
+					-- Nobody stood there: someone does now, chosen at random.
+					local t = Core.places.types[place.type]
+					if ok and (place.data.ped == "none" or (place.data.ped == nil and not t.ped)) then
+						ok, why = Core.places.setData(id, "ped", "random")
+					end
+					tell(ok, why, "person placed")
+					return nil
+				end })
 				local seen = now_ and now_.data.seen
 				table.insert(lines, { label = L("admin.place_seen"), right = L("admin.seen." .. (if seen == "everyone" or seen == "job" or seen == "staff" then seen else "usual")), run = function()
 					local items = {}
@@ -688,7 +808,8 @@ local function place_lines(p, list, with_type: boolean)
 		end
 		table.sort(keys)
 		for _, key in keys do
-			table.insert(about, `{key} {tostring(place.data[key])}`)
+			local value = place.data[key]
+			table.insert(about, if type(value) == "table" then key else `{key} {tostring(value)}`)
 		end
 		table.insert(lines, {
 			far = far,
@@ -728,7 +849,8 @@ end
 
 -- Whether a job needs a type: true, false when it may have some, nil when it isn't for that job.
 local function for_job(t, job: string): boolean?
-	if not t.jobs or job == "unemployed" or (t.except and table.find(t.except, job)) then
+	local def = Core.shared.jobs[job]
+	if not t.jobs or job == "unemployed" or (t.except and table.find(t.except, job)) or (t.duty and def and def.duty == false) then
 		return nil
 	elseif t.jobs == true then
 		return true
@@ -914,18 +1036,9 @@ local function name_for(type_: string, scope, all): string
 	return free_name(type_)
 end
 
--- The next `step` of a type that has steps, after those there are.
-local function next_step(type_: string): number
-	local most = 0
-	for _, place in Core.places.list(type_) do
-		most = math.max(most, tonumber(place.data.step) or 0)
-	end
-	return most + 1
-end
-
 -- After a place, the one its type says comes next: they walk there with the menu open, then choose.
 -- Then the one after that, and so on (each point on the way of a driving test).
-local function then_next(p, place, scope)
+function then_next(p, place, scope)
 	for _ = 1, 50 do
 		local t = Core.places.types[place.type]
 		local next_ = t and t.next
@@ -983,7 +1096,7 @@ local function put_here(p, type_: string, scope)
 		table.insert(fields, field)
 	end
 	if shows(t) then
-		for _, list in { map_fields(type_), marker_fields({}) } do
+		for _, list in { people_fields({}), map_fields(type_), marker_fields({}) } do
 			table.move(list, 1, #list, #fields + 1, fields)
 		end
 	end

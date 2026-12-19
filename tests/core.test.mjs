@@ -551,6 +551,144 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
   } finally { await t.remove(); }
 });
 
+await test('/place: someone standing there or nobody, their model or one at random, and where they stand', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_shops'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place add shop corner Corner');
+    const shop = await until('the shop', () => a.places?.find(p => p.type === 'shop'));
+    if (!/^[0-9a-f]{16}$/.test(shop.ped) || shop.pedAt) throw new Error('its type has someone: ' + JSON.stringify(shop));
+    const mine = () => a.places.find(p => p.id === shop.id);
+    const settings = async (values, check) => {
+      a.say('/place');
+      await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Change its settings');
+      const form = await a.fill(values);
+      if (check) check(form.def.fields);
+      await a.shut();
+    };
+    await settings({ people: 'none' }, (fields) => {
+      for (const name of ['people', 'pedModel']) if (!fields.some(f => f.name === name)) throw new Error(`no ${name}`);
+      if (fields.find(f => f.name === 'people').default !== '') throw new Error('not as usual at first');
+    });
+    await until('nobody', () => mine().ped === undefined);
+    await settings({ people: 'yes', pedModel: '' });
+    await until('someone at random', () => /^[0-9a-f]{16}$/.test(mine().ped ?? ''));
+    const random = mine().ped;
+    await t.run(`place set ${shop.id} ped random`, /ped = random/);
+    await sleep(400);
+    if (mine().ped !== random) throw new Error('another one at random each time');
+    await settings({ people: 'yes', pedModel: 's_m_x_aa_shopkeepercarsales_00' });
+    await until('that model', () => mine().ped === '6e1532fdbd31239d');
+    let from = a.events.length;
+    await settings({ people: 'yes', pedModel: 'nobody_at_all' });
+    await a.told(/No person of that name/, from);
+    if (mine().ped !== '6e1532fdbd31239d') throw new Error('changed after all');
+    // Where they stand: here, facing my way; too far from the point is refused; back on the point.
+    const stand = async (at, choice) => {
+      a.move(at); await sleep(500);
+      a.say('/place');
+      await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Where they stand'); await a.choose(choice);
+      await until('the menu of the place', () => a.ui.kind === 'menu' && a.ui.def.title === 'Corner');
+      await a.shut();
+    };
+    await stand([3, 1, 10], '^Here');
+    await until('their own spot', () => mine().pedAt && Math.abs(mine().pedAt.x - 3) < 0.5 && Math.abs(mine().pedAt.y - 1) < 0.5);
+    from = a.events.length;
+    await stand([100, 0, 10], '^Here');
+    await a.told(/isn't a valid place/, from);
+    if (Math.abs(mine().pedAt.x - 3) > 0.5) throw new Error('too far, yet moved');
+    await t.run(`place set ${shop.id} pedAt 5`, /valid/);
+    if (Math.abs(mine().pedAt.x - 3) > 0.5) throw new Error('typed in');
+    await stand([0, 0, 10], '^Back on the point');
+    await until('on the point', () => mine().pedAt === undefined);
+    // Nobody there yet: someone at random stands where I put them.
+    await t.run(`place set ${shop.id} ped none`, /ped = none/);
+    await until('nobody', () => mine().ped === undefined);
+    await stand([2, 0, 10], '^Here');
+    await until('someone, aside', () => /^[0-9a-f]{16}$/.test(mine().ped ?? '') && mine().pedAt);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test('/place: a place duplicated here, again and again with the menu open, with all its settings', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_shops'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place add shop corner Corner');
+    const shop = await until('the shop', () => a.places?.find(p => p.type === 'shop'));
+    await t.run(`place set ${shop.id} stock hardware`, /stock = hardware/);
+    await t.run(`place set ${shop.id} colour red`, /colour = red/);
+    await t.run(`place set ${shop.id} ped random`, /ped = random/);
+    a.move([2, 0, 10]); await sleep(500);
+    a.say('/place');
+    await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Where they stand'); await a.choose('^Here');
+    await until('their own spot', () => a.places.find(p => p.id === shop.id).pedAt);
+    const original = a.places.find(p => p.id === shop.id);
+    for (const [i, x] of [[1, 50], [2, 120]]) {
+      a.move([x, 0, 10]); await sleep(500);
+      await a.choose('^Duplicate here');
+      const copy = await until(`copy ${i}`, () => a.places.length === i + 1 && a.places.find(p => p.id !== shop.id && Math.abs(p.x - x) < 0.5));
+      if (copy.label !== 'Corner' || copy.colour !== 'red' || !/^[0-9a-f]{16}$/.test(copy.ped ?? '') || Math.abs(copy.pedAt.x - (x + 2)) > 0.5) throw new Error(JSON.stringify(copy));
+      await until('the menu stays open', () => a.ui.kind === 'menu' && a.ui.def.title === 'Corner');
+    }
+    await a.shut();
+    await t.run('place list shop', /shop 2 "Corner"/);
+    // Saved: names as for one put down, the next free number; the settings of the type too.
+    const rows = await until('the copies on the disk', async () => {
+      const disk = await t.disk();
+      const list = disk.all("SELECT name, data FROM xel_places WHERE type = 'shop' ORDER BY id");
+      disk.close();
+      return list.length === 3 && list;
+    });
+    if (rows[1].name !== '1' || rows[2].name !== '2' || !rows.every(r => /"stock":"hardware"/.test(r.data) && /"ped":"random"/.test(r.data))) throw new Error(JSON.stringify(rows));
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test('a job without duty: always on duty, /duty says so, and /place asks no duty point for it', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_jobs'], files: { 'xel_core/config/jobs.luau': j => j.replace('label = "Taxi",', 'label = "Taxi",\n\t\tduty = false,') } }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    await t.run(`setjob ${a.id} taxi 0`, /./);
+    await until('a taxi driver on duty', () => a.data.job.name === 'taxi' && a.data.job.onDuty === true);
+    const from = a.events.length;
+    a.say('/duty');
+    await a.told(/has no duty/, from);
+    await sleep(300);
+    if (a.data.job.onDuty !== true) throw new Error('went off duty');
+    // The police still go on and off duty.
+    await t.run(`setjob ${a.id} police 0`, /./);
+    await until('police, off duty', () => a.data.job.name === 'police' && a.data.job.onDuty === false);
+    a.say('/duty');
+    await until('on duty', () => a.data.job.onDuty === true);
+    a.say('/place');
+    const ui = await until('the places menu', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
+    if (ui.def.items.some(i => i.label === 'Taxi')) throw new Error('a duty point asked for the taxi: ' + ui.def.items.map(i => i.label).join());
+    if (!ui.def.items.some(i => i.label === 'Police' && /Duty/.test(i.description ?? ''))) throw new Error(JSON.stringify(ui.def.items));
+    await a.choose('^What');
+    const missing = await until('the missing list', () => a.ui.kind === 'menu' && /^What/.test(a.ui.def.title) && a.ui);
+    const labels = missing.def.items.map(i => i.label);
+    if (labels.includes('Taxi: Duty') || !labels.includes('Police: Duty')) throw new Error(labels.join());
+    await a.shut();
+    // Back in the job: on duty again, whatever it was in the other.
+    await t.run(`setjob ${a.id} taxi 0`, /./);
+    await until('taxi again', () => a.data.job.name === 'taxi' && a.data.job.onDuty === true);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
 await test('the job dealer becomes cardealer in the database; its checklist has the showroom, which picks its garage', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_garage', 'xel_shops', 'xel_society'] }).start();
   try {

@@ -122,13 +122,24 @@ Config = {
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
-	-- the game's own icon for each kind of place (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
-	blips = { enabled = true, max = 12, style = "icon", listed = true },
+	-- Places marked on the map, the nearest first: `max` of them. The game takes 100 marks from all resources together
+	-- (20 before FasterMP build 194): XEL's other resources keep 30 of them for rounds, jobs and tests. The 12 nearest
+	-- also have a row in the list beside the map (`listed`). style: "icon", the game's own icon for each kind of place
+	-- (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
+	blips = { enabled = true, max = 70, style = "icon", listed = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
+
+	-- Who stands at a place set in /place to "someone" without a model: one of these, by the place's number, so
+	-- the same one for everyone and after a restart. Names of config/peds.luau, or hashes.
+	people = {
+		"s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00", "s_m_x_aa_shopkeepercarsales_00",
+		"s_f_x_aa_shopkeepercarsales_00", "s_f_x_aa_shopkeeperclothingmid_00", "s_m_x_aa_gasstation_00",
+		"s_f_x_aa_gasstation_uniform_mixed_mid_00", "s_m_x_aa_carrentalstaff_00", "s_f_x_aa_carrentalstaff_00",
+		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
+	},
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }

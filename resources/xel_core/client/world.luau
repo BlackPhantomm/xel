@@ -36,14 +36,29 @@ local function nearest(list, at, reach: number, most: number)
 	return out
 end
 
+-- Where an admin put the person of a place, off its point: nil when they stand on it.
+local function aside(place)
+	local s = type(place.pedAt) == "table" and place.pedAt
+	return s and type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" and s or nil
+end
+
+-- Where the person of a place stands: on its point facing its way, or where an admin put them.
+local function spot_of(place)
+	local s = aside(place)
+	if s then
+		return { id = place.id, x = s.x, y = s.y, z = s.z, heading = tonumber(s.heading) or 0, ped = place.ped }
+	end
+	return { id = place.id, x = place.x, y = place.y, z = place.z, heading = place.heading or 0, ped = place.ped }
+end
+
 local function mark(list, at)
 	local style = Page.settings.markers
 	local wanted = {}
 	if style and style.enabled then
 		for _, place in nearest(list, at, style.distance, MARKS) do
-			-- Where someone stands, they are the mark. An admin may have turned this one's off, or made it its own.
+			-- Where someone stands on the point, they are the mark. An admin may have turned this one's off, or made it its own.
 			local own = place.marker
-			if own ~= false and not (has_people and place.ped) then
+			if own ~= false and not (has_people and place.ped and not aside(place)) then
 				local id = "place" .. place.id
 				wanted[id] = true
 				-- A place is where an admin stood: the ground is a metre lower.
@@ -72,10 +87,11 @@ end
 local function stand(list, at)
 	local people = {}
 	for _, place in list do
-		local d = place.ped and XEL.distance(place, at)
+		local spot = place.ped and spot_of(place)
+		local d = spot and XEL.distance(spot, at)
 		-- Nobody appears in the spot where the player is: only once they have stepped aside.
 		if d and not (alone and d < 5) and (there[place.id] or d > 1.2) then
-			table.insert(people, place)
+			table.insert(people, spot)
 		end
 	end
 	people = nearest(people, at, 150, PEOPLE)
@@ -85,10 +101,10 @@ local function stand(list, at)
 		return a.id < b.id
 	end)
 	local out, key, ids = {}, "", {}
-	for i, place in people do
-		ids[place.id] = true
-		out[i] = { x = place.x, y = place.y, z = place.z, heading = (place.heading or 0) % 360, model = place.ped }
-		key ..= `{place.x},{place.y},{place.z},{place.heading},{place.ped};`
+	for i, spot in people do
+		ids[spot.id] = true
+		out[i] = { x = spot.x, y = spot.y, z = spot.z, heading = spot.heading % 360, model = spot.ped }
+		key ..= `{spot.x},{spot.y},{spot.z},{spot.heading},{spot.ped};`
 	end
 	if key == standing or now() - asked_at < 1.5 then
 		return

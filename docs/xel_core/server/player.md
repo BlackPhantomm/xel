@@ -322,10 +322,11 @@ end)
 ### setDuty
 
 ```luau
-player:setDuty(onDuty: boolean): true
+player:setDuty(onDuty: boolean): (true?, string?)
 ```
 
-Waits. Puts them on or off duty.
+Waits. Puts them on or off duty. In a job with [`duty = false`](../configuration/jobs.md#settings) they are always on
+duty: `false` is refused.
 
 **Parameters**
 
@@ -333,7 +334,9 @@ Waits. Puts them on or off duty.
 
 **Returns**
 
-- `true`
+- `true`, or `nil` and a reason
+
+**Reasons:** `no_duty`
 
 **Example**
 

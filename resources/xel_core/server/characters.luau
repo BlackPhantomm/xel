@@ -375,6 +375,10 @@ function Characters.setDuty(c, on_duty: any)
 	if c.job.onDuty == (on_duty == true) then
 		return true
 	end
+	local job = Core.shared.jobs[c.job.name]
+	if job and job.duty == false then
+		return nil, "no_duty" -- always at work in that job
+	end
 	local old = table.clone(c.job)
 	c.job.onDuty = on_duty == true
 	save(c)

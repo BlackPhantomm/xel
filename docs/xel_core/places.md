@@ -32,8 +32,14 @@ Pick a line:
   The first field is **Name on the map**: what players read on the map and next to the key, such as `Job Center`. It
   starts as the type's own; 32 characters at most. The form is filled in already: that name, the short name, the settings the type has (`stock` for a shop, the next `step`
   of a driving test), the map icon and the ground marker.
-- Below are those already there, nearest first: go there, **Name on the map**, change settings, map icon, ground marker, move,
-  remove.
+- Below are those already there, nearest first: go there, **Duplicate here**, **Name on the map**, change settings, where
+  its person stands, map icon, ground marker, move, remove.
+
+**Duplicate here** puts a copy where you stand, facing where you face: the same type, name on the map and settings (its
+job, icon, marker, who stands there, stock...). Its short name is the next free number, as for **Put one here**; a
+driving test point gets the next `step`; someone standing beside the point stands beside the copy the same way. The menu
+stays open: walk to the next pump or ATM and choose it again. A type that leads to another (a garage, then where its
+vehicles appear) asks for that one after each copy.
 
 Some points come in pairs, and the menu leads you through: after a garage or an impound, where its vehicles appear; after a jail, its exit; after a driving school, where the test vehicles
 wait, then each point of the way, one after another until you choose **Later**. Walk there, face the way, choose
@@ -47,6 +53,13 @@ empty for its type's, `none`, a name or a code.
 **Who sees its map icon**: as usual (everyone, or its job only when it has a `job`), everyone, this job only, or nobody
 but staff. Using the place still follows its `job`: a company's showroom can show to everyone, an armoury stays the
 police's.
+
+**Someone standing there**: as usual (shops, clothes shops and dealerships have someone, other places nobody), nobody, or
+someone. **Their model**: a name of [`config/peds.luau`](./configuration/peds.md) or a hash; empty, one chosen at random
+among [`people`](configuration/main.md#people) of the config, always the same at that place. Both are in the form of
+**Put one here** and of **Change its settings**. **Where they stand**, a line of each place's menu: on the point, facing
+its way, or **Here, facing my way**: where you stand now, up to 30 metres from the point, such as behind a counter. A place
+with nobody gets someone at random then. They move and turn with the place.
 
 **Ground marker**: as usual, none, a column, an arrow or a pink column; its colour; small, normal or large.
 [`markers`](configuration/main.md#markers) in the config gives the usual ones. Pink columns and colours other than
@@ -132,8 +145,8 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
-| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, or `none`. Shops and dealerships have someone unless you write `none`. They look the way you looked when you put the place down. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
-
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `pedAt` | Where they stand, when not on the point: `{x, y, z, heading}`, 30 metres from the point at most. Set with **Where they stand** in [the menu](#the-menu) | |
 | `icon` | Its icon on the map, instead of its type's: a [name](blips.md) | `/place set 4 icon blip_store_gun` |
 | `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
 | `blip` | `none`: not on the map | `/place set 4 blip none` |
@@ -208,6 +221,7 @@ name nobody else uses.
 | `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |
 | `except` | table | Job names that never need one, with `jobs = true` |
 | `public` | boolean | With `jobs`: the job's own, yet open to everyone, so the menu doesn't set its `job`. `xel_shops`'s dealerships have it |
+| `duty` | boolean | With `jobs`: where a job goes on duty. A job with [`duty = false`](configuration/jobs.md#settings) doesn't need one. `xel_jobs`'s duty points have it |
 
 `place.data` holds what `/place set` gave: a number, a text, `true` or `false`. Admins type what they like,
 so read it with `tonumber` or `tostring`.

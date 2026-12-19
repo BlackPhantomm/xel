@@ -52,6 +52,7 @@ end)
 | Reason | Meaning |
 |---|---|
 | `unknown_job` | No job of that name |
+| `no_duty` | `setDuty(false)` in a job with [`duty = false`](./configuration/jobs.md#settings): always on duty |
 | `unknown_gang` | No gang of that name |
 | `unknown_grade` | The job or gang has no such grade |
 | `unknown_group` | No staff group of that name |

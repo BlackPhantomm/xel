@@ -18,6 +18,20 @@ Waits for a version of FasterMP that can make people (`skin.make`).
   a garage, as it was that garage already. **One in `config/places.luau` must be written `garage`.** A place setting
   whose help ends with a type in brackets, `"...: <garage>"`, is a choice of the places of that type.
 
+- `/place`: whether someone stands at a place (as usual, nobody, someone) and their model, in the form of **Put one here**
+  and **Change its settings**; an empty model is one of the new [`people`](docs/xel_core/configuration/main.md#people) of the
+  config, the same at that place for everyone (`/place set <n> ped random`). **Where they stand**: on the point, or where
+  the staff stand, facing their way, up to 30 metres off (setting `pedAt`); they move and turn with the place.
+- `/place`: **Duplicate here** in each place's menu puts a copy where the staff stand and face, with its label and every
+  setting; the short name is the next free number. The menu stays open, to walk to the next fuel pump and choose it again.
+- A form taller than the screen (the `/place` form of a casino table) scrolls between its title and its buttons, which stay
+  in sight: mouse wheel, arrows and controller go field by field. `?demo=longform` shows one.
+- Jobs: `duty = false` in a job of `config/jobs.luau` (or `XEL.registerJob`) gives it no duty: its people are always on
+  duty, for salaries and every resource; `/duty` says the job has none, `player:setDuty(false)` answers `no_duty`, and `/place`
+  asks no duty point for it. A place type says it is a job's duty point with `duty = true`. Jobs keep their duty by default.
+- The map shows every place up to `blips.max`, now 70 (it was 12, and never more than 20): FasterMP takes 100 marks from all
+  resources. The 12 nearest keep their row in the list beside the map; the other resources of XEL keep room for 30. A build
+  that takes 20 gets the 20 nearest.
 - The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
   meanwhile no longer brings it back over them.
 - A character comes into the game with empty hands: a weapon taken out before (a fishing rod too) is no longer put back in

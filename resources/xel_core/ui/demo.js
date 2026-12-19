@@ -150,6 +150,16 @@
         { name: 'plan', label: 'Insurance', type: 'select', default: 'basic', options: [{ value: 'none', label: 'None' }, { value: 'basic', label: 'Basic' }, { value: 'full', label: 'Full' }] },
         { name: 'terms', label: 'The car is mine to register', type: 'check', required: true }] });
     },
+    // As long as /place makes them for a casino table: it scrolls, and its buttons stay in sight.
+    longform() {
+      const fields = [{ name: 'label', label: 'Name on the map', type: 'text', default: 'Blackjack' }, { name: 'name', label: 'Short name', type: 'text', default: '3' }];
+      for (const name of ['company', 'minimum', 'maximum', 'seats', 'decks', 'croupier', 'dealerHits', 'payout', 'insurance', 'split', 'double', 'surrender', 'limit']) {
+        fields.push({ name, label: `${name}: a setting of the table`, type: 'text', default: '' });
+      }
+      fields.push({ name: 'people', label: 'Someone standing there', type: 'select', default: '', options: [{ value: '', label: 'As usual' }, { value: 'none', label: 'Nobody' }, { value: 'yes', label: 'Someone' }] });
+      fields.push({ name: 'marker', label: 'Ground marker', type: 'select', default: '', options: [{ value: '', label: 'As usual' }, { value: 'none', label: 'None' }, { value: 'cylinder', label: 'Column' }, { value: 'chevron', label: 'Arrow' }] });
+      send({ action: 'dialog', open: true, id: 'd3', title: 'Blackjack', text: 'It goes where you stand.', confirm: 'Put it here', fields });
+    },
     confirm() { send({ action: 'dialog', open: true, id: 'd2', title: 'Sell the car to Marcus Webb?', text: 'You get $2,500 and lose the key.' }); },
     death() { send({ action: 'death', visible: true, seconds: 8, fee: 500, canRespawn: true }); },
   };

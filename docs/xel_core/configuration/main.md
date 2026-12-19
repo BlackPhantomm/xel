@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -136,7 +136,19 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | `blips.enabled` | boolean | `true` | Places are marked on the map |
 | `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
 | `blips.listed` | boolean | `true` | The 12 nearest places also have a row in the list beside the game's map, from where a player goes to them. After build 194 of FasterMP |
-| `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
+| `blips.max` | number | `70` | How many places are on the map: the nearest ones, up to 100. Fewer when the platform takes fewer: 20 before build 194 |
+
+The game takes 100 marks on the map, from all resources together, given out in the order of their names: `xel_core`
+asks first. So `blips.max` leaves room for the others. XEL's own need at most:
+
+| Resource | Marks | When |
+|---|---|---|
+| [`xel_farm`](../../addons/xel_farm.md) | 20 | The points of a job in hand |
+| [`xel_delivery`](../../addons/xel_delivery.md) | `most`, 6 | The places of a round |
+| [`xel_school`](../../addons/xel_school.md) | 1 | The next point of a driving test |
+| [`xel_taxi`](../../addons/xel_taxi.md) | 1 | Where the driver goes |
+
+70 leaves 30. With resources of your own that draw marks, lower `blips.max` by what they draw.
 
 ### markers
 
@@ -149,6 +161,20 @@ A mark on the ground where a place is. It needs FasterMP build 193; before that,
 | `markers.kind` | string | `"cylinder"` | `"cylinder"`, `"chevron"` or `"pink_cylinder"` |
 | `markers.colour` | string | `"blue"` | A colour name of the game, such as `"red"` or `"green"` |
 | `markers.scale` | number | `0.3` | The size, 0.1 to 10. One place can be smaller or larger: [its marker](../places.md#the-menu) |
+
+### people
+
+Type: list. Default: eleven shop and counter staff of [`config/peds.luau`](peds.md).
+
+Who stands at a place set in `/place` to **Someone** without a model: one of these, picked by the place's number, so
+everyone sees the same person there, and still after a restart. Names of [`config/peds.luau`](peds.md), or hashes.
+
+```lua
+Config = {
+	-- ...
+	people = { "s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00" },
+}
+```
 
 ## Characters
 
