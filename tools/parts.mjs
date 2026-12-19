@@ -19,12 +19,16 @@ const models = names.filter(n => n.endsWith('_base_spec')).map(n => n.slice(0, -
 // Which line of the sheet a part of a model belongs to: the first that fits. What fits none is left out: what breaks off in a
 // crash, what only motorbikes have (their parts can't be read), loads, the signs of companies.
 const LINES = [
-  ['', /^(dmg|brand|cargo|pv|remove|bodywork|probuild|stickers|frame|nplate|.*derby|livery_badpaint|livery_.*mudclub|livery_gellhorn|.*_light_)/],
+  ['', /^(dmg|brand|cargo|pv|remove|bodywork|probuild|stickers|frame|nplate|.*derby|livery_badpaint|livery_.*mudclub|.*_light_)/],
   ['livery2', /^liver(y)?_lyr2/], ['livery', /^livery_/],
   ['bonnet', /^bonnet_/], ['bumperFront', /^bumf_/], ['bumperRear', /^bumr_/], ['splitter', /^splitter_/], ['skirts', /^(skirt|sidestep)/],
   ['diffuser', /^diffuser_/], ['exhaust', /^exhaust_(?!vfx)/], ['spoiler', /^spoiler_/], ['roof', /^roof_/], ['intakes', /^(intakes|induction)_/],
   ['bullbar', /^bullbar_/], ['skidplate', /^skidplate_/], ['towing', /^tow(bar|ing)_/], ['truckbed', /^tb_acc/], ['cage', /^int_cage/], ['mirrors', /^mirrors_/],
 ];
+// Liveries that are a company's sign, known by the game's number for their first letters (a length, then the number), so
+// that the sheet leaves them out like the others above without naming the places of the game here.
+const SIGNS = [[15, '5a1abbc4']];
+const isSign = rest => SIGNS.some(([length, hash]) => rest.length >= length && joaat(rest.slice(0, length)) === hash);
 const STYLE = { histr: 'street', offr: 'offroad', retro: 'retro', mu: 'muscle', hr: 'hotrod', hrmu: 'hotrod', lr: 'lowrider', race: 'race', highend: 'highend', hiend: 'highend', street: 'street', donk: 'donk', lrdonk: 'donk', muhr: 'hotrod' };
 const styleOf = name => { for (const t of name.split('_')) { const k = STYLE[t.replace(/\d+$/, '')]; if (k) return k; } return 'plain'; };
 const add = (to, line, tag, name) => ((to[line] ??= {})[tag] ??= []).push(joaat(name));
@@ -33,7 +37,7 @@ const byModel = {};
 for (const p of parts) {
   const model = models.find(m => p.startsWith(m + '_'));
   if (!model) continue;
-  const rest = p.slice(model.length + 1), line = LINES.find(([, re]) => re.test(rest))?.[0];
+  const rest = p.slice(model.length + 1), line = isSign(rest) ? '' : LINES.find(([, re]) => re.test(rest))?.[0];
   if (line) add(byModel[model] ??= {}, line, styleOf(rest), p);
 }
 
