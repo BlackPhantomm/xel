@@ -20,7 +20,8 @@ Commands go by the `type` of a job (`law`, `medical`) in
 
 On or off duty. Salaries and the commands below go by it.
 
-**Who may:** anyone with a job, except those in `duty.never`
+**Who may:** anyone with a job, except those in `duty.never` and the jobs with
+[`duty = false`](../xel_core/configuration/jobs.md#settings): those are always on duty, and need no `duty` place
 
 ### /cuff
 
@@ -180,7 +181,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `locale` | string | `"en"` | `"en"`, `"fr"`, or one you add to `Config.text` |
 | `reach` | number | `3` | Metres between two people, for anything one does to the other |
 | `duty.command` | boolean | `true` | `/duty` works anywhere. `false`: only at a `duty` place |
-| `duty.never` | table | `{ unemployed = true }` | Jobs without duty |
+| `duty.never` | table | `{ unemployed = true }` | Jobs without duty here. Better: [`duty = false`](../xel_core/configuration/jobs.md#settings) in the job, which keeps them always on duty for every resource |
 | `duty.pause` | number | `10` | Seconds between two changes |
 | `cuffs.grade`, `cuffs.item`, `cuffs.ms` | | `0`, `"handcuffs"`, `2500` | Who may handcuff, what it takes, how long |
 | `search.grade`, `search.ms` | number | `0`, `4000` | Who may search, how long |

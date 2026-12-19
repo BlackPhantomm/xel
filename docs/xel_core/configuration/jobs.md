@@ -27,6 +27,7 @@ people have the job.
 | `type` | string | `"law"`: the police commands of [`xel_jobs`](../../addons/xel_jobs.md). `"medical"`: the ambulance ones. Two police forces can both have `"law"`. Any other text is for your own scripts |
 | `society` | boolean | `true`: the job has a company account |
 | `defaultDuty` | boolean | `true`: on duty as soon as they get the job |
+| `duty` | boolean | `false`: the job has no duty. Its people are always on duty, salary and work included; [`/place`](../places.md#the-menu) doesn't ask for a duty point for it, and `/duty` says it has none. For work where going on duty makes no sense |
 | `offDutyPay` | boolean | `true`: paid off duty too |
 | `grades` | list | The grades, lowest first. They count from 0: the first line is grade 0 |
 

@@ -653,6 +653,42 @@ await test('/place: a place duplicated here, again and again with the menu open,
   } finally { await t.remove(); }
 });
 
+await test('a job without duty: always on duty, /duty says so, and /place asks no duty point for it', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_jobs'], files: { 'xel_core/config/jobs.luau': j => j.replace('label = "Taxi",', 'label = "Taxi",\n\t\tduty = false,') } }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    await t.run(`setjob ${a.id} taxi 0`, /./);
+    await until('a taxi driver on duty', () => a.data.job.name === 'taxi' && a.data.job.onDuty === true);
+    const from = a.events.length;
+    a.say('/duty');
+    await a.told(/has no duty/, from);
+    await sleep(300);
+    if (a.data.job.onDuty !== true) throw new Error('went off duty');
+    // The police still go on and off duty.
+    await t.run(`setjob ${a.id} police 0`, /./);
+    await until('police, off duty', () => a.data.job.name === 'police' && a.data.job.onDuty === false);
+    a.say('/duty');
+    await until('on duty', () => a.data.job.onDuty === true);
+    a.say('/place');
+    const ui = await until('the places menu', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
+    if (ui.def.items.some(i => i.label === 'Taxi')) throw new Error('a duty point asked for the taxi: ' + ui.def.items.map(i => i.label).join());
+    if (!ui.def.items.some(i => i.label === 'Police' && /Duty/.test(i.description ?? ''))) throw new Error(JSON.stringify(ui.def.items));
+    await a.choose('^What');
+    const missing = await until('the missing list', () => a.ui.kind === 'menu' && /^What/.test(a.ui.def.title) && a.ui);
+    const labels = missing.def.items.map(i => i.label);
+    if (labels.includes('Taxi: Duty') || !labels.includes('Police: Duty')) throw new Error(labels.join());
+    await a.shut();
+    // Back in the job: on duty again, whatever it was in the other.
+    await t.run(`setjob ${a.id} taxi 0`, /./);
+    await until('taxi again', () => a.data.job.name === 'taxi' && a.data.job.onDuty === true);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
 await test('the job dealer becomes cardealer in the database; its checklist has the showroom, then its delivery', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_garage', 'xel_shops', 'xel_society'] }).start();
   try {

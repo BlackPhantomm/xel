@@ -204,6 +204,7 @@ Locales.fr = {
 	["error.no_room"] = "Pas de place pour ça.",
 	["error.unknown_item"] = "Objet inconnu.",
 	["error.unknown_job"] = "Métier inconnu.",
+	["error.no_duty"] = "Ce métier n'a pas de service : on y est toujours au travail.",
 	["error.unknown_gang"] = "Gang inconnu.",
 	["error.unknown_grade"] = "Ce grade n'existe pas ici.",
 	["error.unknown_group"] = "Groupe inconnu.",

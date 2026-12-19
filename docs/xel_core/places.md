@@ -223,6 +223,7 @@ name nobody else uses.
 | `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |
 | `except` | table | Job names that never need one, with `jobs = true` |
 | `public` | boolean | With `jobs`: the job's own, yet open to everyone, so the menu doesn't set its `job`. `xel_shops`'s dealerships have it |
+| `duty` | boolean | With `jobs`: where a job goes on duty. A job with [`duty = false`](configuration/jobs.md#settings) doesn't need one. `xel_jobs`'s duty points have it |
 
 `place.data` holds what `/place set` gave: a number, a text, `true` or `false`. Admins type what they like,
 so read it with `tonumber` or `tostring`.

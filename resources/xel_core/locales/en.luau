@@ -208,6 +208,7 @@ Locales.en = {
 	["error.no_room"] = "No room for that.",
 	["error.unknown_item"] = "No such item.",
 	["error.unknown_job"] = "No such job.",
+	["error.no_duty"] = "That job has no duty: they are always at work.",
 	["error.unknown_gang"] = "No such gang.",
 	["error.unknown_grade"] = "That grade doesn't exist there.",
 	["error.unknown_group"] = "No such group.",

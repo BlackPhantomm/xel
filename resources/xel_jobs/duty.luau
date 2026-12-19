@@ -3,7 +3,9 @@
 local say = Jobs.say
 
 local function toggle(player)
-	if Config.duty.never[player.job.name] then
+	local job = XEL.shared.jobs and XEL.shared.jobs[player.job.name]
+	-- A job of the core with duty = false: always at work, nothing to take or leave.
+	if Config.duty.never[player.job.name] or (job and job.duty == false) then
 		return player:notify(say("noDuty"), "error")
 	end
 	if not XEL.cooldown(player.source, "duty", Config.duty.pause) then
@@ -34,5 +36,6 @@ XEL.registerPlaceType("duty", {
 	radius = 2,
 	jobs = true, -- each job needs one
 	except = never,
+	duty = true, -- not those with duty = false in xel_core/config/jobs.luau
 	fields = { job = "only for people with this job" }, -- the core sees to it
 }, toggle)

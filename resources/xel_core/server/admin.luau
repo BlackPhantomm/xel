@@ -834,7 +834,8 @@ end
 
 -- Whether a job needs a type: true, false when it may have some, nil when it isn't for that job.
 local function for_job(t, job: string): boolean?
-	if not t.jobs or job == "unemployed" or (t.except and table.find(t.except, job)) then
+	local def = Core.shared.jobs[job]
+	if not t.jobs or job == "unemployed" or (t.except and table.find(t.except, job)) or (t.duty and def and def.duty == false) then
 		return nil
 	elseif t.jobs == true then
 		return true
