@@ -93,8 +93,8 @@ await test('someone\'s pockets, from afar or from another world', on({ probe: ST
   ann.say('/stash player:' + bob.data.citizenid);
   await ann.told(/too_far/, from);
   bob.move([2, 0, 10]);
-  ann.say('/stash player:' + bob.data.citizenid);
-  await until('his pockets', () => ann.inventory?.other);
+  // His step and her question come over two connections, in any order.
+  await until('his pockets', async () => { ann.say('/stash player:' + bob.data.citizenid); await sleep(300); return ann.inventory?.other; });
   if (JSON.stringify(ann.inventory.other.id).includes(bob.data.citizenid)) throw new Error('his citizen ID is sent');
   bob.move([60, 0, 10]);
   await until('closed', () => ann.inventory === null, 3000);
