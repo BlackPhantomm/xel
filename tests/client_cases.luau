@@ -515,6 +515,28 @@ case("on the ground: lifted before the game does it, held there, and up when the
 	eq(HOST.captured, false, "held after getting up") eq(HOST.anim, nil)
 end)
 
+case("frozen by the staff: no walking or fighting, the chat and voice untouched; then free again", function()
+	HOST.server("xel:body:freeze", true)
+	assert(HOST.blocked.INPUT_MOVE_UD and HOST.blocked.INPUT_MOVE_LR and HOST.blocked.INPUT_MOVE_UP_ONLY, "can walk")
+	assert(HOST.blocked.attack and HOST.blocked.jump, "can fight")
+	assert(HOST.captured ~= true, "the keyboard held: no chat, no voice")
+	HOST.server("xel:body:freeze", "yes")
+	assert(not HOST.blocked.INPUT_MOVE_UD, "frozen by something that isn't true")
+	HOST.server("xel:body:freeze", true)
+	HOST.server("xel:body:freeze", false)
+	assert(not HOST.blocked.INPUT_MOVE_UD and not HOST.blocked.attack, "still frozen")
+end)
+
+case("a staff tool chosen in /admin runs as typed; only a command's name gets there", function()
+	local n = #HOST.executed
+	HOST.server("xel:client:run", "reports")
+	eq(HOST.executed[#HOST.executed], "reports")
+	for _, bad in { "ban 1", "kick;x", "", string.rep("a", 40), 12, { "reports" } } do
+		HOST.server("xel:client:run", bad)
+	end
+	eq(#HOST.executed, n + 1, "something else run")
+end)
+
 -- The vehicle goes at `speed` metres a second for a while, frame by frame.
 local function go_at(speed, seconds)
 	for _ = 1, math.floor(seconds / 0.05 + 0.5) do

@@ -55,6 +55,10 @@ them from near; `false` brings them back.
 `xel:client:vehicle` with a table (`{fuel = 62}`) says what the server knows of the vehicle a player sits in: `odometer`
 comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows.
 
+`xel:body:freeze` with `true` keeps the player's walking and fighting from the game, and `false` gives them back
+(`/freeze`). `xel:client:run` with a command's name runs it in the player's game as if typed: a tool of another
+resource chosen in `/admin`. Only a name of letters, digits, `-` and `_` is run.
+
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
 
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
