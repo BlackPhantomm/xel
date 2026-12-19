@@ -1,6 +1,7 @@
 # Contributing
 
-Bug reports, fixes, translations and new resources are welcome.
+Bug reports, fixes, translations and new resources are welcome. A question, or a change to talk over before you start:
+ask on [Discord](https://discord.gg/hDVnQeczrK).
 
 ## Reporting a bug
 
