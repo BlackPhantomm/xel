@@ -1,5 +1,5 @@
--- What lies on the ground next to the player: the prompt of places, and nothing in the world. The server says what is
--- there; it looks again at who takes what.
+-- What lies on the ground next to the player: the prompt of places. The object itself is the business of xel_ground. The
+-- server says what is there; it looks again at who takes what.
 
 local REACH = 1.8 -- metres
 

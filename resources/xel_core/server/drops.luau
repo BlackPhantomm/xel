@@ -47,12 +47,43 @@ local function prompt_of(pile): string
 	return L("drop.take", { what = text })
 end
 
+-- The resource xel_ground puts an object there for each pile. Without it there is the prompt alone.
+local shown = ""
+local function show(again: boolean?)
+	local list, key = {}, {}
+	for _, pile in piles do
+		if not pile.zone or pile.zone == 0 then -- an object is there for everyone, whatever world they are in
+			local kinds, one = 0, nil
+			for _, item in pile.inv.items do
+				kinds += 1
+				one = item.name
+			end
+			local item = kinds == 1 and one or nil
+			table.insert(list, { id = pile.id, x = pile.x, y = pile.y, z = pile.z, item = item })
+			table.insert(key, `{pile.id}{item or ""}`)
+		end
+	end
+	table.sort(key)
+	local now_ = table.concat(key, "|")
+	if (now_ ~= shown or again) and call("xel_ground", "show", list) then
+		shown = now_
+	end
+end
+provide("dropsAgain", function()
+	show(true)
+	return true
+end)
+set_timeout(1000, function()
+	show(true) -- this resource was started again: what lay there before is gone
+end)
+
 local soon = false
 local function tell_soon()
 	if not soon then
 		soon = true
 		set_timeout(100, function()
 			soon = false
+			show()
 			Drops.tell()
 		end)
 	end

@@ -1,4 +1,6 @@
 // The core, on a real server with real connections. `node tests/core.test.mjs [part of a name]`
+import { readFileSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const CONFIG = `
@@ -487,6 +489,38 @@ end)
     await a.told(/^called nil$/);
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
+});
+
+await test('what is dropped has an object on the ground: itself, a box for several, nothing once it is taken', async () => {
+  const g = new Server({ ours: ['xel_core', 'xel_ground'] });
+  const in_ = (...p) => join(g.dir, 'resources', ...p);
+  for (let n = 1; n <= 6; n++) symlinkSync(in_('xel_ground/slots', String(n)), in_('xel_ground_' + n), 'junction'); // as tools/install.mjs does
+  await g.start();
+  try {
+    await g.line(/XEL .* ready/);
+    const eve = await g.join('eve');
+    await eve.hello();
+    await eve.create('Eve', 'Stone');
+    // The last the server said of each of the six, and what is in the files of those that run.
+    const runs = n => /\bstarted|restarted/.test(g.lines.findLast(l => l.includes(`xel_ground_${n} `)) ?? '');
+    const lies = () => [1, 2, 3, 4, 5, 6].filter(runs).flatMap(n => {
+      try { return JSON.parse(readFileSync(in_('xel_ground/slots', String(n), 'maps/pile.map.json'), 'utf8')).objects; } catch { return []; } // half written
+    });
+    const models = readFileSync(in_('xel_ground/config.lua'), 'utf8');
+    const of = name => '0x' + models.match(new RegExp(`\\t${name} = '(\\w+)'`))[1];
+    const boxes = [...models.match(/Config.boxes = \{(.*)\}/)[1].matchAll(/'(\w+)'/g)].map(m => '0x' + m[1]);
+    const slot = name => eve.inventory?.player?.items.find(i => i.name === name)?.slot;
+    eve.emit('xel:inv:open');
+    await until('the pockets', () => slot('water') && slot('phone'));
+    eve.emit('xel:inv:drop', slot('water'), 1);
+    await until('the bottle', () => lies().length === 1 && lies()[0].model === of('water'));
+    eve.emit('xel:inv:drop', slot('phone'), 1);
+    await until('a box for the two', () => lies().length === 1 && boxes.includes(lies()[0].model));
+    eve.emit('xel:drop:take', eve.events.findLast(e => e.name === 'xel:client:drops').args[0][0].id);
+    await until('the pile', () => eve.inventory?.other?.items.length === 2);
+    for (const { slot: n, count } of eve.inventory.other.items) eve.emit('xel:inv:move', 'other', n, 'player', 0, count);
+    await until('nothing there', () => lies().length === 0);
+  } finally { await g.remove(); }
 });
 
 await test('a place\'s radius has to make sense', async () => {

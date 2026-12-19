@@ -30,8 +30,11 @@ Which items exist, and what using one does, is in [items](configuration/items.md
 
 ## On the ground
 
-**Drop**, or a drag out of the window, puts things on the ground where the player stands. Nothing is drawn in the world:
-FasterMP has no way for a script to put an object there. Whoever stands next to them gets the prompt to pick them up.
+**Drop**, or a drag out of the window, puts things on the ground where the player stands. Whoever stands next to them gets the prompt to pick them up.
+
+With the resource `xel_ground` they lie there as real objects: a bottle of water is a bottle, and what has no object of its
+own, or a pile of different things, is a small box. Which object an item is stands in its `config.lua`. It needs six links
+in the `resources` folder, which the installer makes; its README says how to make them by hand.
 
 - Anyone can, with the key of places. One thing goes straight into their pockets; a pile of several opens
   beside them, and two people can look through the same one.

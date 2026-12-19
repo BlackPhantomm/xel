@@ -1,0 +1,7 @@
+-- What has been dropped, as real objects on the ground. No script of FasterMP can make an object, but a resource can
+-- bring a map file, and only a resource of this kind may write one. So this one writes what lies where into one of the
+-- small resources under slots/, and restarts it: every game then puts the objects there. See README.md.
+fx_version 'cerulean'
+description 'XEL ground: real objects for what has been dropped'
+version '0.4.1'
+server_scripts { 'config.lua', 'server.lua' }

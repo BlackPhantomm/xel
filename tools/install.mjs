@@ -8,7 +8,7 @@
 //   unless you say --keep-stock.
 // - --template also copies xel_template, the example for script authors.
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -66,6 +66,18 @@ for (const name of names) {
   }
 }
 writeFileSync(recordFile, JSON.stringify({ version, files }, null, 1) + '\n');
+
+// The small resources that bring what lies on the ground to the games are folders of xel_ground, which writes in them. The
+// server looks for resources beside it, so each has a link there.
+const slots = join(target, 'xel_ground/slots');
+for (const n of existsSync(slots) ? readdirSync(slots) : []) {
+  const link = join(target, `xel_ground_${n}`);
+  try {
+    if (!lstatSync(link, { throwIfNoEntry: false })) symlinkSync(resolve(slots, n), link, 'junction');
+  } catch (e) {
+    console.log(`No link ${link} (${e.code}): what is dropped has no object on the ground.`);
+  }
+}
 
 const off = [];
 if (!args.includes('--keep-stock')) {

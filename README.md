@@ -114,6 +114,7 @@ coming from FiveM get wrong.
 | [`xel_keys`](docs/addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
 | [`xel_repair`](docs/addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
 | [`xel_fuel`](docs/addons/xel_fuel.md) | Fuel for owned vehicles: a tank each, pumps, jerrycans |
+| [`xel_ground`](docs/xel_core/inventory.md#on-the-ground) | What is dropped, as real objects on the ground |
 | [`xel_vitals`](docs/xel_core/interface.md#health) | Health, for players who want a bar of it in their HUD |
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
