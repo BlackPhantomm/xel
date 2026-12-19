@@ -1,9 +1,9 @@
-// xel_loading's page: the clip, the song and their controls. client.luau says when to open,
+// xel_loading's page: the logo, the clip, the song and their controls. client.luau says when to open,
 // when the game is ready and when to stop; this page says when the player goes in, and what
 // they chose (volume, mute, keep watching) so that it is theirs next time.
 (() => {
   const $ = id => document.getElementById(id);
-  const screen = $('screen'), clip = $('clip'), song = new Audio();
+  const screen = $('screen'), clip = $('clip'), logo = $('logo'), song = new Audio();
   // To client.luau, as XEL's own pages do: a route of the page's own origin.
   const post = (route, data = {}) => fetch(`/${route}`, {
     method: 'POST',
@@ -37,7 +37,11 @@
 
   // ---------------------------------------------------------------- what shows
 
+  // Nothing to watch or hear: the logo alone.
+  const bare = () => screen.classList.contains('no-video') && screen.classList.contains('no-music') && !screen.classList.contains('outside');
+
   function draw() {
+    screen.classList.toggle('bare', bare());
     $('enter').textContent = t('enter');
     $('hint').textContent = t('sound');
     $('play').innerHTML = paused ? ICONS.play : ICONS.pause;
@@ -184,6 +188,7 @@
     if (!ready) return;
     leaving = true;
     since = performance.now();
+    setTimeout(finish, (arrive > 0 ? arrive : 900) + 50); // first: whatever goes wrong below, they get in
     stopCountdown();
     const cinema = arrive > 0, ms = cinema ? arrive : 900;
     const dissolve = cinema ? Math.min(2600, ms * 0.5) : 900, before = cinema ? Math.min(350, ms * 0.1) : 0;
@@ -194,7 +199,6 @@
     post('leaving', { ms: dissolve, wait: before });
     drift(ms, cinema);
     if (cinema) setTimeout(() => screen.classList.add('landing'), Math.max(0, ms - 800));
-    setTimeout(finish, ms + 50);
   }
 
   // Pressed again on the way: straight to the game.
@@ -222,6 +226,10 @@
       clip.style.objectFit = m.fit === 'contain' ? 'contain' : 'cover';
       if (!opened) {
         opened = true;
+        if (file(m.logo)) {
+          logo.src = file(m.logo);
+          $('cover').hidden = false;
+        }
         if (file(m.video)) {
           clip.src = file(m.video);
           clip.play().catch(() => {});
@@ -245,7 +253,8 @@
     ready() {
       if (ready) return;
       ready = true;
-      if (!keep) startCountdown();
+      if (bare()) setTimeout(leave, 1500); // nothing to stay for
+      else if (!keep) startCountdown();
       draw();
     },
     words(m) {
@@ -258,7 +267,10 @@
       screen.classList.add('outside');
       clip.pause();
       clip.removeAttribute('src');
+      draw();
     },
+    // client.luau asks if this page is still there: told nothing, it lets the player go.
+    alive() { post('alive'); },
     stop() {
       stopCountdown();
       clip.pause();
@@ -273,7 +285,9 @@
 
   // ---------------------------------------------------------------- the player's hands
 
-  clip.addEventListener('error', () => screen.classList.add('no-video'));
+  logo.addEventListener('error', () => { $('cover').hidden = true; });
+  clip.addEventListener('playing', () => screen.classList.add('playing'));
+  clip.addEventListener('error', () => { screen.classList.add('no-video'); draw(); });
   song.addEventListener('error', () => { screen.classList.add('no-music'); blocked = false; draw(); });
 
   $('play').addEventListener('click', () => setPaused(!paused));
@@ -309,7 +323,7 @@
     on.open({
       words: { loading: 'Loading', ready: 'Ready', enter: 'Enter', keep: 'Keep watching, in a loop', play: 'Play', pause: 'Pause',
         mute: 'Mute', unmute: 'Sound on', volume: 'Volume', sound: 'Click for sound' },
-      video: 'media/clip.webm', music: 'media/song.ogg', volume: 0.5, countdown: 0, arrive: 5000, dim: 0.2,
+      logo: 'ui/logo.svg', video: 'media/clip.webm', music: 'media/song.ogg', volume: 0.5, countdown: 0, arrive: 5000, dim: 0.2,
     });
     setTimeout(() => on.ready(), 6000);
   }

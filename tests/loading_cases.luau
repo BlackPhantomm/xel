@@ -46,6 +46,14 @@ function GetResourceKvpString(key) return KVP[key] end
 function SetResourceKvp(key, value) KVP[key] = tostring(value) end
 function SetNuiRect(l, t, w, h, pinned) HOST.rect = { l, t, w, h, pinned } return true end
 function SetNuiVisible(on_) HOST.visible = on_ return true end
+-- The page answers that it is there, as ui/loading.js does, until it breaks.
+local BROKEN, ASKED, plain = false, 0, SendNUIMessage
+function SendNUIMessage(m)
+	if m.action ~= "alive" then return plain(m) end
+	ASKED += 1
+	if not BROKEN then HOST.route("alive", {}) end
+	return true
+end
 
 LOAD()
 emit("resource_started", "xel_loading")
@@ -204,6 +212,74 @@ case("nothing set up: no screen, unless a clip in parts comes before the game is
 	HOST.wait(2)
 	eq(#sent("open"), opens + 1, "a screen over the game")
 	NOTHING, PARTS.count = false, 0
+end)
+
+case("as XEL comes: its logo, without a clip or a song", function()
+	DEFAULT, CORE, TOLD = true, nil, {}
+	LOAD()
+	local open = sent("open")[#sent("open")]
+	eq(open.logo, "ui/logo.svg", "the logo") eq(open.video, "", "a clip") eq(open.music, "", "a song")
+	eq(HOST.focus, true, "the mouse")
+	HOST.route("hello", {})
+	HOST.route("close", {})
+	DEFAULT = false
+end)
+
+case("it stays as long as they watch, while its page answers", function()
+	PARTS.count, PARTS.told, CORE, TOLD = 1, {}, { joined = true }, {}
+	local first = true
+	local plain_call = call
+	function call(...) -- not mid-game when it starts
+		local answer, why = plain_call(...)
+		if first then first = false return nil, "not running" end
+		return answer, why
+	end
+	LOAD()
+	call = plain_call
+	HOST.route("hello", {})
+	ASKED = 0
+	HOST.wait(600)
+	assert(ASKED > 500, "the page not asked") eq(HOST.focus, true, "they were thrown out") eq(TOLD[#TOLD], true, "the core has the mouse")
+end)
+
+case("a page that breaks lets them go: the mouse back, the clip gone", function()
+	local stops = #sent("stop")
+	BROKEN = true
+	HOST.wait(8)
+	eq(HOST.focus, true, "gone for a moment's silence")
+	BROKEN = false HOST.wait(1) BROKEN = true
+	HOST.wait(8)
+	eq(HOST.focus, true, "the silences added up")
+	HOST.wait(5)
+	eq(HOST.focus, false, "the mouse held for good") eq(HOST.visible, false, "still over the game") eq(#sent("stop"), stops + 1, "not stopped")
+	eq(#told(1, "stop"), 1, "the clip still over the game") eq(TOLD[#TOLD], false, "the core still kept away")
+	HOST.wait(5)
+	eq(HOST.focus, false, "taken again")
+	BROKEN = false
+end)
+
+case("a way in that never ends is ended", function()
+	PARTS.count, PARTS.told, CORE = 0, {}, nil
+	LOAD()
+	HOST.route("hello", {})
+	HOST.route("leaving", { ms = 2500, wait = 350 })
+	HOST.wait(9)
+	eq(HOST.focus, true, "cut short")
+	HOST.wait(2)
+	eq(HOST.focus, false, "the mouse held") eq(HOST.visible, false, "still there") eq(TOLD[#TOLD], false, "the core still kept away")
+end)
+
+case("its page loaded again while a clip in parts plays: told so, or it would lie black over it", function()
+	PARTS.count, PARTS.told, CORE = 1, {}, nil
+	LOAD()
+	HOST.route("hello", {})
+	HOST.wait(0.6)
+	local opens, clips = #sent("open"), #sent("clip")
+	emit("nui_ready", false)
+	eq(#sent("open"), opens, "told twice")
+	emit("nui_ready", true)
+	assert(#sent("open") > opens, "not told again") assert(#sent("clip") > clips, "over the clip")
+	HOST.route("close", {})
 end)
 
 case("a page that never comes holds nothing", function()

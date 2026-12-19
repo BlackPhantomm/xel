@@ -4,9 +4,12 @@
 Config = {
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 
-	-- The clip and the song, files of this folder that resource.toml's `files` lists too.
-	-- "" for none: with neither, and no clip in parts (tools/loading-clip.mjs), there is no
-	-- loading screen. A clip plays without its own sound, in a loop.
+	-- The logo, the clip and the song: files of this folder that resource.toml's `files` lists
+	-- too, or "" for none. The logo shows in the middle until the clip plays. Alone, with nothing
+	-- to watch or hear, it goes by itself once the game is ready. The clip plays without its own
+	-- sound, in a loop. With none of them, and no clip in parts (tools/loading-clip.mjs), there
+	-- is no loading screen.
+	logo = "ui/logo.svg", -- XEL's. Or yours: "media/logo.png"
 	video = "", -- "media/clip.webm"
 	music = "", -- "media/song.ogg"
 

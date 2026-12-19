@@ -22,7 +22,7 @@ let bad = 0;
 for (const [head, cases, resource, only, settings] of [
   ['', 'client_cases.luau', 'xel_core'], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'sheets.luau', 'pieces.luau']],
-  ['', 'loading_cases.luau', 'xel_loading', undefined, 'if not NOTHING then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end'],
+  ['', 'loading_cases.luau', 'xel_loading', undefined, 'if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
 ]) {
   const file = join(dir, cases);

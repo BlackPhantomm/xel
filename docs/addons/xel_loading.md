@@ -1,17 +1,19 @@
 # xel_loading
 
-A loading screen while players join: a clip over the whole screen and a song, in a loop. Once the game is ready behind
-it, each player goes in when they choose.
+A loading screen while players join. As it comes: a big XEL logo, gone by itself once the game is ready. With your own
+clip and song: the clip over the whole screen and the song, in a loop, and each player goes in when they choose.
 
 It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
 
 ## What players see
 
+- The logo in the middle, XEL's or yours, until the clip plays. Alone, without a clip or a song, it goes by itself a
+  moment after the game is ready: there is nothing to stay for.
 - The clip, without its own sound, in a loop, and the song, in a loop.
 - Bottom left: **Loading**, then **Ready** and **Enter →** once the game is ready: the character list in its scene, or
   the character where they play.
 - Bottom right: pause and play (the clip and the song), mute, and the song's volume.
-- The screen stays until they press **Enter →**, so anyone can watch the whole clip.
+- With a clip or a song, the screen stays until they press **Enter →**, so anyone can watch the whole clip.
 - Then they go in, in one shot: film bars close in, the clip dissolves into the world seen from above, and the camera
   comes down to their character while the music drifts off and the street's own sounds rise. The list of characters
   shows once the camera is there. Pressing Enter again skips the rest of it.
@@ -40,7 +42,7 @@ for 75 seconds. Then put both in `resources/xel_loading/media/`, add them to `fi
 `config.luau`:
 
 ```toml
-files = ["ui/index.html", "ui/loading.css", "ui/loading.js", "media/clip.webm", "media/song.ogg"]
+files = ["ui/index.html", "ui/loading.css", "ui/loading.js", "ui/logo.svg", "media/clip.webm", "media/song.ogg"]
 ```
 
 ```lua
@@ -49,8 +51,10 @@ Config.music = "media/song.ogg"
 ```
 
 Pages play `.webm` and `.mp4` clips (VP9 is the safe choice) and `.ogg`, `.mp3` and `.wav` songs. Without a clip,
-the screen is dark; without a song, there is no mute or volume. Without either there is no loading screen: that is how
-XEL comes.
+the logo stays; without a song, there is no mute or volume.
+
+Your own logo goes the same way: a picture in `media/` (`.svg`, `.png`, `.webp`), listed in `files`, and named in
+`config.luau`: `logo = "media/logo.png"`. With `logo = ""`, and no clip or song, there is no loading screen.
 
 Only send what you have the right to send: every player who joins gets the files.
 
@@ -70,7 +74,8 @@ node tools/loading-clip.mjs clip.webm path/to/server/resources
 ```
 
 At 1920 wide and 3200k, a clip takes a part every 11 seconds or so. The tool makes as few parts as may be, each as big
-as it may be, replaces those it made before and takes away the ones no longer needed. `FFPROBE` and `FFMPEG` name the
+as it may be, replaces those it made before and takes away the ones no longer needed. A folder of the same name that it
+didn't make stops it before it changes anything. `FFPROBE` and `FFMPEG` name the
 programs if they aren't on the path. Leave `video = ""` in `config.luau`: with parts, the page's own clip isn't used.
 
 ## Configuration
@@ -80,6 +85,7 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
+| `logo` | string | `"ui/logo.svg"` | The picture in the middle until the clip plays, a file of the resource. `""`: none |
 | `video` | string | `""` | The clip, a file of the resource: `"media/clip.webm"`. `""`: none, or one in parts |
 | `music` | string | `""` | The song: `"media/song.ogg"`. `""`: none |
 | `fit` | string | `"cover"` | `"cover"`: the clip fills the screen, its edges cut. `"contain"`: all of it, with bars |
@@ -87,7 +93,7 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | `volume` | number | `0.5` | Of the song, from 0 to 1, until a player chooses their own |
 | `quiet` | number | `300` | Metres above the street the camera waits while the screen shows, so that the game's people and cars aren't heard under the song. `0`: they are |
 | `arrive` | number | `5` | Seconds from **Enter →** to the game, in that one shot, 10 at most. `0`: a short fade |
-| `countdown` | number | `0` | `0`: the screen stays until they press Enter. More: it goes by itself that many seconds after the game is ready, unless they keep watching |
+| `countdown` | number | `0` | With a clip or a song. `0`: the screen stays until they press Enter. More: it goes by itself that many seconds after the game is ready, unless they keep watching |
 | `most` | number | `120` | Seconds at most before **Enter** shows, even if the game hasn't said it is ready |
 | `Config.text` | table | | The words in the corner and the buttons' tooltips, by language |
 
@@ -103,3 +109,6 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
   play round.
 - Parts are told every half second that they are still wanted; told nothing for four seconds, they go.
 - A page that never loads (no WebView2) holds nothing: after 20 seconds the core has the mouse as usual.
+- A page that breaks later doesn't either. No script sees a key while a page has them, so the page is asked twice a
+  second if it is still there. After 10 seconds without an answer, or a way in that doesn't end, the screen goes by
+  itself.

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 55 16" width="55" height="16" role="img" aria-label="XEL">
+<!-- docs/public/logo-dark.svg. Its bar is drawn, stays a while and goes, again and again: it loads. -->
+<style>
+.bar { animation: bar 2.8s cubic-bezier(.65, 0, .35, 1) infinite; }
+@keyframes bar {
+  0% { transform: scaleX(0); transform-origin: 39.68px 0; }
+  32% { transform: none; transform-origin: 39.68px 0; }
+  33%, 72% { transform: none; transform-origin: 55px 0; }
+  100% { transform: scaleX(0); transform-origin: 55px 0; }
+}
+</style>
+<path class="bar" fill="#ff9dbb" d="M55 17.6V20H39.68V17.6Z"/>
+<path fill="#fff" d="M27.5 4H17V20H27.5V17.6H19.85V13.2H26.25V10.8H19.85V6.4H27.5ZM0 20H3.5L7.5 14.43L11.5 20H15L9.25 12L15 4H11.5L7.5 9.57L3.5 4H0L5.75 12ZM30 20H40V17.6H32.85V4H30Z"/>
+</svg>

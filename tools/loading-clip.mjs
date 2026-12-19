@@ -25,6 +25,8 @@ if (!existsSync(clip)) throw new Error('no clip at ' + clip);
 if (!existsSync(join(resources, 'xel_loading'))) throw new Error('no xel_loading in ' + resources + ': install XEL there first');
 
 const NAME = 'xel_loading_clip_', MARK = "XEL loading screen's clip";
+// A folder this tool made: only those are replaced or taken away.
+const ours = dir => existsSync(join(dir, 'resource.toml')) && readFileSync(join(dir, 'resource.toml'), 'utf8').includes(MARK);
 // What XEL's own test lets a resource send, as FasterMP counts it: text as it is, the rest as base64.
 const LIMIT = 6 * 1024 * 1024 - 200_000;
 const base64 = n => Math.ceil(n / 3) * 4;
@@ -59,6 +61,10 @@ for (const [i, s] of stretches.entries()) {
   size += s.size;
 }
 const count = cuts.length + 1;
+for (let i = 1; i <= count; i++) {
+  const dir = join(resources, NAME + i);
+  if (existsSync(dir) && !ours(dir)) throw new Error(`${dir} wasn't made by this tool: move it or rename it first. Nothing was changed.`);
+}
 
 // Cut without changing a frame.
 const temp = mkdtempSync(join(tmpdir(), 'xel-clip-'));
@@ -76,10 +82,7 @@ try {
     const dir = join(resources, NAME + i);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(dir, 'media'), { recursive: true });
-    cpSync(join(template, 'client.luau'), join(dir, 'client.luau'));
-    cpSync(join(template, 'ui'), join(dir, 'ui'), { recursive: true });
-    cpSync(video, join(dir, 'media', 'part.webm'));
-    writeFileSync(join(dir, 'part.luau'), `-- Made by tools/loading-clip.mjs: which part of the clip this is.\nPART = ${i}\n`);
+    // First, so that a folder left half done is still known as this tool's.
     writeFileSync(join(dir, 'resource.toml'), [
       `description = "${MARK}, part ${i} of ${count}: made by tools/loading-clip.mjs"`,
       'version = "1"',
@@ -88,6 +91,10 @@ try {
       'files = ["ui/index.html", "media/part.webm"]',
       '',
     ].join('\n'));
+    cpSync(join(template, 'client.luau'), join(dir, 'client.luau'));
+    cpSync(join(template, 'ui'), join(dir, 'ui'), { recursive: true });
+    cpSync(video, join(dir, 'media', 'part.webm'));
+    writeFileSync(join(dir, 'part.luau'), `-- Made by tools/loading-clip.mjs: which part of the clip this is.\nPART = ${i}\n`);
     console.log(`${NAME}${i}: ${(bytes / 1e6).toFixed(2)} MB of clip, sends ${(sends / 1048576).toFixed(2)} MiB`);
   }
 } finally {
@@ -97,7 +104,7 @@ try {
 // Parts of an earlier, longer clip: only folders this tool made.
 for (const name of readdirSync(resources)) {
   const m = new RegExp(`^${NAME}(\\d+)$`).exec(name);
-  if (m && Number(m[1]) > count && readFileSync(join(resources, name, 'resource.toml'), 'utf8').includes(MARK)) {
+  if (m && Number(m[1]) > count && ours(join(resources, name))) {
     rmSync(join(resources, name), { recursive: true, force: true });
     console.log(`${name}: taken away`);
   }

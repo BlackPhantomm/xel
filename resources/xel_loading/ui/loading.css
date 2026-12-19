@@ -1,4 +1,4 @@
-/* xel_loading: the clip over the whole screen, and little else. Sizes follow the height of
+/* xel_loading: the logo, then the clip over the whole screen, and little else. Sizes follow the height of
    the screen (--u is a pixel of a 1080-line screen). No font file: the system's. */
 
 :root {
@@ -21,8 +21,8 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
    slow push in, and the bars open again as the camera lands. */
 #screen.cinema { opacity: 1; background: transparent; transition: background-color var(--dissolve) ease-in-out var(--before); cursor: none; }
 #screen.cinema :is(.status, .controls, .hint) { opacity: 0; pointer-events: none; transition: opacity .4s ease; animation: none; }
-#screen.cinema :is(#clip, .shade) { opacity: 0; transition: opacity var(--dissolve) ease-in-out var(--before), transform calc(var(--dissolve) + var(--before)) ease-in; }
-#screen.cinema #clip { transform: scale(1.07); }
+#screen.cinema :is(#clip, #cover, .shade) { opacity: 0; transition: opacity var(--dissolve) ease-in-out var(--before), transform calc(var(--dissolve) + var(--before)) ease-in; }
+#screen.cinema :is(#clip, #cover) { transform: scale(1.07); }
 #screen::before, #screen::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 11.5%; background: #000; transition: transform .8s cubic-bezier(.4, 0, .2, 1); pointer-events: none; }
 #screen::before { top: 0; transform: translateY(-101%); }
 #screen::after { bottom: 0; transform: translateY(101%); }
@@ -34,6 +34,10 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
 #screen.no-video #clip { display: none; }
 #screen.outside { background: transparent; }
 #screen.outside #clip { display: none; }
+/* The logo, until the clip plays. */
+#cover { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, #343765, #2b2d52 34%, #15162b); transition: opacity .8s ease; }
+#screen:is(.playing:not(.no-video), .outside) #cover { opacity: 0; }
+#logo { width: calc(var(--u) * 800); max-width: 62vw; height: calc(var(--u) * 420); object-fit: contain; }
 .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgb(0 0 0 / .45), transparent 22%), rgb(0 0 0 / var(--dim)); }
 
 /* The two corners at the bottom, on one line. */
@@ -124,3 +128,5 @@ body { font-family: var(--font); color: #fff; user-select: none; -webkit-font-sm
 
 /* No song: nothing to pause, mute or turn down but the clip. */
 #screen.no-music #mute, #screen.no-music #volume { display: none; }
+/* Neither: no buttons at all. */
+#screen.bare .controls { display: none; }

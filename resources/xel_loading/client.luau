@@ -1,8 +1,8 @@
 -- The loading screen: from the moment this game has the resource until the game is ready
 -- behind it (the character list in its scene, or the character where they play). A clip
 -- and a song, in a loop, with pause, mute and volume, until the player presses Enter (or, with
--- `countdown`, until it goes by itself). Once a visit: a /logout, or this resource started
--- again in the middle of play, shows none.
+-- `countdown`, until it goes by itself). With neither, a logo, and it goes by itself. Once a
+-- visit: a /logout, or this resource started again in the middle of play, shows none.
 --
 -- xel_core says whether the game is ready (call "loadingScreen"), and leaves this page the
 -- mouse and keyboard while it is told the screen is up.
@@ -12,6 +12,8 @@ local state = "waiting" -- for a clip in parts, where there is no other; "on" wh
 local page = false -- the page said it is there
 local ready = false -- the game behind is ready (or `most` seconds went by)
 local leaving = false -- they pressed Enter: the picture is about to show
+local silent = 0 -- times in a row the page was asked if it is there, and didn't answer
+local gone_by = math.huge -- on the way in: when the page must have said it is over
 local started = now()
 local language, accent = nil, nil
 
@@ -65,6 +67,7 @@ local function opening()
 	return {
 		action = "open",
 		words = words(),
+		logo = if type(Config.logo) == "string" then Config.logo else "",
 		video = if type(Config.video) == "string" then Config.video else "",
 		music = if type(Config.music) == "string" then Config.music else "",
 		fit = if Config.fit == "contain" then "contain" else "cover",
@@ -173,12 +176,17 @@ end
 local first = core(nil)
 if first and first.joined then
 	state = "off"
-elseif (Config.video or "") ~= "" or (Config.music or "") ~= "" then
+elseif (Config.logo or "") ~= "" or (Config.video or "") ~= "" or (Config.music or "") ~= "" then
 	begin()
 end
 
 RegisterNUICallback("hello", function(_, cb)
-	page = true
+	page, silent = true, 0
+	cb({ ok = true })
+end)
+
+RegisterNUICallback("alive", function(_, cb)
+	silent = 0
 	cb({ ok = true })
 end)
 
@@ -226,6 +234,7 @@ RegisterNUICallback("leaving", function(data, cb)
 	cb({ ok = true })
 	if state == "on" then
 		leaving = true
+		gone_by = now() + number(Config.arrive, 0, 10, 5) + 5
 		core(page)
 	end
 	data = if type(data) == "table" then data else {}
@@ -236,6 +245,9 @@ end)
 on("nui_ready", function(reloaded)
 	if reloaded and state == "on" then
 		SendNUIMessage(opening())
+		if active > 0 then
+			SendNUIMessage({ action = "clip" })
+		end
 		if ready then
 			SendNUIMessage({ action = "ready" })
 		end
@@ -266,6 +278,15 @@ set_interval(500, function()
 		end
 		return
 	end
+	-- Only the page can say they go in: a script sees no key while a page has them. One that
+	-- breaks would hold the player for good, so it is asked each time if it is there. After 10
+	-- seconds without a word, or a way in that doesn't end, the screen goes by itself. Counted in
+	-- times asked, not by the clock: a game that stood still for a while is no silence.
+	silent += 1
+	if silent > 20 or now() > gone_by then
+		return close()
+	end
+	SendNUIMessage({ action = "alive" })
 	if answer then
 		if answer.language ~= language and type(answer.language) == "string" then
 			language = answer.language
