@@ -4,6 +4,10 @@
 
 Waits for a version of FasterMP that can make people (`skin.make`).
 
+- `xel_school`: a driving test failed (too many faults, too slow, away too long) ends at once: after `test.leave` seconds
+  the driver is put out of the vehicle the game's way and the vehicle is removed, even with them still at the wheel. They
+  start again from the desk and pay again. A passed test does the same after 8 seconds.
+
 - `xel_garage`: a vehicle paid for at the impound comes out at once at one of the impound's `vehiclespawn` spots (named
   like it, then `-2`, `-3`...). With several the player picks one, or leaves it in the garage; else the nearest free one
   (`spotRoom`). In `/place`, an impound is followed by where its vehicles appear.
