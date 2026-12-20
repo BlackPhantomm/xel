@@ -16,6 +16,14 @@ XEL.registerJobAction("t_wave", { label = "Wave", jobs = { "mechanic" }, target 
 	print("t_wave: " .. p.fullname .. " to " .. t.fullname)
 end)
 XEL.registerJobAction("t_bad", { jobs = { "mechanic" } }, function() print("t_bad ran") end)
+-- Kinds the job menu shows in their place only, or never: the game's targeting.
+XEL.registerAction("t_yard", { label = "Count the cars", jobs = { "mechanic" }, target = "zone", zone = { x = 500, y = 0, z = 10, radius = 5 }, reach = 2 }, function(p, t)
+	print("t_yard: " .. p.fullname .. " in the " .. t.kind)
+end)
+XEL.registerAction("t_atm", { label = "Check the machine", jobs = { "mechanic" }, target = "model", model = "12A9C71EF5A236F6", reach = 2 }, function(p, t)
+	print("t_atm: " .. p.fullname .. " at " .. t.model .. " " .. t.x)
+end)
+go("t_unatm", function() XEL.removeAction("t_atm") return "gone" end)
 `,
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -227,6 +235,88 @@ await test('taxi: the calls, from the menu', async () => {
   await tom.shut();
 });
 
+// The game's targeting (Config.interaction = "native", the default): their game says which action on what; the server
+// asks everything again. Build 196 has no targeting, so the picks are sent as a newer game would send them.
+const aim = (p, id, what) => { p.emit('xel:target', id, what); return sleep(300); };
+await test('native: their game is given the actions, the self ones left out', async () => {
+  const sent = cop.events.filter(e => e.name === 'xel:client:actions').at(-1);
+  if (!sent) throw new Error('no list of actions');
+  const ids = sent.args[0].map(a => a.id);
+  for (const id of ['xel_jobs/cuff', 'xel_jobs/treat', 'xel_bills/bill', 'zz_probe/t_wave', 'zz_probe/t_atm']) if (!ids.includes(id)) throw new Error(`${id} missing: ${ids}`);
+  for (const id of ['xel_taxi/fares', 'xel_jobs/rescue', 'zz_probe/t_bad']) if (ids.includes(id)) throw new Error(`${id} sent`);
+  same(sent.args[0].find(a => a.id === 'xel_jobs/cuff').kind, 'player', 'kind of handcuffs');
+});
+
+await test('native: a pick on the one looked at runs the same function; too far, lies and the wrong job do nothing', async () => {
+  cop.move([0, 0, 10]); bob.move([1, 0, 10]); ann.move([40, 0, 10]); await sleep(300);
+  let from = cop.events.length;
+  await aim(cop, 'xel_jobs/cuff', { kind: 'player', player: bob.id, x: 1, y: 0, z: 10 });
+  await cop.told(/Bob Dale is in handcuffs/, from);
+  await until('bob cuffed', () => cuffed(bob));
+  // Ann stands 40 m away, whatever their game says of where she is.
+  from = cop.events.length;
+  await aim(cop, 'xel_jobs/cuff', { kind: 'player', player: ann.id, x: 1, y: 0, z: 10 });
+  await cop.told(/Too far away/, from);
+  // Nobody of that number, themselves, the wrong kind, an action of no one, a self action: nothing.
+  for (const [id, what] of [
+    ['xel_jobs/cuff', { kind: 'player', player: 999 }], ['xel_jobs/cuff', { kind: 'player', player: cop.id }],
+    ['xel_jobs/cuff', { kind: 'car', car: 5, player: bob.id }], ['xel_jobs/nothing', { kind: 'player', player: bob.id }],
+    ['xel_taxi/fares', { kind: 'self' }], ['xel_jobs/cuff', 'bob'],
+  ]) await aim(cop, id, what);
+  await nothing(cop, from);
+  same(cuffed(ann), false, 'ann');
+  // Someone without the job, and a taxi driver: never the police's handcuffs.
+  from = bob.events.length;
+  await aim(ann, 'xel_jobs/uncuff', { kind: 'player', player: bob.id });
+  await aim(tom, 'xel_jobs/uncuff', { kind: 'player', player: bob.id });
+  await sleep(300);
+  same(cuffed(bob), true, 'uncuffed by the wrong job');
+  // The licences need grade 2: the cop has it; a grade lost is a line lost.
+  await s.run(`setjob ${cop.id} police 0`, /police/i);
+  await until('grade 0', () => cop.data.job.grade.level === 0);
+  from = cop.events.length;
+  await aim(cop, 'xel_jobs/licence', { kind: 'player', player: bob.id });
+  await nothing(cop, from);
+  await duty(cop, 'police', 2);
+  from = cop.events.length;
+  await aim(cop, 'xel_jobs/uncuff', { kind: 'player', player: bob.id });
+  await until('bob free', () => !cuffed(bob));
+});
+
+await test('native: a zone where they stand, an object where their game says, and an action taken away', async () => {
+  mia.move([200, 0, 10]); await sleep(300);
+  let from = mia.events.length;
+  // Not in the zone: refused, and the job menu leaves it out.
+  await aim(mia, 'zz_probe/t_yard', { kind: 'zone', x: 500, y: 0, z: 10 });
+  await mia.told(/Too far away/, from);
+  if (labels(await menu(mia, 'Mechanic')).includes('Count the cars')) throw new Error('a zone far away in the menu');
+  await mia.shut();
+  mia.move([503, 0, 10]); await sleep(300);
+  await aim(mia, 'zz_probe/t_yard', { kind: 'zone' });
+  await s.line(/t_yard: Mia Dale in the zone/);
+  same(labels(await menu(mia, 'Mechanic')), ['Wave', 'Give a bill', 'Count the cars'], 'in the zone');
+  from = s.lines.length;
+  await mia.choose('Count the cars');
+  await s.line(/t_yard: Mia Dale in the zone/, 8000, from);
+  // An object: the model must be the action's, and the place their game gives next to them.
+  from = mia.events.length;
+  await aim(mia, 'zz_probe/t_atm', { kind: 'model', model: 'ffff', x: 504, y: 0, z: 10 });
+  await aim(mia, 'zz_probe/t_atm', { kind: 'model', model: '12a9c71ef5a236f6', x: 530, y: 0, z: 10 });
+  await mia.told(/Too far away/, from);
+  if (s.lines.some(l => /t_atm:/.test(l))) throw new Error('ran on a lie');
+  await aim(mia, 'zz_probe/t_atm', { kind: 'model', model: '12a9c71ef5a236f6', x: 504, y: 0, z: 10 });
+  await s.line(/t_atm: Mia Dale at 12a9c71ef5a236f6 504/);
+  // Taken away: gone from their game's list, and a pick does nothing.
+  from = mia.events.length;
+  await s.run('t_unatm', /gone/);
+  const list = await mia.next('xel:client:actions', () => true, 4000, from);
+  if (list.args[0].some(a => a.id === 'zz_probe/t_atm')) throw new Error('still sent');
+  const ran = s.lines.filter(l => /t_atm:/.test(l)).length;
+  await aim(mia, 'zz_probe/t_atm', { kind: 'model', model: '12a9c71ef5a236f6', x: 504, y: 0, z: 10 });
+  await sleep(300);
+  same(s.lines.filter(l => /t_atm:/.test(l)).length, ran, 'ran once removed');
+});
+
 // A bar waited out to its end, as the vehicle's takes longer.
 const full = async (p, from) => {
   const b = await p.next('xel:ui:progress', () => true, 4000, from);
@@ -359,6 +449,30 @@ await test('F5 escort: the one in handcuffs follows; it ends when let go, apart,
   bob.escortAnswer = 'ok';
   // An answer nobody asked for.
   ann.emit('xel_jobs:escorting', 1, 'ok'); ann.emit('xel_jobs:escorting', 'x', {});
+  ann.move([40, 0, 10]);
+  cop.say(`/uncuff ${bob.id}`);
+  await until('bob free', () => !cuffed(bob));
+});
+
+await test('native escort and put in: the one looked at, whoever stands nearest; the same refusals', async () => {
+  cop.move([0, 0, 10]); bob.move([1.5, 0, 10]); ann.move([0.8, 0, 10]); await sleep(300);
+  cop.say(`/cuff ${bob.id}`);
+  await until('bob cuffed', () => cuffed(bob));
+  // Ann, free and nearer, looked at: refused as /escort refuses her.
+  let from = cop.events.length;
+  await aim(cop, 'xel_jobs/escort', { kind: 'player', player: ann.id });
+  await cop.told(/Ann Dale isn't in handcuffs/, from);
+  await aim(cop, 'xel_jobs/escort', { kind: 'player', player: bob.id });
+  await cop.told(/You lead Bob Dale/, from);
+  await until('bob to follow the cop', () => bob.led === cop.id);
+  from = await pick(cop, 'Police', 'Stop escorting');
+  await cop.told(/You let go of Bob Dale/, from);
+  await until('bob let go', () => bob.led === null);
+  // Put in, on ann, free: the command's own refusal, and her game is never asked to sit.
+  from = ann.events.length;
+  await aim(cop, 'xel_jobs/putin', { kind: 'player', player: ann.id });
+  await sleep(600);
+  if (ann.events.slice(from).some(e => e.name === 'xel_jobs:putIn')) throw new Error('ann put in');
   ann.move([40, 0, 10]);
   cop.say(`/uncuff ${bob.id}`);
   await until('bob free', () => !cuffed(bob));

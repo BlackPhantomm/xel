@@ -19,6 +19,14 @@
 - No file of XEL is above 1,000,000 bytes any more, for hosting panels that refuse a bigger upload, some without a word:
   the map icons' picture (`blips.webp`, was 1,166,504 bytes) and the rims of `xel_mechanic` (1,003,402) are re-encoded at
   the same size in pixels. `node tools/check-docs.mjs` fails on a file above it.
+- Actions of jobs are declared once with `XEL.registerAction` and shown by two front ends: the game's own targeting
+  (hold Left Alt, look at someone or something, pick in the game's list) and the job menu (F5). `Config.interaction`
+  chooses: `"native"` (default) uses the game's targeting where FasterMP has it, with the job menu as a shortcut, and the
+  job menu alone on build 196; `"menus"` keeps the job menu, places and commands only. An action is done to a player, a
+  car, a person of the server, every object of a model, a zone, or nobody. The server checks every pick again: job,
+  grade, duty, and that what was picked is there and in reach. `XEL.removeAction` takes one away. The police, ambulance,
+  taxi, bills and car dealer lines use it. `XEL.registerJobAction` works as before. The game's targeting has not been
+  tried in the game yet: the build of FasterMP that has it is not out.
 - The police can lead someone in handcuffs: **Escort** and **Stop escorting** in the job menu, or `/escort [player]`. They
   follow at the officer's side. The server decides who may lead whom and lets go by itself when they part (`escort.far`,
   10 m), either is down or in a vehicle, someone leaves, or the handcuffs come off; `/putin` lets go first. After build 196

@@ -140,6 +140,7 @@ local function send_init(source: number, s)
 		death = Config.death.enabled,
 		blips = Config.blips,
 		markers = Config.markers,
+		interaction = Core.interaction.native() and "native" or "menus",
 	})
 end
 
@@ -365,6 +366,7 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 		end)
 	end
 	Core.places.sendTo(source)
+	Core.interaction.sendTo(source)
 	net.emit(source, "xel:client:spawn", {
 		id = s.spawnId,
 		-- After a restart of the core they are already standing there.

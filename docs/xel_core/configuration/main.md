@@ -137,6 +137,20 @@ What players see in a vehicle: [what it shows](../speedometer.md).
 | `speedometer.full.air` | number | `500` | The same for aircraft |
 | `speedometer.full.pedal` | number | `60` | The same for bicycles |
 
+### interaction
+
+Type: string. Default: `"native"`.
+
+How players reach the [actions of their job](../interaction.md).
+
+| Value | |
+|---|---|
+| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of FasterMP that have it, and the [job menu](../jobmenu.md) as well. On a build without it, the job menu alone |
+| `"menus"` | The job menu, places and commands only |
+
+With `"native"`, `keys.jobmenu = ""` leaves the game's targeting alone; actions done to nobody are then reached by
+their commands.
+
 ### keys
 
 | Setting | Type | Default | What it does |
