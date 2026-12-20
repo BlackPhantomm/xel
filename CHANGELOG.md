@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
+  targeting, and as a line of the job menu (F5), which takes from the nearest one in reach who has a bag and can't stop it
+  (hands up, tied, cuffed, down, or looking away). With `Config.interaction = "menus"` in `xel_core` the prompt of `xel_bag` is
+  gone and the job menu is the way. For that, `XEL.registerAction` takes `everyone = true`: the action is every character's,
+  whatever their job, grade or duty (the job menu opens for everyone while one exists), and `XEL.shared.config.interaction`
+  says whether the owner chose `"native"` or `"menus"`.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at

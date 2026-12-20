@@ -67,6 +67,44 @@ local offers = {} -- source -> {victim = source, how}
 local busy = {} -- source -> true, who takes one now
 local spared = {} -- source -> until when nobody can pull at their bag
 
+-- Everyone who carries a bag and stands on their feet.
+local function holders()
+	local with = {}
+	for _, p in XEL.getPlayers() do
+		if bag_of(p) and stands(p) then
+			table.insert(with, p)
+		end
+	end
+	return with
+end
+
+-- Whom `thief` may take a bag from now, within `reach`: {victim, how}, or nil and why not ("away", "seen", "soon" or
+-- nil: no bag). `named` is the one their game picked, looked at; without one, the nearest in front of them.
+local function choose(thief, with, named, reach: number): (any, string?)
+	local at = stands(thief)
+	if not at then
+		return nil, "away"
+	end
+	local best, least, why = nil, reach, nil
+	for _, victim in if named then { named } else with do
+		local there = victim ~= thief and victim.source ~= thief.source and bag_of(victim) and stands(victim)
+		local d = there and XEL.distance(at.pos, there.pos)
+		-- And they look at them: the key may be for something else in front of them.
+		if d and d <= least and (named or ahead(at.heading, at.pos, there.pos) > 0.4) then
+			local how, no = way(thief, victim, reach)
+			if how and how == "snatch" and now() < (spared[victim.source] or 0) then
+				how, no = nil, "soon"
+			end
+			if how then
+				best, least = { victim = victim.source, how = how }, d
+			else
+				why = why or no
+			end
+		end
+	end
+	return best, if best then nil else why
+end
+
 local function offer(source: number, to)
 	local old = offers[source]
 	if (old and old.victim) ~= (to and to.victim) or (old and old.how) ~= (to and to.how) then
@@ -75,29 +113,24 @@ local function offer(source: number, to)
 	offers[source] = to
 end
 
+-- Whether xel_core wants no prompts of its own: Config.interaction = "menus". The action below is all there is then.
+local function menus(): boolean
+	local config = XEL.shared and XEL.shared.config
+	return config ~= nil and config.interaction == "menus"
+end
+
 local function look()
-	local all = XEL.getPlayers()
-	local with = {}
-	for _, p in all do
-		if bag_of(p) and stands(p) then
-			table.insert(with, p)
+	if menus() then
+		for source in table.clone(offers) do
+			offer(source, nil)
 		end
+		return
 	end
-	for _, p in all do
-		local best, least = nil, Config.reach
-		local at = #with > 0 and free(p) and not busy[p.source] and stands(p)
-		if at then
-			for _, victim in with do
-				local there = victim ~= p and victim.source ~= p.source and stands(victim)
-				local d = there and XEL.distance(at.pos, there.pos)
-				-- And they look at them: the key may be for something else in front of them.
-				if d and d <= least and ahead(at.heading, at.pos, there.pos) > 0.4 then
-					local how = way(p, victim, Config.reach)
-					if how and not (how == "snatch" and now() < (spared[victim.source] or 0)) then
-						best, least = { victim = victim.source, how = how }, d
-					end
-				end
-			end
+	local with = holders()
+	for _, p in XEL.getPlayers() do
+		local best = nil
+		if #with > 0 and free(p) and not busy[p.source] then
+			best = choose(p, with, nil, Config.reach)
 		end
 		offer(p.source, best)
 	end
@@ -174,9 +207,21 @@ local function take(thief, victim, how: string)
 	print(`{thief.fullname} (#{thief.source}) took the bag of {victim.fullname} (#{victim.source}), {how}`)
 end
 
+local function run(thief, victim, how: string)
+	local source = thief.source
+	busy[source] = true
+	offer(source, nil)
+	local ok, problem = pcall(take, thief, victim, how)
+	busy[source] = nil
+	if not ok then
+		print("error: " .. tostring(problem))
+	end
+end
+
+-- The prompt's key.
 net.on("xel_bag:take", function(source)
 	local to = offers[source]
-	if not to or busy[source] then
+	if not to or busy[source] or menus() then
 		return
 	end
 	XEL.thread(function()
@@ -188,14 +233,33 @@ net.on("xel_bag:take", function(source)
 		if not how then
 			return thief:notify(say("away"), "warning")
 		end
-		busy[source] = true
-		offer(source, nil)
-		local ok, problem = pcall(take, thief, victim, how)
-		busy[source] = nil
-		if not ok then
-			print("error: " .. tostring(problem))
-		end
+		run(thief, victim, how)
 	end)
+end)
+
+-- The same on the interaction layer: the game's targeting (the one looked at), and the job menu (F5), where fn picks
+-- the one in reach itself (nearest = false) as the prompt does. Every check stays in choose and take.
+XEL.registerAction("take", {
+	label = function() return say("take") end,
+	description = function() return say("about") end,
+	icon = "bag",
+	everyone = true,
+	target = "player",
+	nearest = false,
+	reach = Config.reach,
+	order = 50,
+}, function(thief, target)
+	if busy[thief.source] or not free(thief) then
+		return
+	end
+	local to, why = choose(thief, holders(), target, Config.reach + 0.5)
+	if not to then
+		return thief:notify(say(why or "nobag"), "warning")
+	end
+	local victim = XEL.getPlayer(to.victim)
+	if victim then
+		run(thief, victim, to.how)
+	end
 end)
 
 ---------------------------------------------------------------------------
