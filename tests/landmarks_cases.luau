@@ -1,0 +1,135 @@
+
+-- xel_landmarks in the game: which of the game's shops are on the map, for whom, and in which colour.
+local passed, failed = 0, 0
+local function case(name, fn)
+	local ok, why = pcall(fn)
+	if ok then passed += 1 HOST.print("ok    landmarks: " .. name) else failed += 1 HOST.print("FAIL  landmarks: " .. name .. "\n      " .. tostring(why)) end
+end
+local function eq(a, b, what)
+	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
+end
+local offered, answer = nil, nil
+function call(to, name, owner, title, list)
+	assert(to == "xel_core" and name == "blipKinds" and owner == "xel_landmarks", name)
+	offered = { title = title, list = list }
+	return answer
+end
+if NEWER then peds.act = function() end end
+
+LOAD()
+emit("resource_started", "xel_landmarks")
+
+local total, on = 0, 0
+for _, kind in Config.kinds do
+	total += #kind.at
+	on += kind.on and #kind.at or 0
+end
+local function count(icon, colour)
+	local n = 0
+	for _, m in HOST.marks do
+		if (not icon or m.icon == icon) and (not colour or m.colour == colour) then n += 1 end
+	end
+	return n
+end
+local FUEL, STORE, GUN, BANK = "blip_store_gas_station", "blip_store_convenience", "blip_store_gun", "blip_location_bank"
+local choose = HOST.provided.blipsChosen
+local function join(language)
+	HOST.server("xel:client:load", { source = 7, citizenid = "A" .. language, fullname = "Ann Moss", money = {}, metadata = {}, items = {}, job = {}, gang = {} },
+		{ jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$", locale = language } })
+	HOST.wait(2.5)
+end
+
+case("nothing before a character is chosen; then the kinds that are on", function()
+	HOST.pos = { x = 0, y = 0, z = 5 }
+	HOST.wait(5)
+	eq(HOST.marks, nil, "too early")
+	join("en")
+	eq(#HOST.marks, on) assert(on <= 100, "more than a server takes without a setting")
+	eq(count(BANK), 0, "banks are off until a player wants them")
+	for _, m in HOST.marks do
+		assert(m.kind == "place" and m.label ~= "" and utf8.len(m.label) <= 32 and m.colour and m.icon:match("^blip_"), m.label)
+	end
+end)
+
+case("every kind is offered to the menu, in the server's language", function()
+	local kinds = 0
+	for _ in Config.kinds do kinds += 1 end
+	eq(#offered.list, kinds) eq(offered.title, Config.text.en.title)
+	local by = {}
+	for _, k in offered.list do by[k.id] = k end
+	eq(by.fuel.now, "always") eq(by.stores.now, "on") eq(by.banks.now, "off") eq(by.stores.count, #Config.kinds.stores.at) eq(by.stores.label, "Stores")
+	join("fr")
+	eq(offered.title, Config.text.fr.title) eq(count(nil, nil), on)
+	local names = {}
+	for _, m in HOST.marks do names[m.label] = true end
+	assert(names["Station-service"] and not names["Petrol station"], "the map's names")
+	for language, own in Config.text do
+		for id in Config.kinds do assert(type(own[id]) == "table" and #own[id] == 2, `{language}: {id}`) end
+	end
+	join("en")
+end)
+
+case("at the edge of the small map: all of some, the nearest of others, as they change on the way", function()
+	local near = Config.kinds.guns.at
+	HOST.pos = { x = near[1][1] + 5, y = near[1][2], z = 5 }
+	HOST.wait(2.5)
+	eq(count(FUEL, "pink"), #Config.kinds.fuel.at, "petrol stations") eq(count(GUN, "pink"), 1) eq(count(STORE, "pink"), 1)
+	local function pinned() for _, m in HOST.marks do if m.icon == GUN and m.colour == "pink" then return m.x end end end
+	eq(pinned(), near[1][1])
+	HOST.pos = { x = near[2][1] + 5, y = near[2][2], z = 5 }
+	HOST.wait(2.5)
+	eq(pinned(), near[2][1], "the one they are at")
+	-- A few steps to and fro halfway between two don't swap them.
+	local mid = { x = (near[1][1] + near[2][1]) / 2, y = (near[1][2] + near[2][2]) / 2 }
+	HOST.pos = { x = mid.x, y = mid.y, z = 5 } HOST.wait(2.5)
+	local first, swaps = pinned(), 0
+	for i = 1, 8 do
+		HOST.pos = { x = mid.x + (i % 2 == 0 and 8 or -8), y = mid.y, z = 5 } HOST.wait(2.5)
+		if pinned() ~= first then swaps += 1 first = pinned() end
+	end
+	assert(swaps <= 1, swaps .. " swaps")
+end)
+
+case("what a player chooses shows at once, and is asked for again after a restart", function()
+	choose({ kinds = { stores = "off" }, nearest = true }) eq(count(STORE), 0)
+	choose({ kinds = { stores = "always" }, nearest = true }) eq(count(STORE, "pink"), #Config.kinds.stores.at)
+	choose({ kinds = { banks = "on" }, nearest = false }) eq(count(BANK), #Config.kinds.banks.at) eq(count(BANK, "pink"), 0, "no nearest") eq(count(FUEL, "pink"), #Config.kinds.fuel.at)
+	answer = { kinds = { guns = "off" }, nearest = true }
+	HOST.wait(2.5)
+	eq(count(GUN), 0, "what the core kept") eq(count(BANK), 0)
+	answer = nil
+	choose("rubbish") choose({})
+	eq(#HOST.marks, on, "as the server has it")
+end)
+
+case("more than the server allows: the nearest ones, without asking again and again", function()
+	local every = {}
+	for id in Config.kinds do every[id] = "on" end
+	assert(total > 100, "nothing to cut")
+	choose({ kinds = every, nearest = true }) eq(#HOST.marks, total, "a server that allows it")
+	choose({}) HOST.marks_max = 100
+	choose({ kinds = every, nearest = true }) eq(#HOST.marks, 100)
+	local far, left = 0, math.huge
+	local function away(x, y) return math.sqrt((x - HOST.pos.x) ^ 2 + (y - HOST.pos.y) ^ 2) end
+	local has = {}
+	for _, m in HOST.marks do far = math.max(far, away(m.x, m.y)) has[m.x .. " " .. m.y] = true end
+	for _, kind in Config.kinds do for _, at in kind.at do if not has[at[1] .. " " .. at[2]] then left = math.min(left, away(at[1], at[2])) end end end
+	assert(far <= left, "a nearer one was left out")
+	local marks, sent = map.marks, 0
+	map.marks = function(list) sent += 1 return marks(list) end
+	HOST.wait(10)
+	eq(sent, 0, "sent though nothing changed")
+	map.marks, HOST.marks_max = marks, nil
+	choose({})
+end)
+
+case(if NEWER then "the big map is open: each kind in its own colour" else "an older FasterMP: pink also on the big map, where the others are squares", function()
+	local pink = count(nil, "pink")
+	assert(pink > 0)
+	HOST.map_open = true HOST.wait(2.5)
+	eq(count(nil, "pink"), NEWER and 0 or pink) if NEWER then eq(count(FUEL, Config.kinds.fuel.colour), #Config.kinds.fuel.at) end
+	HOST.map_open = false HOST.wait(0.5)
+	eq(count(nil, "pink"), pink)
+end)
+
+HOST.print(`\n{passed} passed, {failed} failed`)

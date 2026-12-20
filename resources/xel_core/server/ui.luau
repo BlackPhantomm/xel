@@ -27,6 +27,20 @@ local function unless_empty(t)
 	return next(t) ~= nil and t or nil
 end
 
+-- Which blips they want on their map, by kind (client/places.luau): a name and one of three words.
+local function map_of(raw)
+	local kinds, count = {}, 0
+	for key, value in from(raw.kinds) do
+		local word = one_of(value, { "off", "on", "always" })
+		if word and type(key) == "string" and #key <= 80 and utf8.len(key) and not key:match("%c") and count < 150 then
+			kinds[key] = word
+			count += 1
+		end
+	end
+	-- `false` would be lost between "not chosen" and "no": only the no is kept.
+	return unless_empty({ kinds = unless_empty(kinds), nearest = if raw.nearest == false then false else nil })
+end
+
 -- The choices that make sense, in a table of our own; nil when there are none.
 function Ui.clean(raw: any)
 	raw = from(raw)
@@ -59,6 +73,7 @@ function Ui.clean(raw: any)
 			colours = unless_empty(colours),
 		}),
 		drive = unless_empty({ style = one_of(drive.style, { "dial", "bars" }), unit = one_of(drive.unit, { "kmh", "mph" }) }),
+		map = map_of(from(raw.map)),
 	})
 end
 
@@ -89,11 +104,21 @@ net.on("xel:ui:save", function(source, raw)
 end)
 
 XEL.registerCommand("ui", {
-	help = "Arrange your own screen: the inventory, the bars, the money, the speedometer",
+	help = "Arrange your own screen: the inventory, the bars, the money, the speedometer, the map",
 	playersOnly = true,
 }, function(ctx)
 	if not Ui.allowed() then
 		return ctx.reply(L("ui.off"))
 	end
 	net.emit(ctx.source, "xel:client:edit")
+end)
+
+XEL.registerCommand("blips", {
+	help = "Choose which blips you see on your map",
+	playersOnly = true,
+}, function(ctx)
+	if not Ui.allowed() then
+		return ctx.reply(L("ui.off"))
+	end
+	net.emit(ctx.source, "xel:client:edit", "map")
 end)

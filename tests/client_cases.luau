@@ -282,6 +282,66 @@ case("blips of the staff: on the map wherever they are, never a prompt or a mark
 	HOST.wait(2.5)
 end)
 
+case("the Map tab: every kind of blip, what is chosen shows at once, is kept when saved and taken back when not", function()
+	HOST.server("xel:client:init", table.clone(INIT)) -- what is saved here stays out of the others'
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local long = string.rep("é", 40)
+	HOST.server("xel:client:places", {
+		{ id = 1, type = "garage", label = "Garage", prompt = "Open", x = 110, y = 50, z = 10, radius = 2, blip = true, icon = "blip_garage", colour = "teal" },
+		{ id = 2, type = "garage", label = "Garage", prompt = "Open", x = 120, y = 50, z = 10, radius = 2, blip = true },
+		{ id = 3, type = "bank", label = "Bank", prompt = "Open", x = 130, y = 50, z = 10, radius = 2, blip = true },
+		{ id = 4, type = "duty", label = "Clinic desk", prompt = "Open", x = 130, y = 50, z = 10, radius = 2, blip = true, job = "ambulance" },
+		{ id = 5, type = "atm", label = "No blip", prompt = "Open", x = 130, y = 50, z = 10, radius = 2, blip = false },
+		{ id = 6, type = "blip", label = long, prompt = "x", x = 140, y = 50, z = 10, radius = 2, blip = true, mapOnly = true },
+	})
+	HOST.wait(2.5)
+	local function names()
+		local t = {}
+		for _, m in HOST.marks do table.insert(t, m.label == long:sub(1, 64) and "long" or m.label) end
+		table.sort(t)
+		return table.concat(t, ",")
+	end
+	eq(names(), "Bank,Garage,Garage,long")
+	-- Another resource's kinds come with them, and it hears what was chosen.
+	local heard
+	local call_before = call
+	call = function(resource, name, c) eq(name, "blipsChosen") heard = { resource = resource, c = c } end
+	local offer = { { id = "stores", label = "Stores", icon = "blip_store_food", colour = "teal", count = 9, now = "always" }, { id = "bad id", label = "x" }, { label = "y" } }
+	local first = HOST.provided.blipKinds("city", "Around the city", offer)
+	eq(next(first.kinds), nil, "nothing chosen yet") eq(first.nearest, true)
+	eq(HOST.provided.blipKinds("bad owner", "x", offer), nil) eq(HOST.provided.blipKinds("city", "x", "rubbish"), nil)
+	HOST.server("xel:client:edit", "map")
+	local tab = HOST.shown("edit")
+	eq(tab.scene, "map") eq(#tab.map, 2, "groups")
+	eq(tab.map[1].title, "Around the city") eq(#tab.map[1].kinds, 1, "only what makes sense") eq(tab.map[1].kinds[1].key, "city.stores") eq(tab.map[1].kinds[1].now, "always")
+	eq(tab.map[2].own, true) eq(#tab.map[2].kinds, 3, "no other job's, none without a blip")
+	eq(tab.map[2].kinds[1].label, "Bank") eq(tab.map[2].kinds[2].count, 2, "two garages, one kind") eq(tab.map[2].kinds[2].icon, "blip_garage")
+	local key = tab.map[2].kinds[3].key
+	eq(utf8.len(key), #"place." + 32, "a long name cut in whole letters")
+	-- At once, without saving.
+	HOST.route("editMap", { map = { kinds = { ["place.Garage"] = "off", [key] = "off", ["city.stores"] = "off" }, nearest = false } })
+	eq(names(), "Bank") eq(heard.resource, "city") eq(heard.c.kinds.stores, "off") eq(heard.c.nearest, false)
+	-- Given up: as it was.
+	HOST.route("editClose", {})
+	eq(names(), "Bank,Garage,Garage,long") eq(heard.c.kinds.stores, nil)
+	-- Saved: it stays, and goes to the server.
+	HOST.server("xel:client:edit", "map")
+	HOST.route("editMap", { map = { kinds = { ["place.Bank"] = "off" } } })
+	HOST.route("editSave", { ui = { map = { kinds = { ["place.Bank"] = "off" } } } })
+	HOST.route("editClose", {})
+	HOST.wait(4.5)
+	eq(names(), "Garage,Garage,long") eq(HOST.last("xel:ui:save")[1].map.kinds["place.Bank"], "off")
+	-- A resource that went says nothing more, and its kinds go.
+	HOST.wait(12)
+	HOST.server("xel:client:edit", "map") eq(#HOST.shown("edit").map, 1)
+	HOST.route("editMap", { map = "rubbish" }) HOST.route("editMap", {})
+	HOST.route("editClose", {})
+	call = call_before
+	HOST.server("xel:client:places", {})
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(2.5)
+end)
+
 case("blips of the staff keep the icon they were given, whatever the style of the places", function()
 	local settings = table.clone(INIT)
 	HOST.pos = { x = 100, y = 50, z = 10 }

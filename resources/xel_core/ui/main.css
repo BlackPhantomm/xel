@@ -1428,6 +1428,31 @@ html:not(#_) .frame-of[data-cur] { outline: .1875rem solid var(--accent); outlin
 .sketch[data-sketch="sides"] i:first-child { right: 5%; }
 .sketch[data-sketch="sides"] i:last-child { left: 5%; }
 
+/* The blips of the map: their pictures are white, and take the colour they have on the map. The map itself stays clear. */
+:root[data-edit="map"] body::before { content: none; }
+#edit .sheet[data-scene="map"] { width: 32rem; }
+.blip-group { display: grid; gap: .375rem; }
+.blip-group + .blip-group { margin-top: .5rem; }
+.blip-head { display: flex; align-items: baseline; gap: 1rem; }
+#edit .text-button { color: var(--muted); font-size: var(--small); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+#edit .text-button:hover { color: var(--text); }
+#edit .blip { display: block; width: 2.25rem; height: 2.25rem; flex: none; background: var(--tint) url(blips.webp) no-repeat; background-blend-mode: multiply; mask: url(blips.webp) no-repeat; }
+#edit .blip[data-black] { filter: invert(1); }
+#edit .blip[data-point] { width: 1rem; height: 1rem; margin: .625rem; border-radius: 50%; background: var(--tint); mask: none; }
+.blip-row { display: grid; grid-template-columns: auto 1fr 14.5rem; align-items: center; gap: .75rem; }
+:is(.blip-row, .blip-tile) .name { min-width: 0; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+:is(.blip-row, .blip-tile) .many { margin-inline-start: .4em; color: var(--muted); font-weight: 400; }
+:is(.blip-row, .blip-tile)[data-state="off"] :is(.blip, .name) { opacity: .45; }
+.blip-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem; }
+.blip-tile { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .25rem .625rem .25rem .375rem; background: var(--control-back); border-radius: var(--control-radius); color: var(--text); text-align: start; cursor: pointer; }
+.blip-tile:hover { background: var(--control-hover); }
+.blip-tile .name { flex: 1; }
+.blip-tile .knob { flex: none; position: relative; width: 2rem; height: 1.125rem; border-radius: 1rem; background: rgb(20 18 28 / .55); }
+.blip-tile .knob::after { content: ""; position: absolute; top: .1875rem; left: .1875rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--muted); transition: translate .12s; }
+.blip-tile[aria-checked="true"] .knob { background: var(--chosen-back); }
+.blip-tile[aria-checked="true"] .knob::after { translate: .875rem 0; background: var(--chosen-ink); }
+#edit .blip-help { margin-top: .25rem; color: var(--muted); font-size: var(--small); line-height: 1.25; }
+
 /* The gear of the pockets. */
 .cog { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: -.375rem 0; color: var(--muted); align-self: center; }
 .cog:hover { color: var(--text); }

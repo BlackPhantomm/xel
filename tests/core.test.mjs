@@ -297,15 +297,20 @@ await test('leaving and coming back keeps everything', async () => {
 });
 
 await test('their own screen is kept for them, cleaned', async () => {
-  bob.emit('xel:ui:save', { layout: 'belt', at: { pockets: [0.2, 0.5, 9], evil: [0, 0, 1] }, show: { money: 'never', status: 'x' }, status: { colours: { hunger: 'red' } }, big: 'x'.repeat(5000) });
+  bob.emit('xel:ui:save', { layout: 'belt', at: { pockets: [0.2, 0.5, 9], evil: [0, 0, 1] }, show: { money: 'never', status: 'x' }, status: { colours: { hunger: 'red' } }, big: 'x'.repeat(5000),
+    map: { kinds: { 'place.Garage': 'off', 'place.Café': 'always', bad: 'maybe' }, nearest: false, more: 1 } });
   await sleep(500);
   await bob.leave();
   bob = await s.join('bob', [2, 0, 10]);
   await bob.hello();
   const ui = bob.events.findLast(e => e.name === 'xel:client:init').args[0].ui;
   if (JSON.stringify([ui?.layout, ui?.at, ui?.show, ui?.status, ui?.big]) !== JSON.stringify(['belt', { pockets: [0.2, 0.5, 1.5] }, { money: 'never' }, undefined, undefined])) throw new Error(JSON.stringify(ui));
+  if (JSON.stringify(Object.entries(ui?.map?.kinds ?? {}).sort()) !== JSON.stringify([['place.Café', 'always'], ['place.Garage', 'off']]) || ui.map.nearest !== false || 'more' in ui.map) throw new Error(JSON.stringify(ui?.map));
   await bob.select();
   bob.move([2, 0, 10]);
+  const from = bob.events.length;
+  bob.say('/blips');
+  await until('/blips opens the Map tab', () => bob.events.slice(from).some(e => e.name === 'xel:client:edit' && e.args[0] === 'map'));
 });
 
 await test("nobody plays or deletes another player's character", async () => {
@@ -544,7 +549,7 @@ await test('what is dropped has an object on the ground: itself, a box for sever
     // The last the server said of each of the six, and what is in the files of those that run.
     const runs = n => /\bstarted|restarted/.test(g.lines.findLast(l => l.includes(`xel_ground_${n} `)) ?? '');
     const lies = () => [1, 2, 3, 4, 5, 6].filter(runs).flatMap(n => {
-      try { return JSON.parse(readFileSync(in_('xel_ground/slots', String(n), 'maps/pile.map.json'), 'utf8')).objects; } catch { return []; } // half written
+      try { return JSON.parse(readFileSync(in_('xel_ground/slots', String(n), 'maps/pile.map.json'), 'utf8')).objects; } catch { return []; } // half written: so read once for each look
     });
     const models = readFileSync(in_('xel_ground/config.lua'), 'utf8');
     const of = name => '0x' + models.match(new RegExp(`\\t${name} = '(\\w+)'`))[1];
@@ -553,9 +558,9 @@ await test('what is dropped has an object on the ground: itself, a box for sever
     eve.emit('xel:inv:open');
     await until('the pockets', () => slot('water') && slot('phone'));
     eve.emit('xel:inv:drop', slot('water'), 1);
-    await until('the bottle', () => lies().length === 1 && lies()[0].model === of('water'));
+    await until('the bottle', () => { const [one, two] = lies(); return !two && one?.model === of('water'); });
     eve.emit('xel:inv:drop', slot('phone'), 1);
-    await until('a box for the two', () => lies().length === 1 && boxes.includes(lies()[0].model));
+    await until('a box for the two', () => { const [one, two] = lies(); return one && !two && boxes.includes(one.model); });
     eve.emit('xel:drop:take', eve.events.findLast(e => e.name === 'xel:client:drops').args[0][0].id);
     await until('the pile', () => eve.inventory?.other?.items.length === 2);
     for (const { slot: n, count } of eve.inventory.other.items) eve.emit('xel:inv:move', 'other', n, 'player', 0, count);

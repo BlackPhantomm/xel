@@ -505,11 +505,16 @@ if has_page then
 	route("editSave", function(d)
 		if type(d.ui) == "table" and Page.settings then
 			Page.settings.ui = d.ui
+			Places.try(nil)
 			Page.init() -- for a page that is loaded again
 			net.emit("xel:ui:save", d.ui)
 		end
 	end)
+	route("editMap", function(d)
+		Places.try(d.map) -- the blips follow while they choose
+	end)
 	route("editClose", function()
+		Places.try(nil)
 		Page.hide("edit")
 	end)
 	route("inventoryClose", function()
@@ -699,11 +704,11 @@ function Page.edit(scene: any)
 		return ui.notify("This needs the interface, which can't open here.", 6000)
 	end
 	if XEL.player and not Body.down and not modal.edit and Page.settings and Page.settings.customize ~= false then
-		Page.show("edit", { open = true, scene = scene == "hud" and "hud" or "inventory" }, true)
+		Page.show("edit", { open = true, scene = (scene == "hud" or scene == "map") and scene or "inventory", map = Places.kinds() }, true)
 	end
 end
-net.on("xel:client:edit", function()
-	Page.edit("hud")
+net.on("xel:client:edit", function(scene)
+	Page.edit(scene == "map" and "map" or "hud")
 end)
 
 function Page.closeInventory()

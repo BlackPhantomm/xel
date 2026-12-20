@@ -1,5 +1,6 @@
 // The player's own screen: where each piece of the inventory and of the HUD stands, how large it is, and how it
-// looks. `UI.custom` puts their choices on the page; the edit mode (/ui, or the gear of the pockets) changes them.
+// looks, and which blips are on their map. `UI.custom` puts their choices on the page; the edit mode (/ui, /blips, or
+// the gear of the pockets) changes them.
 // Nothing here is trusted by the server: it keeps a cleaned copy (server/ui.luau) and gives it back to the same player.
 'use strict';
 
@@ -22,6 +23,9 @@
   const LAYOUTS = ['stacked', 'belt', 'sides'];
   const NEEDS = ['health', 'hunger', 'thirst'];
   const COLOURS = ['#f27a7a', '#f0bb7c', '#f3dd7a', '#7fd97a', '#8eeef5', '#84bdf0', '#a878e0', '#e8a2bf', '#ffffff'];
+  const STATES = ['off', 'on', 'always'];
+  // As the game colours its blips.
+  const TINTS = { white: '#ffffff', black: '#ffffff', blue: '#a9c9ff', green: '#8fe59a', pink: '#ff9cd4', purple: '#bda0f2', red: '#ff8d88', teal: '#66eedd', yellow: '#f9e272', grey: '#b9bec9' };
   const SMALL = 0.6;
   const LARGE = 1.5;
   const of = (scene) => Object.keys(PIECES).filter((id) => PIECES[id].scene === scene);
@@ -35,7 +39,7 @@
     const from = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
     const one = (v, all) => (all.includes(v) ? v : undefined);
     const given = from(raw);
-    const out = { layout: one(given.layout, LAYOUTS), at: {}, fade: {}, show: {}, status: {}, drive: {} };
+    const out = { layout: one(given.layout, LAYOUTS), at: {}, fade: {}, show: {}, status: {}, drive: {}, map: { kinds: {} } };
     for (const id of Object.keys(PIECES)) {
       const p = from(given.at)[id];
       if (Array.isArray(p) && p.length === 3 && p.every((v) => typeof v === 'number' && Number.isFinite(v))) {
@@ -52,6 +56,9 @@
     for (const need of NEEDS) if (/^#[0-9a-f]{6}$/.test(from(status.colours)[need])) out.status.colours[need] = status.colours[need];
     const drive = from(given.drive);
     out.drive = { style: one(drive.style, ['dial', 'bars']), unit: one(drive.unit, ['kmh', 'mph']) };
+    const map = from(given.map);
+    for (const [key, state] of Object.entries(from(map.kinds)).slice(0, 150)) if (STATES.includes(state)) out.map.kinds[key] = state;
+    if (map.nearest === false) out.map.nearest = false;
     return out;
   }
 
@@ -121,6 +128,7 @@
   let guides = null;
   let grab = null;
   let loop = 0;
+  let groups = []; // the blips there are: [{title, own, kinds: [{key, label, icon, colour, count, now}]}]
   const layer = UI.layer(root, 20, { key: onKey, focus: () => UI.focus(panel?.querySelector('.tabs button[aria-checked="true"]')) });
 
   const el = (id) => document.querySelector(PIECES[id].at);
@@ -135,7 +143,7 @@
     carried = false;
     root.style.removeProperty('--panel-x');
     root.style.removeProperty('--panel-y');
-    open(to === 'hud' ? 'hud' : 'inventory');
+    open(to === 'hud' || (to === 'map' && groups.length) ? to : 'inventory');
     layer.show();
     aside();
     cancelAnimationFrame(loop);
@@ -150,7 +158,7 @@
     UI.samples(scene === 'hud');
     UI.redrawHud?.();
     UI.redrawDrive?.();
-    if (PIECES[chosen].scene !== scene || !there(chosen)) chosen = of(scene).find(there) ?? of(scene)[0];
+    if (scene !== 'map' && (PIECES[chosen].scene !== scene || !there(chosen))) chosen = of(scene).find(there) ?? of(scene)[0];
     draw();
     if (layer.open) aside();
   }
@@ -162,6 +170,13 @@
     const [W] = size();
     const own = panel.getBoundingClientRect();
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    // On the right, from the top: the map is in the lower left corner, and shows what they choose.
+    if (scene === 'map') {
+      root.style.setProperty('--panel-x', `${W - own.width - 2.5 * rem}px`);
+      root.style.setProperty('--panel-y', '2rem');
+      return;
+    }
+    root.style.removeProperty('--panel-y');
     const taken = of(scene).filter(there).map((id) => el(id).getBoundingClientRect());
     // As tall as it gets, with the options of the status bars.
     const bottom = own.top + Math.max(own.height, 50 * rem);
@@ -173,7 +188,10 @@
 
   function end(keep) {
     if (!editing) return;
-    if (!keep) mine = clean(JSON.parse(before));
+    if (!keep) {
+      mine = clean(JSON.parse(before));
+      tellMap();
+    }
     editing = false;
     UI.editing = '';
     grab = null;
@@ -191,7 +209,10 @@
   }
 
   UI.handlers.edit = (message) => {
-    if (message.open) begin(message.scene);
+    if (message.open) {
+      groups = UI.list(message.map).filter((g) => UI.list(g?.kinds).length);
+      begin(message.scene);
+    }
     else end(true); // closed from outside: they went down, or left. What they did so far isn't lost
   };
 
@@ -405,7 +426,55 @@
     return list;
   }
 
+  // ---------------------------------------------------------------- the blips of the map
+
+  const tellMap = () => UI.post('editMap', { map: JSON.parse(JSON.stringify(mine.map)) });
+  const stateOf = (kind) => mine.map.kinds[kind.key] ?? kind.now;
+  const setState = (kind, state) => { if (state === kind.now) delete mine.map.kinds[kind.key]; else mine.map.kinds[kind.key] = state; };
+  const mapChanged = () => { tellMap(); draw(); };
+
+  // The game's picture in the colour it has there. A kind without one is a point.
+  function blip(kind) {
+    const colour = text(kind.colour) || 'white';
+    const el = UI.blipPicture(text(kind.icon)) ?? h('span', { class: 'blip', 'data-point': true });
+    el.style.setProperty('--tint', TINTS[colour] ?? TINTS.white);
+    el.style.maskSize = el.style.backgroundSize;
+    el.style.maskPosition = el.style.backgroundPosition;
+    if (colour === 'black') el.dataset.black = '';
+    return el;
+  }
+  const many = (kind) => (number(kind.count) > 1 ? h('span', { class: 'many' }, String(number(kind.count))) : null);
+
+  // One that can also stay at the edge of the small map: three choices.
+  const blipRow = (kind) => h('div', { class: 'blip-row', 'data-state': stateOf(kind) }, blip(kind), h('span', { class: 'name' }, text(kind.label), many(kind)),
+    h('div', { class: 'segments', role: 'radiogroup', 'aria-label': text(kind.label) }, STATES.map((state) => h('button', {
+      class: 'segment', role: 'radio', 'aria-checked': String(state === stateOf(kind)), 'data-key': `${kind.key}:${state}`, onclick: () => { setState(kind, state); mapChanged(); },
+    }, t(`map_${state}`)))));
+  // The others are there or not: the whole tile is the switch.
+  const blipTile = (kind) => h('button', {
+    class: 'blip-tile', role: 'switch', 'aria-checked': String(stateOf(kind) !== 'off'), 'data-state': stateOf(kind), 'data-key': kind.key,
+    onclick: () => { setState(kind, stateOf(kind) === 'off' ? 'on' : 'off'); mapChanged(); },
+  }, blip(kind), h('span', { class: 'name' }, text(kind.label), many(kind)), h('span', { class: 'knob', 'aria-hidden': 'true' }));
+
+  function blipGroup(group, i) {
+    const all = UI.list(group.kinds);
+    const title = group.own ? t('map_here') : text(group.title);
+    // Back on, each is as the server has it, so that one press doesn't fill the edge of the small map.
+    const every = (on) => h('button', { class: 'text-button', 'data-key': `every:${i}:${on}`, 'aria-label': `${title}: ${t(on ? 'map_all' : 'map_none')}`, onclick: () => {
+      for (const kind of all) setState(kind, !on ? 'off' : kind.now === 'off' ? 'on' : kind.now);
+      mapChanged();
+    } }, t(on ? 'map_all' : 'map_none'));
+    return h('section', { class: 'blip-group' }, h('div', { class: 'blip-head' }, h('h2', {}, title), every(true), every(false)),
+      group.own ? h('div', { class: 'blip-tiles' }, all.map(blipTile)) : all.map(blipRow),
+      group.own ? null : h('p', { class: 'blip-help' }, t('map_always_help')),
+      group.own ? null : check(t('map_nearest'), mine.map.nearest !== false, (v) => { if (v) delete mine.map.nearest; else mine.map.nearest = false; tellMap(); }));
+  }
+
   function reset() {
+    if (scene === 'map') {
+      mine.map = { kinds: {} };
+      return mapChanged();
+    }
     for (const id of of(scene)) { delete mine.at[id]; delete mine.fade[id]; delete mine.show[id]; }
     if (scene === 'inventory') mine.layout = undefined;
     else { mine.status = { colours: {} }; mine.drive = {}; }
@@ -414,6 +483,7 @@
 
   function draw() {
     if (!editing) return;
+    const scrolled = panel?.dataset.scene === scene ? panel.querySelector('.parts').scrollTop : 0;
     const key = document.activeElement?.dataset?.key;
     const onFrame = document.activeElement?.dataset?.piece;
     values = [];
@@ -427,12 +497,13 @@
     guides = { x: h('i', { class: 'guide', 'data-way': 'x', hidden: true }), y: h('i', { class: 'guide', 'data-way': 'y', hidden: true }) };
     const tab = (name) => h('button', { class: 'segment', role: 'radio', 'aria-checked': String(scene === name), 'data-key': `tab:${name}`, onclick: () => open(name) }, t(`edit_tab_${name}`));
     const head = h('header', { onpointerdown: onGrabPanel }, h('h1', {}, t('edit_title')),
-      h('p', { class: 'by-mouse' }, t('edit_help')), h('p', { class: 'by-keys' }, t('edit_help_keys')));
+      scene === 'map' ? h('p', {}, t('map_help')) : [h('p', { class: 'by-mouse' }, t('edit_help')), h('p', { class: 'by-keys' }, t('edit_help_keys'))]);
     const own = all.includes(chosen);
-    panel = h('div', { class: 'sheet panel', role: 'group', 'aria-label': t('edit_title') },
+    panel = h('div', { class: 'sheet panel', role: 'group', 'aria-label': t('edit_title'), 'data-scene': scene },
       head,
       h('div', { class: 'parts' },
-        h('div', { class: 'segments tabs', role: 'radiogroup' }, tab('inventory'), tab('hud')),
+        h('div', { class: 'segments tabs', role: 'radiogroup' }, tab('inventory'), tab('hud'), groups.length ? tab('map') : null),
+        scene === 'map' ? groups.map(blipGroup) : null,
         scene === 'inventory' ? h('div', { class: 'layouts', role: 'radiogroup', 'aria-label': t('edit_layout') }, LAYOUTS.map(layoutTile)) : null,
         own ? h('div', { class: 'which' }, h('h2', {}, named(chosen)), other(all, -1), other(all, 1)) : null,
         own ? options(chosen) : null),
@@ -441,6 +512,7 @@
         h('button', { class: 'button', 'data-key': 'cancel', onclick: () => end(false) }, t('edit_cancel')),
         h('button', { class: 'button primary', 'data-key': 'done', onclick: () => end(true) }, UI.cap('back'), t('edit_done'))));
     root.replaceChildren(guides.x, guides.y, ...all.map((id) => frames[id].frame), panel);
+    if (scrolled) panel.querySelector('.parts').scrollTop = scrolled;
     // Redrawn under the player's hands: the focus goes back to the same thing.
     const again = onFrame ? frames[onFrame]?.frame : key ? panel.querySelector(`[data-key="${CSS.escape(key)}"]`) : null;
     if (again && layer.open) UI.focus(again);
@@ -470,7 +542,7 @@
       return false;
     }
     // From the panel to the piece it is about, to move it without a mouse.
-    if (act === 'secondary') { UI.focus(frames[chosen]?.frame); return true; }
+    if (act === 'secondary') { if (frames[chosen]) UI.focus(frames[chosen].frame); return true; }
     if (['up', 'down', 'left', 'right'].includes(act)) { UI.step(panel, act); return true; }
     return false;
   }

@@ -15,7 +15,7 @@ everything.
 
 | | |
 |---|---|
-| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/hudzone`](#hudzone), [`/char`](#char) |
+| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/blips`](#blips), [`/hudzone`](#hudzone), [`/char`](#char) |
 | Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
@@ -81,6 +81,18 @@ the speedometer and the messages stand, how large they are, and how they look. K
 **Who may:** everyone, unless [`ui.customize`](configuration/main.md#ui) is off
 
 **Example:** `/ui`
+
+### /blips
+
+```text
+/blips
+```
+
+Opens [the Map tab](interface.md#the-map) of your screen: which blips you see on your own map. Kept for you.
+
+**Who may:** everyone, unless [`ui.customize`](configuration/main.md#ui) is off
+
+**Example:** `/blips`
 
 ### /hudzone
 

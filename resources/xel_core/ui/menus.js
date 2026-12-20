@@ -18,6 +18,8 @@
     return h('span', { class: 'blip', 'aria-hidden': 'true', style: `background-size: ${sheet.columns * 100}% ${sheet.rows * 100}%; background-position: ${x}% ${y}%` });
   }
 
+  UI.blipPicture = (name) => (blipAt.has(name) ? blipPicture(name) : null);
+
   // ---------------------------------------------------------------- list menu
 
   const menu = document.getElementById('menu');

@@ -25,6 +25,19 @@
     plain: { surface: '#1d2024', accent: '#f2f4f5', radius: 4, glass: 0.9, font: 'Segoe UI', name: 'Southside' },
   };
 
+  const kind = (key, label, icon, colour, count, now = 'on') => ({ key, label, icon, colour, count, now });
+  const BLIP_KINDS = [
+    { title: 'Around the city', kinds: [
+      kind('city.banks', 'Banks', 'blip_location_bank', 'green', 14, 'always'), kind('city.stores', 'Stores', 'blip_store_convenience', 'teal', 27),
+      kind('city.fuel', 'Petrol stations', 'blip_store_gas_station', 'yellow', 17, 'always'), kind('city.clothes', 'Clothes shops', 'blip_store_clothes', 'purple', 11),
+      kind('city.hospitals', 'Hospitals', 'blip_marker_heart', 'red', 7), kind('city.police', 'Police stations', 'blip_location_police_station', 'black', 9),
+      kind('city.barbers', 'Barbers', 'blip_store_barber', 'white', 7, 'off')] },
+    { own: true, kinds: [
+      kind('place.Bank', 'Bank', 'blip_location_bank', 'green', 1), kind('place.Garage', 'Garage', 'blip_garage', 'teal', 5),
+      kind('place.Fuel', 'Fuel', 'blip_vehicle_fuel', 'grey', 4), kind('place.Job centre', 'Job centre', 'blip_ambient_info', 'purple', 1),
+      kind('place.Casino', 'Casino', 'blip_tips_cash', 'pink', 1), kind('place.Party', 'Party', undefined, undefined, 1)] },
+  ];
+
   const CATALOG = {
     water: ['Water bottle', 500, 'Takes the edge off a long shift.', true],
     sandwich: ['Cuban sandwich', 350, 'Pressed, still warm.', true],
@@ -127,7 +140,7 @@
     create() { showCharacters({}); },
     inventory() { showInventory(true); },
     pockets() { showInventory(false); },
-    edit() { hud(); send({ action: 'hud', health: 82 }); send({ action: 'edit', open: true, scene: query.get('scene') ?? 'inventory' }); },
+    edit() { hud(); send({ action: 'hud', health: 82 }); send({ action: 'edit', open: true, scene: query.get('scene') ?? 'inventory', map: BLIP_KINDS }); },
     menu() {
       send({ action: 'menu', open: true, id: 'm1', title: 'Bayside corner store', subtitle: 'Open all night', items: [
         { label: 'Water bottle', right: '$2', icon: 'water' },
@@ -209,7 +222,7 @@
     inventoryMove(body) { const error = moveItem(body); if (!error) showInventory(current !== 'pockets'); return error; },
     inventoryUse(body) { return take(body.slot, 1); },
     inventoryGive(body) { return take(body.slot, body.count); },
-    editOpen(body) { setTimeout(() => send({ action: 'edit', open: true, scene: body.scene }), 50); },
+    editOpen(body) { setTimeout(() => send({ action: 'edit', open: true, scene: body.scene, map: BLIP_KINDS }), 50); },
     editSave(body) { window.demo.ui = body.ui; },
     inventoryDrop(body) { return take(body.slot, body.count); },
     inventoryDestroy(body) { return take(body.slot, body.count); },

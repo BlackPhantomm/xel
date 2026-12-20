@@ -114,6 +114,49 @@ try {
     cases.push([]);
     console.log(`FAIL names over the world: ${e.message}`);
   }
+  // The Map tab of /ui: a press is told at once, the list stays where it was scrolled to, Cancel takes it all back.
+  try {
+    await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=edit&scene=map&clean` });
+    for (let i = 0; i < 50 && !(await page(`!!document.querySelector('.blip-row')`).catch(() => false)); i++) await sleep(100);
+    const click = async (selector) => {
+      await page(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'nearest' }), 0`);
+      await pointAt(selector);
+      const [x, y] = await page(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      await sleep(80);
+    };
+    const told = () => page(`window.demo.posts.filter(([route]) => route === 'editMap').at(-1)?.[1].map`);
+    const saved = () => page(`window.demo.posts.filter(([route]) => route === 'editSave').at(-1)?.[1].ui?.map`);
+    const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(want)}`); };
+    await click('[data-key="city.banks:off"]');
+    same(await told(), { kinds: { 'city.banks': 'off' } }, 'a kind off');
+    await click('[data-key="city.banks:always"]');
+    same(await told(), { kinds: {} }, 'as the server has it is no choice');
+    await page(`document.querySelector('#edit .parts').style.maxHeight = '12rem', 0`);
+    await click('[data-key="place.Garage"]');
+    same(await page(`document.querySelector('[data-key="place.Garage"]').ariaChecked`), 'false', 'the switch');
+    same(await told(), { kinds: { 'place.Garage': 'off' } }, 'a switch off');
+    await click('[data-key="every:1:false"]');
+    same(Object.values((await told()).kinds), ['off', 'off', 'off', 'off', 'off', 'off'], 'all of one group off');
+    await click('[data-key="every:1:true"]');
+    same(await told(), { kinds: {} }, 'and back');
+    await click('[data-key="city.stores:always"]');
+    await click('[data-key="done"]');
+    same(await saved(), { kinds: { 'city.stores': 'always' } }, 'saved');
+    await page(`window.postMessage({ action: 'edit', open: true, scene: 'map', map: [{ own: true, kinds: [{ key: 'place.A', label: 'A', now: 'on' }] }] }, '*'), 0`);
+    await sleep(150);
+    await click('[data-key="place.A"]');
+    await click('[data-key="cancel"]');
+    same((await told()).kinds['place.A'], undefined, 'taken back');
+    await page(`window.postMessage({ action: 'edit', open: true, scene: 'map', map: [] }, '*'), 0`);
+    await sleep(150);
+    same(await page(`[...document.querySelectorAll('#edit .tabs button')].map((b) => b.ariaChecked)`), ['true', 'false'], 'no Map tab without blips');
+    console.log('ok   the Map tab: told at once, one press for all, saved or taken back');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the Map tab: ${e.message}`);
+  }
+  cases.push([]);
   console.log(`${cases.length - failed} passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
 } finally {
