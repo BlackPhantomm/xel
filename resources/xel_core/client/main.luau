@@ -71,6 +71,15 @@ XEL.on("playerUnloaded", function()
 	Page.hud({ visible = false })
 end)
 
+-- Their health in percent, for a bar of our own (/ui). FasterMP tells it only to resources of another kind: the
+-- resource xel_vitals asks, and says it here. Without that resource there is no such bar.
+if type(provide) == "function" then
+	provide("vitals", function(values)
+		local n = type(values) == "table" and tonumber(values.health)
+		Page.hud({ health = n and n == n and math.clamp(math.floor(n + 0.5), 0, 100) or nil })
+	end)
+end
+
 -- Out of the way of the game's own map and menus, from the frame they open (only a change is sent).
 on("tick", function()
 	if XEL.player then
@@ -95,6 +104,13 @@ on("tick", function()
 end)
 
 on("tick", function()
+	-- Walking about with it, its keys are read here: the page has none.
+	if Page.walks() then
+		if Page.pressed("inventory") or input.pressed("escape") then
+			Page.closeInventory()
+		end
+		return
+	end
 	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen() and not Page.clear()
 		and not overlay()
 	then

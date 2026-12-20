@@ -24,6 +24,10 @@ Config = {
 	hud = "auto",
 	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
+	-- Players may arrange their own screen with /ui, or the gear of their pockets: where the inventory and the parts of
+	-- the HUD stand, how large they are, their colours. What is set in this file is where they begin. false: they can't.
+	ui = { customize = true },
+
 	-- What is shown at the wheel: speed, fuel (with xel_fuel), lights, and what is wrong. Part of the HUD:
 	-- with hud = "off" there is none.
 	speedometer = {
@@ -86,6 +90,16 @@ Config = {
 	inventory = {
 		slots = 30,
 		maxWeight = 30000, -- grams
+		-- Where it stands on the screen. "stacked": on the right, a stash or a trunk over the pockets. "belt": along
+		-- the bottom, wide and low. "sides": the pockets on the left, the other on the right.
+		layout = "stacked",
+		-- With mouse and keyboard they can walk about while it is open. false: they stand still.
+		walk = true,
+		-- While it is open on foot, the mouse doesn't turn the view. false: it may.
+		stillView = true,
+		-- Things dropped on the ground, for anyone to pick up. Not saved: gone after `minutes`, or a restart.
+		-- perPlayer: piles one character may have lying around.
+		drop = { enabled = true, minutes = 15, perPlayer = 8 },
 	},
 
 	needs = {

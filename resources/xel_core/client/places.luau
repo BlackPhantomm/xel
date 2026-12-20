@@ -59,6 +59,17 @@ Page.onInput(function()
 	end
 end)
 
+-- What isn't a place but gets the same prompt and key while the player stands there, such as things on the ground:
+-- one of each kind, {id, x, y, z, radius, prompt}, nil for none. `run`: what the key does, with the id.
+local spots = {}
+function Places.spot(kind: string, spot, run: (any) -> ())
+	local old = spots[kind]
+	-- The same one stays the same: its prompt isn't drawn again.
+	if not spot or not old or old.id ~= spot.id or old.prompt ~= spot.prompt then
+		spots[kind] = spot and { id = spot.id, x = spot.x, y = spot.y, z = spot.z, radius = spot.radius, prompt = spot.prompt, run = run }
+	end
+end
+
 local function set_near(place)
 	if near == place then
 		return
@@ -96,12 +107,20 @@ set_interval(200, function()
 			best, least = place, d
 		end
 	end
+	for _, spot in spots do
+		local d = XEL.distance(spot, at)
+		if d <= spot.radius and d < least then
+			best, least = spot, d
+		end
+	end
 	set_near(best)
 end)
 
 on("tick", function()
 	if near and Page.pressed("interact") and not title_menu() and not Page.clear() then
-		if not near.guest then
+		if near.run then
+			near.run(near.id)
+		elseif not near.guest then
 			net.emit("xel:place:use", near.id)
 		elseif guest then
 			guest.pressed = true

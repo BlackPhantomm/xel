@@ -31,6 +31,34 @@ Colours, corners, name and logo are settings: see [theme](configuration/main.md#
 and forms appear as text, worked with the keys; characters are chosen with
 [`/char`](commands.md#char); messages are drawn by the platform. Only the inventory doesn't open.
 
+## Each player's own screen
+
+Every player can arrange their screen, with [`/ui`](commands.md#ui) or the gear of their pockets. The pieces get a
+frame: drag one to move it, drag its corner to size it. It snaps to the edges and middle of the screen and to the other pieces; hold
+Alt to stop that. Without a mouse, Space goes to the piece, the arrows move it, and Page Up and Page Down size it.
+
+| Piece | What can be changed besides its place, size and opacity |
+|---|---|
+| Pockets, trunk or stash, chosen item | The layout they start from: stacked, belt or sides |
+| Status bars | When they show, bars or rings, one above the other or side by side, the colour of each, and [health](#health) |
+| Money and job | When they show: when needed, always, never |
+| Speedometer | Dial or bars, km/h or mph, not at all |
+| Button prompt, notifications | |
+| Items you get | Not at all |
+
+**Done** (or Escape) keeps it, **Cancel** takes it back, **Reset** puts the open page of the two as the server has it. It is kept for the player,
+for all their characters, and follows them to another computer. What you set in [the configuration](configuration/main.md)
+is what everyone starts with. `ui.customize = false` switches all of this off.
+
+The game's own three bars at the top left, its map and its phone are drawn by the game. FasterMP has no way to move or
+recolour them.
+
+### Health
+
+XEL can draw health too, like hunger and thirst. It is off until a player switches it on in `/ui`, because the
+game goes on showing its own when they are hurt. The resource `xel_vitals` reads it from the game; without it the choice
+isn't there.
+
 ## The keys of a menu
 
 | Key | Controller | What it does |
@@ -318,7 +346,7 @@ For the `icon` of a menu row: `parcel`, `water`, `drop`, `food`, `bread`, `coffe
 `card`, `id`, `key`, `cash`, `bank`, `bandage`, `medkit`, `pills`, `pick`, `tool`, `toolbox`, `gun`,
 `knife`, `ammo`, `bag`, `paper`, `fuel`, `fish`, `fruit`, `smoke`, `ring`, `shirt`, `leaf`, `ore`, `rope`,
 `mask`, `light`, `rifle`, `club`, `bomb`, `flame`, `cuffs`, `binoculars`, `car`, `person`, `people`,
-`home`, `shop`, `gear`, `pin`, `star`, `clock`, `lock`, `trash`, `plus`, `check`, `cross`, `info`, `alert`,
+`home`, `shop`, `gear`, `heart`, `pin`, `star`, `clock`, `lock`, `trash`, `plus`, `check`, `cross`, `info`, `alert`,
 `left`, `right`, `wallet`, `work`, `move`, `split`, `send`.
 
 An item in the inventory gets one of these from its name: anything with `fish` in it gets the fish. There is

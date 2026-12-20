@@ -1,4 +1,6 @@
 // The core, on a real server with real connections. `node tests/core.test.mjs [part of a name]`
+import { readFileSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const CONFIG = `
@@ -134,6 +136,43 @@ await test('inventory: using, giving, destroying', async () => {
   ann.emit('xel:inv:close');
 });
 
+await test('dropping: on the ground, onto the same pile, picked up by whoever stands there', async () => {
+  const piles = p => p.events.findLast(e => e.name === 'xel:client:drops')?.args[0] ?? [];
+  const slot = (p, name, side = 'player') => p.inventory?.[side]?.items.find(i => i.name === name)?.slot;
+  const all = name => (ann.data.items[name] ?? 0) + (bob.data.items[name] ?? 0);
+  await s.run(`giveitem ${ann.id} rope 3`, /\+3 rope/);
+  await s.run(`giveitem ${ann.id} scrap 1`, /\+1 scrap/);
+  ann.emit('xel:inv:open');
+  await until('the ropes', () => slot(ann, 'rope') && ann.inventory.drop === true);
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  await until('bob sees it', () => piles(bob).length === 1 && /Rope$/.test(piles(bob)[0].prompt));
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  await until('two on one pile', () => piles(bob).length === 1 && /×2/.test(piles(bob)[0].prompt));
+  // One kind of thing: straight into the pockets, and only once. Two connections: either may be first.
+  const id = piles(bob)[0].id;
+  bob.emit('xel:drop:take', id);
+  ann.emit('xel:drop:take', id);
+  await until('one of them has both', () => (bob.data.items.rope === 2 || ann.data.items.rope === 3) && !piles(ann).length && !piles(bob).length);
+  await sleep(500);
+  if (all('rope') !== 3) throw new Error('ropes: ' + all('rope'));
+  // Several: looked through.
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  ann.emit('xel:inv:drop', slot(ann, 'scrap'), 1);
+  await until('two things', () => /2 things/.test(piles(bob)[0]?.prompt));
+  bob.emit('xel:drop:take', piles(bob)[0].id);
+  await until('the pile', () => slot(bob, 'scrap', 'other'));
+  bob.emit('xel:inv:move', 'other', slot(bob, 'scrap', 'other'), 'player', 0, 1);
+  bob.emit('xel:inv:move', 'other', slot(bob, 'rope', 'other'), 'player', 0, 1);
+  await until('nothing left', () => !bob.inventory.other && !piles(bob).length && bob.data.items.scrap === 1);
+  // Nothing that isn't there.
+  for (const bad of [[77, 1], [slot(ann, 'phone'), 5], [slot(ann, 'phone'), -1], ['x', 1], [null, null]]) ann.emit('xel:inv:drop', ...bad);
+  for (const bad of [999, -1, 'x', null, id]) bob.emit('xel:drop:take', bad);
+  await sleep(500);
+  if (piles(bob).length || all('rope') !== 3 || ann.data.items.phone !== 1) throw new Error('something moved');
+  ann.emit('xel:inv:close');
+  bob.emit('xel:inv:close');
+});
+
 await test('weapons: given by item, and worthless without it', async () => {
   await s.run(`giveitem ${ann.id} pistol 1`, /\+1 pistol/);
   ann.emit('xel:inv:open');
@@ -214,6 +253,18 @@ await test('leaving and coming back keeps everything', async () => {
   }
   const spawn = bob.events.slice(from).find(e => e.name === 'xel:client:spawn');
   if (Math.abs(spawn.args[0].position.x - 2.5) > 0.1) throw new Error('spawns at ' + JSON.stringify(spawn.args[0]));
+  bob.move([2, 0, 10]);
+});
+
+await test('their own screen is kept for them, cleaned', async () => {
+  bob.emit('xel:ui:save', { layout: 'belt', at: { pockets: [0.2, 0.5, 9], evil: [0, 0, 1] }, show: { money: 'never', status: 'x' }, status: { colours: { hunger: 'red' } }, big: 'x'.repeat(5000) });
+  await sleep(500);
+  await bob.leave();
+  bob = await s.join('bob', [2, 0, 10]);
+  await bob.hello();
+  const ui = bob.events.findLast(e => e.name === 'xel:client:init').args[0].ui;
+  if (JSON.stringify([ui?.layout, ui?.at, ui?.show, ui?.status, ui?.big]) !== JSON.stringify(['belt', { pockets: [0.2, 0.5, 1.5] }, { money: 'never' }, undefined, undefined])) throw new Error(JSON.stringify(ui));
+  await bob.select();
   bob.move([2, 0, 10]);
 });
 
@@ -438,6 +489,38 @@ end)
     await a.told(/^called nil$/);
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
+});
+
+await test('what is dropped has an object on the ground: itself, a box for several, nothing once it is taken', async () => {
+  const g = new Server({ ours: ['xel_core', 'xel_ground'] });
+  const in_ = (...p) => join(g.dir, 'resources', ...p);
+  for (let n = 1; n <= 6; n++) symlinkSync(in_('xel_ground/slots', String(n)), in_('xel_ground_' + n), 'junction'); // as tools/install.mjs does
+  await g.start();
+  try {
+    await g.line(/XEL .* ready/);
+    const eve = await g.join('eve');
+    await eve.hello();
+    await eve.create('Eve', 'Stone');
+    // The last the server said of each of the six, and what is in the files of those that run.
+    const runs = n => /\bstarted|restarted/.test(g.lines.findLast(l => l.includes(`xel_ground_${n} `)) ?? '');
+    const lies = () => [1, 2, 3, 4, 5, 6].filter(runs).flatMap(n => {
+      try { return JSON.parse(readFileSync(in_('xel_ground/slots', String(n), 'maps/pile.map.json'), 'utf8')).objects; } catch { return []; } // half written
+    });
+    const models = readFileSync(in_('xel_ground/config.lua'), 'utf8');
+    const of = name => '0x' + models.match(new RegExp(`\\t${name} = '(\\w+)'`))[1];
+    const boxes = [...models.match(/Config.boxes = \{(.*)\}/)[1].matchAll(/'(\w+)'/g)].map(m => '0x' + m[1]);
+    const slot = name => eve.inventory?.player?.items.find(i => i.name === name)?.slot;
+    eve.emit('xel:inv:open');
+    await until('the pockets', () => slot('water') && slot('phone'));
+    eve.emit('xel:inv:drop', slot('water'), 1);
+    await until('the bottle', () => lies().length === 1 && lies()[0].model === of('water'));
+    eve.emit('xel:inv:drop', slot('phone'), 1);
+    await until('a box for the two', () => lies().length === 1 && boxes.includes(lies()[0].model));
+    eve.emit('xel:drop:take', eve.events.findLast(e => e.name === 'xel:client:drops').args[0][0].id);
+    await until('the pile', () => eve.inventory?.other?.items.length === 2);
+    for (const { slot: n, count } of eve.inventory.other.items) eve.emit('xel:inv:move', 'other', n, 'player', 0, count);
+    await until('nothing there', () => lies().length === 0);
+  } finally { await g.remove(); }
 });
 
 await test('a place\'s radius has to make sense', async () => {

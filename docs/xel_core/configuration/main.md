@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -97,6 +97,12 @@ when they change.
 `hudShift` (number, `0`) moves the money down, in pixels of a 1080-line screen. Use it if the game's own money
 shows in the same place on your server. Each player can also move their whole HUD in from the edges with
 [`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
+
+### ui
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `ui.customize` | boolean | `true` | Players may [arrange their own screen](../interface.md#each-players-own-screen) with `/ui` or the gear of their pockets. `hud`, `speedometer` and `inventory.layout` are then where they begin. `false`: everyone has it as it is set here |
 
 ### speedometer
 
@@ -289,9 +295,15 @@ The salary goes to whoever is on duty when the time is up, and to jobs with
 |---|---|---|---|
 | `inventory.slots` | number | `30` | Slots of a character's pockets, and of a stash that doesn't say |
 | `inventory.maxWeight` | number | `30000` | Grams they can carry |
+| `inventory.layout` | string | `"stacked"` | Where it stands on the screen. `"stacked"`: on the right, a stash or a trunk over the pockets. `"belt"`: along the bottom, wide and low. `"sides"`: larger, the pockets on the left and the other on the right |
+| `inventory.walk` | boolean | `true` | On foot, with mouse and keyboard, players walk, run and jump while their inventory is open; the pointer does the rest. `false`: they stand still, and the inventory has its keys |
+| `inventory.stillView` | boolean | `true` | While the inventory, or the edit mode of `/ui`, is open on foot, the view doesn't turn and the mouse only moves the pointer. It comes along with who walks. `false`: the game keeps its camera, which with some ways to run the game follows the mouse |
+| `inventory.drop.enabled` | boolean | `true` | Players can drop things [on the ground](../inventory.md#on-the-ground). `false`: only give or destroy them |
+| `inventory.drop.minutes` | number | `15` | How long something lies there |
+| `inventory.drop.perPlayer` | number | `8` | Piles one character may have lying around at once |
 
 If you lower them, nothing is lost. Someone over the weight limit keeps what they have and can't add to it.
-Things in slots that no longer exist are kept too, but players don't see them any more.
+Things in slots that no longer exist are kept too: players can take them out, and put nothing in their place.
 
 ### vehicles
 

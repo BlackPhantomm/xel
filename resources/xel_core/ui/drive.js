@@ -99,9 +99,12 @@
   const lit = (el, on) => el.toggleAttribute('data-on', !!on);
   const write = (el, words) => { if (el.textContent !== words) el.textContent = words; };
 
+  // While the player arranges the HUD on foot.
+  const SAMPLE = { open: true, kind: 'car', speed: 87, fuel: 62, body: 96, odometer: 187.4 };
+
   function draw() {
     if (!root) return;
-    const v = values;
+    const v = UI.editing === 'hud' && values.open !== true ? SAMPLE : values;
     root.toggleAttribute('data-open', v.open === true);
     if (v.open !== true) return;
     root.dataset.kind = v.kind ?? 'car';
@@ -149,6 +152,7 @@
     draw();
   };
 
+  UI.redrawDrive = draw;
   UI.drive = (settings) => {
     set = settings && typeof settings === 'object' ? settings : {};
     style = STYLES.includes(set.style) ? set.style : STYLES[0];

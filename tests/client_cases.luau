@@ -195,6 +195,32 @@ case("the world: a place may have no mark on the ground, or one of its own", fun
 	HOST.wait(2)
 end)
 
+case("what lies on the ground: a prompt next to it, and nothing in the world", function()
+	HOST.server("xel:client:places", {})
+	HOST.wait(1.2)
+	local marks, labels = 0, 0
+	for _ in HOST.marker do marks += 1 end
+	for _ in HOST.labels or {} do labels += 1 end
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	HOST.server("xel:client:drops", {
+		{ id = 4, x = 101, y = 50, z = 10, prompt = "Pick up: Water ×2" },
+		{ id = 5, x = 103, y = 50, z = 10, prompt = "Look through 3 things" },
+	})
+	HOST.wait(0.6)
+	eq(HOST.shown("prompt").text, "Pick up: Water ×2")
+	for _ in HOST.marker do marks -= 1 end
+	for _ in HOST.labels or {} do labels -= 1 end
+	eq(marks, 0, "a mark") eq(labels, 0, "a text")
+	HOST.press("e")
+	eq(HOST.last("xel:drop:take")[1], 4)
+	HOST.server("xel:client:drops", { { id = 5, x = 103, y = 50, z = 10, prompt = "Look through 2 things" } })
+	HOST.wait(0.6)
+	eq(HOST.shown("prompt").visible, false, "from too far")
+	HOST.pos = { x = 102, y = 50, z = 10 } HOST.wait(0.6)
+	eq(HOST.shown("prompt").text, "Look through 2 things")
+	HOST.server("xel:client:drops", "x") HOST.wait(0.6) eq(HOST.shown("prompt").visible, false)
+end)
+
 case("blips of the staff: on the map wherever they are, never a prompt or a mark on the ground", function()
 	local settings = table.clone(INIT)
 	settings.blips = { enabled = true, max = 2, style = "icon" }
@@ -927,6 +953,118 @@ case("a loading screen asks for quiet: the camera high above its place meanwhile
 	screen(false)
 	HOST.server("xel:client:characters", { open = false })
 	camera = nil
+end)
+
+case("the player's own screen: what the server kept reaches the page, the edit mode opens and saves", function()
+	local settings = table.clone(INIT)
+	settings.inventoryLayout, settings.customize, settings.ui = "belt", true, { layout = "sides" }
+	HOST.server("xel:client:load", PLAYER(), { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
+	HOST.server("xel:client:init", settings)
+	local init = HOST.shown("init")
+	eq(init.inventoryLayout, "belt", "the server's layout") eq(init.customize, true) eq(init.ui.layout, "sides", "theirs")
+	HOST.server("xel:client:edit")
+	eq(HOST.shown("edit").open, true, "open") eq(HOST.shown("edit").scene, "hud") eq(HOST.focus, true, "the mouse")
+	local sent = HOST.count("xel:ui:save")
+	HOST.route("editSave", { ui = "rubbish" })
+	eq(HOST.count("xel:ui:save"), sent, "rubbish sent")
+	HOST.route("editSave", { ui = { layout = "stacked" } })
+	eq(HOST.count("xel:ui:save"), sent + 1) eq(HOST.last("xel:ui:save")[1].layout, "stacked")
+	eq(HOST.shown("init").ui.layout, "stacked", "a page loaded again has the old one")
+	HOST.route("editClose", {})
+	eq(HOST.shown("edit").open, false, "closed") eq(HOST.focus, false, "focus back")
+	-- The gear of the pockets, which stay open behind it.
+	HOST.route("editOpen", { scene = "inventory" })
+	eq(HOST.shown("edit").scene, "inventory") eq(HOST.focus, true)
+	Page.dismiss() -- they went down
+	eq(HOST.shown("edit").open, false, "still open when they went down") eq(HOST.focus, false)
+	settings.customize = false
+	HOST.server("xel:client:init", settings)
+	local n = #HOST.page
+	HOST.server("xel:client:edit") HOST.route("editOpen", { scene = "inventory" })
+	for i = n + 1, #HOST.page do assert(HOST.page[i].action ~= "edit", "opened though switched off") end
+	HOST.server("xel:client:init", INIT)
+end)
+
+case("health for the HUD: from the resource that can read it, a number from 0 to 100", function()
+	for _, pair in { { 73.6, 74 }, { 140, 100 }, { -5, 0 } } do
+		HOST.provided.vitals({ health = pair[1] })
+		eq(HOST.shown("hud").health, pair[2])
+	end
+	local n = #HOST.page
+	for _, bad in { {}, { health = "x" }, { health = 0 / 0 }, 5 } do HOST.provided.vitals(bad) end
+	eq(#HOST.page, n, "rubbish reached the page")
+end)
+
+case("the view stays still while the inventory is open", function()
+	local cam = { sets = 0, clears = 0, held = false }
+	camera = {
+		set = function(at, look, fov) cam.at, cam.look, cam.fov, cam.held = at, look, fov, true cam.sets += 1 return true end,
+		clear = function() cam.held = false cam.clears += 1 return true end,
+		held = function() return cam.held end,
+		get = function() return { x = 10, y = 20, z = 30, heading = cam.heading or 90, pitch = 0, fov = 55 } end,
+	}
+	-- The file reads what the platform offers when it starts: once more, with a camera.
+	VIEW()
+	HOST.server("xel:client:load", PLAYER(), { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
+	HOST.server("xel:client:init", INIT)
+	HOST.server("xel:client:spawn", { position = { x = 100, y = 50, z = 10 }, model = "1daa0fb76a94fc2c" })
+	HOST.wait(8) cam.sets, cam.clears, cam.held = 0, 0, false
+	HOST.wait(0.2) eq(cam.sets, 0, "held with nothing open")
+	local pockets = { open = true, player = { slots = 1, items = {} }, nearby = {} }
+	HOST.server("xel:client:inventory", pockets) HOST.wait(0.2)
+	eq(cam.sets, 1, "not held, or again and again") eq(cam.at.x, 10) eq(cam.at.z, 30) eq(cam.fov, 55)
+	eq(math.round(cam.look.x), -10, "90 degrees is west") eq(math.round(cam.look.y), 20) eq(math.round(cam.look.z), 30)
+	cam.heading = 200 HOST.server("xel:client:inventory", pockets) HOST.wait(0.2) eq(cam.sets, 1, "follows the mouse")
+	HOST.route("editOpen", { scene = "inventory" }) HOST.wait(0.1) eq(cam.clears, 0, "let go for the edit mode") HOST.route("editClose", {})
+	HOST.server("xel:client:inventory", { open = false }) HOST.wait(0.1) eq(cam.held, false, "still held when it closed")
+	HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.held, true)
+	local x = HOST.pos.x HOST.pos.x = x + 5 HOST.wait(0.1) eq(cam.held, false, "they were carried off") HOST.pos.x = x
+	HOST.server("xel:client:inventory", { open = false }) HOST.wait(0.1)
+	local drives, sets = car.health, cam.sets
+	car.health = function() return 1000 end
+	HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.sets, sets, "held in a car")
+	HOST.server("xel:client:inventory", { open = false }) car.health = drives
+	local settings = table.clone(INIT) settings.stillView = false
+	HOST.server("xel:client:init", settings) HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.sets, sets, "held though switched off")
+	HOST.server("xel:client:inventory", { open = false }) HOST.server("xel:client:init", INIT)
+	camera = nil
+end)
+
+case("walking with the inventory open: the page has the pointer, the game its keys, and a click is no blow", function()
+	local cam = { held = false }
+	camera = {
+		set = function(at, look) cam.at, cam.look, cam.held = at, look, true return true end,
+		clear = function() cam.held = false return true end, held = function() return cam.held end,
+		get = function() return { x = HOST.pos.x - 4, y = HOST.pos.y, z = HOST.pos.z + 1, heading = 270, pitch = 0, fov = 55 } end,
+	}
+	VIEW()
+	local settings = table.clone(INIT) settings.walk = true
+	HOST.server("xel:client:load", PLAYER(), { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
+	HOST.server("xel:client:init", settings) HOST.wait(1)
+	local pockets = function() return { open = true, player = { slots = 1, items = {} }, nearby = {} } end
+	local opened, closed = HOST.count("xel:inv:open"), HOST.count("xel:inv:close")
+	HOST.press("f2") eq(HOST.count("xel:inv:open"), opened + 1)
+	HOST.server("xel:client:inventory", pockets()) HOST.wait(0.1)
+	eq(HOST.shown("inventory").free, true, "the page isn't told") eq(HOST.focus, true, "no pointer") eq(HOST.keyboard, false, "the page has the keyboard")
+	eq(HOST.captured, false, "the keys are held from the game") eq(HOST.blocked.attack, true, "a click is a blow") eq(HOST.blocked.INPUT_MOVE_UD, nil, "can't walk") eq(HOST.blocked.jump, nil, "can't jump")
+	local x = HOST.pos.x eq(cam.at.x, x - 4)
+	for i = 1, 20 do HOST.pos.x = x + i * 0.3 HOST.frame() end
+	eq(math.round(cam.at.x * 10), math.round((x + 6 - 4) * 10), "the view stays behind") eq(math.round(cam.look.x - cam.at.x), 20, "and turns")
+	-- An amount is typed: the keyboard is the page's, until it is done.
+	HOST.route("inventoryKeys", { on = true }) eq(HOST.keyboard, true) eq(HOST.captured, true) eq(HOST.blocked.attack, nil)
+	HOST.route("inventoryKeys", { on = false }) eq(HOST.keyboard, false) eq(HOST.captured, false)
+	HOST.server("xel:client:inventory", pockets()) HOST.wait(0.1) eq(HOST.keyboard, false, "a change takes the keys")
+	-- The edit mode over it wants the keyboard.
+	HOST.route("editOpen", { scene = "inventory" }) eq(HOST.keyboard, true) HOST.route("editClose", {}) eq(HOST.keyboard, false)
+	HOST.press("f2") eq(HOST.focus, false, "its key doesn't close it") eq(HOST.count("xel:inv:close"), closed + 1) eq(HOST.count("xel:inv:open"), opened + 1, "opened again at once")
+	eq(HOST.blocked.attack, nil, "still can't hit") HOST.wait(0.1) eq(cam.held, false)
+	HOST.server("xel:client:inventory", pockets()) HOST.press("escape") eq(HOST.focus, false, "Escape doesn't close it")
+	-- Stands still: in a car, with a controller, or switched off.
+	local function held(what) HOST.server("xel:client:inventory", pockets()) HOST.wait(0.1) eq(HOST.keyboard, true, what) eq(HOST.captured, true, what) eq(HOST.shown("inventory").free, false, what) HOST.route("inventoryClose", {}) end
+	HOST.car = { model = "x" } held("in a car") HOST.car = nil
+	Page.onPad = true held("with a controller") Page.onPad = false
+	HOST.server("xel:client:init", INIT) held("switched off")
+	HOST.pos.x = x camera = nil
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

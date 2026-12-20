@@ -4,6 +4,27 @@
 
 For FasterMP build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.
 
+- Every player can arrange their own screen, with `/ui` or the gear of their pockets: move and size the pockets, the trunk, the chosen item,
+  the status bars, the money, the speedometer, the prompt and the messages, and choose how they look. Bars or rings, colours,
+  when they show, km/h or mph. It is kept for them. `ui.customize = false` switches it off.
+- What is dropped lies on the ground as a real object: the thing itself, or a small box. With the new resource `xel_ground`.
+- Players can walk, run and jump while their inventory is open (`inventory.walk`).
+- The view stays still while the inventory is open: the mouse doesn't turn it any more (`inventory.stillView`).
+- A health bar of XEL's own, for who wants one in `/ui`, with the new resource `xel_vitals`.
+- Things can be dropped on the ground, for anyone to pick up: **Drop** in the inventory, or a drag out of the window
+  (`inventory.drop`). They lie there for 15 minutes.
+- Nothing twice: whatever goes from one inventory to another is counted before and after, and undone if it doesn't add up. A
+  weapon, or anything else with a slot of its own, has a number; a copy of it is taken away.
+- A stash, or someone's pockets, closes when you walk away, go down or are cuffed. Until now it stayed open and went on
+  showing what changed in it.
+- What a script keeps on an item, the name of a stash and the citizen ID of someone searched are no longer sent to
+  players' games, and a game that asks for too much at once is ignored.
+- The inventory stands on the right of the screen, smaller, with a stash or a trunk over the pockets. `inventory.layout` has
+  two others: `"belt"`, along the bottom, and `"sides"`, the one before.
+- A weapon in hand is put away by using it again. Things beyond the size of a stash that was made smaller can be reached.
+  Who stands near to be given something is always up to date.
+- Fixed: the weight of a stack was shown times the number of items in it.
+- Fixed: something put in an inventory that couldn't be read from the database was lost. It is refused now.
 - Hunger or thirst at zero hurts: `needs.hurt` percent of their health each minute (10 by default) until they collapse. `needs.deadly` is now `true` by default; `false` keeps the warnings only. **A server that wants the old way sets `deadly = false`.**
 - `xel_farm`: **Ground markers** in a job's menu of `/farm`, and **Ground marker** in a step's: a column, an arrow, a pink
   column or none, a colour and a size, saved with the job. What is left as usual follows the core's `markers` (a small

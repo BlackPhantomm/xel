@@ -10,6 +10,7 @@ local Defaults = {
 	},
 	hud = "auto",
 	hudShift = 0,
+	ui = { customize = true },
 	speedometer = {
 		enabled = true,
 		style = "dial",
@@ -56,6 +57,10 @@ local Defaults = {
 	inventory = {
 		slots = 30,
 		maxWeight = 30000,
+		layout = "stacked",
+		walk = true,
+		stillView = true,
+		drop = { enabled = true, minutes = 15, perPlayer = 8 },
 	},
 	needs = {
 		enabled = true,

@@ -264,6 +264,11 @@ local function place_camera(sc)
 	return camera.set(at, look, fov)
 end
 
+-- Whether the scene of the characters has the camera.
+function Body.inScene(): boolean
+	return scene_on
+end
+
 -- The scene's camera made again: dropped and set, so the game renders it afresh.
 function Body.recamera()
 	if scene_on and scene_now and type(camera) == "table" and camera.held() then
@@ -733,6 +738,15 @@ function Body.block(why: string, controls, on_: boolean)
 			pcall(input.block, control, not before)
 		end
 	end
+end
+
+-- What hands do, and nothing else: they go on walking, running and jumping.
+function Body.hands(why: string, on_: boolean)
+	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
+end
+
+function Body.onFoot(): boolean
+	return not in_car() and not (type(noclip) == "table" and type(noclip.on) == "function" and noclip.on() == true)
 end
 
 -- Keeps them on the ground: they can't move, and lie down if a pose for it is known.

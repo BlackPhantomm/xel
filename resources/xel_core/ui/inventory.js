@@ -7,17 +7,19 @@
   const { t, h, text, list, number } = UI;
   const root = document.getElementById('inventory');
   const dragLayer = document.getElementById('drag');
-  const COLUMNS = 5;
+  // Tiles in a row, as the layout of main.css has them.
+  const columns = () => (document.documentElement.dataset.layout === 'belt' ? 10 : 5);
 
-  let data = null; // {player, other, nearby}
+  let data = null; // {player, other, nearby, drop}
   const trays = {}; // side -> {el, grid, slots, ...}
   let details = null;
   let at = { side: 'player', slot: 1 }; // the chosen slot
-  let panel = ''; // '', split, give, destroy
+  let panel = ''; // '', split, give, drop, destroy
   let amount = 1;
   let carry = null; // {side, slot, count}: picked up with the keyboard or a controller
   let drag = null;
   let pending = false;
+  let asked = null; // {side, slot}: where the thing was that was just moved, in case it stays there
   let error = '';
 
   const layer = UI.layer(root, 10, { key: onKey, letter: onLetter, focus: () => focusSlot() });
@@ -39,8 +41,11 @@
       drawn: [],
     };
     tray.gauge = h('div', { class: 'track', 'aria-hidden': 'true' }, tray.fill);
+    // The gear: for the mouse. With the keys there is /ui.
+    const gear = side === 'player' && UI.custom?.allowed
+      ? h('button', { class: 'cog', tabindex: -1, title: t('edit_open'), 'aria-label': t('edit_open'), onclick: () => UI.post('editOpen', { scene: 'inventory' }) }, icon('gear')) : null;
     tray.el = h('section', { class: 'tray panel', 'data-side': side },
-      h('header', {}, tray.title, tray.used, tray.gauge), tray.grid);
+      h('header', {}, tray.title, tray.used, gear, tray.gauge), tray.grid);
     return tray;
   }
 
@@ -151,8 +156,9 @@
     }
     return {
       main: [
-        item.usable ? ['use', t('inventory_use'), 'check', use] : null,
+        item.usable ? ['use', t(item.held ? 'inventory_put_away' : 'inventory_use'), 'check', use] : null,
         ['give', t('inventory_give'), 'people', () => openPanel('give', 1)],
+        data.drop ? ['drop', t('inventory_drop'), 'parcel', () => (item.count > 1 ? openPanel('drop', item.count) : drop(1))] : null,
         ['destroy', t('inventory_destroy'), 'trash', () => openPanel('destroy', item.count)]].filter(Boolean),
       minor: [
         there ? ['send', t('inventory_put_in', { label: text(there.label) }), 'send', () => send(item.count)] : null,
@@ -161,6 +167,7 @@
   }
 
   function drawDetails() {
+    if (!panel) keys(false);
     const item = chosen();
     const warning = error ? h('p', { class: 'error', role: 'alert' }, error) : null;
     let body;
@@ -243,6 +250,12 @@
       };
     }
     const steps = item.count > 1 ? stepper(item.count) : null;
+    if (panel === 'drop') {
+      return {
+        inside: [steps, h('p', { class: 'say' }, t('inventory_drop_text'))],
+        buttons: [button('primary', words((n) => t('inventory_drop_do', { n })), () => drop(amount))],
+      };
+    }
     if (panel === 'destroy') {
       return {
         inside: [steps, h('p', { class: 'say' }, t('inventory_destroy_text'))],
@@ -348,10 +361,15 @@
     request('inventoryDestroy', { slot: at.slot, count: amount });
   }
 
+  // On the ground where they stand.
+  function drop(n, slot = at.slot) {
+    request('inventoryDrop', { slot, count: n });
+  }
+
   function move(from, to, n, follow) {
     if (from.side === to.side && from.slot === to.slot) return;
     request('inventoryMove', { from: from.side, fromSlot: from.slot, to: to.side, toSlot: to.slot, count: n },
-      () => { if (follow) at = { side: to.side, slot: to.slot }; });
+      () => { if (follow) { asked = { side: from.side, slot: from.slot }; at = { side: to.side, slot: to.slot }; } });
   }
 
   function freeSlot(side) {
@@ -361,18 +379,12 @@
     return 0;
   }
 
-  // Where an item lands when only the side was chosen: on the same thing if there is some, else in a free slot.
-  function landing(side, item) {
-    const same = (a, b) => JSON.stringify(list(a).length || !a ? null : a) === JSON.stringify(list(b).length || !b ? null : b);
-    return inv(side).items.find((i) => i.name === item.name && same(i.metadata, item.metadata))?.slot || freeSlot(side);
-  }
-
+  // To the other side, wherever it fits: the server chooses the slot (0), as it alone knows which things are alike.
   function send(n, from = at) {
     const item = itemAt(from.side, from.slot);
     const side = otherSide(from.side);
     if (!item || !data[side]) return;
-    const slot = landing(side, item);
-    if (slot) move({ ...from }, { side, slot }, n, false);
+    if (freeSlot(side) || inv(side).items.some((i) => i.name === item.name)) move({ ...from }, { side, slot: 0 }, n, false);
     else { error = t('inventory_no_room', { label: text(inv(side).label) }); drawDetails(); }
   }
 
@@ -432,7 +444,9 @@
     const slot = el?.closest?.('[data-slot]');
     if (slot) return { side: slot.dataset.side, slot: Number(slot.dataset.slot), el: slot };
     const tray = el?.closest?.('.tray');
-    return tray ? { side: tray.dataset.side, slot: 0, el: tray } : null;
+    if (tray) return { side: tray.dataset.side, slot: 0, el: tray };
+    // Let go of outside of everything: on the ground.
+    return data.drop && drag.side === 'player' && !(el && details.contains(el)) ? { side: 'ground', slot: 0, el: root } : null;
   }
 
   function endDrag() {
@@ -463,7 +477,7 @@
       drag.over = over;
     }
     // Near the top or bottom of a long tray: scroll it.
-    const grid = over && trays[over.side].grid;
+    const grid = over && trays[over.side]?.grid;
     if (grid) {
       const box = grid.getBoundingClientRect();
       if (e.clientY < box.top + 24) grid.scrollTop -= 12;
@@ -482,7 +496,8 @@
     window.addEventListener('click', swallow, { capture: true });
     setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
     if (!over) return;
-    if (over.slot) move({ side, slot }, over, count, true);
+    if (over.side === 'ground') drop(count, slot);
+    else if (over.slot) move({ side, slot }, over, count, true);
     else if (over.side !== side) send(count, { side, slot });
   });
   window.addEventListener('pointercancel', endDrag);
@@ -523,31 +538,56 @@
     return walk(act);
   }
 
-  // Slots sit in rows of five, the trays stand side by side, and the card is below.
+  // What lies on that side of the tray, wherever the player has put things: the other tray, or else the card.
+  function beyond(side, way) {
+    const from = trays[side].el.getBoundingClientRect();
+    const slack = 24; // they may overlap a little
+    const lies = (el, anywhere) => {
+      const to = el.getBoundingClientRect();
+      const level = anywhere || Math.min(from.bottom, to.bottom) - Math.max(from.top, to.top) > 0;
+      const above = anywhere || Math.min(from.right, to.right) - Math.max(from.left, to.left) > 0;
+      return { left: level && to.right <= from.left + slack, right: level && to.left >= from.right - slack,
+        up: above && to.bottom <= from.top + slack, down: above && to.top >= from.bottom - slack }[way];
+    };
+    const other = otherSide(side);
+    const open = trays[other] && data[other];
+    if (open && lies(trays[other].el)) return other;
+    if (lies(details)) return 'card';
+    // Not straight that way, but that way: with the arrows alone there must be a way over.
+    return open && way !== 'down' && lies(trays[other].el, true) ? other : '';
+  }
+
+  // Slots sit in rows. Over the edge of a tray the arrows go on to what lies there.
   function walk(act) {
     const total = inv(at.side).slots;
-    const column = (at.slot - 1) % COLUMNS;
+    const row = columns();
+    const column = (at.slot - 1) % row;
     let { side, slot } = at;
-    if (act === 'left') {
-      if (column > 0) slot -= 1;
-      else if (side === 'other') { side = 'player'; slot = across('other', 'player', COLUMNS - 1); }
-    } else if (act === 'right') {
-      if (column < COLUMNS - 1 && slot < total) slot += 1;
-      else if (side === 'player' && data.other) { side = 'other'; slot = across('player', 'other', 0); }
-    } else if (act === 'up') slot -= COLUMNS;
-    else if (act === 'down') {
-      slot += COLUMNS;
-      if (slot > total && !carry) { focusActions(); return true; }
-    }
-    else if (act === 'page_up') slot = Math.max(column + 1, slot - COLUMNS * 5);
-    else if (act === 'page_down') slot = Math.min(total, slot + COLUMNS * 5);
+    const way = act === 'left' && column === 0 ? act
+      : act === 'right' && (column === row - 1 || slot === total) ? act
+        : act === 'up' && slot <= row ? act
+          : act === 'down' && slot + row > total ? act : '';
+    if (way) {
+      const to = beyond(side, way);
+      // Down always ends at what can be done with the thing.
+      if (to === 'card' || (!to && way === 'down')) { if (!carry) focusActions(); return true; }
+      if (!to) return true;
+      side = to;
+      slot = way === 'left' || way === 'right' ? across(at.side, to, way === 'left' ? row - 1 : 0) : into(to, column, way);
+    } else if (act === 'left') slot -= 1;
+    else if (act === 'right') slot += 1;
+    else if (act === 'up') slot -= row;
+    else if (act === 'down') slot += row;
+    else if (act === 'page_up') slot = Math.max(column + 1, slot - row * 5);
+    else if (act === 'page_down') slot = Math.min(total, slot + row * 5);
     else if (act === 'home') slot = 1;
     else if (act === 'end') slot = total;
     else return false;
-    if (slot < 1 || slot > inv(side).slots) return true;
-    UI.focus(trays[side].slots[slot - 1]);
+    UI.focus(trays[side].slots[within(slot, 1, inv(side).slots) - 1]);
     return true;
   }
+
+  const within = (n, low, high) => Math.max(low, Math.min(high, n));
 
   // The slot straight across, as seen on screen: either tray may be scrolled.
   function across(from, to, column) {
@@ -555,20 +595,43 @@
     let best = 1;
     let off = Infinity;
     trays[to].slots.forEach((el, i) => {
-      if (i % COLUMNS !== column) return;
+      if (i % columns() !== column) return;
       const d = Math.abs(el.getBoundingClientRect().top - y);
       if (d < off) { off = d; best = i + 1; }
     });
     return best;
   }
 
+  // The first row in sight, coming from above; the last one, coming from below.
+  function into(to, column, way) {
+    const box = trays[to].grid.getBoundingClientRect();
+    const seen = trays[to].slots.map((el, i) => [i + 1, el.getBoundingClientRect()])
+      .filter(([n, r]) => (n - 1) % columns() === column && r.top >= box.top - 2 && r.bottom <= box.bottom + 2);
+    return (way === 'up' ? seen.at(-1) : seen[0])?.[0] ?? Math.min(column + 1, trays[to].slots.length);
+  }
+
+  // With `free` the player walks meanwhile and the keys are the game's. Only a field that is clicked asks for them.
+  let free = false;
+  let typing = false;
+  function keys(on) {
+    if (typing === on || (on && !free)) return; // given back in any case
+    typing = on;
+    UI.post('inventoryKeys', { on });
+  }
+  root.addEventListener('pointerdown', (e) => keys(!!e.target.closest?.('input')), true);
+  // The page had no keyboard until now: what is typed replaces what is there.
+  const whole = () => { const el = document.activeElement; if (typing && root.contains(el) && el.matches('input')) el.select(); };
+  root.addEventListener('click', whole);
+  window.addEventListener('focus', () => setTimeout(whole, 50));
+
   function onLetter(key) {
+    if (free && !UI.isKey(key, 'inventory')) return false;
     const pressed = key.toLowerCase();
     const is = (name) => t(`key_${name}`).toLowerCase() === pressed;
     if (UI.isKey(key, 'inventory')) { close(); return true; }
     if (carry || panel) return false;
     const { main, minor } = actions();
-    const hit = [...main, ...minor].find(([name]) => ['use', 'send', 'split', 'give'].includes(name) && is(name));
+    const hit = [...main, ...minor].find(([name]) => ['use', 'send', 'split', 'give', 'drop'].includes(name) && is(name));
     if (!hit) return false;
     hit[3]();
     return true;
@@ -612,18 +675,46 @@
       slots: Math.max(0, Math.min(500, Math.round(number(box.slots)))),
       weight: number(box.weight),
       maxWeight: number(box.maxWeight),
-      items: list(box.items).map((i) => ({ ...i, slot: number(i.slot), count: number(i.count, 1), weight: number(i.weight) })),
+      // `weight` comes for the whole stack; here it is that of one.
+      items: list(box.items).map((i) => {
+        const count = Math.max(1, number(i.count, 1));
+        return { ...i, slot: number(i.slot), count, weight: number(i.weight) / count };
+      }),
     };
   }
 
+  // While the player arranges their screen: what is really open, or something to look at, with a container in any case.
+  const thing = (slot, name, count = 1) => ({ slot, name, label: t('edit_sample_item'), count, weight: 500 * count });
+  const example = (name, label, slots) => ({ id: name, label, slots, weight: 4000, maxWeight: 30000, items: [thing(1, 'phone'), thing(2, 'water', 3), thing(3, 'bread', 2), thing(7, 'medkit')] });
+  let open = null; // the last message of one that is open
+  let previewing = false;
+  const previewed = () => ({ open: true, nearby: [], drop: true, player: open?.player ?? example('pockets', t('edit_pockets'), 30), other: open?.other ?? example('example', t('edit_container'), 30) });
+
+  // true: to be arranged; false: out of the way of the HUD; null: over, back to how it was.
+  UI.inventoryPreview = (on) => {
+    previewing = on !== null;
+    if (on) show(previewed());
+    else if (on === null) show(open ?? { open: false });
+    root.hidden = on === false || !layer.open;
+  };
+
   UI.handlers.inventory = (message) => {
+    open = message.open ? message : null;
+    if (!previewing) show(message);
+    else if (!root.hidden) show(previewed());
+  };
+
+  function show(message) {
     if (!message.open) { if (layer.open) hide(); return; }
     const player = read(message.player);
     if (!player) return;
     const other = read(message.other);
     const fresh = !layer.open || String(data?.other?.id) !== String(other?.id) || !!data?.other !== !!other;
+    if (!layer.open) typing = false;
+    free = message.free === true;
+    root.toggleAttribute('data-free', free);
     const before = chosen();
-    data = { player, other, nearby: list(message.nearby) };
+    data = { player, other, nearby: list(message.nearby), drop: message.drop === true };
     if (fresh) {
       endDrag();
       carry = null;
@@ -636,6 +727,8 @@
       details = h('aside', { class: 'details frame' });
       root.replaceChildren(...[trays.player.el, trays.other?.el, details].filter(Boolean));
     } else {
+      // The server said no: back to where it still is.
+      if (asked && !itemAt(at.side, at.slot) && itemAt(asked.side, asked.slot)) at = asked;
       if (carry) {
         const held = itemAt(carry.side, carry.slot);
         if (!held) carry = null;
@@ -647,10 +740,11 @@
       if (panel) amount = Math.max(1, Math.min(amount, chosen().count - (panel === 'split' ? 1 : 0)));
       if (panel === 'split' && chosen().count < 2) panel = '';
     }
+    asked = null;
     drawAll();
     if (fresh) { if (layer.open) focusSlot(); else layer.show(); }
     fitNames();
-  };
+  }
 
   UI.onInit.push(() => { if (layer.open) { drawAll(); fitNames(true); } });
 })();

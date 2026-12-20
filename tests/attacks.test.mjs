@@ -68,6 +68,93 @@ await test('searched, then gone: the pockets close, nothing exists twice', on({ 
   same(cop.data.items.pistol, undefined, 'the pistol');
 }));
 
+const STASH = `XEL.registerCommand("stash", { playersOnly = true, args = { { name = "id", type = "string" } } }, function(ctx, args)
+	local ok, why = ctx.player:openStash(args.id, { label = "Locker", slots = 5 })
+	if not ok then ctx.reply("no: " .. why) end
+end)
+XEL.registerCommand("mark", { args = { { name = "id", type = "string" } } }, function(ctx, args)
+	XEL.call("inventory.add", args.id, "scrap", 1, { stolen = true, serial = "S1" })
+end)`;
+
+await test('a stash left open shows nothing more from afar, and what scripts keep on things stays here', on({ probe: STASH }, async s => {
+  const ann = await play(s, 'ann');
+  await s.run('mark locker-7', undefined);
+  ann.say('/stash locker-7');
+  const thing = await until('the locker', () => ann.inventory?.other?.items[0]);
+  if (JSON.stringify(ann.inventory).includes('locker-7')) throw new Error('its name is sent');
+  same(thing.metadata, { serial: 'S1' }, 'what is sent of it');
+  ann.move([30, 0, 10]);
+  await until('closed by itself', () => ann.inventory === null, 3000);
+}));
+
+await test('someone\'s pockets, from afar or from another world', on({ probe: STASH }, async s => {
+  const ann = await play(s, 'ann'), bob = await play(s, 'bob', [50, 0, 10]);
+  let from = ann.events.length;
+  ann.say('/stash player:' + bob.data.citizenid);
+  await ann.told(/too_far/, from);
+  bob.move([2, 0, 10]);
+  // His step and her question come over two connections, in any order.
+  await until('his pockets', async () => { ann.say('/stash player:' + bob.data.citizenid); await sleep(300); return ann.inventory?.other; });
+  if (JSON.stringify(ann.inventory.other.id).includes(bob.data.citizenid)) throw new Error('his citizen ID is sent');
+  bob.move([60, 0, 10]);
+  await until('closed', () => ann.inventory === null, 3000);
+}));
+
+await test('cuffed with the pockets open', on({ probe: 'XEL.registerCommand("tie", {}, function(ctx) for _, p in XEL.getPlayers() do p:setMeta("cuffed", true) end end)' }, async s => {
+  const ann = await play(s, 'ann');
+  ann.emit('xel:inv:open');
+  await until('open', () => ann.inventory);
+  await s.run('tie');
+  await until('closed', () => ann.inventory === null, 3000);
+}));
+
+await test('a copy of a weapon in the database is found, and the real one stays', on({ probe: STASH }, async s => {
+  if (s.base) return; // it writes in the file itself
+  let ann = await play(s, 'ann');
+  await s.run(`giveitem ${ann.id} pistol 1`, /\+1 pistol/);
+  const id = ann.data.citizenid;
+  await until('it is saved', async () => { const d = await s.disk(); try { return d.get(`SELECT items FROM xel_inventories WHERE id = 'player:${id}'`)?.items.includes('pistol'); } finally { d.close(); } });
+  await s.stop();
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(s.dir + '/data/db/xel_core.db');
+  const gun = JSON.parse(db.prepare('SELECT items FROM xel_inventories WHERE id = ?').get('player:' + id).items).find(i => i.name === 'pistol');
+  if (!gun.uid) {
+    db.close();
+    throw new Error('it has no number');
+  }
+  db.prepare('INSERT INTO xel_inventories(id, items, updated_at) VALUES(?, ?, 1)').run('locker', JSON.stringify([{ ...gun, slot: 1 }, { name: 'rope', count: 2, slot: 2 }]));
+  db.close();
+  await s.start();
+  await s.line(/XEL .* ready/);
+  ann = await back(s, 'ann');
+  ann.say('/stash locker');
+  await until('the locker', () => ann.inventory?.other);
+  same(ann.inventory.other.items.map(i => i.name), ['rope'], 'in the locker');
+  same(ann.data.items.pistol, 1, 'hers');
+  await s.line(/a copy of pistol .* was taken away/);
+}));
+
+await test('killed at any instant of dropping and picking up: never more than there was', on({}, async s => {
+  const ann = await play(s, 'ann'), bob = await play(s, 'bob', [1, 0, 10]);
+  await s.run(`giveitem ${ann.id} pistol 1`, /\+1 pistol/);
+  for (const p of [ann, bob]) p.emit('xel:inv:open');
+  const piles = p => p.events.findLast(e => e.name === 'xel:client:drops')?.args[0] ?? [];
+  const slot = p => p.inventory?.player.items.find(i => i.name === 'pistol')?.slot;
+  await until('the pistol', () => slot(ann));
+  const till = Date.now() + 1500 + Math.random() * 1500;
+  for (let [a, b] = [ann, bob]; Date.now() < till; [a, b] = [b, a]) {
+    a.emit('xel:inv:drop', slot(a), 1);
+    b.emit('xel:drop:take', (await until('the pile', () => piles(b)[0])).id);
+    await until('picked up', () => slot(b) && !piles(b).length);
+    await sleep(410);
+  }
+  await s.crash();
+  const d = await s.disk();
+  const n = d.all('SELECT items FROM xel_inventories').flatMap(r => JSON.parse(r.items)).filter(i => i.name === 'pistol').length;
+  d.close();
+  if (n > 1) throw new Error(n + ' pistols');
+}));
+
 await test('deleting one character and choosing another in the same breath', on({}, async s => {
   const ann = await play(s, 'ann');
   ann.say('/logout');

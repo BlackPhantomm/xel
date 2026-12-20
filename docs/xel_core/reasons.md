@@ -65,6 +65,9 @@ end)
 | `not_enough_items` | They don't have that many, or that slot doesn't hold them |
 | `too_heavy` | It would go over the weight limit |
 | `no_room` | No free slot |
+| `too_many_drops` | They have as many piles on the ground as one character may |
+| `place_here` | Nothing can be dropped on a place that people use |
+| `too_far` | Someone's pockets, from more than 8 metres |
 | `invalid_metadata` | The data of an item, or a value of `setMeta`, is too big, too deep, or holds something that can't be saved |
 
 ## Vehicles

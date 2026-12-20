@@ -15,7 +15,7 @@ everything.
 
 | | |
 |---|---|
-| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/hudzone`](#hudzone), [`/char`](#char) |
+| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/hudzone`](#hudzone), [`/char`](#char) |
 | Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
@@ -68,6 +68,19 @@ Back to your list of characters, where you stand. Not while you are down, in a v
 `characters.fightSeconds` (60 s) of a hit given or taken. A server can make it take
 `characters.logoutSeconds`, standing still, and then wait `characters.switchSeconds` before anyone is played
 again. Both are 0.
+
+### /ui
+
+```text
+/ui
+```
+
+Opens the edit mode of [your screen](interface.md#each-players-own-screen): where the inventory, the bars, the money,
+the speedometer and the messages stand, how large they are, and how they look. Kept for you.
+
+**Who may:** everyone, unless [`ui.customize`](configuration/main.md#ui) is off
+
+**Example:** `/ui`
 
 ### /hudzone
 
