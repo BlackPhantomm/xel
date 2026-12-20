@@ -39,7 +39,6 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 
 ## Limits of XEL itself, for now
 
-- Car dealers have a job, but no work to do yet except writing [bills](addons/xel_bills.md).
 - Phones are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
