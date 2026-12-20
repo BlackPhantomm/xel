@@ -1,7 +1,7 @@
 # xel_landmarks
 
-The game's own shops, petrol stations and the like on the map, for a server whose [empty world](../getting-started/installation.md) hides the game's
-icons: these come back without its missions, houses and impounds. They only show where something is. What players can use is
+The game's own shops, petrol stations and the like on the map, for a server that [hides the game's
+icons](#hide-the-games-own-icons-first): these come back without its missions, houses and impounds. They only show where something is. What players can use is
 what stands there by [`/place`](../xel_core/commands.md#place).
 
 Every player chooses for themself which kinds they see, with [`/blips`](../xel_core/commands.md#blips). The settings say how it is
@@ -15,6 +15,27 @@ police stations, barbers, tattoo shops and pawn shops wait in the menu.
 | Always | All of them stay at the edge of the small map, however far away |
 
 What stays at the edge is pink, because the game keeps no other colour there.
+
+## Hide the game's own icons first
+
+FasterMP hides the game's icons with its empty world, all of them or none. While they still show, the game's shops are on the map
+already, and `xel_landmarks` would put them there twice. In `server.toml`, set the line that is there:
+
+```toml
+empty_world = true
+```
+
+An empty world also switches off other things of the game, such as its shops, its cash machines, its phone and its weapon wheel. Those
+you want to keep go at the end of the file:
+
+```toml
+[empty_world_parts]
+block_phone = false
+block_weapon_wheel = false
+```
+
+Then type `restart now` in the server's window. [FasterMP's guide](https://github.com/traidy2222/FasterMP/blob/main/docs/hosting/server-toml.md#turning-parts-off)
+lists every part, and what else comes with an empty world. XEL's [ready-to-play pack](../getting-started/ready-server.md) has `empty_world` on already.
 
 ## Configuration
 
