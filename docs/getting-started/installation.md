@@ -2,6 +2,8 @@
 
 From nothing to a server you can play on. Most of the work is walking around the map to put things down.
 
+To try XEL first, the [ready-to-play server](ready-server.md) has a city already placed.
+
 You need:
 
 - A FasterMP server, build 192 or later, on Windows or Linux. It needs neither the game nor a graphics card.

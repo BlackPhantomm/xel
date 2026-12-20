@@ -63,7 +63,10 @@ in French. The inventory, the characters and the shop are the real interface wit
 
 ## Install
 
-You need a [FasterMP server](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) and
+To try it first, take the **ready-to-play server**: every resource and a city of 89 points already placed, unzipped
+on a FasterMP server and started, nothing to type. The [guide](docs/getting-started/ready-server.md) has the steps.
+
+To build your own city, you need a [FasterMP server](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) and
 [Node.js](https://nodejs.org) 22. Download this repository, then in its folder:
 
 ```text
@@ -145,6 +148,10 @@ coming from FiveM get wrong.
 
 Version 1.0.0, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
+
+**Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
+[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). Illegal
+activities (drugs, robberies, gangs) are the next big part.
 
 - Tested on the official FasterMP release p11.201, on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it

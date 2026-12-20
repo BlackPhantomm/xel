@@ -10,6 +10,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 
 | You want to | Read |
 |---|---|
+| Try it in five minutes | [Ready-to-play server](getting-started/ready-server.md) |
 | Open a server | [Installation](getting-started/installation.md), then [Places](xel_core/places.md) |
 | Change a setting | [Main settings](xel_core/configuration/main.md) |
 | Run a server day to day | [Commands](xel_core/commands.md), [Backups and updates](getting-started/updating.md) |
@@ -60,7 +61,8 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 Version 1.0.0, for build 196 of FasterMP (release p11.201) or newer. It is tested on the official p11.201 release with
 scripted players, who join over the network, trade, work, get hurt and leave in the middle of it, and played in the game
 since 15 December 2026. It is new: the newest parts, such as gestures and getting up after a fall, may still need fixing,
-and controllers and servers with many real players are still to be tried.
+and controllers and servers with many real players are still to be tried. It is still experimental: tell us what to fix on
+[Discord](https://discord.gg/hDVnQeczrK). Illegal activities are the next big part.
 
 What the platform itself can't do yet is in [Limits](limits.md).
 

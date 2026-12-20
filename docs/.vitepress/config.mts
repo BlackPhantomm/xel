@@ -16,6 +16,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     text: 'Getting started',
     items: [
       { text: 'Introduction', link: '/' },
+      { text: 'Ready-to-play server', link: '/getting-started/ready-server' },
       { text: 'Installation', link: '/getting-started/installation' },
       { text: 'Backups and updates', link: '/getting-started/updating' },
       { text: 'Writing a script', link: '/getting-started/scripting' },
@@ -173,6 +174,7 @@ export default defineConfig({
     logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: 'XEL' },
     siteTitle: false, // the logo says it
     nav: [
+      { text: 'Ready-to-play server', link: '/getting-started/ready-server' },
       { text: 'Installation', link: '/getting-started/installation' },
       { text: 'Functions', link: '/xel_core/server/functions' },
       { text: 'Commands', link: '/xel_core/commands' },
