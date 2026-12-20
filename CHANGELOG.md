@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `xel_bills`: a car dealer's bill goes up to $1,000,000 (`Config.jobs.cardealer.max`), not $20,000: the price of a car
+  fits. **A server that kept its own `config.luau` of `xel_bills` must raise it there.**
 - Handcuffs and ropes hold someone still, the way `/freeze` does: no walking, running, jumping, getting into a vehicle or
   fighting; they can look around. It follows the saved `cuffed` mark, so it is back after a rejoin and ends with `/uncuff`.
   It and `/freeze` don't free each other. `/putin` and `/takeout` work as before.
