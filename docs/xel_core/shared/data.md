@@ -51,6 +51,7 @@ Staff groups by name: `{name, label, level, permissions}`. `level` counts from 1
 | `keys` | `{inventory, interact, hud, cancel}`: the keys in use |
 | `theme` | The owner's [theme](../configuration/main.md#theme), for a page of yours to follow |
 | `markers` | The owner's marks on the ground at places, `{enabled, distance, kind, colour, scale}`, for marks of yours to look the same |
+| `interaction` | `"native"` or `"menus"`: the owner's [choice](../interaction.md#the-two-modes). With `"menus"`, offer your actions through menus, places and prompts, not the game's targeting or aim |
 
 ## Other fields of XEL
 

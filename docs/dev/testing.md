@@ -19,6 +19,7 @@ players join it over the network and send what their games would.
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
 | `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
+| `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, and the ways round them | A server and the test player |
 | `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
 | `tests/dealer.test.mjs` | `xel_shops`: a car dealer sells to himself and, by a bill, to the nearest person; who gets what, refusals, and prices from a lying game | A server and the test player |
 | `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |

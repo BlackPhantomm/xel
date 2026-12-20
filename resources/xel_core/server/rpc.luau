@@ -444,6 +444,9 @@ end
 Methods["place.list"] = function(_, type_)
 	return Core.places.list(type_)
 end
+Methods["place.pose"] = function(_, id, act)
+	return Core.places.pose(id, act)
+end
 
 ---------------------------------------------------------------------------
 

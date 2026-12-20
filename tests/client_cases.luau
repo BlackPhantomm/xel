@@ -421,6 +421,43 @@ case("the world: someone may stand beside the point, and the point keeps its mar
 	HOST.wait(3)
 end)
 
+case("the world: the person of a place raises their hands as asked, and the server hears who is aimed at", function()
+	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local function list(pose)
+		return {
+			{ id = 11, type = "shop", label = "Shop", prompt = "x", x = 104, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40" },
+			{ id = 12, type = "robbery", label = "Jeweller", prompt = false, x = 108, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40", pose = pose, marker = false },
+		}
+	end
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(3)
+	eq(#HOST.people, 2)
+	eq(HOST.acts[1], nil, "nobody asked") eq(HOST.acts[2], nil, "nobody asked")
+	HOST.server("xel:client:places", list("hands_up"))
+	HOST.wait(2)
+	eq(HOST.acts[2], "hands_up") eq(HOST.acts[1], nil, "the other one")
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(2)
+	eq(HOST.acts[2], "stand", "standing again")
+	-- Aiming at the second: the server is told its place, once, and again after a while.
+	local sent = HOST.count("xel:place:aimed")
+	HOST.aimed = 2
+	HOST.wait(1)
+	eq(HOST.count("xel:place:aimed"), sent + 1) eq(HOST.last("xel:place:aimed")[1], 12)
+	HOST.wait(3.5)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told again")
+	HOST.aimed = nil
+	HOST.wait(4)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told without an aim")
+	-- No key at a quiet place, however near.
+	HOST.pos = { x = 108.5, y = 51, z = 10 }
+	HOST.wait(1)
+	assert(not HOST.marker.place12, "a mark at a quiet place")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
+end)
+
 case("weapons that left the pockets are taken back, once out of the car", function()
 	HOST.in_car = true
 	HOST.server("xel:body:disarm", { "13a8dc79" })
