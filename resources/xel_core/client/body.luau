@@ -771,10 +771,13 @@ net.on("xel:body:freeze", function(on_)
 	Body.block("frozen", FIGHT, on_)
 end)
 
--- In handcuffs, or tied up (`cuffed` is then "rope"): they walk, and that is all.
+-- In handcuffs, or tied up (`cuffed` is then "rope"): held as /freeze holds, by the mark the
+-- server keeps, so it comes back with the character. A reason of its own: /freeze letting
+-- go doesn't free them, and handcuffs coming off don't unfreeze them.
+local CUFFS = table.move(WALK, 1, #WALK, #FIGHT + 1, table.clone(FIGHT))
 local function follow_cuffs()
 	local p = XEL.player
-	Body.block("cuffs", FIGHT, p ~= nil and p.metadata.cuffed and true or false)
+	Body.block("cuffs", CUFFS, p ~= nil and p.metadata.cuffed and true or false)
 end
 XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
@@ -1007,7 +1010,7 @@ XEL.on("playerUnloaded", function()
 	pointed = nil
 	Body.down, Body.placed, respawn_at = false, false, nil
 	stand()
-	Body.block("cuffs", FIGHT, false)
+	Body.block("cuffs", CUFFS, false)
 	hold(false)
 	Page.dismiss()
 	Page.hide("death", { visible = false })

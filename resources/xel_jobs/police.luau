@@ -38,11 +38,14 @@ local function set_cuffs(officer, target, on: boolean)
 		return
 	end
 	local alone = Jobs.once("cuffs:" .. target.citizenid, function()
-		if not officer:progress({ label = say(on and "cuffing" or "uncuffing", { name = name }), ms = rule.ms }) then
-			return officer:notify(say("stopped"), "warning")
-		end
-		if not allowed() then
-			return
+		-- Instant by default: no bar, no wait, nothing to check twice.
+		if (rule.ms or 0) > 0 then
+			if not officer:progress({ label = say(on and "cuffing" or "uncuffing", { name = name }), ms = rule.ms }) then
+				return officer:notify(say("stopped"), "warning")
+			end
+			if not allowed() then
+				return
+			end
 		end
 		local rope = target.metadata.cuffed == "rope"
 		local ok, reason = target:setMeta("cuffed", on)
