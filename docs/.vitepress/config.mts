@@ -72,6 +72,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       },
       { text: 'Interface', link: '/xel_core/interface' },
       { text: 'Places', link: '/xel_core/places' },
+      { text: 'Job menu', link: '/xel_core/jobmenu' },
       { text: 'Inventory', link: '/xel_core/inventory' },
       { text: 'Blips', link: '/xel_core/blips' },
       { text: 'Vehicles', link: '/xel_core/vehicles' },

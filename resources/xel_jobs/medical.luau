@@ -18,7 +18,7 @@ local function tool_of(medic, rule)
 end
 
 -- `down`: for someone who is down (revive), or for someone standing (heal).
-local function care(medic, patient, rule, down: boolean)
+function Jobs.care(medic, patient, rule, down: boolean)
 	local name = patient.fullname
 	local function allowed(): boolean
 		if not Jobs.can(medic, MEDICAL, rule.grade, patient) then
@@ -88,8 +88,9 @@ local function rescue(medic, patient)
 	if not patient then
 		return medic:notify(say("nobodyDown"), "warning")
 	end
-	care(medic, patient, Config.rescue, true)
+	Jobs.care(medic, patient, Config.rescue, true)
 end
+Jobs.rescue = rescue
 
 XEL.registerCommand("rescue", {
 	help = function() return say("helpRescue") end,
@@ -104,7 +105,7 @@ XEL.registerCommand("treat", {
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)
-	care(ctx.player, args.player, Config.treat, false)
+	Jobs.care(ctx.player, args.player, Config.treat, false)
 end)
 
 -- Using a defibrillator from one's pockets does the same as /rescue.

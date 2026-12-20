@@ -32,6 +32,7 @@ server_scripts = [
     "server/places.luau",
     "server/blips.luau",
     "server/ui.luau",
+    "server/jobmenu.luau",
     "server/sessions.luau",
     "server/life.luau",
     "server/rpc.luau",

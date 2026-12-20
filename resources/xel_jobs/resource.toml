@@ -11,5 +11,6 @@ server_scripts = [
     "medical.luau",
     "seats.luau",
     "dispatch.luau",
+    "jobmenu.luau",
 ]
 client_scripts = ["xel.luau", "client.luau"]

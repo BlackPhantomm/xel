@@ -128,8 +128,10 @@ What players see in a vehicle: [what it shows](../speedometer.md).
 | `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
 | `keys.hud` | string | `"u"` | While held: shows money, job, hunger and thirst |
 | `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |
+| `keys.jobmenu` | string | `"f5"` | Opens the [job menu](../jobmenu.md), for those whose job has lines and who are on duty. `""` for none |
 | `pad.inventory` | string | `"rb+down"` | The same on a controller: opens the pockets. `""` for none |
 | `pad.interact` | string | `"right"` | The same on a controller: uses a place. The game keeps its own use of the button |
+| `pad.jobmenu` | string | none | The same on a controller: opens the job menu. Not in the file: add it, such as `jobmenu = "lb+left"` |
 
 Keyboard keys: a letter, a digit, `f1` to `f12`, `tab`, `space`, `insert`, `home` and so on. The
 [platform's list](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md#input) has them all.

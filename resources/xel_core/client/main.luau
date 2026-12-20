@@ -95,6 +95,15 @@ net.on("xel:client:run", function(name)
 	end
 end)
 
+-- The job menu. Only that the key went down is sent: the server knows the job and whether it has anything to show.
+on("tick", function()
+	if XEL.player and Page.settings and not Body.down and Page.pressed("jobmenu") and not Page.isOpen() and not Page.clear()
+		and not overlay()
+	then
+		net.emit("xel:jobmenu")
+	end
+end)
+
 -- Held down: everything the HUD has, for a look.
 on("tick", function()
 	if Page.settings then
