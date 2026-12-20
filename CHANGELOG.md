@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `/tpcoords`: staff go to coordinates. With X and Y alone the game finds the ground there; with Z too, they go to that height.
+  It takes what `/coords` says as it is. Also in `/admin`, **Me**.
+
 ## 1.0.0 - 2026-12-20
 
 For FasterMP build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.

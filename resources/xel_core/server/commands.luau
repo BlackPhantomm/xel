@@ -408,6 +408,32 @@ staff("wp", "Go to the waypoint on your map", {}, function(ctx)
 	net.emit(ctx.source, "xel:body:waypoint", L("error.no_waypoint"))
 end)
 
+-- "1200 -350", "1200, -350, 12" or what /coords says ("x = 1200.00, y = -350.00, z = 12.00"): the point, and whether
+-- its height was given.
+local function read_point(text: string): (any, boolean)
+	local n = {}
+	for word in text:lower():gsub("[xyz]%s*=", " "):gmatch("[^%s,]+") do
+		table.insert(n, tonumber(word) or false)
+	end
+	if #n ~= 2 and #n ~= 3 then
+		return nil, false
+	end
+	return Core.point({ x = n[1], y = n[2], z = if #n == 3 then n[3] else 0 }), #n == 3
+end
+
+staff("tpcoords", "Go to coordinates: x y, or x y z", { { name = "place", type = "text", max = 100 } }, function(ctx, a)
+	if not ctx.player then
+		return ctx.reply(L("error.offline"))
+	end
+	local at, high = read_point(a.place)
+	if not at then
+		return ctx.reply(L("error.bad_coords"))
+	end
+	local go = if high then Core.life.teleport else Core.life.toGround
+	local ok, why = go(ctx.source, at)
+	answer(ctx, ok, why, L("done.coords", { x = string.format("%.1f", at.x), y = string.format("%.1f", at.y) }))
+end)
+
 staff("repair", "Repair the vehicle you drive", {}, function(ctx)
 	if not ctx.player then
 		return ctx.reply(L("error.offline"))

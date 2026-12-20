@@ -925,6 +925,21 @@ net.on("xel:body:repair", function(words)
 	end
 end)
 
+-- A place whose height isn't known: onto the ground there, on foot.
+local function to_ground(x: number, y: number)
+	XEL.thread(function()
+		if out_of_car() then
+			teleport.to(x, y, 0, true, { direct = true })
+		end
+	end)
+end
+
+net.on("xel:body:ground", function(at)
+	if teleport and type(at) == "table" then
+		to_ground(at.x, at.y)
+	end
+end)
+
 -- `/wp`. `none`: what to say when there is no waypoint.
 net.on("xel:body:waypoint", function(none)
 	local x, y
@@ -934,11 +949,7 @@ net.on("xel:body:waypoint", function(none)
 	if not x or not teleport then
 		return Page.notify({ text = tostring(none), type = "warning" })
 	end
-	XEL.thread(function()
-		if out_of_car() then
-			teleport.to(x, y, 0, true, { direct = true })
-		end
-	end)
+	to_ground(x, y)
 end)
 
 net.on("xel:body:heal", function()

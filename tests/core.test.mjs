@@ -103,6 +103,43 @@ await test('staff groups: permissions, and nobody above their own', async () => 
   await s.run(`setgroup ${ann.id} user`, /now in the group user/);
 });
 
+await test('/tpcoords: to the height given, else to the ground, and nowhere with rubbish', async () => {
+  const went = (from) => ann.events.slice(from).filter(e => e.name === 'xel:body:teleport' || e.name === 'xel:body:ground').map(e => [e.name.slice(9), e.args[0].x, e.args[0].y, e.args[0].z]);
+  let from = ann.events.length;
+  ann.say('/tpcoords 5 5');
+  await ann.told(/not allowed/i, from);
+  await s.run(`setgroup ${ann.id} mod`, /now in the group mod/);
+  await until('ann is staff', () => ann.data.group === 'mod');
+  for (const [line, want] of [
+    ['1200 -350', ['ground', 1200, -350, 0]],
+    ['1200.5,-350', ['ground', 1200.5, -350, 0]],
+    ['1200, -350, 12', ['teleport', 1200, -350, 12]],
+    ['x = 1200.00, y = -350.00, z = 0.00', ['teleport', 1200, -350, 0]],
+  ]) {
+    from = ann.events.length;
+    ann.say('/tpcoords ' + line);
+    await until(line, () => went(from).length);
+    if (JSON.stringify(went(from)) !== JSON.stringify([want])) throw new Error(`${line}: ${JSON.stringify(went(from))}`);
+    await ann.told(/went to 1200/, from);
+  }
+  for (const line of ['1200', '1 2 3 4', 'here there', '1 2 high', '999999 5', 'nan nan']) {
+    from = ann.events.length;
+    ann.say('/tpcoords ' + line);
+    await ann.told(/two or three numbers/, from);
+    if (went(from).length) throw new Error(line + ' went ' + JSON.stringify(went(from)));
+  }
+  // The same in /admin, Me.
+  from = ann.events.length;
+  ann.say('/admin');
+  await ann.choose('Me');
+  await ann.choose('Go to coordinates');
+  await ann.fill({ place: '40, -30' });
+  await until('the menu takes them there', () => went(from).length);
+  if (JSON.stringify(went(from)) !== JSON.stringify([['ground', 40, -30, 0]])) throw new Error(JSON.stringify(went(from)));
+  await ann.shut();
+  await s.run(`setgroup ${ann.id} user`, /now in the group user/);
+});
+
 await test('inventory: stacking, splitting, weight, slots', async () => {
   await s.run(`giveitem ${ann.id} water 3`, /\+3 water/);
   await until('5 waters', () => ann.data.items.water === 5);
