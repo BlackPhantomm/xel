@@ -13,7 +13,7 @@ Config = {
 	-- Limits. A character may own this many plants and this many stations; no more than `area.most` plants within
 	-- `area.radius` metres of a new one, whoever owns them; nothing closer than `spacing` to another (the platform mixes up
 	-- two objects of one model nearer than 2 m); and no more than `most` plants and stations on the whole server.
-	perPlayer = { plants = 6, stations = 2 },
+	perPlayer = { plants = 6, stations = 4 },
 	area = { radius = 25, most = 15 },
 	spacing = 2,
 	most = 400,
@@ -70,9 +70,12 @@ Config.care = {
 	feed = { item = "grow_fertiliser", amount = 100, ms = 3000 },
 }
 
--- Stations: an item that is put down where the player stands, and makes one thing out of another in time. `takes` one
--- of an item for `gives` of another, up to `most` at once, in `minutes`. The purity of what comes out is that of what
--- went in. `model`: a PLACEHOLDER as above.
+-- Stations: an item that is put down where the player stands. `kind`:
+--   "dry" (the default): `takes` one of an item for `per` of `gives`, up to `most` at once, in `minutes`. The purity of
+--        what comes out is that of what went in.
+--   "lab": cooks one of its `recipes` (Config.recipes), in steps.
+--   "mix": stirs an additive into a product (Config.additives), up to `most` at once, in `minutes`.
+-- `label`: its name, a key of Config.text. `model`: a PLACEHOLDER as above.
 Config.stations = {
 	rack = {
 		item = "grow_rack",
@@ -83,7 +86,112 @@ Config.stations = {
 		minutes = 30,
 		model = "2466f99dc4a79874", -- prop_am_workbench_wood_01a
 	},
+	bench = {
+		kind = "lab",
+		item = "lab_bench",
+		label = "bench",
+		recipes = { "coke", "ecstasy" },
+		model = "40764742e8a06839", -- prop_am_workbench_metal_01a
+	},
+	stove = {
+		kind = "lab",
+		item = "lab_stove",
+		label = "stove",
+		recipes = { "meth" },
+		model = "96fa964e5eb477be", -- prop_am_camping_stove_01a
+	},
+	mixer = {
+		kind = "mix",
+		item = "lab_mixer",
+		label = "mixer",
+		most = 20,
+		minutes = 2,
+		model = "6f4afdb4dd8a598a", -- prop_am_mixer_drugs_01a
+	},
 }
+
+-- What a bench or a stove cooks: what it `takes` ({item, count}), what it `gives` and how many, in `minutes`. While it
+-- cooks, each of its `steps` comes due at a share of that time (`at`) and shows its sign: the player who does what it
+-- `needs` (one of Config.steps) keeps the batch pure. A batch starts at 100 % purity.
+Config.recipes = {
+	coke = {
+		takes = { { "coca_paste", 2 }, { "chem_solvent", 1 } },
+		gives = "coke",
+		count = 10,
+		minutes = 12,
+		steps = { { at = 0.2, needs = "stir" }, { at = 0.5, needs = "heat" }, { at = 0.8, needs = "filter" } },
+	},
+	meth = {
+		takes = { { "chem_base", 2 }, { "chem_catalyst", 1 }, { "chem_solvent", 1 } },
+		gives = "meth",
+		count = 8,
+		minutes = 15,
+		steps = { { at = 0.15, needs = "heat" }, { at = 0.4, needs = "stir" }, { at = 0.65, needs = "cool" }, { at = 0.9, needs = "filter" } },
+	},
+	ecstasy = {
+		takes = { { "chem_base", 1 }, { "chem_binder", 2 } },
+		gives = "ecstasy",
+		count = 12,
+		minutes = 10,
+		steps = { { at = 0.3, needs = "stir" }, { at = 0.7, needs = "press" } },
+	},
+}
+
+-- The lines of a step, in this order. Each has its words (do_<name>) and the sign that asks for it (sign_<name>).
+Config.steps = { "stir", "heat", "cool", "filter", "press" }
+
+-- A step stays open `window` minutes. A wrong line takes `wrong` off the purity, a step let go by `missed`; never
+-- below `lowest`. `ms`: the bar of a step.
+Config.lab = { window = 3, wrong = 20, missed = 25, lowest = 5, ms = 2500 }
+
+-- Effects a product can have, and what each adds to its price: 0.25 is a quarter more. Their names are in Config.text.
+Config.effects = {
+	mellow = 0.10,
+	bright = 0.15,
+	chatty = 0.18,
+	giggly = 0.22,
+	warm = 0.12,
+	icy = 0.20,
+	sharp = 0.25,
+	numb = 0.28,
+	clear = 0.35,
+	dreamy = 0.30,
+	glowing = 0.45,
+	floaty = 0.40,
+	peckish = 0.05,
+	heavy = -0.05,
+	drowsy = -0.10,
+	jittery = -0.15,
+	bitter = -0.20,
+}
+
+-- The products, and the effects each one has before anything is mixed in.
+Config.products = {
+	weed = { effects = { "mellow" } },
+	coke = { effects = { "sharp" } },
+	meth = { effects = { "jittery" } },
+	ecstasy = { effects = { "giggly" } },
+}
+
+-- What a mixer stirs in. Each additive first `turns` an effect that is there into another (unless that one is there
+-- already), then `adds` its own if the product has fewer than `Config.mix.most`. Items of xel_core work too.
+Config.additives = {
+	orange = { adds = "bright", turns = { drowsy = "clear", heavy = "warm" } },
+	coffee = { adds = "jittery", turns = { drowsy = "sharp", mellow = "chatty" } },
+	cola = { adds = "chatty", turns = { bitter = "bright", icy = "giggly" } },
+	mint_leaves = { adds = "icy", turns = { warm = "clear", jittery = "mellow" } },
+	chili = { adds = "warm", turns = { icy = "numb", chatty = "jittery" } },
+	honey = { adds = "drowsy", turns = { jittery = "dreamy", bitter = "mellow" } },
+	ginger = { adds = "sharp", turns = { heavy = "bright", dreamy = "glowing" } },
+	charcoal = { adds = "heavy", turns = { bright = "bitter", giggly = "numb" } },
+	sugar_cubes = { adds = "giggly", turns = { sharp = "dreamy", numb = "floaty" } },
+	vanilla = { adds = "dreamy", turns = { peckish = "warm", clear = "glowing" } },
+	sea_salt = { adds = "peckish", turns = { sharp = "bitter", warm = "floaty" } },
+}
+
+-- At most this many effects on one product; `per` additives for each one mixed; the price never falls below `floor`
+-- times the product's own, however bad its effects.
+Config.mix = { most = 6, per = 1, floor = 0.3 }
 
 -- How long the bars are, in thousandths of a second.
 Config.ms = { plant = 4000, harvest = 5000, pull = 3000, place = 3000, load = 3000, collect = 3000 }
@@ -108,11 +216,34 @@ Config.supplier = {
 	},
 }
 
--- What the buyer pays (place type grow_buyer) for one, at 100 % purity. Less pure, less: at 0 % it pays `floor` percent
--- of the price.
+-- What the chemist sells (place type lab_supplier).
+Config.chemist = {
+	account = "cash",
+	items = {
+		{ name = "coca_paste", price = 60 },
+		{ name = "chem_solvent", price = 35 },
+		{ name = "chem_base", price = 50 },
+		{ name = "chem_catalyst", price = 70 },
+		{ name = "chem_binder", price = 25 },
+		{ name = "mint_leaves", price = 6 },
+		{ name = "chili", price = 6 },
+		{ name = "honey", price = 8 },
+		{ name = "ginger", price = 7 },
+		{ name = "charcoal", price = 5 },
+		{ name = "sugar_cubes", price = 4 },
+		{ name = "vanilla", price = 12 },
+		{ name = "sea_salt", price = 3 },
+		{ name = "lab_bench", price = 1200 },
+		{ name = "lab_stove", price = 800 },
+		{ name = "lab_mixer", price = 600 },
+	},
+}
+
+-- What the buyer pays (place type grow_buyer) for one, at 100 % purity and without effects. Each effect adds its part
+-- (Config.effects). Less pure, less: at 0 % it pays `floor` percent of the price.
 Config.buyer = {
 	floor = 30,
-	prices = { weed = 30 },
+	prices = { weed = 30, coke = 90, meth = 70, ecstasy = 50 },
 }
 
 -- The items this resource makes, with their weight in grams. Their names are in Config.text.
@@ -123,6 +254,24 @@ Config.items = {
 	grow_fertiliser = { weight = 500 },
 	weed_bud = { weight = 20 },
 	grow_rack = { weight = 6000, stack = false },
+	coca_paste = { weight = 250 },
+	chem_solvent = { weight = 1000 },
+	chem_base = { weight = 500 },
+	chem_catalyst = { weight = 200 },
+	chem_binder = { weight = 300 },
+	mint_leaves = { weight = 30 },
+	chili = { weight = 30 },
+	honey = { weight = 250 },
+	ginger = { weight = 80 },
+	charcoal = { weight = 150 },
+	sugar_cubes = { weight = 100 },
+	vanilla = { weight = 20 },
+	sea_salt = { weight = 100 },
+	meth = { weight = 5 },
+	ecstasy = { weight = 2 },
+	lab_bench = { weight = 15000, stack = false },
+	lab_stove = { weight = 5000, stack = false },
+	lab_mixer = { weight = 8000, stack = false },
 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.
@@ -222,10 +371,58 @@ Config.text = {
 		mine = "Your plants and tables",
 		none = "You have none.",
 		away = "{distance} m away",
+		bench = "Chemistry bench",
+		stove = "Camping stove",
+		mixer = "Mixer",
+		chemist = "Chemist",
+		promptLab = "Use the bench",
+		promptCooking = "Look at the batch",
+		promptTend = "Tend the batch",
+		promptBatch = "Take the batch",
+		promptMixer = "Use the mixer",
+		promptMixed = "Take the mix",
+		labEmpty = "Nothing on it.",
+		startCook = "Start a batch",
+		cook = "Cook {item}",
+		cookNeeds = "{needs}: {count}, in {minutes} min",
+		starting = "Setting up",
+		tending = "Working",
+		started = "It's going. Ready in {minutes} min: stay close, it will need you.",
+		cooking = "{item} on the way: purity {purity}%, about {minutes} min left.",
+		batchReady = "Ready: {count} × {item}, purity {purity}%.",
+		notNow = "Nothing to do now.",
+		tooLate = "Too late for that.",
+		stepRight = "Done right. Purity {purity}%.",
+		stepWrong = "That wasn't it. Purity {purity}%.",
+		stolenLab = "Somebody emptied one of your stations.",
+		do_stir = "Stir it",
+		do_heat = "Turn the heat up",
+		do_cool = "Let it cool",
+		do_filter = "Filter it",
+		do_press = "Press it",
+		sign_stir = "It is settling in lumps at the bottom.",
+		sign_heat = "It has gone cold and thick.",
+		sign_cool = "It is bubbling hard, and smells burnt.",
+		sign_filter = "Bits float on the top.",
+		sign_press = "It has set into a soft paste.",
+		mix = "Mix something in",
+		mixWhat = "Mix what?",
+		mixWith = "With what?",
+		noProduct = "You have nothing to mix.",
+		noAdditive = "You have nothing to mix in.",
+		mixing = "Mixing. Ready in {minutes} min.",
+		mixerEmpty = "Empty. Up to {count} at once.",
+		mixingStatus = "{count} × {item} mixing: ready in {minutes} min.",
+		mixReady = "Ready: {count} × {item}. {effects}",
+		effects = {
+			mellow = "Mellow", bright = "Bright", chatty = "Chatty", giggly = "Giggly", warm = "Warm", icy = "Icy",
+			sharp = "Sharp", numb = "Numb", clear = "Clear-headed", dreamy = "Dreamy", glowing = "Glowing", floaty = "Floaty",
+			peckish = "Peckish", heavy = "Heavy", drowsy = "Drowsy", jittery = "Jittery", bitter = "Bitter",
+		},
 		-- The police
 		seizeAction = "Seize a plant or a table",
-		useAction = "The plant or table here",
-		nothingHere = "No plant or table here.",
+		useAction = "The plant or station here",
+		nothingHere = "No plant or station here.",
 		nothingNear = "Nothing to seize here.",
 		items = {
 			weed_seed = { "Cannabis seed", "Plant it, in a pot." },
@@ -234,6 +431,24 @@ Config.text = {
 			grow_fertiliser = { "Fertiliser", "Plants grow faster with it." },
 			weed_bud = { "Cannabis buds", "Fresh. Dry them first." },
 			grow_rack = { "Drying table", "Put it down, lay buds out on it." },
+			coca_paste = { "Coca paste", "Raw. It needs work." },
+			chem_solvent = { "Solvent", "A can of it. Keep it from flames." },
+			chem_base = { "Base powder", "White, and unlabelled." },
+			chem_catalyst = { "Catalyst", "A small brown bottle." },
+			chem_binder = { "Binder", "Holds a pill together." },
+			mint_leaves = { "Mint leaves", "Fresh." },
+			chili = { "Chili flakes", "Hot." },
+			honey = { "Honey", "A small jar." },
+			ginger = { "Ginger root", "Knobbly." },
+			charcoal = { "Charcoal", "Powdered, for the kitchen." },
+			sugar_cubes = { "Sugar cubes", "A box of them." },
+			vanilla = { "Vanilla pod", "Smells of cake." },
+			sea_salt = { "Sea salt", "Coarse." },
+			meth = { "Meth", "Crystals in a small bag." },
+			ecstasy = { "Pills", "Pressed, with a stamp." },
+			lab_bench = { "Chemistry bench", "Put it down to cook coke and pills." },
+			lab_stove = { "Camping stove", "Put it down to cook meth." },
+			lab_mixer = { "Mixer", "Put it down to mix things into a product." },
 		},
 	},
 	fr = {
@@ -324,9 +539,57 @@ Config.text = {
 		mine = "Vos plants et vos tables",
 		none = "Vous n'en avez aucun.",
 		away = "à {distance} m",
+		bench = "Paillasse de chimie",
+		stove = "Réchaud de camping",
+		mixer = "Mélangeur",
+		chemist = "Chimiste",
+		promptLab = "Utiliser la paillasse",
+		promptCooking = "Regarder la préparation",
+		promptTend = "S'occuper de la préparation",
+		promptBatch = "Prendre la préparation",
+		promptMixer = "Utiliser le mélangeur",
+		promptMixed = "Prendre le mélange",
+		labEmpty = "Rien dessus.",
+		startCook = "Lancer une préparation",
+		cook = "Préparer : {item}",
+		cookNeeds = "{needs} : {count}, en {minutes} min",
+		starting = "Installation",
+		tending = "Vous travaillez",
+		started = "C'est lancé. Prêt dans {minutes} min : restez près, il faudra s'en occuper.",
+		cooking = "{item} en cours : pureté {purity} %, environ {minutes} min.",
+		batchReady = "Prêt : {count} × {item}, pureté {purity} %.",
+		notNow = "Rien à faire pour l'instant.",
+		tooLate = "Trop tard pour ça.",
+		stepRight = "Bien vu. Pureté {purity} %.",
+		stepWrong = "Ce n'était pas ça. Pureté {purity} %.",
+		stolenLab = "Quelqu'un a vidé un de vos postes.",
+		do_stir = "Remuer",
+		do_heat = "Monter le feu",
+		do_cool = "Laisser refroidir",
+		do_filter = "Filtrer",
+		do_press = "Presser",
+		sign_stir = "Ça se dépose en grumeaux au fond.",
+		sign_heat = "C'est devenu froid et épais.",
+		sign_cool = "Ça bout fort, et ça sent le brûlé.",
+		sign_filter = "Des morceaux flottent à la surface.",
+		sign_press = "Ça a pris en une pâte molle.",
+		mix = "Mélanger quelque chose",
+		mixWhat = "Mélanger quoi ?",
+		mixWith = "Avec quoi ?",
+		noProduct = "Vous n'avez rien à mélanger.",
+		noAdditive = "Vous n'avez rien à ajouter.",
+		mixing = "Mélange en cours. Prêt dans {minutes} min.",
+		mixerEmpty = "Vide. Jusqu'à {count} à la fois.",
+		mixingStatus = "{count} × {item} en mélange : prêt dans {minutes} min.",
+		mixReady = "Prêt : {count} × {item}. {effects}",
+		effects = {
+			mellow = "Doux", bright = "Vif", chatty = "Bavard", giggly = "Rieur", warm = "Chaleureux", icy = "Glacé",
+			sharp = "Affûté", numb = "Engourdi", clear = "Lucide", dreamy = "Rêveur", glowing = "Rayonnant", floaty = "Planant",
+			peckish = "Creux", heavy = "Lourd", drowsy = "Somnolent", jittery = "Nerveux", bitter = "Amer",
+		},
 		seizeAction = "Saisir un plant ou une table",
-		useAction = "Le plant ou la table ici",
-		nothingHere = "Pas de plant ni de table ici.",
+		useAction = "Le plant ou le poste ici",
+		nothingHere = "Pas de plant ni de poste ici.",
 		nothingNear = "Rien à saisir ici.",
 		items = {
 			weed_seed = { "Graine de cannabis", "À planter, dans un pot." },
@@ -335,6 +598,24 @@ Config.text = {
 			grow_fertiliser = { "Engrais", "Les plantes poussent plus vite avec." },
 			weed_bud = { "Têtes de cannabis", "Fraîches. À faire sécher." },
 			grow_rack = { "Table de séchage", "À poser, pour y étaler les têtes." },
+			coca_paste = { "Pâte de coca", "Brute. Il faut la travailler." },
+			chem_solvent = { "Solvant", "Un bidon. Loin des flammes." },
+			chem_base = { "Poudre de base", "Blanche, sans étiquette." },
+			chem_catalyst = { "Catalyseur", "Un petit flacon brun." },
+			chem_binder = { "Liant", "Tient un comprimé." },
+			mint_leaves = { "Feuilles de menthe", "Fraîches." },
+			chili = { "Piment en flocons", "Fort." },
+			honey = { "Miel", "Un petit pot." },
+			ginger = { "Gingembre", "Noueux." },
+			charcoal = { "Charbon", "En poudre, pour la cuisine." },
+			sugar_cubes = { "Sucre en morceaux", "Une boîte." },
+			vanilla = { "Gousse de vanille", "Sent le gâteau." },
+			sea_salt = { "Sel de mer", "Gros sel." },
+			meth = { "Méth", "Des cristaux dans un petit sachet." },
+			ecstasy = { "Cachets", "Pressés, avec un motif." },
+			lab_bench = { "Paillasse de chimie", "À poser pour préparer coke et cachets." },
+			lab_stove = { "Réchaud de camping", "À poser pour préparer la méth." },
+			lab_mixer = { "Mélangeur", "À poser pour mélanger des choses à un produit." },
 		},
 	},
 }

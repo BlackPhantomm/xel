@@ -8,6 +8,10 @@
 -- it is done, else it is undone. Nothing is given twice, and nothing is lost.
 
 local record = player -- the platform's player(id): elsewhere `player` is a character
+
+-- What the other files of this resource share. Kinds of station: kind name -> {status, words, rows, actions, ready,
+-- contents, tick?}, each called with the station and its settings (lab.luau adds its own).
+Grow = { kinds = {} }
 local HOUR = 3600
 local RECEIPTS = 30 -- receipts kept with a character
 local SETTLE = 30 -- seconds a claim is left to its exchange before it is settled by its receipt
@@ -154,8 +158,15 @@ local function thirsty(t): boolean
 	return t.kind == "plant" and not t.dead and t.water < 30
 end
 
+local function kind_of(t)
+	local def = station_def(t)
+	return def and Grow.kinds[def.kind or "dry"], def
+end
+
+-- Something is there to take.
 local function ready(t): boolean
-	return t.kind == "station" and t.batch ~= nil and os.time() >= t.batch.ready
+	local kind, def = kind_of(t)
+	return kind ~= nil and kind.ready(t, def) == true
 end
 
 local function model_of(t): string?
@@ -178,7 +189,8 @@ end
 
 local function words_of(t): string
 	if t.kind == "station" then
-		return say(ready(t) and "promptReady" or "promptStation")
+		local kind, def = kind_of(t)
+		return kind.words(t, def)
 	elseif t.dead then
 		return say("promptDead")
 	elseif ripe(t) then
@@ -414,6 +426,10 @@ set_interval(Config.tick * 1000, function()
 			if things[t.id] == t then
 				local was = { model_of(t), t.dead, ripe(t), thirsty(t), ready(t) }
 				advance(t, now)
+				local kind, def = kind_of(t)
+				if kind and kind.tick and kind.tick(t, def, now) then
+					save(t)
+				end
 				local changed = was[1] ~= model_of(t) or was[2] ~= t.dead or was[3] ~= ripe(t) or was[4] ~= thirsty(t) or was[5] ~= ready(t)
 				if changed or all then
 					save(t)
@@ -811,6 +827,39 @@ local function collect(player, t)
 	end
 end
 
+Grow.kinds.dry = {
+	ready = function(t)
+		return t.batch ~= nil and os.time() >= t.batch.ready
+	end,
+	words = function(t)
+		return say(t.batch and os.time() >= t.batch.ready and "promptReady" or "promptStation")
+	end,
+	status = function(t, def)
+		if not t.batch then
+			return say("stationEmpty", { item = label_of(def.takes), count = def.most, minutes = math.ceil(def.minutes) })
+		elseif os.time() >= t.batch.ready then
+			return say("stationReadyStatus", { count = t.batch.count * def.per, item = label_of(def.gives) })
+		end
+		return say("stationStatus", { count = t.batch.count, item = label_of(def.takes), minutes = math.ceil((t.batch.ready - os.time()) / 60) })
+	end,
+	rows = function(player, t, def, add)
+		if ready(t) and (owns(player, t) or Config.steal) then
+			add("collect", say("collect", { count = t.batch.count * def.per, item = label_of(def.gives) }))
+		end
+		if owns(player, t) and not t.batch then
+			add("load", say("load", { item = label_of(def.takes) }))
+		end
+	end,
+	actions = { collect = collect, load = load_station },
+	contents = function(t, def)
+		if not t.batch then
+			return nil
+		end
+		local done = os.time() >= t.batch.ready
+		return { name = done and def.gives or def.takes, count = t.batch.count * (done and def.per or 1), metadata = { purity = t.batch.purity } }
+	end,
+}
+
 local function pack(player, t)
 	local def = station_def(t)
 	if not owns(player, t) then
@@ -839,16 +888,8 @@ local function contents(t)
 		local q = quality(t)
 		return { name = def.gives, count = between(def.yield, q), metadata = { purity = between(def.purity, q) } }
 	end
-	local station = station_def(t)
-	if station and t.batch then
-		local done = ready(t)
-		return {
-			name = done and station.gives or station.takes,
-			count = t.batch.count * (done and station.per or 1),
-			metadata = { purity = t.batch.purity },
-		}
-	end
-	return nil
+	local kind, station = kind_of(t)
+	return kind and kind.contents(t, station) or nil
 end
 
 local function seize(player, t)
@@ -904,13 +945,8 @@ local function status_of(t): string
 		end
 		return line
 	end
-	local station = station_def(t)
-	if not t.batch then
-		return say("stationEmpty", { item = label_of(station.takes), count = station.most, minutes = math.ceil(station.minutes) })
-	elseif ready(t) then
-		return say("stationReadyStatus", { count = t.batch.count * station.per, item = label_of(station.gives) })
-	end
-	return say("stationStatus", { count = t.batch.count, item = label_of(station.takes), minutes = math.ceil((t.batch.ready - os.time()) / 60) })
+	local kind, station = kind_of(t)
+	return kind.status(t, station)
 end
 
 -- The lines this player may choose on it, in order.
@@ -935,12 +971,9 @@ local function rows_of(player, t)
 			add("pull", say("pull"))
 		end
 	else
-		local def = station_def(t)
-		if ready(t) and (owns(player, t) or Config.steal) then
-			add("collect", say("collect", { count = t.batch.count * def.per, item = label_of(def.gives) }))
-		end
+		local kind, def = kind_of(t)
+		kind.rows(player, t, def, add)
 		if owns(player, t) and not t.batch then
-			add("load", say("load", { item = label_of(def.takes) }))
 			add("pack", say("pack"))
 		end
 	end
@@ -958,12 +991,15 @@ local ACTIONS = {
 	water = function(player, t) care(player, t, "water") end,
 	feed = function(player, t) care(player, t, "feed") end,
 	pull = pull,
-	collect = collect,
-	load = load_station,
 	pack = pack,
 	seize = seize,
 	remove = function(player, t) pull(player, t, true) end,
 }
+
+local function title_of(t): string
+	local def = station_def(t)
+	return say(def and (def.label or "rack") or "plant")
+end
 
 local function open(player, t)
 	if not able(player) then
@@ -972,7 +1008,7 @@ local function open(player, t)
 	advance(t, os.time())
 	local rows = rows_of(player, t)
 	local subtitle = status_of(t) .. "\n" .. say(owns(player, t) and "owner" or "notOwner")
-	local choice = player:menu({ title = say(t.kind == "plant" and "plant" or "rack"), subtitle = subtitle, items = rows })
+	local choice = player:menu({ title = title_of(t), subtitle = subtitle, items = rows })
 	if not choice or things[t.id] ~= t then
 		return
 	elseif not near(player, t) then
@@ -981,7 +1017,8 @@ local function open(player, t)
 	-- The menu may have been open a while: what they may do is asked again.
 	for _, row in rows_of(player, t) do
 		if row.value == choice and not row.disabled then
-			return alone(player, ACTIONS[choice], t)
+			local kind = kind_of(t)
+			return alone(player, ACTIONS[choice] or kind.actions[choice], t)
 		end
 	end
 end
@@ -1079,12 +1116,17 @@ XEL.registerPlaceType("grow_supplier", {
 	group = "grow",
 	description = "Seeds, pots, water, fertiliser, drying tables",
 }, function(player, place)
+	Grow.shop(player, place, Config.supplier)
+end)
+
+-- A list of things to buy, {account, items = {{name, price}}}, at a place.
+function Grow.shop(player, place, stock)
 	local rows = {}
-	for i, line in Config.supplier.items do
+	for i, line in stock.items do
 		table.insert(rows, { label = label_of(line.name), right = XEL.money(line.price), value = i })
 	end
 	local choice = player:menu({ title = place.label, items = rows })
-	local line = choice and Config.supplier.items[choice]
+	local line = choice and stock.items[choice]
 	if not line then
 		return
 	end
@@ -1096,13 +1138,13 @@ XEL.registerPlaceType("grow_supplier", {
 	if not count or not player:isNear(place, 5) then
 		return
 	end
-	local total, reason = player:buy({ { name = line.name, count = count, price = line.price } }, Config.supplier.account, place.label)
+	local total, reason = player:buy({ { name = line.name, count = count, price = line.price } }, stock.account, place.label)
 	if total then
 		player:notify(say("bought", { price = XEL.money(total) }), "success")
 	else
 		player:notify(say("cantBuy", { reason = why_not(reason) }), "error")
 	end
-end)
+end
 
 local sold = {} -- item -> {count, at}
 
@@ -1116,14 +1158,19 @@ local function add_sold(name: string, count: number)
 end
 
 -- What `count` of one stack bring now: each a little less than the one before.
-local function worth(name: string, purity: number, count: number): number
-	local base = Config.buyer.prices[name]
+local function worth(name: string, purity: number, count: number, metadata): number
+	local base = Config.buyer.prices[name] * (Grow.value and Grow.value(name, metadata) or 1)
 	local share = (Config.buyer.floor + (100 - Config.buyer.floor) * math.clamp(purity, 0, 100) / 100) / 100
 	local before, sum = lately(name), 0
 	for i = 0, count - 1 do
 		sum += base * share * math.max(Config.market.lowest, 100 - Config.market.drop * (before + i)) / 100
 	end
 	return math.floor(sum + 0.001)
+end
+
+local function effects_words(metadata): string
+	local words = type(metadata) == "table" and metadata.effects
+	return type(words) == "string" and words ~= "" and " · " .. words or ""
 end
 
 -- Their stacks the buyer takes: {{slot, name, count, purity, worth}}, and the sum.
@@ -1133,8 +1180,8 @@ local function sellable(player)
 	for _, item in pockets and pockets.items or {} do
 		if Config.buyer.prices[item.name] then
 			local purity = type(item.metadata) == "table" and XEL.int(item.metadata.purity, 0, 100) or 0
-			local value = worth(item.name, purity, item.count)
-			table.insert(list, { slot = item.slot, name = item.name, count = item.count, purity = purity, worth = value })
+			local value = worth(item.name, purity, item.count, item.metadata)
+			table.insert(list, { slot = item.slot, name = item.name, count = item.count, purity = purity, worth = value, metadata = item.metadata })
 			sum += value
 		end
 	end
@@ -1157,7 +1204,8 @@ XEL.registerPlaceType("grow_buyer", {
 	for i, line in list do
 		table.insert(rows, {
 			label = `{line.count} × {label_of(line.name)}`,
-			description = say("purityRow", { purity = line.purity }) .. " · " .. say("each", { price = XEL.money(worth(line.name, line.purity, 1)) }),
+			description = say("purityRow", { purity = line.purity }) .. effects_words(line.metadata) .. " · "
+				.. say("each", { price = XEL.money(worth(line.name, line.purity, 1, line.metadata)) }),
 			right = XEL.money(line.worth),
 			value = i,
 			worth = line.worth,
@@ -1215,7 +1263,7 @@ XEL.registerCommand("grow", { help = "Your plants and drying tables", playersOnl
 			advance(t, os.time())
 			local d = r and math.floor(XEL.distance(r.pos, t)) or 0
 			table.insert(rows, {
-				label = say(t.kind == "plant" and "plant" or "rack"),
+				label = title_of(t),
 				description = status_of(t),
 				right = say("away", { distance = d }),
 				value = t.id,
@@ -1245,3 +1293,8 @@ provide("things", function()
 	table.sort(list, function(a, b) return a.id < b.id end)
 	return list
 end)
+
+-- For lab.luau, which comes after this file.
+Grow.say, Grow.label_of, Grow.item_text, Grow.texts, Grow.title_of = say, label_of, item_text, texts, title_of
+Grow.near, Grow.tell_owner = near, tell_owner
+Grow.commit, Grow.work, Grow.owns, Grow.why_not, Grow.save, Grow.show = commit, work, owns, why_not, save, show

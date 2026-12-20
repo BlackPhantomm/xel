@@ -133,6 +133,7 @@ const DEFAULT_STRINGS = {
   "meta_serial": "Serial number",
   "meta_plate": "Plate",
   "meta_purity": "Purity (%)",
+  "meta_effects": "Effects",
   "inventory_close": "Close",
   "inventory_no_room": "There is no free slot in {label}.",
 
