@@ -177,6 +177,21 @@ await test('a small weapon that left the pockets is of no use in the wheel, and 
   p.holds = KNIFE; p.order({ do: 'hold', weapon: KNIFE }); await sleep(1200); if (p.holds !== KNIFE) throw new Error('it was taken though it is in the pockets');
 });
 
+await test('another character: the weapons of the one before are taken off, also when the game hands them to the new body', async () => {
+  const RIFLE = '13a8dc79', PISTOL = '362c337e';
+  const cat = await arrive('cat', 'Cat', [9, 0, 10]); await s.run(`giveitem ${cat.id} rifle 1`, /./); await s.run(`giveitem ${cat.id} pistol 1`, /./);
+  await until('both in the wheel', () => cat.wheel.has(RIFLE) && cat.wheel.has(PISTOL) && cat.holds === BARE);
+  cat.say('/logout'); await until('the list', () => cat.characters && !cat.data); await sleep(1100);
+  await cat.create('Two', 'Moss');
+  // The game gives the new body what the old one carried, a moment after it is made.
+  await sleep(400); cat.wheel.add(RIFLE); cat.wheel.add(PISTOL);
+  await until('the rifle taken off the new character', () => !cat.wheel.has(RIFLE), 8000);
+  // The pistol can't be taken out of the wheel by the platform: picked there, it leaves the hand.
+  await sleep(1700); const from = cat.events.length; cat.holds = PISTOL; cat.order({ do: 'hold', weapon: PISTOL });
+  await until('out of the hand', () => cat.holds === BARE); await cat.told(/isn't in your pockets/, from);
+  if (cat.given.slice(-3).includes(RIFLE)) throw new Error('handed out to the new character');
+});
+
 await test('no script error in all of this', async () => {
   const bad = s.lines.filter(l => /error:|stack|attempt to/i.test(l)); if (bad.length) throw new Error(bad.slice(0, 5).join('\n'));
 });
