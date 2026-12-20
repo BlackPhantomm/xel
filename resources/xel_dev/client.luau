@@ -12,9 +12,24 @@ local function send(message)
 	end
 end
 
+-- The panel hides while a menu or a page of XEL is open: both are drawn on the left of the screen, and neither would
+-- read. It is back when they close.
+local covered = false
+local function xel_open(): boolean
+	if type(call) ~= "function" then
+		return false
+	end
+	local ok, open = pcall(call, "xel_core", "menuOpen")
+	return ok and open == true
+end
+local function shown(): boolean
+	return panel and not covered
+end
+
 net.on("xel_dev:panel", function(on_)
 	panel = on_ == true
-	send({ panel = panel })
+	covered = panel and xel_open()
+	send({ panel = shown() })
 end)
 net.on("xel_dev:server", function(info)
 	from_server = type(info) == "table" and info or {}
@@ -37,6 +52,13 @@ end)
 local before, before_at = nil, 0
 set_interval(250, function()
 	if not panel then
+		return
+	end
+	if xel_open() ~= covered then
+		covered = not covered
+		send({ panel = shown() })
+	end
+	if covered then
 		return
 	end
 	local self = me()
@@ -110,7 +132,7 @@ end)
 if page and type(RegisterNUICallback) == "function" then
 	RegisterNUICallback("ready", function(_, cb)
 		cb({})
-		send({ panel = panel })
+		send({ panel = shown() })
 	end)
 end
 on("resource_started", function()

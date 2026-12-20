@@ -270,7 +270,7 @@ end
 local play
 
 -- Their game has our client scripts running. Also after a restart of xel_core.
-net.on("xel:hello:player", function(source, story)
+net.on("xel:hello:player", function(source, story, ways)
 	local s = Core.sessions[source]
 	if not Core.ready then
 		return -- the game asks again every few seconds
@@ -283,6 +283,7 @@ net.on("xel:hello:player", function(source, story)
 		Sessions.join(p)
 		s = Core.sessions[source]
 	end
+	s.ways = ways == true -- see Core.weapons.ways
 	if s.stage ~= "joined" or not XEL.cooldown(source, "hello", 2) then
 		return
 	end

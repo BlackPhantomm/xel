@@ -12,7 +12,7 @@ them the rest still works. A server without the three has no dev mode at all.
 | **Try things out** | Gestures and clips of the game by name, with something in the hand; where the bag hangs on the back; messages and forms |
 | **My character** | **Remember me as I am**, do anything, **Put everything back**. And a test kit, hunger, being down, handcuffs, the weapon wheel |
 | **Look into** | What XEL knows about you, the nearest player, and the places around |
-| **Live panel** | Position, speed, vehicle, weapon in hand, nearest place, and how the server does |
+| **Live panel** | Position, speed, vehicle, weapon in hand, nearest place, and how the server does. It hides while a menu or a page of XEL is open, which is drawn at the same place, and is back when it closes |
 | **Tell me about errors** | Each one on your screen the moment it happens |
 | **Show what happens** | Money, items, places, vehicles and work, as scripts hear of it |
 

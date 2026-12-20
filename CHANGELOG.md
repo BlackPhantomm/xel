@@ -24,6 +24,10 @@
   Their game now sets them down a step from the officer, facing them, once they are out.
 - The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
   none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
+- Fixed: `/putin` (and the job menu's line) could put someone on the roof of a two-seat car. It tried a back seat first,
+  as `Config.seatOrder` says, and their game seated them in one the car has no room for. Only seats the vehicle has are
+  tried now, and in one of fewer than three passenger seats the seat next to the driver comes first. The server's
+  console says which seat was used, of how many.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
@@ -41,12 +45,23 @@
 - No file of XEL is above 1,000,000 bytes any more, for hosting panels that refuse a bigger upload, some without a word:
   the map icons' picture (`blips.webp`, was 1,166,504 bytes) and the rims of `xel_mechanic` (1,003,402) are re-encoded at
   the same size in pixels. `node tools/check-docs.mjs` fails on a file above it.
+- `xel_dev`'s live panel hides while a menu, a form or a page of XEL is open, and is back when it closes: both were drawn
+  on the left of the screen and neither could be read. For it, a client script can now ask `call("xel_core", "menuOpen")`
+  whether one is open.
 - A dev mode, `/dev` or in `/admin`, for who makes the server (the permission `dev`: the owner): tests that scripts offer
   (`XEL.registerTest`), errors the moment they happen, scripts restarted from the game, gestures and clips by name, a live panel, and a
   character remembered before a test and put back after. With the new resources `xel_dev`, `xel_dev_list` and `xel_dev_tests`.
 - Bags: an item with `holds`, such as the new `duffelbag`, has room of its own beside the pockets. It can be set down, looked into and
   taken, with everything in it, and still lies there after a restart. With the new resource `xel_bag` players take one from somebody with
   their hands up, tied up, cuffed or down, or pull it off from behind. It isn't seen on the back yet: FasterMP p11.201 can't hang it there.
+- Fixed: with `weapons.wheel`, a baseball bat given to a player fell to the ground, where anyone could take it, instead of
+  going into the weapon wheel, and the player read "That isn't in your pockets any more." about a weapon they never had.
+  In this game a weapon held in the hands (`melee` in `config/weapons.luau`: bat, golf club, sledgehammer, machete,
+  crowbar) falls as soon as another comes to the hand, and XEL emptied the hand by handing over a spare one. Now a melee
+  weapon isn't put in the wheel: it comes to the hand when its item is used, and back to the pockets when used again or
+  before another weapon comes, and the hand is never emptied with a spare one over it. With a FasterMP after p11.201
+  (`select_weapon`, and a player's game whose `weapon_ways` has `give` and `select`), weapons go into the wheel without
+  coming to the hand, and the hand is emptied by choosing bare hands.
 - `weapons.wheel` (off by default): what is in the pockets is in the game's weapon wheel, also after joining, and nothing else is.
 - A weapon that was dropped, stolen or put away somewhere, and that FasterMP couldn't take out of the weapon wheel, such as a knife, leaves
   the hand as soon as it is picked there. Before, it could be held, though a hit with it did nothing.
