@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Handcuffs and ropes hold someone still, the way `/freeze` does: no walking, running, jumping, getting into a vehicle or
+  fighting; they can look around. It follows the saved `cuffed` mark, so it is back after a rejoin and ends with `/uncuff`.
+  It and `/freeze` don't free each other. `/putin` and `/takeout` work as before.
+- Handcuffs go on and come off at once, without a bar: `cuffs.ms` is now `0`. More than `0` shows the bar as before.
+
 - A job menu on **F5** (`keys.jobmenu`, `pad.jobmenu` for a controller): the actions of one's job without commands or player
   numbers, for whoever is on duty in a job that has some. An action done to someone is done to the nearest player; with nobody
   close enough, nothing happens. The police can handcuff, search, fine, give licences and put people in or out of a vehicle;

@@ -440,26 +440,44 @@ case("/dv with a radius: the game's own cars go too, and the server hears how ma
 	eq(HOST.count("xel:street:cleared"), n, "only who asked answers")
 end)
 
-case("handcuffs: no fighting, but walking; on the ground neither", function()
-	local function cuffed(v)
-		local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v
-		HOST.server("xel:client:update", "metadata", metadata)
-	end
+local function cuffed(v)
+	local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v
+	HOST.server("xel:client:update", "metadata", metadata)
+end
+local function held(): boolean
+	return HOST.blocked.INPUT_MOVE_UD == true and HOST.blocked.INPUT_MOVE_LR == true and HOST.blocked.INPUT_MOVE_UP_ONLY == true
+		and HOST.blocked.jump == true and HOST.blocked.enter == true and HOST.blocked.attack == true and HOST.blocked.aim == true
+end
+
+case("handcuffs: held still as by /freeze, no fighting; on the ground too", function()
 	cuffed(true)
-	assert(HOST.blocked.aim and HOST.blocked.attack and not HOST.blocked.INPUT_MOVE_UD, "cuffed")
+	assert(held(), "cuffed and free to move")
 	HOST.server("xel:client:death", { visible = true, seconds = 5 })
 	HOST.server("xel:body:lift")
 	HOST.wait(3)
-	assert(HOST.blocked.INPUT_MOVE_UD and HOST.blocked.aim, "down")
+	assert(held(), "down")
 	HOST.server("xel:client:death", { visible = false })
-	assert(HOST.blocked.aim and not HOST.blocked.INPUT_MOVE_UD, "up again, still cuffed")
+	assert(held(), "up again, still cuffed")
 	cuffed(nil)
 	eq(next(HOST.blocked), nil)
 	cuffed("rope")
-	assert(HOST.blocked.aim and not HOST.blocked.INPUT_MOVE_UD, "tied up: the same")
+	assert(held(), "tied up: the same")
 	cuffed(false)
 	eq(next(HOST.blocked), nil)
 end)
+
+case("handcuffs and /freeze: neither lets go of the other", function()
+	cuffed(true)
+	HOST.server("xel:body:freeze", true)
+	HOST.server("xel:body:freeze", false)
+	assert(held(), "unfrozen, and the handcuffs no longer hold")
+	HOST.server("xel:body:freeze", true)
+	cuffed(false)
+	assert(HOST.blocked.INPUT_MOVE_UD and HOST.blocked.attack, "uncuffed, and no longer frozen")
+	HOST.server("xel:body:freeze", false)
+	eq(next(HOST.blocked), nil)
+end)
+
 
 case("menus: one at a time, the newest wins, no blink between two", function()
 	HOST.server("xel:ui:menu", "a", { title = "One", hold = true, items = { { label = "x" } } })
@@ -920,6 +938,15 @@ case("back to the characters: HUD off, hold let go, nothing left open", function
 	eq(XEL.player, nil) eq(HOST.held, false) eq(HOST.shown("hud").visible, false) eq(HOST.focus, false)
 	HOST.wait(4)
 	eq(HOST.held, false, "held again")
+end)
+
+case("a character saved in handcuffs is held as soon as it is played again, and let go at the list of characters", function()
+	local again = PLAYER()
+	again.metadata.cuffed = true
+	HOST.server("xel:client:load", again, { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
+	assert(held(), "back in handcuffs, and free to move")
+	HOST.server("xel:client:unload")
+	eq(next(HOST.blocked), nil, "held at the list of characters")
 end)
 
 case("a loading screen of another resource: the mouse is left to it while it says so, and it is told when the game is ready", function()

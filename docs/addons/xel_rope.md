@@ -63,7 +63,7 @@ every 30 seconds. Those close by are told.
 
 ## Ropes and handcuffs
 
-Being tied up is being in [handcuffs](xel_jobs.md#handcuffs), for every script: no pockets, no places, no fighting. The mark
+Being tied up is being in [handcuffs](xel_jobs.md#handcuffs), for every script: held still, no pockets, no places, no fighting. The mark
 is the same, `cuffed`, with `"rope"` in it instead of `true`.
 
 - The police free someone from a rope with [`/uncuff`](xel_jobs.md#uncuff), and can put handcuffs on over it with `/cuff`.
@@ -81,5 +81,6 @@ end)
 
 - The mark is saved, as for handcuffs: who leaves is still tied on return, and the minute before the first try starts again.
 - A rope that was cut or torn is lost, whatever `comesBack` says. So is one that the police undo.
-- A rope doesn't keep anyone in place: they can still walk. See [limits](../limits.md).
+- A rope holds them still, as handcuffs do: no walking, running or jumping. `/struggle` works all the same. See
+  [limits](../limits.md).
 - If you stop this resource while someone is tied, only the police can free them.

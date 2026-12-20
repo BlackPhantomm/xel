@@ -637,9 +637,11 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await until('handcuffs', () => cop.data.items.handcuffs >= 1);
   ann.move([350.5, 0, 10]); await sleep(200);
   const progress = async (p, ms) => { const e = await p.next('xel:ui:progress', () => true, 5000, 0); p.events = p.events.filter(x => x !== e); await sleep(ms); p.emit('xel:ui:result', e.args[0], true); };
+  // Handcuffs at once, without a bar.
+  let from = cop.events.length;
   cop.say(`/cuff ${ann.id}`);
-  await progress(cop, 2600);
   await until('ann in handcuffs', () => ann.data.metadata.cuffed === true);
+  if (cop.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar for handcuffs');
   ann.inventory = null; ann.emit('xel:inv:open'); await sleep(400);
   if (ann.inventory) throw new Error('reaches into her pockets in handcuffs');
   const tied = ann.events.length;
@@ -652,20 +654,22 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   cop.emit('xel:inv:move', 'other', phone.slot, 'player', 25, 1);
   await until('the phone to change hands', () => !ann.data.items.phone && cop.data.items.phone === 2);
   cop.emit('xel:inv:close');
+  from = cop.events.length;
   cop.say(`/uncuff ${ann.id}`);
-  await progress(cop, 2600);
   await until('ann free', () => !ann.data.metadata.cuffed);
+  if (cop.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar for handcuffs');
   const bank = ann.data.money.bank;
   ann.ui = {};
   cop.say(`/fine ${ann.id} 250 parked on the beach`);
   await ann.fill({});
   await until('the fine paid', () => ann.data.money.bank === bank - 250);
   // Too early to be true.
-  cop.say(`/cuff ${ann.id}`);
+  cop.inventory = null;
+  cop.say(`/search ${ann.id}`);
   await sleep(200);
   await progress(cop, 100);
   await sleep(400);
-  if (ann.data.metadata.cuffed) throw new Error('cuffed in no time');
+  if (cop.inventory?.other) throw new Error('searched in no time');
 });
 
 await test('someone goes down: the call, the rescue', async () => {
