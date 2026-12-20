@@ -11,7 +11,9 @@ The same work is in the [job menu](../xel_core/jobmenu.md) (F5): handcuff, searc
 and escort for the police; revive, treat, put in and take out for the ambulance. It acts on the nearest person and runs the same
 checks as the commands. **Put into the vehicle** takes the nearest person on foot who is in handcuffs or down (for the
 ambulance, anyone on foot), and **Take out of the vehicle** the nearest one in a vehicle, not simply whoever stands
-nearest: a colleague beside you is never the one. **Escort** too takes the nearest in handcuffs. Its words are the `menu...` lines of `Config.text`.
+nearest: a colleague beside you is never the one. **Escort** too takes the nearest in handcuffs. On the game's own
+[targeting](../xel_core/interaction.md), where FasterMP has it, the same actions are done to the one looked at, with the
+same checks. Its words are the `menu...` lines of `Config.text`.
 
 ## Commands
 

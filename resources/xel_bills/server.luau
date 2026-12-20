@@ -412,12 +412,12 @@ for job, rule in Config.jobs do
 end
 table.sort(billing)
 if #billing > 0 then
-	XEL.registerJobAction("bill", {
+	XEL.registerAction("bill", {
 		label = function() return say("menuBill") end,
 		description = function() return say("helpBill") end,
 		icon = "paper",
 		jobs = billing,
-		target = true,
+		target = "player",
 		reach = Config.reach,
 		order = 90,
 	}, write_bill)

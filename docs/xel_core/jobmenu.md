@@ -3,12 +3,18 @@
 One key, **F5** unless the server changes it, opens a menu with what the player's job can do: handcuff, search, fine,
 treat, put someone into a vehicle, give a bill. No command to type, no player number to look up.
 
+It is the menus front end of the [actions of jobs](interaction.md). Where FasterMP has the game's own targeting and
+[`interaction`](configuration/main.md#interaction) is `"native"`, the same actions are also on it, done to the one the
+player looks at; the job menu stays as a shortcut. With `interaction = "menus"`, the job menu is the only way.
+
 - It opens for someone whose job has at least one line, and who is on duty. A job with
   [`duty = false`](configuration/jobs.md#settings) is always on duty. Off duty, the player is told to go on duty
   first. With a job that has no lines, the key does nothing.
 - Each line shows from the grade it needs.
 - An action done to someone is done to **the nearest player** within its distance, as the server sees where everyone
   stands. There is no list to choose from. With nobody close enough, the player is told so and nothing happens.
+- An action of a [zone](interaction.md#what-each-mode-shows) shows while the player stands in it. Actions on cars,
+  people of the server and objects are on the game's targeting only.
 - After the choice, the resource that gave the line checks everything again, as its command does: job, grade, duty,
   items, distance, what state both people are in. The menu is a shortcut, never a permission.
 
@@ -36,8 +42,9 @@ decides.
 | Car dealer | Sell a vehicle: the catalogue of the dealership they stand at, for themselves or for the nearest person, with a bill | [`xel_shops`](../addons/xel_shops.md#sales-by-a-car-dealer) |
 
 Each runs the same function as its command, so `/cuff 12` and the menu refuse the same things. A line may also choose its
-person itself, as **Put into the vehicle** does (the nearest in handcuffs, not the nearest): register it without
-`target` and look in `fn`.
+person itself, as **Put into the vehicle** does (the nearest in handcuffs, not the nearest): register it with
+[`XEL.registerAction`](interaction.md#registeraction), `target = "player"` and `nearest = false`, so that `fn` gets no
+`target` in the job menu and looks itself, and the one looked at on the game's targeting.
 
 ### registerJobAction
 
@@ -45,7 +52,9 @@ person itself, as **Put into the vehicle** does (the nearest in handcuffs, not t
 XEL.registerJobAction(name: string, def: JobActionDef, fn: (player, target?) -> ())
 ```
 
-Adds a line to the job menu of the jobs you name.
+Adds a line to the job menu of the jobs you name. It is [`XEL.registerAction`](interaction.md#registeraction) with
+`target = true` meaning `"player"`, and nothing meaning `"self"`: a line with `target = true` is on the game's
+targeting too. New code can use `registerAction`, which also reaches cars, objects and zones.
 
 **Parameters**
 
