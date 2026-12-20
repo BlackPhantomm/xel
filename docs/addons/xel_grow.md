@@ -85,7 +85,7 @@ change with it.
 With [`interaction`](../xel_core/configuration/main.md#interaction) at `"native"` and a FasterMP that has prompts on
 objects (after build 196), the game's own prompt is on the plant: "Water the plant", "Harvest the plant". With
 `"menus"`, or on an older FasterMP, XEL's prompt shows near it instead, with the same words and the key of places. The
-job menu (F5) has **The plant or table here** for everyone, too. Each way opens the same menu, and the server decides
+job menu (F5) has **The plant or station here** for everyone, too. Each way opens the same menu, and the server decides
 everything again.
 
 ## The police

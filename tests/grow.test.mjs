@@ -320,7 +320,7 @@ await test('Config.interaction = "menus": no prompt of the game on the objects, 
     await dan.shut();
     // The job menu too, for everyone: the same menu of the object.
     dan.ui = {}; dan.emit('xel:jobmenu');
-    await dan.choose('The plant or table here');
+    await dan.choose('The plant or station here');
     await until('the menu from F5', () => dan.ui.kind === 'menu' && dan.ui.def.title === 'Cannabis plant');
   } finally { await m.remove(); }
 });
