@@ -25,28 +25,62 @@ Every report helps.
 
 The city is saved in `data/db/`, in SQLite files. XEL needs no database server.
 
-## Start it
+## What you need
 
-1. **FasterMP.** Download `sixm-server.exe` and `sixm.dll` from FasterMP's release
-   [p11.201 (build 196)](https://github.com/traidy2222/FasterMP/releases/tag/p11.201) or newer. They are not in the pack.
-   Put them in an empty folder, start `sixm-server.exe` once, answer its two questions, and stop it.
-   [FasterMP's hosting guide](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) has the details.
-2. **The pack.** Download `xel-serveur.zip` from the [latest XEL release](https://github.com/xel-framework/xel/releases/latest)
-   and unzip it **into that same folder**, replacing files. `resources\`, `data\db\` and `server.toml` land beside
-   `sixm-server.exe`.
-3. **Once:** double-click `preparer.cmd`. It switches off four of FasterMP's own resources that fight with a roleplay server
-   ([why](installation.md#fastermps-own-resources)), and links the six small resources that show dropped items on the ground
-   ([`xel_ground`](https://github.com/xel-framework/xel/tree/main/resources/xel_ground)).
-4. **Start the server.** Its window says `XEL ... ready: 89 places`.
-5. **Join it** from the game and make your character.
-6. **Become admin.** In the server's window, type `players` to see your number, then `admin add #1` with your number.
-   For staff who aren't FasterMP admins: `setgroup 1 admin`.
+- A Windows PC or a Windows or Linux server (a small VPS will do). The server needs neither the game nor a graphics card,
+  and can be the PC you play on.
+- The game with FasterMP **p11.201 (build 196)**, for you and for every player
+  ([how to install it](https://github.com/traidy2222/FasterMP#readme)). A game on another build is refused.
+- About 15 minutes.
 
-Who can join is `who` in `server.toml`: `friends` lets in the people you give the code of `invite` to. The language is
-`locale` in `resources\xel_core\config\config.luau`, `"en"` or `"fr"`.
+## 1. Make a FasterMP server
 
-On Linux, step 3 is by hand: the commands are in [Installation](installation.md#fastermps-own-resources) and in the
-README of `xel_ground`.
+FasterMP is the platform XEL runs on. It is not in the pack: you take it from its own release.
+
+1. Open FasterMP's release [p11.201](https://github.com/traidy2222/FasterMP/releases/tag/p11.201) and download
+   **`sixm-server-p11.zip`** (on Linux: `sixm-server-linux-x64.tar.gz`).
+2. Unzip it into a folder of its own, for example `C:\xel-server`. The rest of this page calls it the server's folder.
+3. Double-click **`start.bat`**. A window opens: it is the server's **console**. The first time, it asks two things:
+   - who may join: answer **2** (`friends`, people you send a code to). You can change it later with `who`;
+   - the server's name.
+4. It writes `server.toml`, `admins.txt`, `resources\` and the server's identity (`sixm-server.key` and
+   `sixm-server.cert`). Keep those two files and never share them: players' games know your server by them.
+5. Try it: start the game with FasterMP, press **F8**, and join your server. Then **stop the server**: close its window,
+   or press Ctrl+C in it.
+
+On Linux: `tar -xzf sixm-server-linux-x64.tar.gz && cd sixm-server && ./sixm-server`, the same two questions.
+[FasterMP's hosting guide](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) has every
+detail, Docker included.
+
+## 2. Put XEL in
+
+1. Download **`xel-serveur.zip`** from the [latest XEL release](https://github.com/xel-framework/xel/releases/latest).
+2. Unzip it **into the server's folder**, and say yes to replacing files. `resources\xel_...`, `data\db\`,
+   `server.toml` and `preparer.cmd` land beside `start.bat`.
+3. Double-click **`preparer.cmd`**, once. It switches off four of FasterMP's own resources that fight with a roleplay
+   server ([why](installation.md#fastermps-own-resources)), and links the six small resources that show dropped items on
+   the ground ([`xel_ground`](https://github.com/xel-framework/xel/tree/main/resources/xel_ground)).
+4. Open `server.toml` in a text editor and give your server its name: `name = "..."` under `[list]`. The pack's file
+   replaced the one FasterMP wrote, so the answers of the first start are gone: `who` is `friends` again.
+5. Start the server with `start.bat`. The console says `XEL 1.0.0 ready: 89 places`.
+
+On Linux, step 3 is by hand: in `resources`, `ln -s xel_ground/slots/1 xel_ground_1` for 1 to 6, and
+`autostart = false` at the end of the `resource.toml` of `save`, `car`, `peds` and `chat`.
+
+## 3. Play, and let others in
+
+1. **Join it** from the game (F8) and make your character.
+2. **Become admin.** In the console, type `players` to see your number, then `admin add #1` with your number. For staff
+   who aren't FasterMP admins: `setgroup 1 admin`.
+3. **Friends:** type `invite` in the console and send them the line it shows (`connect ...`). They type it in the game's
+   F9 console.
+4. **Everyone:** type `who everyone`. The server goes on the public list, under F8 in every game.
+
+If friends can't get in, type `who`: it says what is in the way. Most often it is the router: turn on **UPnP** in its
+settings, or forward **UDP** port 30120 to the server's PC. On a rented server, let UDP 30120 through its firewall and
+set `open_port = false` in `server.toml`.
+
+The language is `locale` in `resources\xel_core\config\config.luau`: `"en"` or `"fr"`.
 
 ## Change everything in the game
 
