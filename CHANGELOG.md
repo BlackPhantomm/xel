@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Actions of jobs are declared once with `XEL.registerAction` and shown by two front ends: the game's own targeting
+  (hold Left Alt, look at someone or something, pick in the game's list) and the job menu (F5). `Config.interaction`
+  chooses: `"native"` (default) uses the game's targeting where FasterMP has it, with the job menu as a shortcut, and the
+  job menu alone on build 196; `"menus"` keeps the job menu, places and commands only. An action is done to a player, a
+  car, a person of the server, every object of a model, a zone, or nobody. The server checks every pick again: job,
+  grade, duty, and that what was picked is there and in reach. `XEL.removeAction` takes one away. The police, ambulance,
+  taxi, bills and car dealer lines use it. `XEL.registerJobAction` works as before. The game's targeting has not been
+  tried in the game yet: the build of FasterMP that has it is not out.
+
 - `xel_shops`: car dealers sell. A car dealer on duty, at the dealership or with **Sell a vehicle** in his job menu
   (F5), picks a vehicle and sells it to himself at the list price, or to the nearest person with a bill at a price he
   sets: a margin of the menu, another margin, or a price, from the list price (`minMargin`) to twice it (`maxMargin`).

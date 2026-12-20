@@ -1089,16 +1089,42 @@ function XEL.getPlaces(type_: string?, cb)
 	return call("place.list", type_, cb)
 end
 
--- A line of the job menu (Config.keys.jobmenu, F5 unless changed), for the jobs it names or the job types:
--- XEL.registerJobAction("cuff", {label="Handcuff", types={"law"}, target=true, reach=3}, function(player, target) ... end)
--- target = true: `target` is the nearest other player within `reach` metres, as the server sees them; with
--- nobody that close, the player is told and nothing runs. Shown to those on duty with at least `grade`. Run
--- the same checks as your command does: the menu is a shortcut, not a permission. Also: description, icon,
--- order (smaller first, 100 unless given).
+-- An action of a job, declared once and shown by both front ends (Config.interaction): the game's own targeting
+-- where FasterMP has it, and the job menu (Config.keys.jobmenu, F5 unless changed). For the jobs it names or the
+-- job types, on duty, from `grade`:
+-- XEL.registerAction("cuff", {label="Handcuff", types={"law"}, target="player", reach=3}, function(player, target) ... end)
+-- target: "player" (`target` is that player: the one looked at, or in the job menu the nearest within `reach`),
+-- "self" (nothing, the default; job menu only), "zone" (zone={x, y, z, radius}), "car" (car=id, or every car),
+-- "npc" (npc=id) or "model" (model="hex"): for those three `target` is {kind, car?, npc?, model?, x, y, z}, and the
+-- game's targeting alone shows them. Run the same checks as your command does: a front end is a shortcut, not a
+-- permission. Also: description, icon, order (smaller first, 100 unless given).
 local job_actions = {}
-function XEL.registerJobAction(name: string, def, fn)
+function XEL.registerAction(name: string, def, fn)
 	job_actions[name] = fn
-	register("jobmenu.action", name, def)
+	register("action.register", name, def)
+end
+
+-- Takes an action of this resource away from both front ends, such as one on a thing that is gone.
+function XEL.removeAction(name: string)
+	job_actions[name] = nil
+	for i = #registrations, 1, -1 do
+		local r = registrations[i]
+		if r.method == "action.register" and r.args[1] == name then
+			table.remove(registrations, i)
+		end
+	end
+	if XEL.isReady then
+		send("action.remove", function() end, nil, { n = 1, name })
+	end
+end
+
+-- The same with target = true (the nearest player) or nothing: what came before XEL.registerAction.
+function XEL.registerJobAction(name: string, def, fn)
+	local copy = type(def) == "table" and table.clone(def) or def
+	if type(copy) == "table" then
+		copy.target = if def.target == true then "player" elseif def.target then def.target else "self"
+	end
+	XEL.registerAction(name, copy, fn)
 end
 
 -- XEL.registerCallback("getOffers", function(player, ...) return ... end)
@@ -1474,7 +1500,8 @@ on("xel:placeUsed", function(source, place)
 	end
 end)
 
--- Chosen in the job menu. The core found the target; it may have gone since.
+-- Chosen in the job menu or the game's targeting. The core found the target, a player's number or the thing as
+-- the server sees it; a player may have gone since.
 on("xel:jobAction", function(source, owner, name, target)
 	local p = online[source]
 	local fn = owner == resource and type(name) == "string" and job_actions[name]
@@ -1482,11 +1509,13 @@ on("xel:jobAction", function(source, owner, name, target)
 		return
 	end
 	local who = nil
-	if target ~= nil then
+	if type(target) == "number" then
 		who = online[target]
 		if not who then
 			return
 		end
+	elseif type(target) == "table" then
+		who = table.clone(target)
 	end
 	follow({ source = source, menus = {}, left = 0, at = 0 }, fn, p, who)
 end)

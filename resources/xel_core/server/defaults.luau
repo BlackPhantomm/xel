@@ -86,6 +86,7 @@ local Defaults = {
 		enforce = true,
 		blockUnknown = false,
 	},
+	interaction = "native",
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
 	pad = { inventory = "rb+down", interact = "right" },
 	blips = { enabled = true, max = 70, style = "icon", listed = true },
