@@ -33,6 +33,7 @@ Config.text = {
 	en = {
 		helpBill = "Give a bill to someone near you, for your company",
 		helpBills = "Your unpaid bills, and those you wrote",
+		menuBill = "Give a bill",
 
 		notYourJob = "Your job doesn't write bills.",
 		offDuty = "You are off duty.",
@@ -98,6 +99,7 @@ Config.text = {
 	fr = {
 		helpBill = "Donner une facture à quelqu'un près de vous, pour votre entreprise",
 		helpBills = "Vos factures à payer, et celles que vous avez faites",
+		menuBill = "Faire une facture",
 
 		notYourJob = "Votre métier ne fait pas de factures.",
 		offDuty = "Vous n'êtes pas en service.",

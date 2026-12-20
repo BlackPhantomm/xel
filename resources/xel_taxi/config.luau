@@ -44,6 +44,7 @@ Config.text = {
 	en = {
 		helpTaxi = "Call a taxi to where you stand, cancel it, or pay it",
 		helpFares = "Taxi drivers: the calls, and work when nobody calls",
+		menuFares = "Calls and fares",
 
 		slowDown = "One moment.",
 		unable = "You can't do that in your state.",
@@ -119,6 +120,7 @@ Config.text = {
 	fr = {
 		helpTaxi = "Appeler un taxi là où vous êtes, l'annuler ou le payer",
 		helpFares = "Pour les taxis : les appels, et du travail quand personne n'appelle",
+		menuFares = "Appels et courses",
 
 		slowDown = "Un instant.",
 		unable = "Vous ne pouvez pas faire ça dans votre état.",
