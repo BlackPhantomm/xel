@@ -33,6 +33,7 @@ end)
 | Reason | Meaning |
 |---|---|
 | `not_found` | No such character. Also used for a vehicle or a place that doesn't exist |
+| `not_allowed` | Only another resource may ask for it |
 | `offline` | They are not connected, or have no character chosen, and the call needs them here. Also for the pockets of someone who is away |
 | `is_down` | They are down. `player:heal` doesn't bring people back; `player:revive` does |
 | `same_person` | A transfer to oneself, or one's own pockets opened as a stash |

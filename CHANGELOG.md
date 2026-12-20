@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A dev mode, `/dev` or in `/admin`, for who makes the server (the permission `dev`: the owner): tests that scripts offer
+  (`XEL.registerTest`), errors the moment they happen, scripts restarted from the game, gestures and clips by name, a live panel, and a
+  character remembered before a test and put back after. With the new resources `xel_dev`, `xel_dev_list` and `xel_dev_tests`.
 - Bags: an item with `holds`, such as the new `duffelbag`, has room of its own beside the pockets. It can be set down, looked into and
   taken, with everything in it, and still lies there after a restart. With the new resource `xel_bag` players take one from somebody with
   their hands up, tied up, cuffed or down, or pull it off from behind. It isn't seen on the back yet: FasterMP p11.201 can't hang it there.

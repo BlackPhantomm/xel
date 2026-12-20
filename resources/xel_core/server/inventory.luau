@@ -809,6 +809,36 @@ function Inventory.back(inv, item): boolean?
 	return true
 end
 
+-- What is in it, as plain data with every thing's number: to be written down, and put back by `asItWas`.
+function Inventory.list(inv)
+	local list = {}
+	for slot, item in inv.items do
+		table.insert(list, { slot = slot, name = item.name, count = item.count, metadata = Core.copy(item.metadata), uid = item.uid })
+	end
+	return list
+end
+
+-- Exactly that again, and nothing else. What has a number is taken out of wherever it is now.
+function Inventory.asItWas(inv, list)
+	for _, entry in list do
+		local other = entry.uid and holder_of(entry.uid, inv)
+		if other then
+			for slot, item in other.items do
+				if item.uid == entry.uid then
+					other.items[slot] = nil
+				end
+			end
+			changed(other)
+		end
+	end
+	inv.items = {}
+	for _, entry in list do
+		inv.items[entry.slot] = { name = entry.name, count = entry.count, metadata = Core.copy(entry.metadata), uid = entry.uid }
+		settle(inv, inv.items[entry.slot])
+	end
+	changed(inv)
+end
+
 -- The bag in somebody's pockets, or nil.
 function Inventory.bag(inv)
 	for slot, item in inv.items do

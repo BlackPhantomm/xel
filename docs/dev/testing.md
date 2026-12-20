@@ -25,6 +25,7 @@ players join it over the network and send what their games would.
 | `tests/jobcenter.test.mjs` | `xel_jobcenter`: public jobs, applications, and a public job that gets an owner | The same |
 | `tests/taxi.test.mjs` | `xel_taxi`: calls, the meter, paying or not, fares of the game's own, and the ways round them | The same |
 | `tests/bag.test.mjs` | Bags: their own room, on the ground, taken from others, never one thing more or less; and the weapon wheel that follows the pockets | The same |
+| `tests/dev.test.mjs` | `xel_dev`: who may open it, tests scripts offer, errors, restarting scripts, and a character put back exactly as it was | The same |
 | `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |

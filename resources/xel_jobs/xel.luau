@@ -380,6 +380,7 @@ function XEL.call(method: string, ...)
 		send(method, resolve, nil, args)
 	end)
 end
+local call_resource = call -- the platform's own, which asks another resource and doesn't wait
 local call = XEL.call
 
 ---------------------------------------------------------------------------
@@ -1191,6 +1192,44 @@ on("xel:commands", function()
 	end
 end)
 
+-- A line in the dev menu (/dev, the resource xel_dev) that runs fn(player): to try a script out while it is being made.
+-- Only who may open that menu sees it, and where xel_dev doesn't run it is nowhere.
+--     XEL.registerTest("Pay me 100", "Through the same function as the shop", function(player) ... end)
+local tests = {}
+local function offer_tests()
+	local list = {}
+	for i, t in tests do
+		list[i] = { label = t.label, about = t.about }
+	end
+	call_resource("xel_dev", "tests", resource, list)
+end
+function XEL.registerTest(label: string, about: any, fn: any?)
+	if type(about) == "function" then
+		about, fn = nil, about
+	end
+	table.insert(tests, { label = tostring(label), about = about and tostring(about) or nil, fn = fn })
+	if #tests == 1 then
+		provide("xelTest", function(source, i)
+			local t, p = tests[i], XEL.getPlayer(source)
+			if not t or not p or type(t.fn) ~= "function" then
+				return false
+			end
+			XEL.thread(function()
+				local ok, why = pcall(t.fn, p)
+				if not ok then
+					report(why)
+				end
+				emit("xel:dev:done", resource, source, t.label, ok, not ok and tostring(why) or nil)
+			end)
+			return true
+		end)
+		on("xel:dev:hello", offer_tests)
+	end
+	if #tests == 1 then
+		set_timeout(0, offer_tests)
+	end
+end
+
 -- What a command gets as its first argument.
 local function context(source: number)
 	local c = { source = source, player = online[source], isConsole = source == 0 }
@@ -1523,4 +1562,7 @@ end)
 
 on("resource_started", function()
 	emit("xel:hello", resource)
+end)
+on("xel:dev:hello", function()
+	emit("xel:dev:here", resource) -- the dev menu (xel_dev) asks who uses this file
 end)

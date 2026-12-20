@@ -13,6 +13,11 @@ for kind, a in Config.anims or {} do
 	end
 end
 
+-- For the dev menu, which plays them one by one.
+provide("gestures", function()
+	return known
+end)
+
 function Anims.sendTo(source: number)
 	net.emit(source, "xel:client:anims", known)
 end
