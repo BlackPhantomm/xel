@@ -206,7 +206,7 @@ local function state_of(round)
 		else
 			local s = round.spots[i]
 			-- false: a place of the map stands there and has its mark already (the start, a bank): not a second one.
-			table.insert(spots, { s[1], s[2], s[3], s.label or false, if s.marked or Jobs.atStart(round.job, s) then false else nil })
+			table.insert(spots, { s[1], s[2], s[3], s.label or false, if s.marked or Jobs.marked(round.job, s) then false else nil })
 		end
 	end
 	return {

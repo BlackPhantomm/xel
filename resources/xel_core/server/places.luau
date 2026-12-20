@@ -14,8 +14,16 @@ local function label_of(p): string
 	return p.label ~= "" and p.label or (t and t.label) or p.name
 end
 
+-- Whether players' games put a mark on the ground there (or someone who stands on it): not for hidden places, nor for
+-- those only on the map, nor where an admin turned it off. Other resources then don't draw a second one on top.
+local function marked(p): boolean
+	local t = Places.types[p.type]
+	return t ~= nil and not t.hidden and not t.mapOnly and p.data.marker ~= "none" and p.data.marker ~= false
+end
+
 local function public(p)
 	return {
+		marked = marked(p),
 		id = p.id,
 		type = p.type,
 		name = p.name,

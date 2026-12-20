@@ -102,29 +102,48 @@ local function draw()
 	end)
 	draw_map(near, state and state.text or "")
 	local ground, names, words = {}, {}, {}
-	local here = {} -- one mark and one name a spot: points within half a metre are one, their names put together
-	local n_ = 0
+	-- One mark and one name a spot: points within half a metre of the first of a spot are one, their names put together.
+	-- Measured, not rounded to a grid: two points a hand apart on either side of a line of it were two marks.
+	local spots = {}
 	for _, n in near do
 		local s = n.spot
-		local id = `{math.round(s[1] * 2) / 2},{math.round(s[2] * 2) / 2},{math.round(s[3] * 2) / 2}`
-		local text = s[4] or (state and state.text)
-		local seen = here[id]
-		if seen then
-			if text and seen.word and not seen.word.text:find(text, 1, true) then
-				seen.word.text = cut(`{seen.word.text} / {text}`, 64)
+		local one = nil
+		for _, o in spots do
+			local f = o.points[1]
+			if math.abs(f[1] - s[1]) < 0.5 and math.abs(f[2] - s[2]) < 0.5 and math.abs(f[3] - s[3]) < 0.5 then
+				one = o
+				break
 			end
-			continue
 		end
-		n_ += 1
-		here[id] = {}
-		-- false: a place of the map stands there with its own mark (the start of the job, a bank).
-		local spot = can_mark and s[5] ~= false and n_ <= GROUND and n.d < 70 and mark_of(s, if plan then s[5] else state and state.mark)
+		if not one then
+			one = { points = {}, d = n.d, texts = {}, own = true }
+			table.insert(spots, one)
+		end
+		table.insert(one.points, s)
+		-- false: a place of the map stands there with its own mark (the start of the job, a bank): none of ours on top,
+		-- whichever of the points of that spot is the nearest.
+		one.own = one.own and s[5] ~= false
+		local text = s[4] or (state and state.text)
+		if text and not table.find(one.texts, text) then
+			table.insert(one.texts, text)
+		end
+	end
+	for i, one in spots do
+		-- Named after the lowest of its points: the same id however the player walks round it.
+		local low = one.points[1]
+		for _, p in one.points do
+			if p[1] < low[1] or (p[1] == low[1] and (p[2] < low[2] or (p[2] == low[2] and p[3] < low[3]))) then
+				low = p
+			end
+		end
+		local id = `{math.round(low[1] * 2) / 2},{math.round(low[2] * 2) / 2},{math.round(low[3] * 2) / 2}`
+		local s = one.points[1]
+		local spot = can_mark and one.own and i <= GROUND and one.d < 70 and mark_of(s, if plan then s[5] else state and state.mark)
 		if spot and pcall(marker.set, id, spot) then
 			ground[id] = true
 		end
-		if text and n_ <= NAMES and n.d < 45 then
-			here[id].word = { id = id, x = s[1], y = s[2], z = s[3] + 0.6, text = cut(text, 64), range = plan and 45 or 20 }
-			table.insert(words, here[id].word)
+		if #one.texts > 0 and i <= NAMES and one.d < 45 then
+			table.insert(words, { id = id, x = s[1], y = s[2], z = s[3] + 0.6, text = cut(table.concat(one.texts, " / "), 64), range = plan and 45 or 20 })
 		end
 	end
 	-- The names in XEL's own hand, on its page; the platform's when the page can't.

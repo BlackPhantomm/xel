@@ -236,6 +236,17 @@ await test('one mark a point: none of the job\'s where its place on the map has 
   same(spots.length, 1, 'points');
   same([spots[0].slice(0, 3), spots[0][4]], [START, false], 'the start, marked by its place');
   await quit(bob);
+  // Put down beside a place rather than on it: a metre from the start, from another job's start, from the start of a
+  // job of the police (which others don't see marked), and well away.
+  const other = await make({ label: 'Elsewhere', start: [[50, 50, 10]], steps: [{ kind: 'do', seconds: 1 }] });
+  const police = await make({ label: 'Police only', job: 'police', start: [[-50, -50, 10]], steps: [{ kind: 'do', seconds: 1 }] });
+  const id = await make({ label: 'Beside', steps: [{ kind: 'do', label: 'Look', pick: 'free', seconds: 1,
+    spots: [[1.2, 0.8, 10], [50.9, 51, 10.5], [-50, -51, 10], [4, 0, 10]] }] });
+  await begin(bob, 'Beside');
+  const marks = Object.fromEntries(spotsOf(bob).map(p => [p.slice(0, 2).join(), p[4] ?? null]));
+  same(marks, { '1.2,0.8': false, '50.9,51': false, '-50,-51': null, '4,0': null }, 'marks of the job');
+  await quit(bob);
+  for (const job of [other, police, id]) await s.run(`farm off ${job}`, /is off/);
 });
 
 await test('too far, too early, walked off, in a row, with no round: nothing', async () => {

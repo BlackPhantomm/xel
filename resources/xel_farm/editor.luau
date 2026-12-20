@@ -25,7 +25,7 @@ local function plan_of(job)
 	local out = {}
 	local function add(list, name: string, mark)
 		for i, s in list do
-			table.insert(out, { s[1], s[2], s[3], #list > 1 and `{name} {i}` or name, if Jobs.atStart(job, s) then false else mark })
+			table.insert(out, { s[1], s[2], s[3], #list > 1 and `{name} {i}` or name, if Jobs.marked(job, s) then false else mark })
 		end
 	end
 	add(job.start, Named("fields", "start"), Jobs.markOf(job))

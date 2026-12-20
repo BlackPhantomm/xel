@@ -186,10 +186,56 @@ for key, f in marks("usualJob") do
 	StepFields[key] = f
 end
 
+-- Metres within which two marks on the ground read as one point doubled: a point placed beside a place, not on it.
+local function close(a, b): boolean
+	return math.abs(a[1] - b[1]) < 1.5 and math.abs(a[2] - b[2]) < 1.5 and math.abs(a[3] - b[3]) < 2
+end
+
 -- Whether a point is where the job's place on the map stands, which has its mark on the ground already.
 function Jobs.atStart(job, s): boolean
 	local at = job.live and job.start[1]
-	return at ~= nil and at ~= false and math.abs(at[1] - s[1]) < 1 and math.abs(at[2] - s[2]) < 1 and math.abs(at[3] - s[3]) < 2
+	return at ~= nil and at ~= false and close(at, s)
+end
+
+-- Where the core draws the mark of a place for everyone: {{x, y, z}}. Looked up now and then, so that nothing that
+-- shows points waits for it.
+local placeMarks = {}
+local looking = false
+function Jobs.lookAtPlaces()
+	if looking then
+		return
+	end
+	looking = true
+	XEL.thread(function()
+		local ok, list = pcall(XEL.getPlaces)
+		looking = false
+		if not ok or type(list) ~= "table" then
+			return
+		end
+		local out = {}
+		for _, p in list do
+			-- A place of one job or gang shows only to them: the others would see no mark at all.
+			if p.marked and not p.data.job and not p.data.gang then
+				table.insert(out, { p.x, p.y, p.z })
+			end
+		end
+		placeMarks = out
+	end)
+end
+set_interval(20000, Jobs.lookAtPlaces)
+
+-- Whether a place of the map (the job's start among them) has its mark on the ground at point `s`: the job draws none
+-- there, or a second one would come up beside it as one walks closer.
+function Jobs.marked(job, s): boolean
+	if Jobs.atStart(job, s) then
+		return true
+	end
+	for _, m in placeMarks do
+		if close(m, s) then
+			return true
+		end
+	end
+	return false
 end
 
 -- The mark of a step's points as players' games want it: what the step says, else the job; nil where it is as usual.
@@ -457,6 +503,7 @@ function Jobs.place(id: string)
 			end
 		end
 		working = false
+		Jobs.lookAtPlaces() -- the marks of the places as they are now
 	end)
 end
 

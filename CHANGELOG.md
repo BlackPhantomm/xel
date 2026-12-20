@@ -25,6 +25,8 @@
 - `xel_farm`: each step says whether it is done **on foot only**, **in a vehicle only**, or **both** (**On foot, in a
   vehicle** in its menu), checked by the server. Going somewhere stays both and the other kinds on foot: jobs saved or
   exported before don't change.
+- `xel_farm`: no second mark on the ground at a point put down beside a place of the map (the job's start, another job's,
+  a bank) rather than on it, nor at two points a hand apart. `XEL.getPlaces` gives `marked` for each place.
 
 ## 1.0.0 - 2026-12-20
 

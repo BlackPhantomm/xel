@@ -202,7 +202,8 @@ resource's own database (`data/db/xel_farm.db`, the table `farm_jobs`: one row a
   message.
 - Everyone sees a job's start. Its other points are sent only to the people of a round, and only those of their step;
   staff see all of a job's with **Show its points** or **Place its points**, until they close `/farm`.
-- One mark a point: where the job's place on the map (its start) or a place of the map already has its mark, the job
+- One mark a point: within a metre and a half of the job's place on the map (its start) or of a place of the map that
+  everyone sees marked (another job's start, a bank: [`marked`](../xel_core/places.md#getplaces)), the job
   draws none, and points less than half a metre apart share one mark and one name.
 - The names over the points are drawn by XEL's page, in the hand of its prompt ([names over the
   world](../xel_core/client/functions.md#names-over-the-world)). Without the page, or on a FasterMP without `camera.get`,

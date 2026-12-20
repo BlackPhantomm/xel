@@ -30,6 +30,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
   ['', 'landmarks_cases.luau', 'xel_landmarks'], ['NEWER = true', 'landmarks_cases.luau', 'xel_landmarks'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
+  ['', 'farm_cases.luau', 'xel_farm'],
 ]) {
   const file = join(dir, cases);
   writeFileSync(file, [head, readFileSync(join(root, 'tests/client_host.luau'), 'utf8'), `resource = ${JSON.stringify(resource)}`, 'function LOAD()', load(resource, only, settings), 'end', extra, readFileSync(join(root, 'tests', cases), 'utf8')].join('\n'));
