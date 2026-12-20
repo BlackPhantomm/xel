@@ -7,6 +7,9 @@ to the company.
 2. The customer sees it at once and pays, keeps it for later, or refuses. No answer within a minute is a no.
 3. A bill kept for later stays in `/bills` until it is paid or cancelled, also through restarts.
 
+In the [job menu](../xel_core/jobmenu.md) (F5), every job of `Config.jobs` has **Give a bill**: the same form, for the
+nearest person, without the "who".
+
 A fine that is paid on the spot is still [`/fine`](xel_jobs.md#fine). A bill by the police is for someone who has to pay and
 can't, or won't, right now: they can't refuse it.
 

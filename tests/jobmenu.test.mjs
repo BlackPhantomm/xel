@@ -1,0 +1,234 @@
+// The job menu (Config.keys.jobmenu): who gets it, which lines, who an action is done to, and the ways round it.
+// `node tests/jobmenu.test.mjs [part of a name]`
+import { test, finish, until, sleep } from './harness.mjs';
+import { boot, play } from './cars.mjs';
+
+const s = await boot({
+  ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
+  settings: {
+    xel_jobs: t => t + '\nConfig.cuffs.ms, Config.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300, 300\n',
+    xel_bills: t => t + '\nConfig.pause = 0\n',
+  },
+  // A line of a resource of someone else's, through the SDK as anyone would.
+  probe: `
+XEL.registerJobAction("t_wave", { label = "Wave", jobs = { "mechanic" }, target = true, reach = 5, order = 1 }, function(p, t)
+	print("t_wave: " .. p.fullname .. " to " .. t.fullname)
+end)
+XEL.registerJobAction("t_bad", { jobs = { "mechanic" } }, function() print("t_bad ran") end)
+`,
+});
+const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
+// The key, as the game sends it: nothing but its name.
+const press = p => { p.ui = {}; p.emit('xel:jobmenu'); };
+// Pressed again after a while: the server takes one press in half a second.
+const menu = async (p, title) => {
+  let at = 0;
+  return (await until(`${p.name}'s job menu`, () => {
+    if (p.ui.kind === 'menu' && p.ui.def.title === title) return p.ui;
+    if (!p.ui.kind && Date.now() - at > 700) { at = Date.now(); press(p); }
+  })).def;
+};
+const labels = def => def.items.map(i => i.label);
+const nothing = async (p, from) => {
+  await sleep(700);
+  if (p.ui.kind) throw new Error(`a menu all the same: ${p.ui.def?.title}`);
+  if (p.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar all the same');
+};
+// Chooses a line of the job menu.
+const pick = async (p, title, line) => { await menu(p, title); const from = p.events.length; await p.choose(line); return from; };
+const bar = async (p, from, done = true) => {
+  const b = await p.next('xel:ui:progress', () => true, 4000, from);
+  await sleep(350);
+  p.emit('xel:ui:result', b.args[0], done);
+};
+const duty = async (p, job, grade) => { await s.run(`setjob ${p.id} ${job} ${grade}`, new RegExp(job, 'i')); await s.run(`t_duty ${p.id}`, /t_duty/); await until('on duty', () => p.data.job.name === job && p.data.job.onDuty); };
+const cuffed = p => p.data.metadata.cuffed === true;
+
+const cop = await play(s, 'cop', [0, 0, 10]), bob = await play(s, 'bob', [1, 0, 10]), ann = await play(s, 'ann', [2, 0, 10]);
+const doc = await play(s, 'doc', [100, 0, 10]), mia = await play(s, 'mia', [200, 0, 10]), tom = await play(s, 'tom', [300, 0, 10]);
+
+await test('no job with lines: the key does nothing', async () => {
+  const from = bob.events.length;
+  press(bob);
+  await nothing(bob, from);
+  same(bob.notices(from), [], 'notices');
+});
+
+await test('off duty: told to go on duty, and no menu', async () => {
+  await s.run(`setjob ${cop.id} police 0`, /police/i);
+  const from = cop.events.length;
+  press(cop);
+  await cop.told(/Go on duty first/, from);
+  await nothing(cop, from);
+});
+
+await test('on duty: the lines of the job and its grade, nobody else\'s', async () => {
+  await duty(cop, 'police', 0);
+  let def = await menu(cop, 'Police');
+  same(labels(def), ['Handcuff', 'Remove handcuffs', 'Search', 'Fine', 'Put into the vehicle', 'Take out of the vehicle', 'Give a bill'], 'grade 0');
+  await cop.shut();
+  await duty(cop, 'police', 2);
+  def = await menu(cop, 'Police');
+  if (!labels(def).includes('Licences')) throw new Error('no licences at grade 2');
+  if (labels(def).some(l => /Revive|Wave|Calls/.test(l))) throw new Error('lines of other jobs: ' + labels(def));
+  await cop.shut();
+});
+
+await test('nobody close enough: told so, and nothing done', async () => {
+  bob.move([20, 0, 10]); ann.move([25, 0, 10]); await sleep(200);
+  const from = await pick(cop, 'Police', 'Handcuff');
+  await cop.told(/Nobody is close enough/, from);
+  await nothing(cop, from);
+  bob.move([1, 0, 10]); ann.move([2, 0, 10]); await sleep(200);
+});
+
+await test('no handcuffs: the command\'s own refusal', async () => {
+  const from = await pick(cop, 'Police', 'Handcuff');
+  await cop.told(/You need: Handcuffs/, from);
+  await nothing(cop, from);
+  if (cuffed(bob)) throw new Error('cuffed without handcuffs');
+});
+
+await test('two near: the nearest is the one, whichever it is', async () => {
+  await s.run(`giveitem ${cop.id} handcuffs 1`, /handcuffs/i);
+  let from = await pick(cop, 'Police', 'Handcuff');
+  await bar(cop, from);
+  await cop.told(/Bob Dale is in handcuffs/, from);
+  await until('bob cuffed', () => cuffed(bob));
+  same(cuffed(ann), false, 'ann');
+  // Ann comes nearer: she is the one now.
+  ann.move([0.5, 0, 10]); bob.move([2, 0, 10]); await sleep(200);
+  const hers = ann.events.length;
+  from = await pick(cop, 'Police', 'Search');
+  await ann.told(/Cop Dale is searching you/, hers);
+  await bar(cop, from, false);
+  await cop.told(/Stopped/, from);
+  if (bob.notices(from).some(t => /searching you/.test(t))) throw new Error('bob searched');
+  ann.move([2, 0, 10]); bob.move([1, 0, 10]); await sleep(200);
+});
+
+await test('the one acted on walks away during the bar: refused, as the command does', async () => {
+  const from = await pick(cop, 'Police', 'Search');
+  const b = await cop.next('xel:ui:progress', () => true, 4000, from);
+  bob.move([30, 0, 10]); ann.move([40, 0, 10]);
+  await sleep(350);
+  cop.emit('xel:ui:result', b.args[0], true);
+  await cop.told(/You have to stand next to them/, from);
+  if (cop.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0]?.open)) throw new Error('pockets opened');
+  bob.move([1, 0, 10]); ann.move([2, 0, 10]); await sleep(200);
+});
+
+await test('the wrong job, a lie about who or what, and a job lost while the menu is open: nothing', async () => {
+  // Someone without the job, sending more than the key.
+  let from = bob.events.length;
+  bob.ui = {}; bob.emit('xel:jobmenu', cop.id, 'xel_jobs', 'uncuff');
+  await nothing(bob, from);
+  // The event between resources, sent from a game: never heard.
+  from = cop.events.length;
+  ann.emit('xel:jobAction', cop.id, 'xel_jobs', 'uncuff', bob.id);
+  await nothing(cop, from);
+  same(cuffed(bob), true, 'bob');
+  // Somebody else's answer, and answers that are no line.
+  const ui = (await menu(cop, 'Police'), cop.ui);
+  ann.emit('xel:ui:result', ui.id, 2);
+  await sleep(400);
+  same(cuffed(bob), true, 'answered by ann');
+  cop.ui = {};
+  cop.emit('xel:ui:result', ui.id, 'xel_jobs/uncuff');
+  await nothing(cop, from);
+  for (const wrong of [99, 0, -1, 1.5, { id: 2 }]) {
+    const def = await menu(cop, 'Police');
+    if (!def) throw new Error('no menu');
+    const id = cop.ui.id; cop.ui = {};
+    cop.emit('xel:ui:result', id, wrong);
+    await nothing(cop, from);
+  }
+  same(cuffed(bob), true, 'bob after the lies');
+  // Fired with the menu open.
+  await menu(cop, 'Police');
+  const id = cop.ui.id;
+  await s.run(`setjob ${cop.id} unemployed`, /unemployed/i);
+  await until('fired', () => cop.data.job.name === 'unemployed');
+  cop.ui = {};
+  cop.emit('xel:ui:result', id, 2);
+  await nothing(cop, from);
+  same(cuffed(bob), true, 'uncuffed by someone fired');
+  await duty(cop, 'police', 2);
+});
+
+await test('the command and the line are one: /uncuff works as before', async () => {
+  const from = cop.events.length;
+  cop.say(`/uncuff ${bob.id}`);
+  await bar(cop, from);
+  await until('bob free', () => !bob.data.metadata.cuffed);
+});
+
+await test('licences from the menu: give, then take away', async () => {
+  let from = await pick(cop, 'Police', 'Licences');
+  await until('the licences', () => cop.ui.kind === 'menu' && cop.ui.def.subtitle === 'Bob Dale');
+  const row = cop.ui.def.items.find(i => i.label === 'driving');
+  same(row.right, 'Give', 'driving before');
+  await cop.choose('driving');
+  await cop.told(/Bob Dale now has a licence: driving/, from);
+  from = await pick(cop, 'Police', 'Licences');
+  await until('the licences', () => cop.ui.kind === 'menu' && cop.ui.def.subtitle === 'Bob Dale');
+  same(cop.ui.def.items.find(i => i.label === 'driving').right, 'Take away', 'driving after');
+  await cop.choose('driving');
+  await cop.told(/Bob Dale no longer has a licence: driving/, from);
+});
+
+await test('ambulance: revive the nearest who is down, treat the nearest', async () => {
+  for (const p of [bob, ann]) p.move([100, 1 + p.at[0], 10]);
+  await duty(doc, 'ambulance', 0);
+  await s.run(`giveitem ${doc.id} medkit 2`, /medkit/i);
+  const def = await menu(doc, 'Ambulance');
+  same(labels(def), ['Revive', 'Treat wounds', 'Put into the vehicle', 'Take out of the vehicle', 'Give a bill'], 'lines');
+  await doc.shut();
+  let from = await pick(doc, 'Ambulance', 'Revive');
+  await doc.told(/Nobody is down next to you/, from);
+  ann.order({ do: 'died', weapon: '362c337e' });
+  await until('ann down', () => ann.data.metadata.isDead);
+  from = await pick(doc, 'Ambulance', 'Revive');
+  await bar(doc, from);
+  await doc.told(/Ann Dale is back on their feet/, from);
+  await until('ann up', () => !ann.data.metadata.isDead);
+  from = await pick(doc, 'Ambulance', 'Treat wounds');
+  await bar(doc, from);
+  await doc.told(/Bob Dale feels better/, from);
+});
+
+await test('another resource\'s line, and a bill for the nearest without choosing anyone', async () => {
+  for (const p of [bob, ann]) p.move([200, 1 + (p === ann ? 2 : 0), 10]);
+  await sleep(200);
+  await duty(mia, 'mechanic', 1);
+  const def = await menu(mia, 'Mechanic');
+  same(labels(def), ['Wave', 'Give a bill'], 'lines');
+  await mia.choose('Wave');
+  await s.line(/t_wave: Mia Dale to Bob Dale/);
+  await pick(mia, 'Mechanic', 'Give a bill');
+  const form = await until('the form', () => mia.ui.kind === 'dialog' && mia.ui);
+  same(form.def.fields.map(f => f.name), ['amount', 'what'], 'fields');
+  bob.ui = {};
+  await mia.fill({ amount: 250, what: 'Tyres' });
+  await until('the bill', () => bob.ui.kind === 'menu' && /^Bill: /.test(bob.ui.def.title));
+  await bob.choose('Refuse');
+});
+
+await test('taxi: the calls, from the menu', async () => {
+  await duty(tom, 'taxi', 0);
+  const def = await menu(tom, 'Taxi');
+  same(labels(def), ['Calls and fares', 'Give a bill'], 'lines');
+  await tom.choose('Calls and fares');
+  await until('the calls', () => tom.ui.kind === 'menu' && tom.ui.def.title === 'Fares');
+  await tom.shut();
+});
+
+await test('no script error', async () => {
+  await s.line(/t_bad.*(label|jobs)/);
+  const errors = s.errors().filter(l => !/t_bad/.test(l));
+  if (errors.length) throw new Error(errors.join('\n      '));
+  if (s.lines.some(l => /t_bad ran/.test(l))) throw new Error('a line without a label');
+});
+
+await s.remove();
+finish();

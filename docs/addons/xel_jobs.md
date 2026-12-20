@@ -7,6 +7,10 @@ Commands go by the `type` of a job (`law`, `medical`) in
 [`config/jobs.luau`](../xel_core/configuration/jobs.md), not by its name. A second police force with
 `type = "law"` has them too. Apart from `/duty` and `/call911`, all of them need the person to be **on duty**.
 
+The same work is in the [job menu](../xel_core/jobmenu.md) (F5): handcuff, search, fine, licences, put in and take out
+for the police; revive, treat, put in and take out for the ambulance. It acts on the nearest person and runs the same
+checks as the commands. Its words are the `menu...` lines of `Config.text`.
+
 ## Commands
 
 `<player>` is a number, an identifier or the start of a first name: see

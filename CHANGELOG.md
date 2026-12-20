@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A job menu on **F5** (`keys.jobmenu`, `pad.jobmenu` for a controller): the actions of one's job without commands or player
+  numbers, for whoever is on duty in a job that has some. An action done to someone is done to the nearest player; with nobody
+  close enough, nothing happens. The police can handcuff, search, fine, give licences and put people in or out of a vehicle;
+  the ambulance can revive, treat and do the same with vehicles; taxis have their calls; every job of `xel_bills` gives
+  bills. The menu runs the same checks as the commands. Other resources add their own lines with `XEL.registerJobAction`.
+
 - `/tpcoords`: staff go to coordinates. With X and Y alone the game finds the ground there; with Z too, they go to that height.
   It takes what `/coords` says as it is. Also in `/admin`, **Me**.
 - Players choose which blips they see: the new **Map** tab of `/ui`, or `/blips`. Every kind of place on this server has a switch, and the
