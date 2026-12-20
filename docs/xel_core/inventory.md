@@ -83,7 +83,7 @@ With [`xel_bag`](../addons/xel_bag.md), players can take one off somebody.
 | Containers | [`player:openStash`](server/player.md#openstash) |
 
 These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial`,
-`plate` and `purity` (a number, in percent). The others never leave the server: a mark you put on an item is yours alone to read.
+`plate`, `purity` (a number, in percent) and `effects` (words). The others never leave the server: a mark you put on an item is yours alone to read.
 
 ## Stashes
 

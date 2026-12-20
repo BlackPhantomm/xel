@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `xel_grow` makes coke, meth and pills. A chemistry bench or a camping stove cooks a recipe out of what a chemist
+  (`lab_supplier`) sells, in steps that come due on the server's clock: the batch shows a sign, and the right line keeps it
+  pure; a wrong one or a step let go costs purity. A mixer stirs an additive into any product (weed too): each additive
+  turns some effects into others, then adds its own. Effects and purity are kept with the item (`mix`, `effects`,
+  `purity`): identical products stack, and the buyer pays for both. Recipes, effects, additives and prices are all in the
+  config. The inventory shows a product's effects.
 - New resource `xel_grow`: cannabis grown as real objects in the world. A seed and a pot from the pockets put a plant in
   front of the player; it needs water and feed, grows on the server's clock (also with nobody near, and through restarts),
   shows its stage with another model of the game, and is harvested ripe for buds with a purity. A drying table, put down the

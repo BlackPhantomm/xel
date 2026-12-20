@@ -160,14 +160,14 @@ await test('a drying table: buds laid out, weed of the same purity, the buyer pa
   await bar(bob, from);
   await bob.told(new RegExp(`You take ${count * 2} × Weed`), from);
   same(await items(bob, 'weed'), `${count * 2}@${purity}`, 'weed');
-  // The buyer: 30 for one at 100 %, 30 % of it at 0 %, a little less for each one sold.
+  // The buyer: 30 for one at 100 %, a tenth more for its own effect (mellow), 30 % of it at 0 %, a little less for each one sold.
   await s.run(`t_place grow_buyer docks 200 0`, /t_place: true/);
   bob.move([200, 0, 10]);
   await usePlace(bob, 'grow_buyer');
   const ui = await until('the buyer', () => bob.ui.kind === 'menu' && bob.ui);
-  const each = 30 * (30 + 70 * purity / 100) / 100;
+  const base = 30 * 1.1, share = (30 + 70 * purity / 100) / 100;
   let expect = 0;
-  for (let i = 0; i < count * 2; i++) expect += each * Math.max(50, 100 - i) / 100;
+  for (let i = 0; i < count * 2; i++) expect += base * share * Math.max(50, 100 - i) / 100;
   same(ui.def.items[0].right, '$' + Math.floor(expect + 0.001).toLocaleString('en-US'), 'the offer');
   const before = bob.data.money.dirty;
   await bob.choose('Sell everything');
