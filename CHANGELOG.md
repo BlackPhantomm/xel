@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The SDK asks the core straight through FasterMP's calls between resources (`provide`/`call`, build 196 and later)
+  instead of an event and a reply event. A call the core can answer at once (most of them, for a connected player)
+  returns on the same line, without sleeping; one that waits for the database or a player's game answers by event as
+  before. `XEL.*` is unchanged for scripts: same answers, same reasons, same errors. The events stay for an older
+  FasterMP or core, for more than 8 calls inside each other, and for an answer too big for a call, which the core sends
+  again by event rather than run the method twice. The player object already has the new values when a call returns, and
+  `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
+  the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
+  resources to take it.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
