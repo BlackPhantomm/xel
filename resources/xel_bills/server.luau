@@ -409,12 +409,12 @@ for job in Config.jobs do
 	table.insert(billing, job)
 end
 table.sort(billing)
-XEL.registerJobAction("bill", {
+XEL.registerAction("bill", {
 	label = function() return say("menuBill") end,
 	description = function() return say("helpBill") end,
 	icon = "paper",
 	jobs = billing,
-	target = true,
+	target = "player",
 	reach = Config.reach,
 	order = 90,
 }, write_bill)
