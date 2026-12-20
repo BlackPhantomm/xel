@@ -4,6 +4,8 @@
 
 - Players choose which blips they see: the new **Map** tab of `/ui`, or `/blips`. Every kind of place on this server has a switch, and the
   map follows while they choose. It is kept for them. Other resources can put their own blips there (`blipKinds`).
+- With the new resource `xel_landmarks`, the game's shops, petrol stations and the like are on the map, without its missions and
+  houses. Petrol stations, car customs, stores, gun shops and car dealers show from the start, seven more kinds wait in the menu.
 
 ## 1.0.0 - 2026-12-20
 

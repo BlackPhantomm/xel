@@ -142,6 +142,7 @@ coming from FiveM get wrong.
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
+| [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
@@ -178,6 +179,8 @@ XEL is under the [LGPL-3.0-or-later](LICENSE). Scripts built on it may have any 
   none of its code. Only the test player in `tests/client` links its network library, and is GPL-3.0-or-later for that
   reason.
 - The hashes of vehicles and people come from [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT).
+- The positions of `xel_landmarks` come from a map its community fills in (CC BY 4.0), by way of Kerosene, whose
+  [file](https://github.com/ACDevkit/Kerosene/blob/main/data/locations.txt) names its authors.
 - The names of the clothes come from the community hash database of [NotHGM](https://github.com/NotHGM) (MIT).
 - The interface uses the fonts [Figtree](https://github.com/erikdkennedy/figtree),
   [Bungee](https://github.com/djrrb/Bungee) and [Barlow Condensed](https://github.com/jpt/barlow), under the SIL Open Font
