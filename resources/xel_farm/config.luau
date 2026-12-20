@@ -7,6 +7,7 @@ Config = {
 	maxSpeed = 70, -- metres a second, 70 is 250 km/h. Who got somewhere faster isn't paid for what they do there
 	maxPay = 5000, -- the most one action may pay, whatever a job says
 	crewWait = 180, -- seconds a crew waits for its people before it is dissolved
+	crewCall = 30, -- metres: who is this close to someone who starts a crew is told how to join it
 	carStays = 6, -- seconds the work vehicle stays once the round is over
 }
 

@@ -295,6 +295,7 @@ function Rounds.leave(player, word: string?)
 	round.carShown = nil -- the others' maps are told again; theirs is cleared with the state
 	tell(round, "leftCrew", { name = player.fullname }, "warning")
 	show(round)
+	Desk.crewChanged(round)
 end
 
 -- A job was changed, switched off or deleted.

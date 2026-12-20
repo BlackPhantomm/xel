@@ -353,7 +353,7 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   ann.move(START); bob.move(START); await sleep(200);
   const before = [cash(ann), cash(bob)];
   await use(bob, 'Haul'); await bob.choose('^Start with others');
-  await ann.told(/Bob Dale is looking for people/);
+  await ann.told(/Bob Dale is starting a crew for Haul: to join, press E at Haul and choose Join Bob Dale/);
   await use(ann, 'Haul'); await ann.choose('^Join Bob Dale');
   await bob.told(/Ann Dale joins/);
   await sleep(300);
@@ -391,6 +391,40 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   const society = Number((await s.run('t_society taxi', /t_society: (\d+)/))[1]);
   if (society < 7 + 12 || society > 7 + 14) throw new Error('the company has ' + society);
   await until('the vehicle to be gone', () => !bob.objects.has(car.id), 4000);
+  await s.run(`farm off ${id}`, /is off/);
+});
+
+await test('a crew, as the one called sees it: told what to do, the line in a menu open before, the round and the pay', async () => {
+  const id = await make({ label: 'Pair', crew: 3, loops: 1, steps: [{ kind: 'do', seconds: 1, pay: 40, spots: [[7, 0, 10]] }] });
+  ann.move(START); bob.move(START); await sleep(200);
+  // Bob opened the place's menu first: there was no crew to join then.
+  await use(bob, 'Pair');
+  const first = await until("bob's menu", () => bob.ui.kind === 'menu' && bob.ui.def.title === 'Pair' && bob.ui);
+  if (first.def.items.some(i => /^Join/.test(i.label))) throw new Error('a crew before there is one');
+  const from = bob.events.length;
+  await use(ann, 'Pair'); await ann.choose('^Start with others');
+  await bob.told(/^Ann Dale is starting a crew for Pair: to join, press E at Pair and choose Join Ann Dale\. 3:00 left\.$/, from);
+  // His menu is shown again as it is now, the line to join first.
+  const ui = await until('the line to join', () => bob.ui.kind === 'menu' && bob.ui.def.items[0]?.label === 'Join Ann Dale' && bob.ui);
+  same([ui.def.items[0].right, ui.def.items[0].disabled ?? false], ['1 of 3', false], 'the line');
+  if (!/^In it: Ann Dale\. Open for 3:00 more$/.test(ui.def.items[0].description)) throw new Error(ui.def.items[0].description);
+  await bob.choose('^Join Ann Dale');
+  await bob.told(/You are in Ann Dale's crew for Pair\. Stay near: you go when Ann Dale says so/);
+  await ann.told(/Bob Dale joins the crew \(2 of 3\)/);
+  const lobby = await until('the crew as Ann sees it', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Bob Dale') && ann.ui);
+  same([lobby.def.title, lobby.def.items[0].label, lobby.def.items[0].right], ['Your crew: Pair', "Let's go", '2 of 3'], 'the crew');
+  if (!/^The others press E here and choose Join Ann Dale\. 3:00 left/.test(lobby.def.subtitle)) throw new Error(lobby.def.subtitle);
+  // While they wait, /work says what for.
+  bob.ui = {}; bob.say('/work');
+  const shown = await until('/work', () => bob.ui.kind === 'menu' && bob.ui);
+  same(shown.def.subtitle, "Waiting for Ann Dale to say Let's go", '/work');
+  bob.ui = {}; bob.emit('xel:ui:result', shown.id, false);
+  const before = [cash(ann), cash(bob)];
+  await ann.choose("^Let's go");
+  await until('the round for both', () => state(ann)?.spots && state(bob)?.spots);
+  await work(bob, [7, 0, 10]);
+  await until('the pay, shared', () => cash(ann) === before[0] + 20 && cash(bob) === before[1] + 20);
+  await until('the end', () => !state(ann) && !state(bob));
   await s.run(`farm off ${id}`, /is off/);
 });
 

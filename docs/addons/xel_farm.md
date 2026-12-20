@@ -30,8 +30,10 @@ you through everything that has no point yet, one after the other: press where i
 At a job's place they read what it is, what it pays and their level, and choose:
 
 - **Start**: alone.
-- **Start with others**: people within 15 metres are told; they come to the place and **Join**. The one who started says
-  **Let's go**. A crew shares the work and every pay, in equal parts.
+- **Start with others**: people within `crewCall` metres who may do the job are told how to join: press the key at the
+  job's place and choose **Join** and the name. The line to join comes first in the place's menu, says who is in and
+  how long it stays open, and shows in a menu that was open already. The one who started sees who joined and the time
+  left, and says **Let's go**. A crew shares the work and every pay, in equal parts.
 - **Buy**: what the job sells at its start, such as a pickaxe.
 
 Then the HUD shows the work in hand under the money: the job, what to do now, how much of it is done, and the time left.
@@ -170,7 +172,8 @@ resource's own database (`data/db/xel_farm.db`, the table `farm_jobs`: one row a
 | `vehicleReach` | number | `12` | Metres from the work vehicle to load it or unload it |
 | `maxSpeed` | number | `70` | Metres a second, 250 km/h. Someone who got somewhere faster gets nothing for what they do there |
 | `maxPay` | number | `5000` | The most one action pays, whatever a job says. Sales are what the job's prices say |
-| `crewWait` | number | `180` | Seconds a crew waits for its people |
+| `crewWait` | number | `180` | Seconds a crew waits for its people. Each one who joins gives it as long again |
+| `crewCall` | number | `30` | Metres: who is this close to someone who starts a crew, and may join it, is told how |
 | `carStays` | number | `6` | Seconds the vehicle stays after the round |
 | `Config.mapTypes` | list | banks, shops... | The types of place a step may use with **Also the places of the map** |
 | `Config.items` | table | | The items of the templates, with their weight |

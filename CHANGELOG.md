@@ -14,6 +14,11 @@
   map follows while they choose. It is kept for them. Other resources can put their own blips there (`blipKinds`).
 - With the new resource `xel_landmarks`, the game's shops, petrol stations and the like are on the map, without its missions and
   houses. Petrol stations, car customs, stores, gun shops and car dealers show from the start, seven more kinds wait in the menu.
+- `xel_farm`: starting a round together says what to do. Those near the one who starts (`crewCall`, 30 metres) who may do the
+  job are told to press the key at the job's place and choose **Join** with the name, and for how long. That line comes first
+  in the place's menu, with who is in and the time left, also in a menu that was open already, which before never showed
+  it. The one who started sees how many joined and the time left; `/work` tells the others what they wait for. Someone who
+  comes in a vehicle is told to get out, not that they can't.
 
 ## 1.0.0 - 2026-12-20
 
