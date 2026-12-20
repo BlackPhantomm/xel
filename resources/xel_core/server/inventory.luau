@@ -193,7 +193,7 @@ local function for_page(metadata)
 				shown_keys[name] = true
 			end
 		end
-		for _, name in { "name", "dob", "citizenid", "serial", "plate" } do
+		for _, name in { "name", "dob", "citizenid", "serial", "plate", "purity" } do
 			shown_keys[name] = true
 		end
 	end

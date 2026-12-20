@@ -82,8 +82,8 @@ With [`xel_bag`](../addons/xel_bag.md), players can take one off somebody.
 | New items | [`XEL.registerItem`](server/functions.md#registeritem), [`XEL.registerUsableItem`](server/functions.md#registerusableitem) |
 | Containers | [`player:openStash`](server/player.md#openstash) |
 
-These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial` and
-`plate`. The others never leave the server: a mark you put on an item is yours alone to read.
+These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial`,
+`plate` and `purity` (a number, in percent). The others never leave the server: a mark you put on an item is yours alone to read.
 
 ## Stashes
 
