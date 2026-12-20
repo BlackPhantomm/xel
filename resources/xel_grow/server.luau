@@ -57,7 +57,7 @@ local last_id = 0
 local loaded = false
 
 local SAVED = { "id", "kind", "type", "owner", "x", "y", "z", "h", "zone", "born", "at", "growth", "water", "feed", "health",
-	"care", "total", "ripeAt", "dead", "batch", "claim", "pending" }
+	"care", "total", "ripeAt", "dead", "batch", "claim", "pending", "saved" }
 
 -- Waits. Whether it was written.
 local function write(sql: string, values): boolean
@@ -73,6 +73,7 @@ local function write(sql: string, values): boolean
 end
 
 local function save(t): boolean
+	t.saved = os.time()
 	local row = {}
 	for _, key in SAVED do
 		row[key] = t[key]
@@ -352,6 +353,21 @@ XEL.thread(function()
 		if ok and type(t) == "table" and id and (Config.plants[t.type] or Config.stations[t.type]) then
 			t.id = id
 			last_id = math.max(last_id, id)
+			-- The time the server was off doesn't count: nothing grew, dried out or cooked meanwhile.
+			local off = math.max(0, now - (tonumber(t.saved) or now))
+			if t.at then
+				t.at = math.min(now, t.at + off)
+			end
+			if t.ripeAt then
+				t.ripeAt += off
+			end
+			if type(t.batch) == "table" then
+				for _, key in { "start", "ready" } do
+					if tonumber(t.batch[key]) then
+						t.batch[key] += off
+					end
+				end
+			end
 			advance(t, now)
 			things[id] = t
 		else
@@ -1014,6 +1030,24 @@ end)
 
 on("player_left", function(source)
 	offered[source] = nil
+end)
+
+-- The last state of each, as the platform asks: sent now, written after the stop.
+on("resource_stopping", function()
+	if not loaded then
+		return
+	end
+	local now = os.time()
+	for _, t in things do
+		advance(t, now)
+		t.saved = now
+		local row = {}
+		for _, key in SAVED do
+			row[key] = t[key]
+		end
+		db.run("INSERT INTO xel_grow(id, kind, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, data = excluded.data",
+			{ t.id, t.kind, json.encode(row) }, function() end)
+	end
 end)
 
 ---------------------------------------------------------------------------

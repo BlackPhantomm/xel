@@ -283,6 +283,24 @@ await test('a crash: plants come back where they were; a harvest marked but not 
   same(now.map(t => [t.x, t.y]), before.filter(t => t.id !== mineRows[0].id).map(t => [t.x, t.y]), 'where they are');
 });
 
+await test('the time the server is off doesn\'t count: nothing grows or dries out meanwhile', async () => {
+  const cal = await play(s, 'cal', [600, 0, 10]);
+  await plantAt(cal, [600, 0, 10]);
+  let t = (await mine(cal)).find(x => x.x === 600);
+  await give(cal, 'grow_water');
+  const from = cal.events.length;
+  await press(cal, t); await cal.choose('Water it'); await bar(cal, from);
+  const before = (await mine(cal)).find(x => x.x === 600);
+  await s.run('stop xel_grow', /xel_grow.*stopped/i);
+  await s.crash();
+  await sleep(5000);
+  await s.start(); await s.line(/XEL .* ready/);
+  await until('xel_grow', async () => (await mine(cal)).some(x => x.x === 600), 8000);
+  t = (await mine(cal)).find(x => x.x === 600);
+  // Five seconds off would have grown it most of the way, and dried it out.
+  if (t.growth > before.growth + 0.3 || t.water < before.water - 30) throw new Error(`before ${before.growth} ${before.water}, after ${t.growth} ${t.water}`);
+});
+
 await test('Config.interaction = "menus": no prompt of the game on the objects, XEL\'s instead', async () => {
   const m = await boot({ ...options, config: 'Config.interaction = "menus"\n' });
   try {
