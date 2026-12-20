@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `/car`: staff have as many vehicles as they ask for, beside their own one: the one before stays, and a vehicle of theirs
+  that somebody sits in no longer stops it ("You already have a vehicle out"). The game's server allows 16 things for one
+  player. A player still takes out one vehicle of theirs at a time.
 - `xel_bills`: a car dealer's bill goes up to $1,000,000 (`Config.jobs.cardealer.max`), not $20,000: the price of a car
   fits. **A server that kept its own `config.luau` of `xel_bills` must raise it there.**
 - Handcuffs and ropes hold someone still, the way `/freeze` does: no walking, running, jumping, getting into a vehicle or

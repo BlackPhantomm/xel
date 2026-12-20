@@ -416,7 +416,9 @@ end
 local loose = {}
 
 -- Waits. Any vehicle of the game, for someone of the staff: no papers, gone when they
--- leave or ask for another.
+-- leave or /dv. Staff may have as many as they ask for, beside their own vehicle: a plain
+-- car of the platform, not one handed over (handoff), which would take the empty ones
+-- before it. The platform stops at 16 things for each player: then "no_space".
 function Vehicles.spawn(source: number, model: any)
 	local s = Core.sessions[source]
 	local hash, label = good_model(model)
@@ -426,30 +428,9 @@ function Vehicles.spawn(source: number, model: any)
 	if not s or not s.character then
 		return nil, "offline"
 	end
-	-- The platform keeps one such car for each player, and takes the empty one before it.
-	local before
-	for _, v in known do
-		if v.holder == s.character.citizenid then
-			if occupied(v) then
-				return nil, "too_many_out"
-			end
-			before = v
-		end
-	end
-	if before then
-		remember_looks(before)
-	end
-	local object = spawn_car(source, hash, { handoff = true })
+	local object = spawn_car(source, hash)
 	if not object then
 		return nil, "no_space"
-	end
-	if before then
-		bring_in(before, "stored", 0)
-	end
-	for other, l in loose do
-		if l.source == source then
-			loose[other] = nil
-		end
 	end
 	local p = player(source)
 	loose[object] = { source = source, position = p and Core.point(p.pos) }
