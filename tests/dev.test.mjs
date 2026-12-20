@@ -1,8 +1,8 @@
 // The dev menu: who may open it, tests that scripts offer, errors, scripts turned from in the game, and a character put back
 // exactly as it was. `node tests/dev.test.mjs [part of a name]`
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Server, test, finish, until, sleep } from './harness.mjs';
+import { Server, test, finish, until, sleep, root } from './harness.mjs';
 
 const s = new Server({ ours: ['xel_core', 'xel_emotes', 'xel_bag', 'xel_dev', 'xel_dev_list', 'xel_dev_tests'], config: 'Config.debug = true' });
 const script = (name, code, more = '') => { const dir = join(s.dir, 'resources', name); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'resource.toml'), `description = "x"\nversion = "1.0.0"\nserver_scripts = ["server.luau"]\n${more}`); writeFileSync(join(dir, 'server.luau'), code); };
@@ -80,6 +80,22 @@ await test('scripts: all that run are listed; a new one started, a broken one sa
   await told(ann, /xel_bag is stopped/, () => ann.choose('^Stop$')); ui = await menu(ann, 'xel_bag'); if (!rows(ui).includes('Start')) throw new Error(rows(ui).join(', '));
   await told(ann, /xel_bag runs/, () => ann.choose('^Start$')); await menu(ann, 'xel_bag'); await ann.shut();
   if (s.lines.some(l => /xel_core .*stopped/.test(l))) throw new Error('the core was stopped');
+});
+
+// A word missing from Config.text shows as its key on the line, as "fillWheel" did in My character.
+await test('every line of the menu has its words, in both languages', async () => {
+  const dir = join(root, 'resources/xel_dev');
+  const code = readdirSync(dir).filter(f => f.endsWith('.luau') && f !== 'config.luau' && f !== 'xel.luau').map(f => readFileSync(join(dir, f), 'utf8')).join('\n');
+  const keys = new Set([...code.matchAll(/\bsay\("(\w+)"/g)].map(m => m[1]));
+  const config = readFileSync(join(dir, 'config.luau'), 'utf8');
+  for (const lang of ['en', 'fr']) {
+    const block = config.match(new RegExp(`\\n\\t${lang} = \\{([\\s\\S]*?)\\n\\t\\},`))?.[1] ?? '';
+    const missing = [...keys].filter(k => !new RegExp(`(^|[\\s{,])${k} = `).test(block));
+    if (missing.length) throw new Error(`${lang}: ${missing.join(', ')}`);
+  }
+  await open(ann); await ann.choose('^My character$'); const ui = await menu(ann, 'My character');
+  const raw = rows(ui).filter(l => /^[a-z]+[A-Z]\w*$/.test(l)); await ann.shut();
+  if (raw.length) throw new Error('lines without words: ' + raw.join(', '));
 });
 
 await test('remembered and put back: pockets, bag, money, work, hunger, and nothing there twice', async () => {

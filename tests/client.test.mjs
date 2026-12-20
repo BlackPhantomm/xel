@@ -31,6 +31,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'landmarks_cases.luau', 'xel_landmarks'], ['NEWER = true', 'landmarks_cases.luau', 'xel_landmarks'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],
+  ['', 'emotes_cases.luau', 'xel_emotes'], ['OLD = true', 'emotes_cases.luau', 'xel_emotes'],
   ['TARGET = true', 'interaction_cases.luau', 'xel_core'], ['TARGET = true MENUS = true', 'interaction_cases.luau', 'xel_core'],
   ['', 'interaction_cases.luau', 'xel_core'],
 ]) {

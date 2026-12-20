@@ -200,6 +200,20 @@ for (const m of icons.slice(0, icons.indexOf('\n};')).matchAll(/^  (\w+): '/gm))
   if (!text['docs/xel_core/interface.md'].includes('`' + m[1] + '`')) problem(`the icon ${m[1]} isn't in docs/xel_core/interface.md`);
 }
 
+// Every `icon = "x"` in a script is a picture that exists: one of the core's (`icons.js`), one of the resource's own
+// (`ui/icons.js`), or a map icon (`blip_...`).
+{
+  const names = (source) => [...source.matchAll(/^ {2}(\w+): [\['"]/gm)].map(m => m[1]);
+  const core = new Set(names(icons));
+  for (const file of walk('resources', '.luau')) {
+    const own = file.split('/').slice(0, 2).join('/') + '/ui/icons.js';
+    const known = new Set([...core, ...(existsSync(join(root, own)) ? names(read(own)) : [])]);
+    for (const m of read(file).matchAll(/(?<![.\w])icon\s*=\s*"(\w+)"/g)) {
+      if (!known.has(m[1]) && !m[1].startsWith('blip_')) problem(`${file}: icon "${m[1]}" is not in resources/xel_core/ui/icons.js`);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- commands and types of place
 
 const scripts = walk('resources', '.luau').filter(f => !f.endsWith('/xel.luau')).map(f => [f, read(f)]);

@@ -11,6 +11,10 @@
   `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
   the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
   resources to take it.
+- `xel_emotes` no longer raises an error twice a second on a FasterMP without `anim.playing`: it checks the function is there, as it
+  does for `anim.play`. There the end of a gesture can't be seen, so it is told over at once, and the stop key still stops.
+- The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
+  none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
