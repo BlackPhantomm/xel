@@ -138,6 +138,11 @@ Config = {
 		wheel = false,
 	},
 
+	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
+	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of FasterMP that have it,
+	-- and the job menu below as well; elsewhere the job menu alone. "menus": the job menu, places and commands only.
+	interaction = "native",
+
 	-- jobmenu: the actions of one's job (cuff, treat, bill...), for those whose job has some. "" for none.
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
 	-- The same on a controller, or "" for none: a, b, x, y, up, down, left, right, lb, rb,
