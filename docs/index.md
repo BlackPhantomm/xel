@@ -51,6 +51,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_dev`](addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_casino`](addons/xel_casino.md) | A casino: chips, roulette, blackjack, slot machines and a wheel of fortune, on screens of their own |

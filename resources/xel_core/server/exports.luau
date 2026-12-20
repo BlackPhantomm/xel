@@ -67,6 +67,15 @@ provide("hasPermission", function(source, permission)
 	return p ~= nil and p ~= false and p:can(permission)
 end)
 
+-- The weapons by their names here, with the numbers the platform has for them.
+provide("weapons", function()
+	local out = {}
+	for name, w in Config.weaponHashes do
+		out[name] = w.hash
+	end
+	return out
+end)
+
 -- Their game has lost weapons the core didn't take: the wheel is filled from the pockets again.
 provide("fillWheel", function(source)
 	if type(source) == "number" then

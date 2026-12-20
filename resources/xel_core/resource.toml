@@ -37,6 +37,7 @@ server_scripts = [
     "server/interaction.luau",
     "server/sessions.luau",
     "server/life.luau",
+    "server/dev.luau",
     "server/rpc.luau",
     "server/commands.luau",
     "server/admin.luau",
