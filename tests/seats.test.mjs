@@ -94,6 +94,8 @@ await test('in, and out again', async () => {
   await refused(cop, `/putin ${bob.id}`, /in a vehicle already/);
   const mark = cop.events.length;
   await act(cop, `/takeout ${bob.id}`, /Bob Dale is out of the vehicle/);
+  // Their game is told who took them out, to stand a step from them.
+  if (bob.asked.findLast(e => e.name === 'xel_jobs:takeOut')?.args[2] !== cop.id) throw new Error('not told the officer: ' + JSON.stringify(bob.asked.at(-1)?.args));
   await sleep(1300);
   if (cop.notices(mark).some(t => /got out/.test(t))) throw new Error('taken for an escape');
 });
@@ -316,6 +318,17 @@ spots[9] = { x = 9, y = 0, z = 10 }
 XEL.player = { metadata = {} } listeners.playerUpdated() tick() assert(#moves == 2, "uncuffed")
 XEL.player = { metadata = { cuffed = true } }
 handlers["xel_jobs:escort"](11, 9) handlers["xel_jobs:escort"](0, nil) tick() assert(#moves == 2, "let go")
+-- Taken out by the officer (9), standing 5 m off on the far side of the car: set down a step from him, facing him.
+handlers["xel_jobs:escort"](0, nil)
+moves, faced, inside, works = {}, nil, true, true
+seat = { put = function() return true end, leave = function() inside = false return true end }
+spots[3], spots[9] = { x = 0, y = 5, z = 10 }, { x = 0, y = 0, z = 10 }
+handlers["xel_jobs:takeOut"](13, 12, 9)
+assert(#moves == 1 and moves[1][1] == 0 and moves[1][2] == 1 and moves[1][4] == true, "beside the officer: " .. #moves)
+assert(faced == 180, "facing him: " .. tostring(faced))
+-- Already within a step: left where they are. No officer said (an older server): nowhere.
+inside = true spots[3] = { x = 0, y = 1, z = 10 } handlers["xel_jobs:takeOut"](14, 12, 9) assert(#moves == 1, "moved, though close")
+inside = true spots[3] = { x = 0, y = 5, z = 10 } handlers["xel_jobs:takeOut"](15, 12) assert(#moves == 1, "moved, with no officer")
 skin = nil
 load_it()
 handlers["xel_jobs:escort"](12, 9) assert(sent[#sent][1] == 12 and sent[#sent][2] == "missing", "old game")
