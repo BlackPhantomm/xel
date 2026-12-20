@@ -67,11 +67,13 @@ await test('off duty: told to go on duty, and no menu', async () => {
 await test('on duty: the lines of the job and its grade, nobody else\'s', async () => {
   await duty(cop, 'police', 0);
   let def = await menu(cop, 'Police');
-  same(labels(def), ['Handcuff', 'Remove handcuffs', 'Search', 'Fine', 'Put into the vehicle', 'Take out of the vehicle', 'Give a bill'], 'grade 0');
+  same(labels(def), ['Handcuff', 'Remove handcuffs', 'Search', 'Fine', 'Put into the vehicle', 'Take out of the vehicle'], 'grade 0');
   await cop.shut();
   await duty(cop, 'police', 2);
   def = await menu(cop, 'Police');
   if (!labels(def).includes('Licences')) throw new Error('no licences at grade 2');
+  // Fine is the police's; bills by the police are written with /bill (xel_bills' menu = false).
+  if (labels(def).includes('Give a bill')) throw new Error('a bill line for the police');
   if (labels(def).some(l => /Revive|Wave|Calls/.test(l))) throw new Error('lines of other jobs: ' + labels(def));
   await cop.shut();
 });

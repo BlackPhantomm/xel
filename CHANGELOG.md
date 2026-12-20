@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The police's job menu has **Fine** and no longer **Give a bill** too. `xel_bills` takes `menu = false` on a job of its
+  `Config.jobs` to leave the line out of that job's menu; `/bill` still works for it. The other jobs keep the line.
 - Handcuffs and ropes hold someone still, the way `/freeze` does: no walking, running, jumping, getting into a vehicle or
   fighting; they can look around. It follows the saved `cuffed` mark, so it is back after a rejoin and ends with `/uncuff`.
   It and `/freeze` don't free each other. `/putin` and `/takeout` work as before.

@@ -32,7 +32,7 @@ decides.
 | Police (type `law`) | Handcuff, Remove handcuffs, Search, Fine (a form asks the amount and why), Licences (give or take away, one by one), Put into the vehicle, Take out of the vehicle | [`xel_jobs`](../addons/xel_jobs.md) |
 | Ambulance (type `medical`) | Revive (the nearest person who is down), Treat wounds, Put into the vehicle, Take out of the vehicle | [`xel_jobs`](../addons/xel_jobs.md) |
 | Taxi | Calls and fares, as `/fares` | [`xel_taxi`](../addons/xel_taxi.md) |
-| Every job of `xel_bills`' `Config.jobs` | Give a bill (a form asks the amount and what for) | [`xel_bills`](../addons/xel_bills.md) |
+| Every job of `xel_bills`' `Config.jobs`, but the police (`menu = false`) | Give a bill (a form asks the amount and what for) | [`xel_bills`](../addons/xel_bills.md) |
 
 Each runs the same function as its command, so `/cuff 12` and the menu refuse the same things.
 
