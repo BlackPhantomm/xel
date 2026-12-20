@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed: with `weapons.wheel`, a bat (or another `melee` weapon) in the hand could still fall to the ground when another weapon
+  came, such as one given with `giveitem`, and using it again then gave a second one while the first lay there. XEL now goes by
+  its own mark, not only by what the player's game says is in the hand: a melee weapon it gave is put back in the pockets
+  before anything else comes, comes back after only to bare hands, and used again while marked as out it is put away, never
+  given twice. The fishing rod is `melee` too: it fell at the player's feet when they joined, as the wheel was filled.
+
 - Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
   targeting, and as a line of the job menu (F5), which takes from the nearest one in reach who has a bag and can't stop it
   (hands up, tied, cuffed, down, or looking away). With `Config.interaction = "menus"` in `xel_core` the prompt of `xel_bag` is
