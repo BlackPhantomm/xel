@@ -67,7 +67,9 @@ local Defaults = {
 		hungerMinutes = 100,
 		thirstMinutes = 70,
 		deadly = true,
-		hurt = 10,
+		hurt = 5,
+		least = 30,
+		remind = 10,
 	},
 	death = {
 		enabled = true,

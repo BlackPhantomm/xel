@@ -961,19 +961,12 @@ net.on("xel:body:heal", function()
 	end
 end)
 
--- Hunger or thirst at zero: `percent` of their most health, gone. At nothing left, they are down.
-net.on("xel:body:hurt", function(percent)
-	if not has_health or Body.down then
-		return
+-- Hunger or thirst at zero: `percent` of their most health, gone, and never below `least` percent. Only a resource of
+-- another kind can read how much they have: xel_vitals does it. Without that resource nothing hurts.
+net.on("xel:body:hurt", function(percent, least)
+	if not Body.down and type(call) == "function" then
+		call("xel_vitals", "hurt", tonumber(percent) or 5, tonumber(least) or 0)
 	end
-	local ped = PlayerPedId()
-	local most = GetPedMaxHealth(ped)
-	local now = GetEntityHealth(ped)
-	if most <= 0 or now <= 0 then
-		return
-	end
-	local left = math.floor(now - most * math.clamp(tonumber(percent) or 10, 1, 100) / 100)
-	health.set(math.max(0, left))
 end)
 
 net.on("xel:body:kill", function()

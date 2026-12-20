@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: hunger or thirst at zero never hurt anyone, and made an error each minute in their game. It does now, with `xel_vitals`, and more
+  gently: `needs.hurt` is 5 percent each minute instead of 10, never below `needs.least` (30), and they are reminded every `needs.remind` minutes
+  (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**
+
 ## 1.0.1 - 2026-12-20
 
 - `xel_shops`: car dealers sell. A car dealer on duty, at the dealership or with **Sell a vehicle** in his job menu
