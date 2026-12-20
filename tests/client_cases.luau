@@ -1068,6 +1068,34 @@ case("health for the HUD: from the resource that can read it, a number from 0 to
 	eq(#HOST.page, n, "rubbish reached the page")
 end)
 
+case("the job menu's key: only the press is sent, and not over a menu, the map, or someone down", function()
+	local init = table.clone(INIT)
+	init.keys = table.clone(INIT.keys) init.keys.jobmenu = "f5"
+	init.pad = table.clone(INIT.pad) init.pad.jobmenu = "lb+left"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	local n = HOST.count("xel:jobmenu")
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 1, "pressed")
+	eq(#HOST.last("xel:jobmenu"), 0, "nothing but the press: no player, no line")
+	HOST.pad = "lb+left" HOST.frame() HOST.pad = nil
+	eq(HOST.count("xel:jobmenu"), n + 2, "on a controller")
+	HOST.map_open = true HOST.frame() HOST.press("f5") HOST.map_open = false HOST.frame()
+	eq(HOST.count("xel:jobmenu"), n + 2, "over the map")
+	HOST.server("xel:ui:menu", "jm", { title = "Police", items = { { label = "Handcuff" } } }) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 2, "over a menu")
+	HOST.server("xel:ui:close", "jm") HOST.wait(0.5)
+	HOST.server("xel:client:death", { visible = true, seconds = 5, fee = 500, canRespawn = true })
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 2, "while down")
+	HOST.server("xel:body:revive", { x = 1, y = 2, z = 3 }) HOST.server("xel:client:death", { visible = false }) HOST.wait(0.5)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 3, "up again")
+	HOST.server("xel:client:init", INIT) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 3, "no key set")
+end)
+
 case("the view stays still while the inventory is open", function()
 	local cam = { sets = 0, clears = 0, held = false }
 	camera = {

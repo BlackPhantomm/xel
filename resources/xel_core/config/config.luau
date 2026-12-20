@@ -134,9 +134,11 @@ Config = {
 		blockUnknown = false, -- also cancel weapons this server has no item for
 	},
 
-	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
+	-- jobmenu: the actions of one's job (cuff, treat, bill...), for those whose job has some. "" for none.
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
 	-- The same on a controller, or "" for none: a, b, x, y, up, down, left, right, lb, rb,
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
+	-- The job menu has none unless given one, such as jobmenu = "lb+left".
 	pad = { inventory = "rb+down", interact = "right" },
 
 	-- Places marked on the map, the nearest first: `max` of them. FasterMP takes 100 marks from each resource

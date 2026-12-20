@@ -335,4 +335,28 @@ await test('killed while a character is made: all of them or nothing', on({}, as
   }
 }));
 
+await test('the job menu: a game names neither the line nor who it is done to', on({ probe: `
+XEL.registerJobAction("t_tip", { label = "Tip", jobs = { "police" }, target = true, reach = 3 }, function(_, t) t:addMoney("cash", 100, "tip") end)
+register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", XEL.getPlayer(tonumber(w[1])):setDuty(true)) end) end)
+` }, async s => {
+  const ann = await play(s, 'ann', [0, 0, 10]), bob = await play(s, 'bob', [1, 0, 10]), eve = await play(s, 'eve', [50, 0, 10]);
+  const cash = () => [ann, bob, eve].map(p => p.data.money.cash);
+  const before = cash();
+  // No job: the key with words of its own, and the event between resources sent from a game.
+  eve.emit('xel:jobmenu', eve.id, 'zz_probe', 't_tip');
+  eve.emit('xel:jobAction', eve.id, 'zz_probe', 't_tip', eve.id);
+  await s.run(`setjob ${ann.id} police 0`, /police/i);
+  await s.run(`t_duty ${ann.id}`, /t_duty/);
+  ann.emit('xel:jobAction', ann.id, 'zz_probe', 't_tip', eve.id);
+  await sleep(800);
+  if (eve.ui.kind) throw new Error('a menu for eve');
+  same(cash(), before, 'cash after the lies');
+  // The officer's key, with eve's number beside it: the nearest gets it all the same.
+  ann.emit('xel:jobmenu', eve.id);
+  await ann.choose('Tip');
+  await until('bob tipped', () => bob.data.money.cash === before[1] + 100);
+  await sleep(300);
+  same(cash(), [before[0], before[1] + 100, before[2]], 'cash');
+}));
+
 finish();
