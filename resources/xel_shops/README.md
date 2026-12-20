@@ -16,6 +16,11 @@ A bought vehicle is stored in the garage the place names, else in the nearest `g
 without a `job`; the buyer is told which. With `dealership.handOver` it also stands at the dealership,
 ready to go. With no garage on the map, nothing is sold.
 
+A car dealer on duty (`cardealer`) sells there too, or with **Sell a vehicle** in his job menu (F5): to himself at the
+list price, or to the person nearest him with a bill at a price he sets between `minMargin` and `maxMargin` above it.
+When the buyer pays, the vehicle is theirs; the company gets the margin and its `share` of the list price, and the
+seller `sellerShare` percent of that. Refused or unpaid, nothing is made. More in `docs/addons/xel_shops.md`.
+
 ## Settings
 
 `config.luau`:
@@ -27,6 +32,7 @@ ready to go. With no garage on the map, nothing is sold.
 | `accounts` | `"cash"`, `"bank"` |
 | `maxCount` | Most of one item per purchase; `max` on an item overrides it |
 | `dealership.share`, `dealership.society` | Percent of each vehicle paid to that job's shared account. 0 turns it off |
+| `dealership.sale` | Sales by a car dealer: `grade`, `margins`, `minMargin`, `maxMargin`, `sellerShare`, `reach`, `wait`, `pause` |
 
 `vehicles.luau`: the vehicles, by category, with their price. The models come from
 [Kerosene](https://github.com/ACDevkit/Kerosene)'s list (MIT licence).
@@ -37,4 +43,4 @@ An item with `licence = "weapon"` is sold only to a character whose metadata has
 `licences = { weapon = true }`. The police give and take licences with `/licence` (`xel_jobs`). Another
 script can do it with `player:setMeta("licences", {...})`.
 
-No commands.
+No commands. The job menu of the car dealer has **Sell a vehicle**.

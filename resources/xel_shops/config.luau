@@ -16,6 +16,19 @@ Config = {
 		-- a `vehiclespawn` place with the dealership's name, else in front of them. Its papers name a
 		-- garage all the same: the dealership's `garage` setting, else the nearest. false: it is stored there.
 		handOver = true,
+		-- A car dealer on duty sells to the person nearest him with a bill, at a price he sets. The buyer
+		-- pays it all; the company gets what is above the price of vehicles.luau, plus `share` of that
+		-- price; the seller gets `sellerShare` of what the company got. To himself, he sells at the list price.
+		sale = {
+			grade = 0, -- the lowest grade of the company that sells
+			margins = { 0, 10, 20, 30 }, -- percent above the price of the list: the rows of the menu
+			minMargin = 0, -- percent: the lowest price he may ask. Never below the list price
+			maxMargin = 100, -- percent: the highest. 100: twice the list price
+			sellerShare = 20, -- percent of what the company gets, for the seller (0: none)
+			reach = 4, -- metres between the seller and the buyer
+			wait = 60, -- seconds the buyer has to answer. No answer is a no
+			pause = 5, -- seconds between two bills of the same seller
+		},
 	},
 }
 
@@ -93,6 +106,40 @@ Config.text = {
 		boughtHere = "The {label} is yours. Its garage: {garage}. Store it there or at any other.",
 		boughtVehicle = "The {label} is yours. It is stored at: {garage}",
 		noGarage = "There is no garage to deliver to yet. Tell the staff.",
+		-- Sales by a car dealer.
+		sell = "Sell a vehicle",
+		sellHelp = "The vehicles of the dealership you stand at, for you or for the person nearest you",
+		sellTitle = "Sell the {label}",
+		forMe = "For me",
+		forMeHelp = "You pay the list price: {price}",
+		forThem = "For {name}",
+		forThemHelp = "A bill at the price you set. The vehicle is theirs once they pay it",
+		forSomeone = "For someone",
+		nobodyNear = "Nobody is near you",
+		priceTitle = "Price of the {label}",
+		priceBase = "List price {price}. From {low} to {high}",
+		basePrice = "List price",
+		margin = "+{margin}%",
+		otherMargin = "Another margin (%)",
+		otherPrice = "Another price",
+		marginField = "Margin, in percent",
+		priceField = "Price",
+		billTitle = "Bill: {price}",
+		billFrom = "{label}. {name}, {company}",
+		refuse = "Refuse",
+		asked = "{name} has your bill in front of them.",
+		refused = "{name} refuses the bill.",
+		youRefused = "You refused the bill.",
+		saleOff = "The sale is off.",
+		notPaid = "{name} couldn't pay.",
+		sold = "{name} paid {price} for the {label}. For the company: {part}.",
+		earned = "Your share of the sale: {amount}",
+		notSeller = "You can't sell for the dealership now.",
+		notAtDealership = "Go to a dealership first.",
+		tooFar = "{name} is too far away.",
+		busy = "{name} has another bill in front of them.",
+		saleReason = "Sale: {label} to {name}",
+		sellerReason = "Share of a sale: {label}",
 		-- Names of what is in Config.stock and vehicles.luau, and of the licences.
 		stock = { general = "General store", hardware = "Hardware store", clinic = "Clinic supplies", guns = "Gun shop" },
 		categories = {
@@ -143,6 +190,39 @@ Config.text = {
 		boughtHere = "Le véhicule {label} est à vous. Son garage : {garage}. Rangez-le là ou dans un autre.",
 		boughtVehicle = "Le véhicule {label} est à vous. Il est rangé ici : {garage}",
 		noGarage = "Aucun garage où livrer pour l'instant. Prévenez l'équipe.",
+		sell = "Vendre un véhicule",
+		sellHelp = "Les véhicules de la concession où vous êtes, pour vous ou pour la personne la plus proche",
+		sellTitle = "Vendre : {label}",
+		forMe = "Pour moi",
+		forMeHelp = "Vous payez le prix catalogue : {price}",
+		forThem = "Pour {name}",
+		forThemHelp = "Une facture au prix que vous fixez. Le véhicule est à elle une fois payé",
+		forSomeone = "Pour quelqu'un",
+		nobodyNear = "Il n'y a personne près de vous",
+		priceTitle = "Prix : {label}",
+		priceBase = "Prix catalogue {price}. De {low} à {high}",
+		basePrice = "Prix catalogue",
+		margin = "+{margin} %",
+		otherMargin = "Une autre marge (%)",
+		otherPrice = "Un autre prix",
+		marginField = "Marge, en pour cent",
+		priceField = "Prix",
+		billTitle = "Facture : {price}",
+		billFrom = "{label}. {name}, {company}",
+		refuse = "Refuser",
+		asked = "{name} a votre facture sous les yeux.",
+		refused = "{name} refuse la facture.",
+		youRefused = "Vous avez refusé la facture.",
+		saleOff = "La vente est annulée.",
+		notPaid = "{name} n'a pas pu payer.",
+		sold = "{name} a payé {price} pour : {label}. Pour l'entreprise : {part}.",
+		earned = "Votre part de la vente : {amount}",
+		notSeller = "Vous ne pouvez pas vendre pour la concession maintenant.",
+		notAtDealership = "Allez d'abord à une concession.",
+		tooFar = "{name} est trop loin.",
+		busy = "{name} a déjà une autre facture sous les yeux.",
+		saleReason = "Vente : {label} à {name}",
+		sellerReason = "Part d'une vente : {label}",
 		stock = { general = "Épicerie", hardware = "Quincaillerie", clinic = "Fournitures médicales", guns = "Armurerie" },
 		categories = {
 			sedans = "Coupés et berlines",

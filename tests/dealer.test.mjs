@@ -1,0 +1,202 @@
+// Sales by a car dealer (xel_shops): to the nearest person by a bill at a price he sets, or to himself at the
+// list price; and the ways round it. `node tests/dealer.test.mjs [part of a name]`
+import { test, finish, until, sleep } from './harness.mjs';
+import { boot, play, usePlace } from './cars.mjs';
+
+const s = await boot({
+  ours: ['xel_core', 'xel_garage', 'xel_shops'],
+  settings: { xel_shops: t => t + '\nConfig.dealership.sale.wait, Config.dealership.sale.pause, Config.pause = 3, 0, 0\n' },
+  probe: `
+go("t_place", function(w) return XEL.addPlace({ type = w[1], name = w[2], x = tonumber(w[3]), y = tonumber(w[4]), z = 10, data = w[5] and { garage = w[5] } or nil }) ~= nil end)
+go("t_cars", function(w) local list = XEL.getPlayer(tonumber(w[1])):getVehicles() local out = {} for _, v in list do table.insert(out, v.label .. "@" .. v.garage) end return #out .. " " .. table.concat(out, ",") end)
+go("t_offduty", function(w) return XEL.getPlayer(tonumber(w[1])):setDuty(false) end)
+`,
+});
+const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
+const company = async () => Number((await s.run('t_money cardealer', /t_money: (\d+)/))[1]);
+const cars = async p => (await s.run(`t_cars ${p.id}`, /t_cars: (.*)/))[1];
+const money = p => [p.data.money.cash, p.data.money.bank];
+const menu = (p, title) => until(`${p.name} to see ${title}`, () => p.ui.kind === 'menu' && new RegExp(title).test(p.ui.def.title) && p.ui);
+// The dealership's catalogue, to the Emperor ($6,500, the first of the sedans).
+const emperor = async p => {
+  // A sale done, the catalogue is in front of them again: closed first.
+  await sleep(300);
+  if (p.ui.kind === 'menu') await p.shut();
+  await usePlace(p, 'dealership');
+  await p.choose('sedans'); await p.choose('^Emperor');
+};
+// The dealer sells the Emperor to the nearest person; what that person then has in front of them.
+const offer = async (dealer, buyer, price) => {
+  buyer.ui = {};
+  await emperor(dealer);
+  await dealer.choose(`^For ${buyer.data.firstname}`);
+  await price();
+  return until('the bill', () => buyer.ui.kind === 'menu' && /^Bill: /.test(buyer.ui.def.title) && buyer.ui);
+};
+const nothingFor = async (p, ms = 600) => { await sleep(ms); if (p.ui.kind === 'menu' && /^Bill/.test(p.ui.def.title)) throw new Error('a bill all the same'); };
+
+await s.run('t_place garage central 50 0', /t_place: true/);
+await s.run('t_place dealership north 0 2 central', /t_place: true/);
+const dan = await play(s, 'dan', [0, 0, 10]), bea = await play(s, 'bea', [2, 0, 10]), tom = await play(s, 'tom', [200, 0, 10]);
+await s.run(`setmoney ${bea.id} bank 100000`);
+await until('her money', () => bea.data.money.bank === 100000);
+
+await test('a customer at the counter: the list price, the share to the company, as before', async () => {
+  await emperor(bea);
+  const ui = await menu(bea, '^Emperor$');
+  same(ui.def.subtitle, '$6,500', 'price');
+  const before = await company();
+  await bea.choose('Pay by bank');
+  await bea.told(/The Emperor is yours/);
+  same(money(bea), [1000, 93500], 'money');
+  same(await company(), before + 650, 'the company');
+  same(await cars(bea), '1 Emperor@central', 'her cars');
+  await sleep(3500);
+});
+
+await test('a dealer off duty buys at the counter too', async () => {
+  await s.run(`setjob ${dan.id} cardealer 0`, /cardealer/i);
+  await s.run(`t_offduty ${dan.id}`, /t_offduty/);
+  await emperor(dan);
+  await menu(dan, '^Emperor$');
+  await dan.shut();
+  await s.run(`t_duty ${dan.id}`, /t_duty/);
+  await until('on duty', () => dan.data.job.onDuty);
+});
+
+await test('a dealer sells to himself at the list price, and pays it', async () => {
+  await s.run(`setmoney ${dan.id} bank 10000`);
+  await until('his money', () => dan.data.money.bank === 10000);
+  await emperor(dan);
+  const ui = await menu(dan, '^Sell the Emperor');
+  same(ui.def.items.map(i => i.label), ['For me', 'For Bea Dale'], 'the rows');
+  const before = await company();
+  await dan.choose('^For me'); await dan.choose('Pay by bank');
+  await dan.told(/The Emperor is yours/);
+  same(money(dan), [1000, 3500], 'money');
+  same(await company(), before + 650, 'the company');
+  same(await cars(dan), '1 Emperor@central', 'his cars');
+  await sleep(3500);
+});
+
+await test('a bill to the nearest person: she sees the price, pays, owns the car; the company and the seller get theirs', async () => {
+  const before = [await company(), dan.data.money.bank, bea.data.money.bank];
+  const ui = await offer(dan, bea, () => dan.choose('^\\+20%'));
+  same([ui.def.title, ui.def.subtitle], ['Bill: $7,800', 'Emperor. Dan Dale, Car dealer'], 'what she reads');
+  same(ui.def.items.map(i => [i.label, i.disabled ?? false]), [['Pay in cash', true], ['Pay by bank', false], ['Refuse', false]], 'her choices');
+  for (let i = 0; i < 4; i++) bea.emit('xel:ui:result', ui.id, 2); // pressed again and again: paid once
+  await bea.told(/The Emperor is yours/);
+  await dan.told(/Bea Dale paid \$7,800 for the Emperor\. For the company: \$1,950/);
+  // The company gets the margin, $1,300, and its share of the list price, $650; the seller a fifth of that.
+  await until('his share', () => dan.data.money.bank === before[1] + 390);
+  same(bea.data.money.bank, before[2] - 7800, 'her bank');
+  same(await company(), before[0] + 1950 - 390, 'the company');
+  same(await cars(bea), '2 Emperor@central,Emperor@central', 'her cars');
+  same(await cars(dan), '1 Emperor@central', 'his cars');
+  await sleep(3500);
+});
+
+await test('another margin, or a price: the bill says it', async () => {
+  let ui = await offer(dan, bea, async () => { await dan.choose('Another margin'); await dan.fill({ value: 15 }); });
+  same(ui.def.title, 'Bill: $7,475', 'with 15%');
+  await bea.choose('Refuse');
+  ui = await offer(dan, bea, async () => { await dan.choose('Another price'); await dan.fill({ value: 9999 }); });
+  same(ui.def.title, 'Bill: $9,999', 'a price');
+  await bea.choose('Refuse');
+});
+
+await test('refused, or no answer: nothing is made and nobody pays', async () => {
+  const before = [await company(), money(dan), money(bea), await cars(bea)];
+  let from = dan.events.length;
+  await offer(dan, bea, () => dan.choose('^List price'));
+  await bea.choose('Refuse');
+  await dan.told(/Bea Dale refuses the bill/, from);
+  from = dan.events.length;
+  await offer(dan, bea, () => dan.choose('^\\+10%'));
+  await dan.told(/Bea Dale refuses the bill/, from, 6000);
+  // A row she may not choose (too little cash), or one that isn't there.
+  for (const index of [1, 9, 'bank', -1]) {
+    const ui = await offer(dan, bea, () => dan.choose('^\\+10%'));
+    from = dan.events.length;
+    bea.ui = {}; bea.emit('xel:ui:result', ui.id, index);
+    await dan.told(/refuses the bill/, from);
+  }
+  await sleep(300);
+  same([await company(), money(dan), money(bea), await cars(bea)], before, 'after');
+});
+
+await test('the price is the server\'s: out of bounds, not a number, never below the list price', async () => {
+  const before = [await company(), money(bea), await cars(bea)];
+  for (const [row, value] of [['Another price', 6499], ['Another price', 13001], ['Another price', 7000.5], ['Another price', 'x'], ['Another price', -7000],
+    ['Another margin', -10], ['Another margin', 101], ['Another margin', 2.5], ['Another margin', null]]) {
+    bea.ui = {};
+    await emperor(dan);
+    await dan.choose(`^For Bea`);
+    await dan.choose(row); await dan.fill({ value });
+    // Back to the prices, and no bill.
+    await menu(dan, '^Price of the Emperor');
+    await nothingFor(bea, 200);
+    await dan.shut();
+  }
+  // The highest one is allowed: twice the list price.
+  const ui = await offer(dan, bea, async () => { await dan.choose('Another price'); await dan.fill({ value: 13000 }); });
+  same(ui.def.title, 'Bill: $13,000', 'the highest');
+  await bea.choose('Refuse');
+  same([await company(), money(bea), await cars(bea)], before, 'after');
+});
+
+await test('she walks away, or he goes off duty, before she pays: the sale is off', async () => {
+  const before = [await company(), money(bea), await cars(bea)];
+  let ui = await offer(dan, bea, () => dan.choose('^List price'));
+  bea.move([30, 0, 10]); await sleep(300);
+  let from = dan.events.length;
+  bea.emit('xel:ui:result', ui.id, 2);
+  await dan.told(/The sale is off/, from);
+  bea.move([2, 0, 10]); await sleep(300);
+  ui = await offer(dan, bea, () => dan.choose('^List price'));
+  await s.run(`t_offduty ${dan.id}`, /t_offduty/);
+  from = dan.events.length;
+  bea.emit('xel:ui:result', ui.id, 2);
+  await dan.told(/The sale is off/, from);
+  same([await company(), money(bea), await cars(bea)], before, 'after');
+  await s.run(`t_duty ${dan.id}`, /t_duty/);
+  await until('on duty', () => dan.data.job.onDuty);
+});
+
+await test('nobody near: only for himself', async () => {
+  bea.move([20, 0, 10]); await sleep(300);
+  await emperor(dan);
+  const ui = await menu(dan, '^Sell the Emperor');
+  same(ui.def.items.map(i => [i.label, i.disabled ?? false]), [['For me', false], ['For someone', true]], 'the rows');
+  await dan.shut();
+  bea.move([2, 0, 10]); await sleep(300);
+});
+
+await test('the job menu: Sell a vehicle, at a dealership only', async () => {
+  const press = p => { p.ui = {}; p.emit('xel:jobmenu'); };
+  await sleep(600);
+  press(dan);
+  await dan.choose('^Sell a vehicle');
+  await dan.choose('sedans'); await dan.choose('^Emperor');
+  await menu(dan, '^Sell the Emperor');
+  await dan.shut();
+  dan.move([100, 0, 10]); await sleep(300);
+  await sleep(600);
+  const from = dan.events.length;
+  press(dan);
+  await dan.choose('^Sell a vehicle');
+  await dan.told(/Go to a dealership first/, from);
+  dan.move([0, 0, 10]); await sleep(300);
+  // Not for another job.
+  await s.run(`setjob ${tom.id} mechanic 0`, /mechanic/i); await s.run(`t_duty ${tom.id}`, /t_duty/);
+  await sleep(600);
+  press(tom);
+  await sleep(700);
+  if (tom.ui.kind === 'menu' && tom.ui.def.items.some(i => /Sell a vehicle/.test(i.label))) throw new Error('a mechanic sells');
+});
+
+await test('no script error', async () => {
+  if (s.errors().length) throw new Error(s.errors().join('\n      '));
+});
+await s.remove();
+finish();

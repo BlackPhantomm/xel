@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `xel_shops`: car dealers sell. A car dealer on duty, at the dealership or with **Sell a vehicle** in his job menu
+  (F5), picks a vehicle and sells it to himself at the list price, or to the nearest person with a bill at a price he
+  sets: a margin of the menu, another margin, or a price, from the list price (`minMargin`) to twice it (`maxMargin`).
+  The buyer sees the price and pays in cash or by bank, or refuses; once paid the vehicle is theirs, in the dealership's
+  garage and handed over there. The company gets the margin and its `share` of the list price, the seller
+  `sellerShare` (20%) of that. Refused, unanswered or unpaid, nothing is made. Settings: `dealership.sale`.
+- `/car`: staff have as many vehicles as they ask for, beside their own one: the one before stays, and a vehicle of theirs
+  that somebody sits in no longer stops it ("You already have a vehicle out"). The game's server allows 16 things for one
+  player. A player still takes out one vehicle of theirs at a time.
+- `xel_bills`: a car dealer's bill goes up to $1,000,000 (`Config.jobs.cardealer.max`), not $20,000: the price of a car
+  fits. **A server that kept its own `config.luau` of `xel_bills` must raise it there.**
 - Handcuffs and ropes hold someone still, the way `/freeze` does: no walking, running, jumping, getting into a vehicle or
   fighting; they can look around. It follows the saved `cuffed` mark, so it is back after a rejoin and ends with `/uncuff`.
   It and `/freeze` don't free each other. `/putin` and `/takeout` work as before.

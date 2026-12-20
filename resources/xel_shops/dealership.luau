@@ -1,6 +1,12 @@
 -- Dealerships. player:buyVehicle takes the money and writes the papers in one step.
+--
+-- Anyone buys at the counter, at the price of vehicles.luau. A car dealer on duty sells too:
+-- to himself at that price, or to the person nearest him with a bill at a price he sets
+-- above it. The buyer pays the bill and gets the papers in that same one step; then the
+-- company gets the margin and its share, and the seller his part of that.
 
 local say = Shop.say
+local Sale = Config.dealership.sale
 
 -- The garage the new vehicle is stored in: the one the place names, else the nearest
 -- one anybody may use. Nil when the map has none.
@@ -22,19 +28,9 @@ local function delivery(place)
 	return best
 end
 
-local function buy(player, place, vehicle, account: string)
-	local garage = delivery(place)
-	if not garage then
-		return player:notify(say("noGarage"), "error")
-	end
-	if not Shop.here(player, place) or not Shop.ready(player) then
-		return
-	end
-	local bought, reason = player:buyVehicle(vehicle.model, vehicle.price, account, { label = vehicle.label, garage = garage.name })
-	if not bought then
-		return player:notify(Shop.why(reason), "error")
-	end
-
+-- Waits. Puts a vehicle just bought where its buyer can drive it away, when the settings
+-- say so, and tells them where it is.
+local function hand_over(player, place, garage, bought, vehicle)
 	local here = false
 	if Config.dealership.handOver and player.source then
 		local spot
@@ -48,17 +44,44 @@ local function buy(player, place, vehicle, account: string)
 	end
 	local called = garage.label == garage.name and garage.name or `{garage.label} ({garage.name})`
 	player:notify(say(here and "boughtHere" or "boughtVehicle", { label = vehicle.label, garage = called }), "success", 8000)
-	local cut = math.floor(vehicle.price * Config.dealership.share / 100)
-	if cut > 0 then
-		local ok
-		ok, reason = XEL.society.add(Config.dealership.society, cut, say("shareReason", { label = vehicle.label }))
-		if not ok then
-			print(`dealership: {cut} not paid to {Config.dealership.society}: {reason}`)
-		end
-	end
 end
 
-local function confirm(player, place, vehicle)
+-- The part of a sale at `price` that goes to the company: what is above the price of the
+-- list, and `share` percent of that price.
+local function company_part(vehicle, price: number): number
+	return price - vehicle.price + math.floor(vehicle.price * Config.dealership.share / 100)
+end
+
+-- Waits. Pays the company its part of a sale. Whether it was paid.
+local function pay_company(part: number, reason: string): boolean
+	if part <= 0 then
+		return false
+	end
+	local ok, why = XEL.society.add(Config.dealership.society, part, reason)
+	if not ok then
+		print(`dealership: {part} not paid to {Config.dealership.society}: {why}`)
+	end
+	return ok == true
+end
+
+local function buy(player, place, vehicle, account: string)
+	local garage = delivery(place)
+	if not garage then
+		return player:notify(say("noGarage"), "error")
+	end
+	if not Shop.here(player, place) or not Shop.ready(player) then
+		return
+	end
+	local bought, reason = player:buyVehicle(vehicle.model, vehicle.price, account, { label = vehicle.label, garage = garage.name })
+	if not bought then
+		return player:notify(Shop.why(reason), "error")
+	end
+	hand_over(player, place, garage, bought, vehicle)
+	pay_company(company_part(vehicle, vehicle.price), say("shareReason", { label = vehicle.label }))
+end
+
+-- At the counter: the price of the list, paid by who chose it.
+local function counter(player, place, vehicle)
 	local ways = {}
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
@@ -75,7 +98,222 @@ local function confirm(player, place, vehicle)
 	end
 end
 
-local function browse(player, place, category)
+---------------------------------------------------------------------------
+-- Sales by a car dealer
+---------------------------------------------------------------------------
+
+local function company_name(): string
+	local def = XEL.shared.jobs[Config.dealership.society]
+	return def and def.label or Config.dealership.society
+end
+
+-- A car dealer on duty who may sell to others, still connected as the same character.
+local function seller(player): boolean
+	local job = player.job
+	return player.source ~= nil
+		and XEL.getPlayer(player.source) == player
+		and job.name == Config.dealership.society
+		and job.onDuty == true
+		and job.grade.level >= (Sale.grade or 0)
+		and not player.metadata.isDead
+		and not player.metadata.cuffed
+end
+
+-- The other player nearest them within reach, as the server sees everyone; nil: nobody.
+local function nearest(player)
+	local here = player:position()
+	local best, least = nil, math.huge
+	for _, p in XEL.nearbyPlayers(player.source, Sale.reach) do
+		local d = XEL.distance(here, p:position())
+		if d < least and not p.metadata.isDead then
+			best, least = p, d
+		end
+	end
+	return best
+end
+
+-- Still there for the sale: connected as the same character, near the seller and the dealership.
+local function buyer_here(buyer, player, place): boolean
+	return buyer.source ~= nil
+		and XEL.getPlayer(buyer.source) == buyer
+		and table.find(XEL.nearbyPlayers(player.source, Sale.reach), buyer) ~= nil
+		and Shop.near(buyer, place)
+end
+
+-- Never below the price of the list: the company would pay for it.
+local low_margin = math.max(0, XEL.int(Sale.minMargin) or 0)
+local high_margin = math.max(low_margin, XEL.int(Sale.maxMargin) or low_margin)
+
+-- The lowest and highest price a seller may ask for this vehicle.
+local function bounds(vehicle): (number, number)
+	return vehicle.price + math.floor(vehicle.price * low_margin / 100), vehicle.price + math.floor(vehicle.price * high_margin / 100)
+end
+
+-- Waits. The price the seller asks, within the bounds; nil when he steps back. Each row and
+-- each form gives a margin or a price; the price is worked out here from the list.
+local function ask_price(player, place, vehicle): number?
+	local low, high = bounds(vehicle)
+	while seller(player) and Shop.near(player, place) do
+		local items = {}
+		for _, margin in Sale.margins or {} do
+			local price = vehicle.price + math.floor(vehicle.price * margin / 100)
+			if price >= low and price <= high then
+				table.insert(items, {
+					label = margin == 0 and say("basePrice") or say("margin", { margin = margin }),
+					right = XEL.money(price),
+					value = price,
+				})
+			end
+		end
+		table.insert(items, { label = say("otherMargin"), icon = "plus", value = "margin" })
+		table.insert(items, { label = say("otherPrice"), icon = "cash", value = "price" })
+		local choice = player:menu({
+			title = say("priceTitle", { label = vehicle.label }),
+			subtitle = say("priceBase", { price = XEL.money(vehicle.price), low = XEL.money(low), high = XEL.money(high) }),
+			items = items,
+		})
+		if not choice then
+			return nil
+		elseif type(choice) == "number" then
+			return choice
+		end
+		local field
+		if choice == "margin" then
+			field = {
+				name = "value", label = say("marginField"), type = "number", required = true,
+				min = low_margin, max = high_margin, default = math.clamp(Sale.margins and Sale.margins[2] or 0, low_margin, high_margin),
+			}
+		else
+			field = { name = "value", label = say("priceField"), type = "number", required = true, min = low, max = high, default = low }
+		end
+		local form = player:input({
+			title = say("priceTitle", { label = vehicle.label }),
+			text = say("priceBase", { price = XEL.money(vehicle.price), low = XEL.money(low), high = XEL.money(high) }),
+			fields = { field },
+		})
+		if form then
+			local price = choice == "margin" and vehicle.price + math.floor(vehicle.price * form.value / 100) or XEL.int(form.value)
+			if price and price >= low and price <= high then
+				return price
+			end
+		end
+	end
+	return nil
+end
+
+local asking = {} -- citizen id -> true: a sale is in front of them
+
+-- Waits. The bill in front of the buyer; the vehicle is theirs only once it is paid.
+local function bill(player, place, vehicle, buyer, price: number)
+	local garage = delivery(place)
+	if not garage then
+		return player:notify(say("noGarage"), "error")
+	end
+	local items = {}
+	for _, account in Config.accounts do
+		local have = buyer:getMoney(account)
+		table.insert(items, {
+			label = say(account == "bank" and "payBank" or "payCash"),
+			right = XEL.money(have),
+			icon = account,
+			disabled = have < price,
+			value = account,
+		})
+	end
+	table.insert(items, { label = say("refuse"), icon = "cross", value = "refuse" })
+	player:notify(say("asked", { name = buyer.fullname }))
+	local account = buyer:menu({
+		title = say("billTitle", { price = XEL.money(price) }),
+		subtitle = say("billFrom", { label = vehicle.label, name = player.fullname, company = company_name() }),
+		items = items,
+		timeout = Sale.wait,
+	})
+	if not account or account == "refuse" then
+		player:notify(say("refused", { name = buyer.fullname }), "warning")
+		return buyer.source and buyer:notify(say("youRefused"))
+	end
+	-- The bill was open a while: everyone still there, the seller still selling.
+	if not seller(player) or not buyer_here(buyer, player, place) or not Shop.near(player, place) then
+		player:notify(say("saleOff"), "warning")
+		return buyer.source and buyer:notify(say("saleOff"), "warning")
+	end
+	local bought, reason = buyer:buyVehicle(vehicle.model, price, account, { label = vehicle.label, garage = garage.name })
+	if not bought then
+		player:notify(say("notPaid", { name = buyer.fullname }), "error")
+		return buyer:notify(Shop.why(reason), "error")
+	end
+	hand_over(buyer, place, garage, bought, vehicle)
+	local part = company_part(vehicle, price)
+	local paid = pay_company(part, say("saleReason", { label = vehicle.label, name = buyer.fullname }))
+	player:notify(say("sold", { name = buyer.fullname, label = vehicle.label, price = XEL.money(price), part = XEL.money(part) }), "success", 8000)
+	local mine = paid and math.floor(part * math.clamp(Sale.sellerShare or 0, 0, 100) / 100) or 0
+	if mine > 0 then
+		-- Also when he has left meanwhile.
+		local who, why = XEL.getCharacter(player.citizenid)
+		local ok = false
+		if who then
+			ok, why = XEL.society.withdraw(Config.dealership.society, who, "bank", mine, say("sellerReason", { label = vehicle.label }))
+		end
+		if ok then
+			player:notify(say("earned", { amount = XEL.money(mine) }), "success")
+		else
+			print(`dealership: share of {mine} not paid to {player.fullname} {player.citizenid}: {why}`)
+		end
+	end
+end
+
+-- A car dealer on duty chose a vehicle: for himself at the counter price, or for the person
+-- nearest him, with a bill. True once a bill was given: the catalogue is done with.
+local function sell(player, place, vehicle): boolean?
+	local buyer = nearest(player)
+	local items = {
+		{ label = say("forMe"), description = say("forMeHelp", { price = XEL.money(vehicle.price) }), icon = "person", value = "me" },
+		buyer and {
+			label = say("forThem", { name = buyer.fullname }),
+			description = say("forThemHelp"),
+			icon = "paper",
+			value = "them",
+		} or { label = say("forSomeone"), description = say("nobodyNear"), icon = "paper", disabled = true },
+	}
+	local choice = player:menu({ title = say("sellTitle", { label = vehicle.label }), subtitle = XEL.money(vehicle.price), items = items })
+	if not choice or not Shop.here(player, place) then
+		return
+	elseif choice == "me" then
+		return counter(player, place, vehicle)
+	elseif not seller(player) then
+		return player:notify(say("notSeller"), "error")
+	end
+	local price = ask_price(player, place, vehicle)
+	if not price or not Shop.here(player, place) then
+		return
+	elseif not seller(player) then
+		return player:notify(say("notSeller"), "error")
+	elseif not buyer_here(buyer, player, place) then
+		return player:notify(say("tooFar", { name = buyer.fullname }), "warning")
+	elseif asking[buyer.citizenid] then
+		return player:notify(say("busy", { name = buyer.fullname }), "warning")
+	elseif not XEL.cooldown(player.source, "sale", Sale.pause) then
+		return player:notify(say("slowDown"), "warning")
+	end
+	asking[buyer.citizenid] = true
+	local ok, problem = pcall(bill, player, place, vehicle, buyer, price)
+	asking[buyer.citizenid] = nil
+	if not ok then
+		error(problem, 0)
+	end
+	return true
+end
+
+local function confirm(player, place, vehicle): boolean?
+	if seller(player) then
+		return sell(player, place, vehicle)
+	end
+	counter(player, place, vehicle)
+	return nil
+end
+
+-- True when a sale ended it all.
+local function browse(player, place, category): boolean?
 	while Shop.near(player, place) do
 		local items = {}
 		for i, vehicle in category.vehicles do
@@ -83,10 +321,13 @@ local function browse(player, place, category)
 		end
 		local choice = player:menu({ title = Shop.name("categories", category.id), subtitle = Shop.purse(player), items = items })
 		if not choice or not Shop.here(player, place) then
-			return
+			return nil
 		end
-		confirm(player, place, category.vehicles[choice])
+		if confirm(player, place, category.vehicles[choice]) then
+			return true
+		end
 	end
+	return nil
 end
 
 local function open(player, place)
@@ -107,7 +348,9 @@ local function open(player, place)
 		if not choice or not Shop.here(player, place) then
 			return
 		end
-		browse(player, place, Config.vehicles[choice])
+		if browse(player, place, Config.vehicles[choice]) then
+			return
+		end
 	end
 end
 
@@ -131,3 +374,23 @@ XEL.registerPlaceType("dealership", {
 		garage = "the garage its vehicles are stored in, else the nearest: <garage>",
 	},
 }, open)
+
+-- In the job menu (F5) of the car dealer: the catalogue of the dealership they stand at.
+XEL.registerJobAction("sell", {
+	label = function() return say("sell") end,
+	description = function() return say("sellHelp") end,
+	icon = "car",
+	jobs = { Config.dealership.society },
+	grade = Sale.grade or 0,
+	order = 20,
+}, function(player)
+	if not seller(player) then
+		return player:notify(say("notSeller"), "error")
+	end
+	for _, place in XEL.getPlaces("dealership") or {} do
+		if Shop.near(player, place) then
+			return open(player, place)
+		end
+	end
+	player:notify(say("notAtDealership"), "warning")
+end)
