@@ -2,5 +2,5 @@
 -- one tells xel_core when it changes, and nothing else.
 fx_version 'cerulean'
 description 'XEL vitals: the health for the HUD'
-version '1.0.0'
+version '1.0.1'
 client_script 'client.lua'
