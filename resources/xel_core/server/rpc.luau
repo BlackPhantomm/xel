@@ -425,8 +425,15 @@ end
 Methods["place.type"] = function(from, type_, def)
 	return Core.places.register(type_, def, from)
 end
+-- jobmenu.action: XEL.registerJobAction of a copy of the SDK from before XEL.registerAction.
 Methods["jobmenu.action"] = function(from, name, def)
 	return Core.jobmenu.register(from, name, def)
+end
+Methods["action.register"] = function(from, name, def)
+	return Core.jobmenu.register(from, name, def)
+end
+Methods["action.remove"] = function(from, name)
+	return Core.jobmenu.remove(from, name)
 end
 Methods["place.add"] = function(_, def)
 	return Core.places.add(def)
