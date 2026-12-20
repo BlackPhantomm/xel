@@ -65,6 +65,12 @@ autostart = false
 | `bug` | Off with `xel_bug` | Both have a `/bug` command |
 | `crash`, `flight`, `stats`, `traffic`, `god`, `car-tools` | Keep | Nothing to do with XEL. `god` and `car-tools` are for admins |
 
+**On a hosting panel**, where neither `preparer.cmd` nor `tools/install.mjs` runs, XEL stops `save`, `car`, `peds`, and
+`chat` beside `xel_chat`, by itself each time it starts, and says so in the console ([`stockOff`](../xel_core/configuration/main.md#stockoff)).
+Turn them off in the panel's list of resources, or with `autostart = false`, to stop it happening at every start. The
+others in the table are your choice: `crews`, `events`, `race`, `sprint`, `passive`, `playerblips`, `waypoint`,
+`car-tools`. Keep `weapons` on: XEL needs it.
+
 Updates of FasterMP leave a file alone once you have changed it: the new version waits in `resources/.new/`, and
 the console lists it at each start
 ([details](https://github.com/traidy2222/FasterMP/blob/main/docs/hosting/updates.md#the-default-resources)). Use

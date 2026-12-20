@@ -33,7 +33,7 @@ players join it over the network and send what their games would.
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
-| `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
+| `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles. It also runs `tools/files.mjs --check`: no file under `resources/` above 1,000,000 bytes, since some hosting panels refuse a bigger upload, some without a word, and `xel_core/files.luau` up to date | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
 
 All need [Node.js](https://nodejs.org): 24, or 22.13 and later.

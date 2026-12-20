@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
+  later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
+  sent new players straight into the world without making a character. It doesn't change their files, so it happens at
+  every start; `autostart = false` or the panel's list of resources turns them off for good. With `stockOff = false`, a
+  warning for each at every start instead.
+- Nobody stays on the loading screen for good. If the game still isn't ready after `giveUp` seconds (90, in
+  `xel_loading`'s config), the screen goes by itself, the mouse is the player's again, and they read that the server's XEL
+  interface didn't start and to tell the staff (English and French). Their F9 console and the server's console say who
+  and the likely cause: `xel_core` not running in their game, no answer from the server, its page never loaded, or no
+  list of characters. A screen whose page showed but never answered no longer stays over the game after 20 seconds.
+- `xel_core`'s page that doesn't answer in 20 seconds is said in the player's F9 console ("XEL's page did not load: check
+  that resources/xel_core/ui/ ...") and once in the server's console with their name. The player reads it in the server's
+  language. Once loaded, the page measures its own files against this version's sizes (`files.luau`, made by
+  `node tools/files.mjs`), and the server's console names each that reached a game missing or short.
+- No file of XEL is above 1,000,000 bytes any more, for hosting panels that refuse a bigger upload, some without a word:
+  the map icons' picture (`blips.webp`, was 1,166,504 bytes) and the rims of `xel_mechanic` (1,003,402) are re-encoded at
+  the same size in pixels. `node tools/check-docs.mjs` fails on a file above it.
 - Actions of jobs are declared once with `XEL.registerAction` and shown by two front ends: the game's own targeting
   (hold Left Alt, look at someone or something, pick in the game's list) and the job menu (F5). `Config.interaction`
   chooses: `"native"` (default) uses the game's targeting where FasterMP has it, with the job menu as a shortcut, and the

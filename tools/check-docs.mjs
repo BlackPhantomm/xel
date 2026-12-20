@@ -4,6 +4,7 @@
 //   - a relative link to a file or a heading that isn't there
 //   - a page missing from the site's menu
 //   - a ```lua block that doesn't compile (needs LUAU_COMPILE=path/to/luau-compile)
+//   - a file above 1,000,000 bytes, or an old resources/xel_core/files.luau (tools/files.mjs --check)
 //   node tools/check-docs.mjs
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -262,6 +263,13 @@ if (compiler) {
   }
   rmSync(dir, { recursive: true, force: true });
 } else console.log('LUAU_COMPILE is not set: the examples were not compiled.');
+
+// ---------------------------------------------------------------- the files themselves
+
+{
+  const r = spawnSync(process.execPath, [join(root, 'tools/files.mjs'), '--check'], { encoding: 'utf8' });
+  if (r.status) for (const line of r.stdout.trim().split('\n')) problem(`tools/files.mjs: ${line}`);
+}
 
 // ----------------------------------------------------------------
 

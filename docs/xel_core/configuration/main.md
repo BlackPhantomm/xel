@@ -13,7 +13,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 
 | | |
 |---|---|
-| General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
+| General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`stockOff`](#stockoff), [`saveSeconds`](#saveseconds) |
 | Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
@@ -39,6 +39,23 @@ The sign put in front of amounts.
 Type: boolean. Default: `false`.
 
 `true` writes more lines in the console.
+
+### stockOff
+
+Type: boolean. Default: `true`.
+
+FasterMP's own `save`, `car` and `peds` fight with XEL: `save` puts a new player straight into the world, without
+making a character; `car` and `peds` give anyone cars and looks. `chat` does too beside
+[`xel_chat`](../../addons/xel_chat.md), which takes its place. With `true`, XEL stops those that run when it starts,
+and every ten seconds after (`chat` only while `xel_chat` runs), and the console says which:
+
+```text
+xel_core stopped FasterMP's save, car, peds, chat (...). It does so at every start, as their resource.toml still starts them: ...
+```
+
+It doesn't change their files, so it happens again at each start: turn them off for good with `autostart = false`
+([installation](../../getting-started/installation.md#fastermps-own-resources)) or in your hosting panel. With
+`false`, they run, and the console has a warning for each at every start.
 
 ### saveSeconds
 
