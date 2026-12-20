@@ -56,6 +56,7 @@ local function set_cuffs(officer, target, on: boolean)
 		officer:notify(say("somebodyElse"), "warning")
 	end
 end
+Jobs.setCuffs = set_cuffs
 
 XEL.registerCommand("cuff", {
 	help = function() return say("helpCuff") end,
@@ -77,12 +78,8 @@ end)
 -- Searching
 ---------------------------------------------------------------------------
 
-XEL.registerCommand("search", {
-	help = function() return say("helpSearch") end,
-	playersOnly = true,
-	args = { { name = "player", type = "player" } },
-}, function(ctx, args)
-	local officer, target, rule = ctx.player, args.player, Config.search
+function Jobs.search(officer, target)
+	local rule = Config.search
 	if not can(officer, rule, target) then
 		return
 	end
@@ -99,6 +96,14 @@ XEL.registerCommand("search", {
 	if not ok then
 		officer:notify(Jobs.why(reason), "error")
 	end
+end
+
+XEL.registerCommand("search", {
+	help = function() return say("helpSearch") end,
+	playersOnly = true,
+	args = { { name = "player", type = "player" } },
+}, function(ctx, args)
+	Jobs.search(ctx.player, args.player)
 end)
 
 ---------------------------------------------------------------------------
@@ -119,17 +124,10 @@ local function collect(society: string, target, amount: number, text: string)
 	return ok, reason
 end
 
-XEL.registerCommand("fine", {
-	help = function() return say("helpFine") end,
-	playersOnly = true,
-	args = {
-		{ name = "player", type = "player" },
-		{ name = "amount", type = "int", min = 1, max = Config.fine.max },
-		{ name = "reason", type = "text", optional = true },
-	},
-}, function(ctx, args)
-	local officer, target, rule = ctx.player, args.player, Config.fine
-	local why = args.reason and XEL.trim((args.reason:gsub("%c", " "))) or ""
+-- `amount` was checked by the command or the form: a whole number from 1 to Config.fine.max.
+function Jobs.fine(officer, target, amount_: number, reason_: string?)
+	local rule = Config.fine
+	local why = reason_ and XEL.trim((reason_:gsub("%c", " "))) or ""
 	if (utf8.len(why) or math.huge) > REASON then
 		return officer:notify(say("tooLong", { max = REASON }), "error")
 	end
@@ -140,7 +138,7 @@ XEL.registerCommand("fine", {
 		return officer:notify(say("slowDown"), "warning")
 	end
 
-	local name, amount = target.fullname, XEL.money(args.amount)
+	local name, amount = target.fullname, XEL.money(amount_)
 	local alone = Jobs.once("fine:" .. target.citizenid, function()
 		officer:notify(say("fineAsked", { name = name }), "info")
 		local yes = target:confirm(
@@ -154,7 +152,7 @@ XEL.registerCommand("fine", {
 			return
 		end
 		local text = say(why ~= "" and "fineReasonWhy" or "fineReason", { reason = why })
-		local ok, reason = collect(officer.job.name, target, args.amount, text)
+		local ok, reason = collect(officer.job.name, target, amount_, text)
 		if not ok then
 			return officer:notify(Jobs.why(reason), "error")
 		end
@@ -164,6 +162,18 @@ XEL.registerCommand("fine", {
 	if not alone then
 		officer:notify(say("somebodyElse"), "warning")
 	end
+end
+
+XEL.registerCommand("fine", {
+	help = function() return say("helpFine") end,
+	playersOnly = true,
+	args = {
+		{ name = "player", type = "player" },
+		{ name = "amount", type = "int", min = 1, max = Config.fine.max },
+		{ name = "reason", type = "text", optional = true },
+	},
+}, function(ctx, args)
+	Jobs.fine(ctx.player, args.player, args.amount, args.reason)
 end)
 
 ---------------------------------------------------------------------------
@@ -179,17 +189,9 @@ local function licence_list(): string
 	return table.concat(list, ", ")
 end
 
-XEL.registerCommand("licence", {
-	help = function() return say("helpLicence") end,
-	playersOnly = true,
-	args = {
-		{ name = "action", type = "string", help = "give or remove" },
-		{ name = "player", type = "player" },
-		{ name = "type", type = "string", help = licence_list() },
-	},
-}, function(ctx, args)
-	local officer, target = ctx.player, args.player
-	local action, kind = args.action:lower(), args.type:lower()
+-- action: "give" or "remove"; kind: one of Config.licences. Both as typed: checked here.
+function Jobs.licence(officer, target, action_: string, kind_: string)
+	local action, kind = action_:lower(), kind_:lower()
 	if action ~= "give" and action ~= "remove" then
 		return officer:notify(say("licenceHow"), "error")
 	end
@@ -223,4 +225,16 @@ XEL.registerCommand("licence", {
 		"success"
 	)
 	target:notify(say(give and "youGotLicence" or "youLostLicence", { licence = licence }), give and "success" or "warning")
+end
+
+XEL.registerCommand("licence", {
+	help = function() return say("helpLicence") end,
+	playersOnly = true,
+	args = {
+		{ name = "action", type = "string", help = "give or remove" },
+		{ name = "player", type = "player" },
+		{ name = "type", type = "string", help = licence_list() },
+	},
+}, function(ctx, args)
+	Jobs.licence(ctx.player, args.player, args.action, args.type)
 end)
