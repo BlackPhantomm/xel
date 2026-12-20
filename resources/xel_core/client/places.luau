@@ -188,23 +188,119 @@ set_interval(1000, function()
 	World.draw(list, at)
 end)
 
-set_interval(2000, function()
+-- Which blips a player wants on their map: the Map tab of /ui. {kinds = {[key] = "off" | "on" | "always"}, nearest = false}:
+-- what isn't there is as the server has it. A kind of ours is what its blips are called.
+local groups = {} -- the kinds other resources draw by themselves: owner -> {title, kinds, till}
+local trial = nil -- while they are choosing, before it is saved
+local function choices()
+	local saved = type(Page.settings) == "table" and type(Page.settings.ui) == "table" and Page.settings.ui.map
+	local c = trial or type(saved) == "table" and saved or {}
+	return { kinds = type(c.kinds) == "table" and c.kinds or {}, nearest = c.nearest ~= false }
+end
+
+-- Ours by what they are called, in whole letters: the server keeps no broken ones.
+local function key_of(place): string
+	local cut = utf8.offset(place.label, 33)
+	return "place." .. place.label:sub(1, cut and cut - 1 or -1)
+end
+
+local function has_blip(place): boolean
+	-- Its icon may be for everyone while its use stays for its job (a company's showroom).
+	return place.blip and (place.seen == "everyone" or mine(place))
+		and (place.mapOnly or (Page.settings.blips or {}).enabled)
+end
+
+-- What the Map tab shows: those of other resources first, then the places of this server.
+function Places.kinds()
+	local out, owners = {}, {}
+	for owner, g in groups do
+		if now() < g.till then
+			table.insert(owners, owner)
+		end
+	end
+	table.sort(owners)
+	for _, owner in owners do
+		table.insert(out, { title = groups[owner].title, kinds = groups[owner].kinds })
+	end
+	local own, by = {}, {}
+	for _, place in Page.settings and all or {} do
+		if has_blip(place) then
+			local kind = by[place.label]
+			if kind then
+				kind.count += 1
+			elseif #own < 100 then
+				kind = { key = key_of(place), label = place.label, icon = place.icon, colour = place.colour, count = 1, now = "on" }
+				by[place.label] = kind
+				table.insert(own, kind)
+			end
+		end
+	end
+	table.sort(own, function(a, b)
+		return a.label:lower() < b.label:lower()
+	end)
+	if #own > 0 then
+		table.insert(out, { own = true, kinds = own })
+	end
+	return out
+end
+
+-- A resource with blips of its own puts their kinds in the Map tab: {{id, label, icon?, colour?, count?, now}}, where
+-- `now` is how it has them without a choice: "off", "on" or "always". Said again every few seconds, and gone after 10.
+-- It hears what the player chose: {kinds = {[id] = "off" | "on" | "always"}, nearest = boolean}, now and from its own
+-- "blipsChosen" when that changes.
+local STATES = { off = true, on = true, always = true }
+local function chosen(owner: string)
+	local c, out = choices(), {}
+	for _, kind in groups[owner].kinds do
+		out[kind.id] = c.kinds[kind.key]
+	end
+	return { kinds = out, nearest = c.nearest }
+end
+if type(provide) == "function" then
+	provide("blipKinds", function(owner, title, kinds)
+		if type(owner) ~= "string" or not owner:match("^[%w_%-]+$") or #owner > 40 or type(kinds) ~= "table" then
+			return nil
+		end
+		local list = {}
+		for i, k in ipairs(kinds) do
+			if i <= 60 and type(k) == "table" and type(k.id) == "string" and k.id:match("^[%w_%-]+$") and #k.id <= 30 and type(k.label) == "string" then
+				table.insert(list, {
+					id = k.id, key = owner .. "." .. k.id, label = k.label:sub(1, 60), count = tonumber(k.count),
+					icon = type(k.icon) == "string" and k.icon or nil, colour = type(k.colour) == "string" and k.colour or nil,
+					now = STATES[k.now] and k.now or "on", three = true,
+				})
+			end
+		end
+		groups[owner] = { title = type(title) == "string" and title:sub(1, 60) or owner, kinds = list, till = now() + 10 }
+		return chosen(owner)
+	end)
+end
+
+local draw_blips
+-- Shown at once while they choose; nil: what is saved counts again.
+function Places.try(wanted: any)
+	trial = type(wanted) == "table" and wanted or nil
+	draw_blips()
+	for owner, g in type(call) == "function" and groups or {} do
+		if now() < g.till then
+			call(owner, "blipsChosen", chosen(owner))
+		end
+	end
+end
+
+function draw_blips()
 	if type(map) ~= "table" or type(map.marks) ~= "function" or not Page.settings then
 		return
 	end
 	local blips = Page.settings.blips or {}
 	local at = XEL.player and position()
+	local wanted = choices().kinds
 	local always, nearby = {}, {}
 	if at then
 		for _, place in all do
-			-- Its icon may be for everyone while its use stays for its job (a company's showroom).
-			if place.blip and (place.seen == "everyone" or mine(place)) then
+			if has_blip(place) and wanted[key_of(place)] ~= "off" then
 				local far = { place = place, distance = XEL.distance(place, at) }
-				if place.mapOnly then
-					table.insert(always, far)
-				elseif blips.enabled then
-					table.insert(nearby, far)
-				end
+				table.insert(if place.mapOnly then always else nearby, far)
 			end
 		end
 	end
@@ -244,7 +340,8 @@ set_interval(2000, function()
 			icons, Places.redraw = false, true -- or no icons at all
 		end
 	end
-end)
+end
+set_interval(2000, draw_blips)
 
 XEL.on("playerUnloaded", function()
 	set_near(nil)

@@ -46,12 +46,18 @@ Alt to stop that. Without a mouse, Space goes to the piece, the arrows move it, 
 | Button prompt, notifications | |
 | Items you get | Not at all |
 
-**Done** (or Escape) keeps it, **Cancel** takes it back, **Reset** puts the open page of the two as the server has it. It is kept for the player,
+**Done** (or Escape) keeps it, **Cancel** takes it back, **Reset** puts the open page as the server has it. It is kept for the player,
 for all their characters, and follows them to another computer. What you set in [the configuration](configuration/main.md)
 is what everyone starts with. `ui.customize = false` switches all of this off.
 
 The game's own three bars at the top left, its map and its phone are drawn by the game. FasterMP has no way to move or
 recolour them.
+
+### The map
+
+The **Map** tab, or [`/blips`](commands.md#blips), lists every kind of blip the player has on their map, with a switch for each. The
+map follows while they choose. Blips that another resource draws by itself can be there too, with a third choice, **Always**: a script
+says which ones it has with [`blipKinds`](client/functions.md#blips-of-your-own-in-the-map-tab).
 
 ### Health
 

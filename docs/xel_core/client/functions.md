@@ -48,6 +48,31 @@ resource, and say it again at least every three seconds: if your script stops, e
 
 Menus, forms and messages still show. The game's own mini-map does too: FasterMP has no way to hide it.
 
+## Blips of your own in the Map tab
+
+A client script that puts blips on the map with the platform's `map.marks` can let players choose them in [the Map
+tab](../interface.md#the-map) of `/ui`. Give the kinds it has, and say them again every few seconds: they go after ten.
+
+```lua
+local kinds = {
+	{ id = "shops", label = "Shops", icon = "blip_store_convenience", colour = "teal", count = 27, now = "on" },
+	{ id = "banks", label = "Banks", icon = "blip_location_bank", colour = "green", count = 14, now = "always" },
+}
+local function draw(chosen)
+	-- chosen.kinds.shops: "off", "on", "always", or nil while they have not chosen: `now` counts then.
+	-- chosen.nearest: whether the nearest of each kind should stay at the edge of the small map.
+end
+provide("blipsChosen", draw) -- called as soon as the player changes something
+set_interval(2000, function()
+	local chosen = call("xel_core", "blipKinds", "my_shops", "Around town", kinds)
+	if chosen then
+		draw(chosen)
+	end
+end)
+```
+
+`"my_shops"` is the name of your resource. An `id` is up to 30 letters, digits, `_` and `-`. What a player chose is kept by XEL.
+
 ## A prompt and a task of your own
 
 A round of work, a race: what your script asks of a player can look like the rest of XEL. On FasterMP build 193 or later,
