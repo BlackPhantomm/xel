@@ -146,7 +146,9 @@ Needs FasterMP build 194 in the game of the person who is moved. On an older one
 /takeout <player>
 ```
 
-Takes someone out of the vehicle they sit in, in any seat. The same rules.
+Takes someone out of the vehicle they sit in, in any seat. The same rules. Once out, their game sets them down a step
+from the officer (or medic), facing them, so they are within reach for `/uncuff` and the job menu. Not when they already
+stand that close, or are more than 12 m away.
 
 **Who may:** `law` and `medical`, from grade `seat.grade`
 
