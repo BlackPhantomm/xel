@@ -178,6 +178,8 @@ Registering
       args: {name, type, optional?, min?, max?}   type: player, int, number, string, text
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
   XEL.registerCallback(name, fn(player, ...))  -- answers XEL.callback of the client half
+  XEL.registerJobAction(name, {label, jobs?, types?, grade?, target?, reach?, icon?, order?}, fn(player, target?))
+      a line of the job menu (F5); target = the nearest player within reach. Check everything again in fn
 Tools
   XEL.cooldown(source, key, seconds)   XEL.money(n)   XEL.int(value, min?, max?)   XEL.distance(a, b)
   XEL.thread(fn)   XEL.wait(ms)   XEL.language()

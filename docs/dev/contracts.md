@@ -35,6 +35,7 @@ Luau VM per side. There are no exports between resources, so everything below is
 | `xel:jobChanged` / `xel:gangChanged` | `src, new, old` |
 | `xel:itemUsed` | `src, {name, slot, count, metadata}` |
 | `xel:placeUsed` | `src, place` |
+| `xel:jobAction` | `src, resource, name, target?`: a line of the job menu was chosen; only `resource`'s SDK runs it |
 | `xel:playerDown` / `xel:playerRevived` | `src, {killer?, weapon}` / `src` |
 | `xel:vehicleEntered` / `xel:vehicleLeft` | `src, vehicle, isDriver` / `src, vehicle` |
 | `xel:vehicleStored` | `src, vehicle`: put away once everyone was out |
@@ -58,6 +59,9 @@ comes from the core, the rest from scripts through `vehicleHud`. `client/drive.l
 `xel:body:freeze` with `true` keeps the player's walking and fighting from the game, and `false` gives them back
 (`/freeze`). `xel:client:run` with a command's name runs it in the player's game as if typed: a tool of another
 resource chosen in `/admin`. Only a name of letters, digits, `-` and `_` is run.
+
+`xel:jobmenu` (client to server, no arguments) says that the key of the job menu went down. The server finds the
+lines, shows them and picks the nearest player itself: anything else the game sends with it is ignored.
 
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
 

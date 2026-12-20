@@ -7,6 +7,10 @@ Commands go by the `type` of a job (`law`, `medical`) in
 [`config/jobs.luau`](../xel_core/configuration/jobs.md), not by its name. A second police force with
 `type = "law"` has them too. Apart from `/duty` and `/call911`, all of them need the person to be **on duty**.
 
+The same work is in the [job menu](../xel_core/jobmenu.md) (F5): handcuff, search, fine, licences, put in and take out
+for the police; revive, treat, put in and take out for the ambulance. It acts on the nearest person and runs the same
+checks as the commands. Its words are the `menu...` lines of `Config.text`.
+
 ## Commands
 
 `<player>` is a number, an identifier or the start of a first name: see
@@ -29,7 +33,7 @@ On or off duty. Salaries and the commands below go by it.
 /cuff <player>
 ```
 
-Puts someone next to you in handcuffs. You need handcuffs; they aren't used up. What that does is
+Puts someone next to you in handcuffs, at once. You need handcuffs; they aren't used up. What that does is
 [below](#handcuffs).
 
 **Who may:** `law`, from grade `cuffs.grade`
@@ -42,7 +46,7 @@ Puts someone next to you in handcuffs. You need handcuffs; they aren't used up. 
 /uncuff <player>
 ```
 
-Takes them off.
+Takes them off, at once.
 
 **Who may:** `law`, from grade `cuffs.grade`
 
@@ -183,7 +187,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `duty.command` | boolean | `true` | `/duty` works anywhere. `false`: only at a `duty` place |
 | `duty.never` | table | `{ unemployed = true }` | Jobs without duty here. Better: [`duty = false`](../xel_core/configuration/jobs.md#settings) in the job, which keeps them always on duty for every resource |
 | `duty.pause` | number | `10` | Seconds between two changes |
-| `cuffs.grade`, `cuffs.item`, `cuffs.ms` | | `0`, `"handcuffs"`, `2500` | Who may handcuff, what it takes, how long |
+| `cuffs.grade`, `cuffs.item`, `cuffs.ms` | | `0`, `"handcuffs"`, `0` | Who may handcuff, what it takes, how long. `0`: at once, without a bar; more shows a bar to the officer for `/cuff` and `/uncuff` |
 | `search.grade`, `search.ms` | number | `0`, `4000` | Who may search, how long |
 | `fine.grade` | number | `0` | Who may fine |
 | `fine.max` | number | `10000` | The largest fine |
@@ -272,16 +276,23 @@ below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on 
 
 | In handcuffs, someone can't | They still can |
 |---|---|
-| Open their inventory, use, move or give an item | Walk, drive and fight |
-| Use a bank, a shop, a garage or any other place | |
+| Walk, run, sprint or jump | Look around |
+| Get into a vehicle, fight, aim or use a weapon | Talk, write in the chat, use their voice |
+| Open their inventory, use, move or give an item | Be put into a vehicle and taken out with [`/putin`](#putin) and [`/takeout`](#takeout) |
+| Use a bank, a shop, a garage or any other place | Drive, if they were handcuffed at the wheel |
 | Hand over cash, use the police and ambulance commands | |
 
-Someone in handcuffs who sits in a vehicle has the key to get out kept from them (`input.block`, FasterMP build 193). **Don't
-count on it:** the platform takes the name of that control without promising that the game listens, and nobody has seen it
-work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
+They are held still the way [`/freeze`](../xel_core/commands.md#freeze) holds someone: their game keeps those controls from
+them for as long as the server's mark says so. It follows the mark, so it comes back when they rejoin and ends with `/uncuff`.
+It and `/freeze` don't mix: letting a frozen person go doesn't take their handcuffs off, and taking them off doesn't let
+a frozen person move.
 
-The platform gives a server no way to hold a player still: see [limits](../limits.md). Other scripts can read
-the mark and act on it:
+Someone in handcuffs who sits in a vehicle has the key to get out kept from them too (`input.block`, FasterMP build 193).
+**Don't count on it:** the platform takes the name of that control without promising that the game listens, and nobody has
+seen it work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
+
+The server can't move a player's character itself: their own game holds them still. See [limits](../limits.md). Other
+scripts can read the mark and act on it:
 
 ```lua
 XEL.on("vehicleEntered", function(player, vehicle, isDriver)

@@ -628,8 +628,7 @@ local function current(player, ride, fare)
 	end
 end
 
-XEL.registerCommand("fares", { help = function() return say("helpFares") end, playersOnly = true }, function(ctx)
-	local player = ctx.player
+local function work(player)
 	local ride, fare = ride_of("driver", player.citizenid), fares[player.citizenid]
 	if ride or fare then
 		return current(player, ride, fare)
@@ -660,7 +659,20 @@ XEL.registerCommand("fares", { help = function() return say("helpFares") end, pl
 	elseif choice then
 		accept(player, choice)
 	end
+end
+
+XEL.registerCommand("fares", { help = function() return say("helpFares") end, playersOnly = true }, function(ctx)
+	work(ctx.player)
 end)
+
+-- In the job menu: the same as /fares. The meter and the payment need no one to do anything.
+XEL.registerJobAction("fares", {
+	label = function() return say("menuFares") end,
+	description = function() return say("helpFares") end,
+	icon = "car",
+	jobs = { Config.job },
+	order = 10,
+}, work)
 
 ---------------------------------------------------------------------------
 -- The marks

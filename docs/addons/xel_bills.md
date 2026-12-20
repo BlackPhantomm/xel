@@ -3,9 +3,15 @@
 Bills between people: a mechanic, a doctor or a car dealer writes one, the customer pays now or later, and the money goes
 to the company.
 
+A car dealer selling a vehicle uses the dealership's own bill instead: see
+[`xel_shops`](xel_shops.md#sales-by-a-car-dealer).
+
 1. On duty and next to the customer, `/bill` opens a form: who, how much, what for.
 2. The customer sees it at once and pays, keeps it for later, or refuses. No answer within a minute is a no.
 3. A bill kept for later stays in `/bills` until it is paid or cancelled, also through restarts.
+
+In the [job menu](../xel_core/jobmenu.md) (F5), every job of `Config.jobs` has **Give a bill**: the same form, for the
+nearest person, without the "who".
 
 A fine that is paid on the spot is still [`/fine`](xel_jobs.md#fine). A bill by the police is for someone who has to pay and
 can't, or won't, right now: they can't refuse it.

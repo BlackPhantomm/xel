@@ -147,7 +147,7 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 1.0.0, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
+Version 1.0.1, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
@@ -166,7 +166,7 @@ Known limits:
 
 - Controllers, and servers with many real players at once, are still to be tried.
 - The newest parts, such as gestures and getting up after a fall, may still need fixing.
-- There is no housing, phone, crafting or drug trade yet, and car dealers have no work but [bills](docs/addons/xel_bills.md).
+- There is no housing, phone, crafting or drug trade yet.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/hDVnQeczrK)

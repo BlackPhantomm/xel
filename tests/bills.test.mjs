@@ -165,6 +165,17 @@ await test('three unpaid from one company are enough; another company may', asyn
   await mia.told(/has 3 unpaid bills/, from);
 });
 
+await test('a car dealer bills the price of a car', async () => {
+  await s.run(`setjob ${boss.id} cardealer 0`, /cardealer/i); await s.run(`t_duty ${boss.id}`, /t_duty/);
+  boss.move([2, 0, 10]); await sleep(200);
+  const ui = await bill(boss, bob, 145000, 'Carbonizzare');
+  same(ui.def.title, 'Bill: $145,000', 'what he reads');
+  const from = boss.events.length;
+  await bob.choose('Refuse'); await boss.told(/Bob Dale refuses/, from);
+  await s.run(`setjob ${boss.id} mechanic 2`, /mechanic/i); await s.run(`t_duty ${boss.id}`, /t_duty/);
+  boss.move([50, 0, 10]); await sleep(200);
+});
+
 await test('from the police there is no refusing, not even by leaving', async () => {
   const ui = await bill(cop, bob, 300, 'Broken window');
   if (ui.def.items.some(i => i.label === 'Refuse')) throw new Error('he could refuse');

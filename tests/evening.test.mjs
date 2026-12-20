@@ -215,10 +215,12 @@ await test('/car, /dv with a radius, /kill, /openinv me', async () => {
   await sleep(3500);
   ann.say('/car thrax');
   const next = await until('the next one', () => [...ann.objects.values()].find(o => o.owner === ann.id && o.id !== car.id));
-  await until('the first to be gone', () => !ann.objects.has(car.id));
+  // Staff have as many as they ask for: the first one stays.
+  await sleep(500);
+  if (!ann.objects.has(car.id)) throw new Error('the first one went');
   mark = ann.events.length;
-  ann.say('/dv 50'); await ann.told(/vehicles taken away/, mark);
-  await until('both to be gone', () => !ann.objects.has(next.id));
+  ann.say('/dv 50'); await ann.told(/^2 vehicles taken away/, mark);
+  await until('both to be gone', () => !ann.objects.has(next.id) && !ann.objects.has(car.id));
   mark = ann.events.length;
   ann.say('/dv 50'); await ann.told(/No car here/, mark);
   mark = ann.events.length; ann.street = 7;
@@ -229,6 +231,42 @@ await test('/car, /dv with a radius, /kill, /openinv me', async () => {
   ann.say('/ped a_m_x_aa_daywear_casual_mixed_mid_00'); await ann.next('xel:body:look', l => l[0] === '1daa0fb76a94fc2c', 3000, mark);
   ann.say('/openinv me'); await until('their own pockets', () => ann.inventory?.player && !ann.inventory.other);
   ann.emit('xel:inv:close');
+});
+
+await test('/car beside a vehicle of their own in use; a player still takes out one of theirs at a time', async () => {
+  const annWas = ann.at, copWas = cop.at;
+  await go(ann, 'garage'); await go(bob, 'garage'); await go(cop, 'garage');
+  await s.run(`givevehicle ${ann.id} tulip Ann car`, /owns Ann car/);
+  await use(ann, 'garage'); await ann.choose('^Ann car');
+  const own = await until('her car', () => [...ann.objects.values()].find(o => o.owner === ann.id));
+  ann.order({ do: 'seat', object: own.id, seat: -1, model: own.model });
+  await sleep(1500);
+  for (let i = 0; i < 2; i++) {
+    const mark = ann.events.length;
+    ann.say('/car thrax'); await ann.told(/Thrax brought here/, mark);
+  }
+  await until('her own and two more', () => [...ann.objects.values()].filter(o => o.owner === ann.id).length === 3);
+  if (!ann.objects.has(own.id)) throw new Error('her own car went');
+  ann.order({ do: 'seat', object: 0 });
+  let mark = ann.events.length;
+  ann.say('/dv 50'); await ann.told(/^3 vehicles taken away/, mark);
+  await until('all of them to be gone', () => ![...ann.objects.values()].some(o => o.owner === ann.id));
+  // A player: someone sits in the one they took out, and the next stays in.
+  await s.run(`givevehicle ${bob.id} tulip Spare`, /owns Spare/);
+  await sleep(3500);
+  await use(bob, 'garage'); await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
+  const first = await until('his car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
+  cop.order({ do: 'seat', object: first.id, seat: -1, model: first.model });
+  await sleep(3500);
+  mark = bob.events.length;
+  await use(bob, 'garage'); await bob.choose('^Spare');
+  await bob.told(/Another vehicle of yours is in use/, mark);
+  if ([...bob.objects.values()].filter(o => o.owner === bob.id).length !== 1) throw new Error('a second one came out');
+  cop.order({ do: 'seat', object: 0 });
+  mark = ann.events.length;
+  ann.say('/dv 50'); await ann.told(/vehicles taken away/, mark);
+  await until('his car to be gone', () => !bob.objects.has(first.id));
+  ann.move(annWas); cop.move(copWas); await sleep(3500);
 });
 
 await test('/admin: a menu that does what the commands do, for those who may', async () => {
@@ -637,9 +675,11 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await until('handcuffs', () => cop.data.items.handcuffs >= 1);
   ann.move([350.5, 0, 10]); await sleep(200);
   const progress = async (p, ms) => { const e = await p.next('xel:ui:progress', () => true, 5000, 0); p.events = p.events.filter(x => x !== e); await sleep(ms); p.emit('xel:ui:result', e.args[0], true); };
+  // Handcuffs at once, without a bar.
+  let from = cop.events.length;
   cop.say(`/cuff ${ann.id}`);
-  await progress(cop, 2600);
   await until('ann in handcuffs', () => ann.data.metadata.cuffed === true);
+  if (cop.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar for handcuffs');
   ann.inventory = null; ann.emit('xel:inv:open'); await sleep(400);
   if (ann.inventory) throw new Error('reaches into her pockets in handcuffs');
   const tied = ann.events.length;
@@ -652,20 +692,22 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   cop.emit('xel:inv:move', 'other', phone.slot, 'player', 25, 1);
   await until('the phone to change hands', () => !ann.data.items.phone && cop.data.items.phone === 2);
   cop.emit('xel:inv:close');
+  from = cop.events.length;
   cop.say(`/uncuff ${ann.id}`);
-  await progress(cop, 2600);
   await until('ann free', () => !ann.data.metadata.cuffed);
+  if (cop.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar for handcuffs');
   const bank = ann.data.money.bank;
   ann.ui = {};
   cop.say(`/fine ${ann.id} 250 parked on the beach`);
   await ann.fill({});
   await until('the fine paid', () => ann.data.money.bank === bank - 250);
   // Too early to be true.
-  cop.say(`/cuff ${ann.id}`);
+  cop.inventory = null;
+  cop.say(`/search ${ann.id}`);
   await sleep(200);
   await progress(cop, 100);
   await sleep(400);
-  if (ann.data.metadata.cuffed) throw new Error('cuffed in no time');
+  if (cop.inventory?.other) throw new Error('searched in no time');
 });
 
 await test('someone goes down: the call, the rescue', async () => {

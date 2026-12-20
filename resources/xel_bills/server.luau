@@ -333,32 +333,33 @@ local function present(player, target, bill, must: boolean)
 	end
 end
 
-XEL.registerCommand("bill", { help = function() return say("helpBill") end, playersOnly = true }, function(ctx)
-	local player = ctx.player
-	if not may(player) then
+-- `to`: who it is for, already chosen (the job menu: the nearest). Without it the form asks, among those near.
+local function write_bill(player, to)
+	if not may(player, to) then
 		return
 	end
 	local people = {}
-	for _, p in XEL.nearbyPlayers(player.source, Config.reach) do
-		table.insert(people, { value = p.citizenid, label = `{p.fullname} (#{p.source})` })
-	end
-	if #people == 0 then
-		return player:notify(say("nobodyNear"), "warning")
+	if not to then
+		for _, p in XEL.nearbyPlayers(player.source, Config.reach) do
+			table.insert(people, { value = p.citizenid, label = `{p.fullname} (#{p.source})` })
+		end
+		if #people == 0 then
+			return player:notify(say("nobodyNear"), "warning")
+		end
 	end
 	local job = player.job.name
-	local form = player:input({
-		title = say("form"),
-		text = company(job),
-		fields = {
-			{ name = "who", label = say("who"), type = "select", options = people, default = people[1].value, required = true },
-			{ name = "amount", label = say("amount"), type = "number", min = Config.min, max = Config.jobs[job].max, required = true },
-			{ name = "what", label = say("what"), type = "text", min = 1, max = Config.length, required = true },
-		},
-	})
+	local fields = {
+		{ name = "amount", label = say("amount"), type = "number", min = Config.min, max = Config.jobs[job].max, required = true },
+		{ name = "what", label = say("what"), type = "text", min = 1, max = Config.length, required = true },
+	}
+	if not to then
+		table.insert(fields, 1, { name = "who", label = say("who"), type = "select", options = people, default = people[1].value, required = true })
+	end
+	local form = player:input({ title = say("form"), text = to and `{company(job)}: {to.fullname}` or company(job), fields = fields })
 	if not form or not player.source then
 		return
 	end
-	local target = XEL.getPlayerByCitizenId(form.who)
+	local target = if to then (to.source and XEL.getPlayer(to.source) == to and to or nil) else XEL.getPlayerByCitizenId(form.who)
 	local what = XEL.trim(form.what)
 	if not target then
 		return player:notify(say("nobodyNear"), "warning")
@@ -396,7 +397,27 @@ XEL.registerCommand("bill", { help = function() return say("helpBill") end, play
 	if not ok then
 		error(problem, 0)
 	end
+end
+
+XEL.registerCommand("bill", { help = function() return say("helpBill") end, playersOnly = true }, function(ctx)
+	write_bill(ctx.player, nil)
 end)
+
+-- In the job menu of every job that writes bills, for the nearest person.
+local billing = {}
+for job in Config.jobs do
+	table.insert(billing, job)
+end
+table.sort(billing)
+XEL.registerJobAction("bill", {
+	label = function() return say("menuBill") end,
+	description = function() return say("helpBill") end,
+	icon = "paper",
+	jobs = billing,
+	target = true,
+	reach = Config.reach,
+	order = 90,
+}, write_bill)
 
 set_interval(600000, function()
 	for pair, till in table.clone(refusals) do

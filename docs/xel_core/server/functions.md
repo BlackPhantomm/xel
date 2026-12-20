@@ -32,6 +32,7 @@ end)
 | Events | [`on`](#on) |
 | Adding to the server | [`registerItem`](#registeritem), [`registerUsableItem`](#registerusableitem), [`registerJob`](#registerjob), [`registerGang`](#registergang) |
 | Shared accounts | [`society.balance`](#societybalance), [`society.add`](#societyadd), [`society.remove`](#societyremove), [`society.deposit`](#societydeposit), [`society.withdraw`](#societywithdraw), [`society.history`](#societyhistory), [`society.members`](#societymembers) |
+| Job menu | [`registerJobAction`](../jobmenu.md#registerjobaction) |
 | Places | [`registerPlaceType`](../places.md#registerplacetype), [`addPlace`](../places.md#addplace), [`removePlace`](../places.md#removeplace), [`getPlaces`](../places.md#getplaces) |
 | Vehicles | [`vehicles.get`](../vehicles.md#vehiclesget) and the rest of `XEL.vehicles` |
 | The core by name | [`call`](#call) |

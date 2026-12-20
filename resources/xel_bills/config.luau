@@ -24,7 +24,7 @@ Config.jobs = {
 	ambulance = { max = 5000 },
 	mechanic = { max = 10000, share = 20 },
 	taxi = { max = 1000, share = 50 },
-	cardealer = { max = 20000, share = 5 },
+	cardealer = { max = 1000000, share = 5 }, -- a vehicle with its margin must fit
 	police = { max = 10000, grade = 1, refuse = false },
 }
 
@@ -33,6 +33,7 @@ Config.text = {
 	en = {
 		helpBill = "Give a bill to someone near you, for your company",
 		helpBills = "Your unpaid bills, and those you wrote",
+		menuBill = "Give a bill",
 
 		notYourJob = "Your job doesn't write bills.",
 		offDuty = "You are off duty.",
@@ -98,6 +99,7 @@ Config.text = {
 	fr = {
 		helpBill = "Donner une facture à quelqu'un près de vous, pour votre entreprise",
 		helpBills = "Vos factures à payer, et celles que vous avez faites",
+		menuBill = "Faire une facture",
 
 		notYourJob = "Votre métier ne fait pas de factures.",
 		offDuty = "Vous n'êtes pas en service.",

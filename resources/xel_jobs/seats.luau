@@ -174,12 +174,7 @@ end
 -- The commands
 ---------------------------------------------------------------------------
 
-XEL.registerCommand("putin", {
-	help = function() return say("helpPutIn") end,
-	playersOnly = true,
-	args = { { name = "player", type = "player" } },
-}, function(ctx, args)
-	local officer, target = ctx.player, args.player
+function Jobs.putIn(officer, target)
 	local object
 	act(officer, target, { ask = "putInAsk", doing = "puttingIn", done = "putIn", told = "youPutIn" }, function()
 		if car_of(target) then
@@ -210,14 +205,17 @@ XEL.registerCommand("putin", {
 		end
 		return ok, why
 	end)
-end)
+end
 
-XEL.registerCommand("takeout", {
-	help = function() return say("helpTakeOut") end,
+XEL.registerCommand("putin", {
+	help = function() return say("helpPutIn") end,
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)
-	local officer, target = ctx.player, args.player
+	Jobs.putIn(ctx.player, args.player)
+end)
+
+function Jobs.takeOut(officer, target)
 	act(officer, target, { ask = "takeOutAsk", doing = "takingOut", done = "takenOut", told = "youTakenOut" }, function()
 		local object = car_of(target)
 		if not table.find(XEL.nearbyPlayers(officer.source, rule.reach), target) then
@@ -240,4 +238,12 @@ XEL.registerCommand("takeout", {
 		end
 		return ok, why
 	end)
+end
+
+XEL.registerCommand("takeout", {
+	help = function() return say("helpTakeOut") end,
+	playersOnly = true,
+	args = { { name = "player", type = "player" } },
+}, function(ctx, args)
+	Jobs.takeOut(ctx.player, args.player)
 end)

@@ -440,26 +440,44 @@ case("/dv with a radius: the game's own cars go too, and the server hears how ma
 	eq(HOST.count("xel:street:cleared"), n, "only who asked answers")
 end)
 
-case("handcuffs: no fighting, but walking; on the ground neither", function()
-	local function cuffed(v)
-		local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v
-		HOST.server("xel:client:update", "metadata", metadata)
-	end
+local function cuffed(v)
+	local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v
+	HOST.server("xel:client:update", "metadata", metadata)
+end
+local function held(): boolean
+	return HOST.blocked.INPUT_MOVE_UD == true and HOST.blocked.INPUT_MOVE_LR == true and HOST.blocked.INPUT_MOVE_UP_ONLY == true
+		and HOST.blocked.jump == true and HOST.blocked.enter == true and HOST.blocked.attack == true and HOST.blocked.aim == true
+end
+
+case("handcuffs: held still as by /freeze, no fighting; on the ground too", function()
 	cuffed(true)
-	assert(HOST.blocked.aim and HOST.blocked.attack and not HOST.blocked.INPUT_MOVE_UD, "cuffed")
+	assert(held(), "cuffed and free to move")
 	HOST.server("xel:client:death", { visible = true, seconds = 5 })
 	HOST.server("xel:body:lift")
 	HOST.wait(3)
-	assert(HOST.blocked.INPUT_MOVE_UD and HOST.blocked.aim, "down")
+	assert(held(), "down")
 	HOST.server("xel:client:death", { visible = false })
-	assert(HOST.blocked.aim and not HOST.blocked.INPUT_MOVE_UD, "up again, still cuffed")
+	assert(held(), "up again, still cuffed")
 	cuffed(nil)
 	eq(next(HOST.blocked), nil)
 	cuffed("rope")
-	assert(HOST.blocked.aim and not HOST.blocked.INPUT_MOVE_UD, "tied up: the same")
+	assert(held(), "tied up: the same")
 	cuffed(false)
 	eq(next(HOST.blocked), nil)
 end)
+
+case("handcuffs and /freeze: neither lets go of the other", function()
+	cuffed(true)
+	HOST.server("xel:body:freeze", true)
+	HOST.server("xel:body:freeze", false)
+	assert(held(), "unfrozen, and the handcuffs no longer hold")
+	HOST.server("xel:body:freeze", true)
+	cuffed(false)
+	assert(HOST.blocked.INPUT_MOVE_UD and HOST.blocked.attack, "uncuffed, and no longer frozen")
+	HOST.server("xel:body:freeze", false)
+	eq(next(HOST.blocked), nil)
+end)
+
 
 case("menus: one at a time, the newest wins, no blink between two", function()
 	HOST.server("xel:ui:menu", "a", { title = "One", hold = true, items = { { label = "x" } } })
@@ -922,6 +940,15 @@ case("back to the characters: HUD off, hold let go, nothing left open", function
 	eq(HOST.held, false, "held again")
 end)
 
+case("a character saved in handcuffs is held as soon as it is played again, and let go at the list of characters", function()
+	local again = PLAYER()
+	again.metadata.cuffed = true
+	HOST.server("xel:client:load", again, { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
+	assert(held(), "back in handcuffs, and free to move")
+	HOST.server("xel:client:unload")
+	eq(next(HOST.blocked), nil, "held at the list of characters")
+end)
+
 case("a loading screen of another resource: the mouse is left to it while it says so, and it is told when the game is ready", function()
 	local screen = HOST.provided.loadingScreen
 	assert(screen, "nothing provided")
@@ -1066,6 +1093,34 @@ case("health for the HUD: from the resource that can read it, a number from 0 to
 	local n = #HOST.page
 	for _, bad in { {}, { health = "x" }, { health = 0 / 0 }, 5 } do HOST.provided.vitals(bad) end
 	eq(#HOST.page, n, "rubbish reached the page")
+end)
+
+case("the job menu's key: only the press is sent, and not over a menu, the map, or someone down", function()
+	local init = table.clone(INIT)
+	init.keys = table.clone(INIT.keys) init.keys.jobmenu = "f5"
+	init.pad = table.clone(INIT.pad) init.pad.jobmenu = "lb+left"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	local n = HOST.count("xel:jobmenu")
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 1, "pressed")
+	eq(#HOST.last("xel:jobmenu"), 0, "nothing but the press: no player, no line")
+	HOST.pad = "lb+left" HOST.frame() HOST.pad = nil
+	eq(HOST.count("xel:jobmenu"), n + 2, "on a controller")
+	HOST.map_open = true HOST.frame() HOST.press("f5") HOST.map_open = false HOST.frame()
+	eq(HOST.count("xel:jobmenu"), n + 2, "over the map")
+	HOST.server("xel:ui:menu", "jm", { title = "Police", items = { { label = "Handcuff" } } }) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 2, "over a menu")
+	HOST.server("xel:ui:close", "jm") HOST.wait(0.5)
+	HOST.server("xel:client:death", { visible = true, seconds = 5, fee = 500, canRespawn = true })
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 2, "while down")
+	HOST.server("xel:body:revive", { x = 1, y = 2, z = 3 }) HOST.server("xel:client:death", { visible = false }) HOST.wait(0.5)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 3, "up again")
+	HOST.server("xel:client:init", INIT) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), n + 3, "no key set")
 end)
 
 case("the view stays still while the inventory is open", function()

@@ -77,6 +77,27 @@ function Rounds.able(player, driving: boolean?): boolean
 		and not player.metadata.cuffed
 end
 
+function Rounds.inCar(player): boolean
+	local who = player.source and record(player.source)
+	return who ~= nil and type(who.car) == "table"
+end
+
+-- Why they can't work at a point of this step as they are, on foot or in a vehicle (the step's `by`), or nil.
+function Rounds.unfit(player, step): string?
+	local by = step and step.by or "foot"
+	if not Rounds.able(player, by ~= "foot") then
+		return if Rounds.able(player, true) then "getOut" else "unable"
+	elseif by == "vehicle" and not Rounds.inCar(player) then
+		return "getIn"
+	end
+	return nil
+end
+
+-- Metres from a point to work there: a little more from a vehicle, which is wider than someone on foot.
+function Rounds.reach(player, step): number
+	return if step and step.by ~= "foot" and Rounds.inCar(player) then Config.reach + 2 else Config.reach
+end
+
 function Rounds.allowed(player, job): boolean
 	return job.job == "" or player:hasJob(job.job, job.grade)
 end
@@ -185,7 +206,7 @@ local function state_of(round)
 		else
 			local s = round.spots[i]
 			-- false: a place of the map stands there and has its mark already (the start, a bank): not a second one.
-			table.insert(spots, { s[1], s[2], s[3], s.label or false, if s.marked or Jobs.atStart(round.job, s) then false else nil })
+			table.insert(spots, { s[1], s[2], s[3], s.label or false, if s.marked or Jobs.marked(round.job, s) then false else nil })
 		end
 	end
 	return {
@@ -197,6 +218,7 @@ local function state_of(round)
 		seconds = seconds_left(round),
 		prompt = not kind.auto and PromptOf(step) or nil,
 		reach = kind.auto and step.radius or Config.reach,
+		carReach = not kind.auto and step.by ~= "foot" and Config.reach + 2 or nil, -- from a vehicle
 		spots = spots,
 		mark = Jobs.markOf(round.job, step),
 		car = round.object,
@@ -295,6 +317,7 @@ function Rounds.leave(player, word: string?)
 	round.carShown = nil -- the others' maps are told again; theirs is cleared with the state
 	tell(round, "leftCrew", { name = player.fullname }, "warning")
 	show(round)
+	Desk.crewChanged(round)
 end
 
 -- A job was changed, switched off or deleted.
@@ -606,7 +629,7 @@ local function settle(round, member, step, index: number, got): boolean
 end
 
 local function gesture(player, step, ms: number?)
-	if not player.source then
+	if not player.source or Rounds.inCar(player) then -- no gesture at the wheel
 		return
 	end
 	local name = step.gesture or ""
@@ -681,8 +704,9 @@ end
 
 -- Why they can't do it now, as a word and its values. May wait.
 local function refusal(round, member, step, kind, index: number): (string?, any)
-	if not Rounds.able(member.player) then
-		return "unable"
+	local unfit = Rounds.unfit(member.player, step)
+	if unfit then
+		return unfit
 	elseif stock_left(round, step, index) == 0 then
 		return "empty"
 	elseif (step.tool or "") ~= "" and not member.player:hasItem(step.tool) then
@@ -698,7 +722,7 @@ local function perform(round, member)
 	local step, stamp = round.job.steps[round.step], round.stamp
 	local kind = step and Kinds[step.kind]
 	local at = player:position()
-	local index = kind and not kind.auto and at and spot_at(round, at, Config.reach + 1)
+	local index = kind and not kind.auto and at and spot_at(round, at, Rounds.reach(player, step) + 1)
 	if not index then
 		return
 	end
@@ -717,8 +741,8 @@ local function perform(round, member)
 			and round.stamp == stamp
 			and round.members[member.cid] == member
 			and round.todo[index] == true
-			and Rounds.able(player)
-			and XEL.distance(player:position(), point(spot)) <= Config.reach + 1
+			and Rounds.unfit(player, step) == nil
+			and XEL.distance(player:position(), point(spot)) <= Rounds.reach(player, step) + 1
 	end
 	round.doing += 1
 	round.busy[index] = true
@@ -842,7 +866,7 @@ local function look(round)
 			return
 		end
 		watch_way(member, who.pos)
-		if kind and kind.auto and not member.busy and not round.over and round.stamp == stamp and Rounds.able(member.player, true) then
+		if kind and kind.auto and not member.busy and not round.over and round.stamp == stamp and not Rounds.unfit(member.player, step) then
 			local index = spot_at(round, who.pos, step.radius)
 			if index and not round.busy[index] then
 				arrive(round, member, step, index)
@@ -960,11 +984,50 @@ local function take_deposit(player, book, job): (boolean, string?)
 	return false, why
 end
 
--- Waits. The vehicle, against its deposit. A word when there is none, and its values.
+-- Somebody stands there or sits in something there, or a vehicle is there: the game would make ours inside it, and
+-- the two would push each other away or apart. As xel_garage looks at its spots, with the vehicles too.
+function Rounds.spotTaken(at): boolean
+	for _, p in players() do
+		if p.pos and XEL.distance(p.pos, at) < Config.spotRoom then
+			return true
+		end
+	end
+	if type(objects) == "function" then
+		local ok, list = pcall(objects)
+		for _, o in ok and type(list) == "table" and list or {} do
+			if o.kind == "vehicle" and type(o.pos) == "table" and (o.zone or 0) == 0 and XEL.distance(o.pos, at) < Config.spotRoom then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The job's spots for its vehicle that are free now, in a random order. Nil: it has none, the vehicle comes beside them.
+local function free_spots(job)
+	if #job.garage == 0 then
+		return nil
+	end
+	local free = {}
+	for _, i in shuffled(#job.garage) do
+		if not Rounds.spotTaken(point(job.garage[i])) then
+			table.insert(free, job.garage[i])
+		end
+	end
+	return free
+end
+
+-- Waits. The vehicle, against its deposit. A word when there is none, and its values: then nothing was taken, and they
+-- may try again.
 local function bring_car(round, leader): (string?, any)
 	local job = round.job
+	local free = free_spots(job)
+	if free and #free == 0 then
+		return "spotsTaken" -- before the deposit: nothing to give back
+	end
+	local book = nil
 	if job.deposit > 0 and not round.test then
-		local book = Rounds.book(leader)
+		book = Rounds.book(leader)
 		local ok, why = take_deposit(leader, book, job)
 		if not ok then
 			return "noDeposit", { why = Why(why) }
@@ -973,21 +1036,28 @@ local function bring_car(round, leader): (string?, any)
 			return "noCar"
 		end
 	end
-	local spot = #job.garage > 0 and job.garage[math.random(1, #job.garage)] or nil
-	round.object = leader.source and spawn_car(leader.source, job.car, {
-		handoff = true,
-		at = spot and { spot[1], spot[2], spot[3] } or nil,
-		heading = spot and (spot[4] or 0) or nil,
-	}) or nil
-	if round.object then
-		local at = spot and point(spot) or leader:position()
-		round.carAt = at and { x = at.x, y = at.y, z = at.z } or nil
+	-- One spot after the other: the platform says no to one too far from them.
+	for _, spot in free or { false } do
+		round.object = leader.source and spawn_car(leader.source, job.car, {
+			handoff = true,
+			at = spot and { spot[1], spot[2], spot[3] } or nil,
+			heading = spot and (spot[4] or 0) or nil,
+		}) or nil
+		if round.object then
+			local at = spot and point(spot) or leader:position()
+			round.carAt = at and { x = at.x, y = at.y, z = at.z } or nil
+			return nil
+		end
 	end
-	return not round.object and "noCar" or nil
+	if book then
+		give_back(leader, book)
+	end
+	return "noCar"
 end
 
--- Waits. Off they go; or the crew is dissolved, and they are told why.
-function Rounds.begin(round)
+-- Waits. Off they go; or they are told why not. A crew that waits (`keep`) stays together to try again, and false comes
+-- back; else it is dissolved.
+function Rounds.begin(round, keep: boolean?): boolean?
 	local job, leader = round.job, round.members[round.leader].player
 	local at = leader:position()
 	if round.started or round.over or not at then
@@ -997,7 +1067,11 @@ function Rounds.begin(round)
 	round.start = job.start[1] or { at.x, at.y, at.z }
 	if job.car ~= "" then
 		local word, values = bring_car(round, leader)
-		if word then
+		if word and keep and not round.over then
+			round.started = false
+			tell(round, word, values, "error")
+			return false
+		elseif word then
 			return finish(round, word, values, "error")
 		end
 	end

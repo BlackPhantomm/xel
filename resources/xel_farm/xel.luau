@@ -8,7 +8,7 @@
 --
 -- XEL framework, LGPL-3.0-or-later. Documentation: docs/ in the repository.
 
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 local CORE = "xel_core"
 
 XEL = {
@@ -1089,6 +1089,18 @@ function XEL.getPlaces(type_: string?, cb)
 	return call("place.list", type_, cb)
 end
 
+-- A line of the job menu (Config.keys.jobmenu, F5 unless changed), for the jobs it names or the job types:
+-- XEL.registerJobAction("cuff", {label="Handcuff", types={"law"}, target=true, reach=3}, function(player, target) ... end)
+-- target = true: `target` is the nearest other player within `reach` metres, as the server sees them; with
+-- nobody that close, the player is told and nothing runs. Shown to those on duty with at least `grade`. Run
+-- the same checks as your command does: the menu is a shortcut, not a permission. Also: description, icon,
+-- order (smaller first, 100 unless given).
+local job_actions = {}
+function XEL.registerJobAction(name: string, def, fn)
+	job_actions[name] = fn
+	register("jobmenu.action", name, def)
+end
+
 -- XEL.registerCallback("getOffers", function(player, ...) return ... end)
 -- Answers XEL.callback("getOffers", ...) from a player's game. `player` is always a
 -- loaded character. Check every other argument: it comes from the player.
@@ -1460,6 +1472,23 @@ on("xel:placeUsed", function(source, place)
 		end
 		fire("placeUsed", p, place)
 	end
+end)
+
+-- Chosen in the job menu. The core found the target; it may have gone since.
+on("xel:jobAction", function(source, owner, name, target)
+	local p = online[source]
+	local fn = owner == resource and type(name) == "string" and job_actions[name]
+	if not p or not fn then
+		return
+	end
+	local who = nil
+	if target ~= nil then
+		who = online[target]
+		if not who then
+			return
+		end
+	end
+	follow({ source = source, menus = {}, left = 0, at = 0 }, fn, p, who)
 end)
 
 on("player_left", function(p)

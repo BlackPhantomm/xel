@@ -388,6 +388,9 @@ end
 Methods["place.type"] = function(from, type_, def)
 	return Core.places.register(type_, def, from)
 end
+Methods["jobmenu.action"] = function(from, name, def)
+	return Core.jobmenu.register(from, name, def)
+end
 Methods["place.add"] = function(_, def)
 	return Core.places.add(def)
 end

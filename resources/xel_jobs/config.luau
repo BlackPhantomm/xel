@@ -13,7 +13,7 @@ Config = {
 		pause = 10, -- seconds between two changes
 	},
 
-	cuffs = { grade = 0, item = "handcuffs", ms = 2500 }, -- the item isn't used up
+	cuffs = { grade = 0, item = "handcuffs", ms = 0 }, -- the item isn't used up; ms 0: at once, no bar
 	search = { grade = 0, ms = 4000 },
 	fine = {
 		grade = 0,
@@ -119,6 +119,21 @@ Config.text = {
 		helpPutIn = "Put someone into the vehicle next to you (police, ambulance)",
 		helpTakeOut = "Take someone out of a vehicle (police, ambulance)",
 		helpCall = "Call the police and the ambulance",
+
+		-- The job menu (F5 unless xel_core's Config.keys.jobmenu says otherwise)
+		menuCuff = "Handcuff",
+		menuUncuff = "Remove handcuffs",
+		menuSearch = "Search",
+		menuFine = "Fine",
+		menuLicence = "Licences",
+		menuPutIn = "Put into the vehicle",
+		menuTakeOut = "Take out of the vehicle",
+		menuRescue = "Revive",
+		menuTreat = "Treat wounds",
+		fineAmount = "Amount",
+		fineWhy = "What for",
+		licenceGive = "Give",
+		licenceRemove = "Take away",
 
 		-- Why not
 		notYourJob = "That isn't your job.",
@@ -262,6 +277,20 @@ Config.text = {
 		helpPutIn = "Mettre quelqu'un dans le véhicule à côté de vous (police, ambulance)",
 		helpTakeOut = "Sortir quelqu'un d'un véhicule (police, ambulance)",
 		helpCall = "Appeler la police et l'ambulance",
+
+		menuCuff = "Menotter",
+		menuUncuff = "Enlever les menottes",
+		menuSearch = "Fouiller",
+		menuFine = "Amende",
+		menuLicence = "Permis",
+		menuPutIn = "Mettre dans le véhicule",
+		menuTakeOut = "Sortir du véhicule",
+		menuRescue = "Réanimer",
+		menuTreat = "Soigner",
+		fineAmount = "Montant",
+		fineWhy = "Motif",
+		licenceGive = "Donner",
+		licenceRemove = "Retirer",
 
 		notYourJob = "Ce n'est pas votre métier.",
 		offDuty = "Vous n'êtes pas en service.",

@@ -30,13 +30,16 @@ you through everything that has no point yet, one after the other: press where i
 At a job's place they read what it is, what it pays and their level, and choose:
 
 - **Start**: alone.
-- **Start with others**: people within 15 metres are told; they come to the place and **Join**. The one who started says
-  **Let's go**. A crew shares the work and every pay, in equal parts.
+- **Start with others**: people within `crewCall` metres who may do the job are told how to join: press the key at the
+  job's place and choose **Join** and the name. The line to join comes first in the place's menu, says who is in and
+  how long it stays open, and shows in a menu that was open already. The one who started sees who joined and the time
+  left, and says **Let's go**. A crew shares the work and every pay, in equal parts.
 - **Buy**: what the job sells at its start, such as a pickaxe.
 
 Then the HUD shows the work in hand under the money: the job, what to do now, how much of it is done, and the time left.
 The points of the step are on the map, the nearest with a beam, and have a mark on the ground and a name over it. At a point,
-XEL's prompt says what the key does. Where only being there counts, they just go there, on foot or driving.
+XEL's prompt says what the key does. Where only being there counts, they just go there, on foot or driving. A step may
+say on foot only, or in a vehicle only: they are told when they come the other way.
 
 `/work` shows the round, and ends it. A crew member who leaves goes alone; the one who started ends it for everyone.
 At another job's place they are told which round they are in, and shown it: one round at a time.
@@ -71,6 +74,7 @@ Every step has:
 | From this level, points it gives | Levels: see below |
 | Pay, per kilometre | For each one, and for each kilometre in a straight line from the point before |
 | Ground marker | Its own mark at its points, else the job's (below) |
+| On foot, in a vehicle | **On foot only**, **in a vehicle only**, or **on foot or in a vehicle**. Going somewhere is both unless you say otherwise; every other kind is on foot only. Checked by the server at the key, all through the bar, and on arrival. From a vehicle, a point is 2 metres wider and no gesture is played |
 
 Rounds follow one another until players stop, or up to **Rounds in a row**. **Pay at the end of each round** is shared by
 the crew. **Minutes for a round** ends one that takes too long. **Minutes before doing it again** keeps one person from the
@@ -85,7 +89,9 @@ line of a draw with a level is only drawn for someone at that level.
 ## The vehicle, the clothes, who may
 
 **Work vehicle**: the one you sit in, or one found by its name. It appears beside the starter, or at one of its own points
-(**Where it appears**, which also keeps the way it faces). A **deposit** is taken from cash, else from the bank, and comes
+(**Where it appears**, which also keeps the way it faces): a free one, never one where someone stands or a vehicle is
+(`spotRoom`). When all of them are taken, nothing starts and nothing is taken: they are told, clear one and try again; a
+crew stays together for it. A **deposit** is taken from cash, else from the bank, and comes
 back when the round ends, however it ends: by the end, `/work`, leaving the server, another character, a crash, a restart.
 A wreck keeps it. The vehicle goes a few seconds after. It shows on the map of its crew only, with its name, as long as
 it is there. In a job **Only for this job**, whoever leaves that job or goes off duty is out of the round; when it is the
@@ -170,8 +176,10 @@ resource's own database (`data/db/xel_farm.db`, the table `farm_jobs`: one row a
 | `vehicleReach` | number | `12` | Metres from the work vehicle to load it or unload it |
 | `maxSpeed` | number | `70` | Metres a second, 250 km/h. Someone who got somewhere faster gets nothing for what they do there |
 | `maxPay` | number | `5000` | The most one action pays, whatever a job says. Sales are what the job's prices say |
-| `crewWait` | number | `180` | Seconds a crew waits for its people |
+| `crewWait` | number | `180` | Seconds a crew waits for its people. Each one who joins gives it as long again |
+| `crewCall` | number | `30` | Metres: who is this close to someone who starts a crew, and may join it, is told how |
 | `carStays` | number | `6` | Seconds the vehicle stays after the round |
+| `spotRoom` | number | `3.5` | Metres: someone, or a vehicle, this close to a spot of the work vehicle makes that spot taken |
 | `Config.mapTypes` | list | banks, shops... | The types of place a step may use with **Also the places of the map** |
 | `Config.items` | table | | The items of the templates, with their weight |
 | `Config.text` | table | | In `words.luau`: every text, by language |
@@ -194,7 +202,8 @@ resource's own database (`data/db/xel_farm.db`, the table `farm_jobs`: one row a
   message.
 - Everyone sees a job's start. Its other points are sent only to the people of a round, and only those of their step;
   staff see all of a job's with **Show its points** or **Place its points**, until they close `/farm`.
-- One mark a point: where the job's place on the map (its start) or a place of the map already has its mark, the job
+- One mark a point: within a metre and a half of the job's place on the map (its start) or of a place of the map that
+  everyone sees marked (another job's start, a bank: [`marked`](../xel_core/places.md#getplaces)), the job
   draws none, and points less than half a metre apart share one mark and one name.
 - The names over the points are drawn by XEL's page, in the hand of its prompt ([names over the
   world](../xel_core/client/functions.md#names-over-the-world)). Without the page, or on a FasterMP without `camera.get`,

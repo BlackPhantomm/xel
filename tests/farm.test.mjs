@@ -236,6 +236,17 @@ await test('one mark a point: none of the job\'s where its place on the map has 
   same(spots.length, 1, 'points');
   same([spots[0].slice(0, 3), spots[0][4]], [START, false], 'the start, marked by its place');
   await quit(bob);
+  // Put down beside a place rather than on it: a metre from the start, from another job's start, from the start of a
+  // job of the police (which others don't see marked), and well away.
+  const other = await make({ label: 'Elsewhere', start: [[50, 50, 10]], steps: [{ kind: 'do', seconds: 1 }] });
+  const police = await make({ label: 'Police only', job: 'police', start: [[-50, -50, 10]], steps: [{ kind: 'do', seconds: 1 }] });
+  const id = await make({ label: 'Beside', steps: [{ kind: 'do', label: 'Look', pick: 'free', seconds: 1,
+    spots: [[1.2, 0.8, 10], [50.9, 51, 10.5], [-50, -51, 10], [4, 0, 10]] }] });
+  await begin(bob, 'Beside');
+  const marks = Object.fromEntries(spotsOf(bob).map(p => [p.slice(0, 2).join(), p[4] ?? null]));
+  same(marks, { '1.2,0.8': false, '50.9,51': false, '-50,-51': null, '4,0': null }, 'marks of the job');
+  await quit(bob);
+  for (const job of [other, police, id]) await s.run(`farm off ${job}`, /is off/);
 });
 
 await test('too far, too early, walked off, in a row, with no round: nothing', async () => {
@@ -353,7 +364,7 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   ann.move(START); bob.move(START); await sleep(200);
   const before = [cash(ann), cash(bob)];
   await use(bob, 'Haul'); await bob.choose('^Start with others');
-  await ann.told(/Bob Dale is looking for people/);
+  await ann.told(/Bob Dale is starting a crew for Haul: to join, press E at Haul and choose Join Bob Dale/);
   await use(ann, 'Haul'); await ann.choose('^Join Bob Dale');
   await bob.told(/Ann Dale joins/);
   await sleep(300);
@@ -391,6 +402,128 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   const society = Number((await s.run('t_society taxi', /t_society: (\d+)/))[1]);
   if (society < 7 + 12 || society > 7 + 14) throw new Error('the company has ' + society);
   await until('the vehicle to be gone', () => !bob.objects.has(car.id), 4000);
+  await s.run(`farm off ${id}`, /is off/);
+});
+
+await test('a crew, as the one called sees it: told what to do, the line in a menu open before, the round and the pay', async () => {
+  const id = await make({ label: 'Pair', crew: 3, loops: 1, steps: [{ kind: 'do', seconds: 1, pay: 40, spots: [[7, 0, 10]] }] });
+  ann.move(START); bob.move(START); await sleep(200);
+  // Bob opened the place's menu first: there was no crew to join then.
+  await use(bob, 'Pair');
+  const first = await until("bob's menu", () => bob.ui.kind === 'menu' && bob.ui.def.title === 'Pair' && bob.ui);
+  if (first.def.items.some(i => /^Join/.test(i.label))) throw new Error('a crew before there is one');
+  const from = bob.events.length;
+  await use(ann, 'Pair'); await ann.choose('^Start with others');
+  await bob.told(/^Ann Dale is starting a crew for Pair: to join, press E at Pair and choose Join Ann Dale\. 3:00 left\.$/, from);
+  // His menu is shown again as it is now, the line to join first.
+  const ui = await until('the line to join', () => bob.ui.kind === 'menu' && bob.ui.def.items[0]?.label === 'Join Ann Dale' && bob.ui);
+  same([ui.def.items[0].right, ui.def.items[0].disabled ?? false], ['1 of 3', false], 'the line');
+  if (!/^In it: Ann Dale\. Open for 3:00 more$/.test(ui.def.items[0].description)) throw new Error(ui.def.items[0].description);
+  await bob.choose('^Join Ann Dale');
+  await bob.told(/You are in Ann Dale's crew for Pair\. Stay near: you go when Ann Dale says so/);
+  await ann.told(/Bob Dale joins the crew \(2 of 3\)/);
+  const lobby = await until('the crew as Ann sees it', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Bob Dale') && ann.ui);
+  same([lobby.def.title, lobby.def.items[0].label, lobby.def.items[0].right], ['Your crew: Pair', "Let's go", '2 of 3'], 'the crew');
+  if (!/^The others press E here and choose Join Ann Dale\. 3:00 left/.test(lobby.def.subtitle)) throw new Error(lobby.def.subtitle);
+  // While they wait, /work says what for.
+  bob.ui = {}; bob.say('/work');
+  const shown = await until('/work', () => bob.ui.kind === 'menu' && bob.ui);
+  same(shown.def.subtitle, "Waiting for Ann Dale to say Let's go", '/work');
+  bob.ui = {}; bob.emit('xel:ui:result', shown.id, false);
+  const before = [cash(ann), cash(bob)];
+  await ann.choose("^Let's go");
+  await until('the round for both', () => state(ann)?.spots && state(bob)?.spots);
+  await work(bob, [7, 0, 10]);
+  await until('the pay, shared', () => cash(ann) === before[0] + 20 && cash(bob) === before[1] + 20);
+  await until('the end', () => !state(ann) && !state(bob));
+  await s.run(`farm off ${id}`, /is off/);
+});
+
+await test('the work vehicle: a spot with someone or a vehicle on it is skipped; all taken, nothing starts and nothing is lost', async () => {
+  const id = await make({ label: 'Van', car: '3d45e1e69ec09232', deposit: 50, steps: [{ kind: 'do', seconds: 1, pay: 10, spots: [[5, 0, 10]] }],
+    garage: [[20, 0, 10, 90], [40, 0, 10, 90]] });
+  const cat = await play('cat');
+  const near = (o, at) => Math.hypot(o.pos[0] - at[0], o.pos[1] - at[1]) < 1;
+  // Someone on the first spot: the second.
+  cat.move([20, 0, 10]); await sleep(300);
+  const had = cash(bob);
+  await begin(bob, 'Van');
+  const car = await until('the vehicle', () => carOf(bob));
+  if (!near(car, [40, 0, 10])) throw new Error('at ' + car.pos);
+  await until('the deposit', () => cash(bob) === had - 50);
+  // Bob's van on the second, Cat on the first: none for Ann, who keeps her money and can try again.
+  const hers = cash(ann);
+  ann.move(START); await sleep(200);
+  let from = ann.events.length;
+  await use(ann, 'Van'); await ann.choose('^Start$');
+  await ann.told(/The work vehicle has nowhere to come out.*Nothing was taken from you/, from);
+  await sleep(500);
+  same([cash(ann), state(ann), carOf(ann) ?? null], [hers, null, null], 'money, round and vehicle');
+  // Cat goes: the first spot for her.
+  cat.move([0, 60, 10]); await sleep(300);
+  await begin(ann, 'Van');
+  const van = await until('her vehicle', () => carOf(ann));
+  if (!near(van, [20, 0, 10])) throw new Error('at ' + van.pos);
+  await quit(ann); await quit(bob);
+  await until('both deposits back', () => cash(ann) === hers && cash(bob) === had);
+  // A crew waits through it, and goes once a spot is free.
+  await s.run(`farm off ${id}`, /is off/);
+  await make({ label: 'Van crew', car: '3d45e1e69ec09232', crew: 2, steps: [{ kind: 'do', seconds: 1, spots: [[5, 0, 10]] }], garage: [[20, 0, 10, 90]] });
+  await sleep(1500); // the vans before are gone
+  cat.move([20, 0, 10]); await sleep(300);
+  await use(ann, 'Van crew'); await ann.choose('^Start with others');
+  await use(bob, 'Van crew'); await bob.choose('^Join Ann Dale');
+  await until('the crew', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Bob Dale'));
+  from = bob.events.length;
+  await ann.choose("^Let's go");
+  await bob.told(/The work vehicle has nowhere to come out/, from);
+  const again = await until('the crew again', () => ann.ui.kind === 'menu' && ann.ui.def.items[0]?.label === "Let's go" && ann.ui);
+  same(again.def.items[0].right, '2 of 2', 'still together');
+  cat.move([0, 60, 10]); await sleep(300);
+  await ann.choose("^Let's go");
+  await until('the round for both', () => state(ann)?.spots && state(bob)?.spots);
+  const crewVan = await until('the vehicle', () => carOf(ann));
+  if (!near(crewVan, [20, 0, 10])) throw new Error('at ' + crewVan.pos);
+  await quit(ann);
+  await until('no round', () => !state(bob));
+  await cat.leave();
+});
+
+await test('on foot, in a vehicle: as each step says, the server checks it; old jobs keep what each kind did', async () => {
+  const id = await make({ label: 'Drive-in', loops: 1, car: '3d45e1e69ec09232', steps: [
+    { kind: 'do', label: 'On foot', seconds: 1, pay: 1, spots: [[5, 0, 10]] },
+    { kind: 'do', label: 'At the wheel', by: 'vehicle', seconds: 1, pay: 1, spots: [[9, 0, 10]] },
+    { kind: 'go', label: 'Anyhow', radius: 3, spots: [[30, 0, 10]] }] });
+  // Nothing said of it in the text: a job exported before. Each kind as before: going somewhere both ways, the rest on foot.
+  const code = JSON.parse((await s.run(`farm export ${id}`, /XELFARM1:(\{.*\})/))[1]);
+  same(code.steps.map(x => x.by), ['foot', 'vehicle', 'both'], 'the ways');
+  const had = cash(bob);
+  await begin(bob, 'Drive-in');
+  const car = await until('the vehicle', () => carOf(bob));
+  const sit = on => bob.order({ do: 'seat', object: on ? car.id : 0, seat: -1, model: car.model });
+  // In a vehicle where it is done on foot.
+  sit(true); bob.move([6, 0, 10]); await sleep(500);
+  let from = bob.events.length;
+  bob.emit('xel_farm:use');
+  await bob.told(/Get out of the vehicle first/, from);
+  sit(false); await sleep(300);
+  await work(bob, [5, 0, 10]);
+  await until('the next step', () => state(bob)?.text === 'At the wheel');
+  same(state(bob).carReach, 4.5, 'a little further from a vehicle');
+  // On foot where it is done from a vehicle.
+  bob.move([10, 0, 10]); await sleep(500);
+  from = bob.events.length;
+  bob.emit('xel_farm:use');
+  await bob.told(/This is done from a vehicle/, from);
+  // At the wheel, 3 metres off: done.
+  sit(true); bob.move([12, 0, 10]); bob.order({ do: 'object', id: car.id }); await sleep(500);
+  await act(bob);
+  await until('the pay for both', () => cash(bob) === had + 2);
+  await until('the last step', () => state(bob)?.text === 'Anyhow');
+  // Going somewhere: driving will do.
+  bob.move([30, 0, 10]); bob.order({ do: 'object', id: car.id });
+  await until('the end', () => !state(bob));
+  sit(false);
   await s.run(`farm off ${id}`, /is off/);
 });
 
@@ -517,6 +650,7 @@ await test('a pasted job is looked at like anything from outside', async () => {
     [{ steps: [{ ...step, gesture: 'a b' }] }, 'steps.1.gesture'], [{ steps: Array(21).fill(step) }, 'steps'], [{ shop: [{ name: 'fish', price: -1 }] }, 'shop'],
     [{ steps: [{ kind: 'sell', prices: [{ name: 'fish', min: 'x' }] }] }, 'steps.1.prices'], [{ outfit: { m: { items: ['hello'] } } }, 'outfit'],
     [{ marker: 'beam' }, 'marker'], [{ markerColour: 'gold' }, 'markerColour'], [{ steps: [{ ...step, markerSize: 'huge' }] }, 'steps.1.markerSize'],
+    [{ steps: [{ ...step, by: 'swimming' }] }, 'steps.1.by'],
   ]) same(await bad('XELFARM1:' + JSON.stringify({ ...full, ...change })), where, JSON.stringify(change).slice(0, 80));
   // And what makes something out of nothing can't be switched on.
   const id = await make({ label: 'Free gold', steps: [{ kind: 'turn', recipes: [{ take: [], give: [{ name: 'goldbar', count: 1 }] }] }] }, false);

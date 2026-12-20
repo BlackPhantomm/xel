@@ -263,7 +263,8 @@ Brings them to you.
 
 Keeps someone where they stand: they can't walk or fight, and still talk, write and use their phone. Again to let them
 go. It also ends when they leave or go back to their characters. They are told both times. Nobody can freeze someone
-of a higher group.
+of a higher group. Someone in [handcuffs](../addons/xel_jobs.md#handcuffs) is held the same way, but on its own: letting them go
+here doesn't take the handcuffs off.
 
 It is their own game that holds them: a modified one can ignore it, and going back to the list of characters ends it. It is
 a way to talk to someone, not to stop a cheater: kick them.
@@ -499,8 +500,10 @@ A vehicle in their name, waiting in the garage called `central`. If no garage ha
 /car <model>
 ```
 
-Brings any vehicle of the game in front of you: car, boat, plane or helicopter. It has no papers, and goes when you ask for
-another, leave, or type `/dv`. You have one at a time, your own included: yours goes back to its garage first.
+Brings any vehicle of the game in front of you: car, boat, plane or helicopter. It has no papers, and goes when you leave
+or type `/dv`. Ask again and you have one more: the others stay, and so does a vehicle of your own that is out. The game's
+server stops at 16 things for one player; then you are told there is no room, and `/dv 50` makes some. Players taking out
+their own vehicles still have one at a time.
 
 **Arguments**
 
