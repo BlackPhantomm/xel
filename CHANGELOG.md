@@ -15,6 +15,10 @@
   Their game now sets them down a step from the officer, facing them, once they are out.
 - The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
   none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
+- Fixed: `/putin` (and the job menu's line) could put someone on the roof of a two-seat car. It tried a back seat first,
+  as `Config.seatOrder` says, and their game seated them in one the car has no room for. Only seats the vehicle has are
+  tried now, and in one of fewer than three passenger seats the seat next to the driver comes first. The server's
+  console says which seat was used, of how many.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
