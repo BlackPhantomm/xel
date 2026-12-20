@@ -54,6 +54,7 @@ const press = async (p, t) => {
   p.ui = {};
   if (native && t?.prop) p.emit('sixm:prop', t.prop);
   else {
+    await sleep(450); // the server looks at who stands where every 400 ms
     await until(`${p.name} to be offered a prompt`, () => p.events.filter(e => e.name === 'xel_grow:offer').at(-1)?.args[0]);
     p.emit('xel_grow:use');
   }
@@ -316,6 +317,11 @@ await test('Config.interaction = "menus": no prompt of the game on the objects, 
     if (native) same(typeof t.prop, 'number', 'its object');
     dan.ui = {}; dan.emit('xel_grow:use');
     await until('the menu', () => dan.ui.kind === 'menu' && dan.ui.def.title === 'Cannabis plant');
+    await dan.shut();
+    // The job menu too, for everyone: the same menu of the object.
+    dan.ui = {}; dan.emit('xel:jobmenu');
+    await dan.choose('The plant or table here');
+    await until('the menu from F5', () => dan.ui.kind === 'menu' && dan.ui.def.title === 'Cannabis plant');
   } finally { await m.remove(); }
 });
 

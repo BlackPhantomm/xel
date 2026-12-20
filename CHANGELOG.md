@@ -13,8 +13,17 @@
   loses. The models of the stages have not been seen in the game yet: they are in the config.
 - `call("xel_core", "interaction")` says `"native"` or `"menus"`, for a resource that puts the game's own prompt on its
   objects. Items with a `purity` show it in the inventory.
+- Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
+  targeting, and as a line of the job menu (F5), which takes from the nearest one in reach who has a bag and can't stop it
+  (hands up, tied, cuffed, down, or looking away). With `Config.interaction = "menus"` in `xel_core` the prompt of `xel_bag` is
+  gone and the job menu is the way. For that, `XEL.registerAction` takes `everyone = true`: the action is every character's,
+  whatever their job, grade or duty (the job menu opens for everyone while one exists), and `XEL.shared.config.interaction`
+  says whether the owner chose `"native"` or `"menus"`.
 - `xel_emotes` no longer raises an error twice a second on a FasterMP without `anim.playing`: it checks the function is there, as it
   does for `anim.play`. There the end of a gesture can't be seen, so it is told over at once, and the stop key still stops.
+- Fixed: after `/takeout` (or the job menu's "Take out of the vehicle"), the person could stand more than 3 m from the
+  officer, on the far side of the vehicle, so "Remove handcuffs" said "Nobody is close enough." and they stayed cuffed.
+  Their game now sets them down a step from the officer, facing them, once they are out.
 - The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
   none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
