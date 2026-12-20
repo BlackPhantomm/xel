@@ -2,6 +2,7 @@
 
 local keys = { menu = "", stop = "" }
 local able = type(anim) == "table" and type(anim.play) == "function"
+local playing = false
 
 net.on("xel_emotes:keys", function(k)
 	if type(k) == "table" then
@@ -17,6 +18,15 @@ net.on("xel_emotes:play", function(dict, clip, ms)
 	if type(dict) == "string" and type(clip) == "string" then
 		local once = type(ms) == "number"
 		anim.play(dict, clip, { mode = if once then "once" else "loop", duration = if once then ms else nil, cancel_on_move = true })
+		playing = true
+	end
+end)
+
+-- The server hears when it is over, however it ended.
+set_interval(250, function()
+	if playing and not anim.playing() then
+		playing = false
+		net.emit("xel_emotes:ended")
 	end
 end)
 

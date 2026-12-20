@@ -801,6 +801,16 @@ net.on("xel:body:disarm", function(hashes)
 	end)
 end)
 
+-- Out of the hand, if it is the one in it.
+net.on("xel:body:putaway", function(hash)
+	if type(weapon) == "table" and type(weapon.remove) == "function" and type(weapon.current) == "function" and type(hash) == "string" then
+		local held = weapon.current()
+		if held and tonumber(held, 16) == tonumber(hash, 16) then
+			pcall(weapon.remove, hash)
+		end
+	end
+end)
+
 net.on("xel:body:clearStreet", function(at, radius, id)
 	local count = 0
 	if type(car) == "table" and type(car.clear_street) == "function" and type(radius) == "number" then
