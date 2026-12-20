@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Actions of jobs are declared once with `XEL.registerAction` and shown by two front ends: the game's own targeting
+  (hold Left Alt, look at someone or something, pick in the game's list) and the job menu (F5). `Config.interaction`
+  chooses: `"native"` (default) uses the game's targeting where FasterMP has it, with the job menu as a shortcut, and the
+  job menu alone on build 196; `"menus"` keeps the job menu, places and commands only. An action is done to a player, a
+  car, a person of the server, every object of a model, a zone, or nobody. The server checks every pick again: job,
+  grade, duty, and that what was picked is there and in reach. `XEL.removeAction` takes one away. The police, ambulance,
+  taxi, bills and car dealer lines use it. `XEL.registerJobAction` works as before. The game's targeting has not been
+  tried in the game yet: the build of FasterMP that has it is not out.
+- The police can lead someone in handcuffs: **Escort** and **Stop escorting** in the job menu, or `/escort [player]`. They
+  follow at the officer's side. The server decides who may lead whom and lets go by itself when they part (`escort.far`,
+  10 m), either is down or in a vehicle, someone leaves, or the handcuffs come off; `/putin` lets go first. After build 196
+  FasterMP's `attach_player` does it for every game; on build 196 the led person's game moves them a step from the officer
+  ten times a second, so others see them slide rather than walk. Not watched in the game yet.
+- **Put into the vehicle** from the job menu takes the nearest person on foot in handcuffs or down (the ambulance: anyone on
+  foot), and **Take out of the vehicle** the nearest one in a vehicle. Before, both took whoever stood nearest, such as a
+  colleague or a free bystander, and were refused.
+- `/putin`: from FasterMP build 196 the server finds a vehicle by where its game says it is, also one nobody has sat in since
+  a restart of `xel_jobs` or the server; before, a car parked before a restart was "no vehicle here". Next to several, the one
+  the officer last sat in. When it doesn't work the officer reads what is missing: no vehicle, the person too far from them
+  or from the vehicle, no free seat. The person's game tries `Config.seatOrder`, then any free passenger seat.
+- The police's job menu has **Fine** and no longer **Give a bill** too. `xel_bills` takes `menu = false` on a job of its
+  `Config.jobs` to leave the line out of that job's menu; `/bill` still works for it. The other jobs keep the line.
 - Fixed: hunger or thirst at zero never hurt anyone, and made an error each minute in their game. It does now, with `xel_vitals`, and more
   gently: `needs.hurt` is 5 percent each minute instead of 10, never below `needs.least` (30), and they are reminded every `needs.remind` minutes
   (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**

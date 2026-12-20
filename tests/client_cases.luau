@@ -466,6 +466,20 @@ case("handcuffs: held still as by /freeze, no fighting; on the ground too", func
 	eq(next(HOST.blocked), nil)
 end)
 
+case("handcuffs in a vehicle: the hold takes nobody out of a seat, nor moves them", function()
+	local left, moved = 0, false
+	local was_seat, was_to = seat, teleport.to
+	seat = { put = function() return true end, leave = function() left += 1 return true end }
+	teleport.to = function() moved = true end
+	HOST.car = { model = "3d45e1e69ec09232" }
+	cuffed(true)
+	HOST.wait(5)
+	assert(held(), "cuffed in a car and free")
+	eq(left, 0, "taken out of the seat") eq(moved, false, "moved")
+	cuffed(false)
+	HOST.car, seat, teleport.to = nil, was_seat, was_to
+end)
+
 case("handcuffs and /freeze: neither lets go of the other", function()
 	cuffed(true)
 	HOST.server("xel:body:freeze", true)
