@@ -7,7 +7,7 @@ Shops that sell items, and dealerships that sell vehicles.
 | Type | What players do there |
 |---|---|
 | `shop` | Buy items, in cash or by bank |
-| `dealership` | Buy vehicles |
+| `dealership` | Buy vehicles. A car dealer on duty sells them there too: see [Sales by a car dealer](#sales-by-a-car-dealer) |
 
 | Setting | For | What it does |
 |---|---|---|
@@ -26,6 +26,38 @@ With `dealership.handOver`, it also stands at the dealership for them to drive a
 
 More on putting places down: [Places](../xel_core/places.md).
 
+## Sales by a car dealer
+
+Someone of the company of `dealership.society` (`cardealer`), on duty and from `dealership.sale.grade`, sells the vehicles
+of the dealership he stands at: through the place, or **Sell a vehicle** in his [job menu](../xel_core/jobmenu.md) (F5).
+After the vehicle, he chooses who it is for:
+
+- **For me**: he buys it himself at the list price of `vehicles.luau`, as any customer does at the counter.
+- **For** the person nearest him, within `dealership.sale.reach` metres, as the server sees where everyone stands. There
+  is no list. He chooses the price: a row of `dealership.sale.margins` (list price, +10%, +20%, +30%), another margin in
+  percent, or another price. It is never below the list price plus `minMargin`, nor above it plus `maxMargin`; anything
+  else is refused and he chooses again.
+
+The buyer then has a bill in front of them: the price, the vehicle, the seller and the company. They pay it in cash or by
+bank, or refuse it. No answer within `dealership.sale.wait` seconds is a no. The price is fixed once the bill is shown,
+and there is no paying later: the vehicle only exists once it is paid.
+
+When they pay, in one step the money leaves their account and the vehicle is theirs, stored in the dealership's garage
+and handed over as at the counter (`handOver`). Nothing is made if they refuse, can't pay, or if by then they walked off,
+the seller left, or went off duty.
+
+Who gets what, for a vehicle of list price **P** sold at price **S** (with the defaults: share 10%, seller 20%):
+
+| Who | Gets | Emperor, list $6,500, sold +20% at $7,800 |
+|---|---|---|
+| The buyer | Pays S | -$7,800 |
+| The maker | P, out of the game, as at the counter | $6,500 |
+| The company | S - P, the margin, plus `share` percent of P, as for a sale at the counter; less the seller's part | +$1,950 - $390 = +$1,560 |
+| The seller | `sellerShare` percent of what the company got, from its account to his bank | +$390 |
+
+The company never pays for a sale: the list price is the maker's, and the seller's part comes out of what the company has
+just got. Sold at the list price, the company gets its share and the seller his part of it.
+
 ## Configuration
 
 `resources/xel_shops/config.luau`. After a change: `restart xel_shops`.
@@ -40,6 +72,14 @@ More on putting places down: [Places](../xel_core/places.md).
 | `dealership.share` | number | `10` | Percent of each vehicle sale paid to a company. `0`: none |
 | `dealership.society` | string | `"cardealer"` | That company |
 | `dealership.handOver` | boolean | `true` | The vehicle stands there once it is paid: at a `vehiclespawn` place with the name of the dealership, else in front of the buyer. `false`, or no room: it waits in the garage |
+| `dealership.sale.grade` | number | `0` | The lowest grade of the company that sells to others |
+| `dealership.sale.margins` | list | `{ 0, 10, 20, 30 }` | Percent above the list price: the rows of the price menu. Those out of bounds aren't shown |
+| `dealership.sale.minMargin` | number | `0` | Percent: the lowest price. Never below `0`, the list price |
+| `dealership.sale.maxMargin` | number | `100` | Percent: the highest price. `100`: twice the list price |
+| `dealership.sale.sellerShare` | number | `20` | Percent of what the company gets on a sale, for the seller. `0`: none |
+| `dealership.sale.reach` | number | `4` | Metres between the seller and the buyer |
+| `dealership.sale.wait` | number | `60` | Seconds the buyer has to answer |
+| `dealership.sale.pause` | number | `5` | Seconds between two bills of the same seller |
 | `Config.stock` | table | 4 lists | What each kind of shop sells (below) |
 | `Config.vehicles` | list | 8 categories | What dealerships sell (below) |
 | `Config.text` | table | | Every text players read, by language. The names of shops, of vehicle categories and of licences are there too |
@@ -85,7 +125,9 @@ The name of a category for players is in `Config.text`, under `categories`. The 
 - An item with `licence = "weapon"` is sold only to someone with that licence. The police give it with
   [`/licence`](xel_jobs.md#licence). With the default setup, pistols and rifles need it.
 - What people pay in shops goes to nobody. Only vehicle sales give a share to a company.
-- There are no commands.
+- A car dealer's bill for a vehicle is this resource's own, not one of [`xel_bills`](xel_bills.md): it is paid on the spot
+  or not at all, and is not in `/bills`. A bill for anything else is still `/bill`.
+- There are no commands. **Sell a vehicle** is in the job menu of the car dealer.
 
 ## For scripts
 

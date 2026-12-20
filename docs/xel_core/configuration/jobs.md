@@ -53,7 +53,7 @@ people have the job.
 
 The work is in the addons: [`xel_jobs`](../../addons/xel_jobs.md) for the police and the ambulance,
 [`xel_repair`](../../addons/xel_repair.md), [`xel_taxi`](../../addons/xel_taxi.md), [`xel_fishing`](../../addons/xel_fishing.md) and
-[`xel_delivery`](../../addons/xel_delivery.md). `cardealer` receives a part of each vehicle sale. Players take a public job or apply at the
+[`xel_delivery`](../../addons/xel_delivery.md). `cardealer` receives a part of each vehicle sale, and [sells vehicles](../../addons/xel_shops.md#sales-by-a-car-dealer) at the dealership. Players take a public job or apply at the
 [job center](../../addons/xel_jobcenter.md).
 
 ## Removing a job
