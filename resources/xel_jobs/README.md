@@ -36,11 +36,12 @@ Settings are given with the number it answers: `/place set <number> job police`.
 
 ## What handcuffs do, and don't
 
-`cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it. The core
-then keeps them out of their pockets (no using, giving or moving items), out of every place (banks, shops,
-garages) and from handing over cash; here they can't use the police and ambulance commands. **It does not
-stop them from walking, driving or fighting**: the platform gives no way to do that yet. Other scripts can
-read it and act on it:
+`cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it. Handcuffs go
+on and come off at once (`cuffs.ms = 0`; more shows a bar). The core then holds them still as `/freeze` does
+(no walking, running, jumping, getting into a vehicle or fighting; they can look around), keeps them out of
+their pockets (no using, giving or moving items), out of every place (banks, shops, garages) and from handing
+over cash; here they can't use the police and ambulance commands. `/putin` and `/takeout` still move them.
+Someone handcuffed at the wheel can still drive. Other scripts can read it and act on it:
 
 ```lua
 if player:getMeta("cuffed") then return player:notify("Your hands are tied.", "error") end

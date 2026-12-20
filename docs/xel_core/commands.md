@@ -263,7 +263,8 @@ Brings them to you.
 
 Keeps someone where they stand: they can't walk or fight, and still talk, write and use their phone. Again to let them
 go. It also ends when they leave or go back to their characters. They are told both times. Nobody can freeze someone
-of a higher group.
+of a higher group. Someone in [handcuffs](../addons/xel_jobs.md#handcuffs) is held the same way, but on its own: letting them go
+here doesn't take the handcuffs off.
 
 It is their own game that holds them: a modified one can ignore it, and going back to the list of characters ends it. It is
 a way to talk to someone, not to stop a cheater: kick them.

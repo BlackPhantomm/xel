@@ -6,7 +6,8 @@ import { boot, play } from './cars.mjs';
 const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
   settings: {
-    xel_jobs: t => t + '\nConfig.cuffs.ms, Config.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300, 300\n',
+    // Handcuffs keep their default, 0: at once, without a bar.
+    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\n',
     xel_bills: t => t + '\nConfig.pause = 0\n',
   },
   // A line of a resource of someone else's, through the SDK as anyone would.
@@ -43,6 +44,7 @@ const bar = async (p, from, done = true) => {
 };
 const duty = async (p, job, grade) => { await s.run(`setjob ${p.id} ${job} ${grade}`, new RegExp(job, 'i')); await s.run(`t_duty ${p.id}`, /t_duty/); await until('on duty', () => p.data.job.name === job && p.data.job.onDuty); };
 const cuffed = p => p.data.metadata.cuffed === true;
+const noBar = (p, from) => { if (p.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar for handcuffs'); };
 
 const cop = await play(s, 'cop', [0, 0, 10]), bob = await play(s, 'bob', [1, 0, 10]), ann = await play(s, 'ann', [2, 0, 10]);
 const doc = await play(s, 'doc', [100, 0, 10]), mia = await play(s, 'mia', [200, 0, 10]), tom = await play(s, 'tom', [300, 0, 10]);
@@ -92,9 +94,9 @@ await test('no handcuffs: the command\'s own refusal', async () => {
 await test('two near: the nearest is the one, whichever it is', async () => {
   await s.run(`giveitem ${cop.id} handcuffs 1`, /handcuffs/i);
   let from = await pick(cop, 'Police', 'Handcuff');
-  await bar(cop, from);
   await cop.told(/Bob Dale is in handcuffs/, from);
   await until('bob cuffed', () => cuffed(bob));
+  noBar(cop, from);
   same(cuffed(ann), false, 'ann');
   // Ann comes nearer: she is the one now.
   ann.move([0.5, 0, 10]); bob.move([2, 0, 10]); await sleep(200);
@@ -159,8 +161,8 @@ await test('the wrong job, a lie about who or what, and a job lost while the men
 await test('the command and the line are one: /uncuff works as before', async () => {
   const from = cop.events.length;
   cop.say(`/uncuff ${bob.id}`);
-  await bar(cop, from);
   await until('bob free', () => !bob.data.metadata.cuffed);
+  noBar(cop, from);
 });
 
 await test('licences from the menu: give, then take away', async () => {
@@ -221,6 +223,44 @@ await test('taxi: the calls, from the menu', async () => {
   await tom.choose('Calls and fares');
   await until('the calls', () => tom.ui.kind === 'menu' && tom.ui.def.title === 'Fares');
   await tom.shut();
+});
+
+await test('handcuffs and /freeze: neither undoes the other; still in handcuffs after a rejoin', async () => {
+  cop.move([0, 0, 10]); bob.move([1, 0, 10]); ann.move([40, 0, 10]); await sleep(200);
+  let from = cop.events.length;
+  cop.say(`/cuff ${bob.id}`);
+  await cop.told(/Bob Dale is in handcuffs/, from);
+  await until('bob cuffed', () => cuffed(bob));
+  noBar(cop, from);
+  // An admin lets a man in handcuffs move: the handcuffs stay on.
+  let mark = bob.events.length;
+  await s.run(`freeze ${bob.id}`, /: frozen/);
+  await bob.next('xel:body:freeze', l => l[0] === true, 4000, mark);
+  await s.run(`freeze ${bob.id}`, /free to move again/);
+  await bob.next('xel:body:freeze', l => l[0] === false, 4000, mark);
+  same(cuffed(bob), true, 'still in handcuffs once unfrozen');
+  // Handcuffs off someone frozen: the freeze stays.
+  await s.run(`freeze ${bob.id}`, /: frozen/);
+  mark = bob.events.length;
+  from = cop.events.length;
+  cop.say(`/uncuff ${bob.id}`);
+  await until('bob free', () => !bob.data.metadata.cuffed);
+  await sleep(400);
+  if (bob.events.slice(mark).some(e => e.name === 'xel:body:freeze')) throw new Error('unfrozen by the handcuffs coming off');
+  await s.run(`freeze ${bob.id}`, /free to move again/);
+  // Leaving in handcuffs: the game is told again on return, with the character.
+  from = cop.events.length;
+  cop.say(`/cuff ${bob.id}`);
+  await until('bob cuffed', () => cuffed(bob));
+  await bob.leave(); await sleep(600);
+  const back = await s.join('bob', [1, 0, 10]);
+  await back.hello();
+  if (!back.data) await back.select(0);
+  same(back.data.metadata.cuffed, true, 'back in handcuffs');
+  from = cop.events.length;
+  cop.say(`/uncuff ${back.id}`);
+  await until('bob free again', () => back.data.metadata.cuffed !== true);
+  noBar(cop, from);
 });
 
 await test('no script error', async () => {

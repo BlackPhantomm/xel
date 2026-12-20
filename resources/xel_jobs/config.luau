@@ -13,7 +13,7 @@ Config = {
 		pause = 10, -- seconds between two changes
 	},
 
-	cuffs = { grade = 0, item = "handcuffs", ms = 2500 }, -- the item isn't used up
+	cuffs = { grade = 0, item = "handcuffs", ms = 0 }, -- the item isn't used up; ms 0: at once, no bar
 	search = { grade = 0, ms = 4000 },
 	fine = {
 		grade = 0,
