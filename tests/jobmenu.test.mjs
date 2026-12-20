@@ -24,6 +24,14 @@ XEL.registerAction("t_atm", { label = "Check the machine", jobs = { "mechanic" }
 	print("t_atm: " .. p.fullname .. " at " .. t.model .. " " .. t.x)
 end)
 go("t_unatm", function() XEL.removeAction("t_atm") return "gone" end)
+-- An action of everyone, put there and taken away by the test: the key does nothing for a job without lines otherwise.
+go("t_all_on", function()
+	XEL.registerAction("t_all", { label = "Wave to all", everyone = true, target = "player", reach = 5 }, function(p, t)
+		print("t_all: " .. p.fullname .. " to " .. t.fullname)
+	end)
+	return "on"
+end)
+go("t_all_off", function() XEL.removeAction("t_all") return "off" end)
 `,
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -235,9 +243,43 @@ await test('taxi: the calls, from the menu', async () => {
   await tom.shut();
 });
 
+// A pick of the game's targeting, as a newer game would send it.
+const aim = (p, id, what) => { p.emit('xel:target', id, what); return sleep(300); };
+await test('everyone: a line for every character, on duty or not, and a job\'s own lines only on duty', async () => {
+  await s.run('t_all_on', /on/);
+  // Bob has no job: the menu is there for him, with the one line. The nearest player, within 5 m, is Mia.
+  const def = await menu(bob, 'Unemployed');
+  same(labels(def), ['Wave to all'], 'lines of a character without a job');
+  await bob.choose('Wave to all');
+  await s.line(/t_all: Bob Dale to Mia Dale/);
+  // Ann has a job and is off duty: told nothing, and only the line of everyone. The others' lines stay out.
+  await s.run(`setjob ${ann.id} police 0`, /police/i);
+  await until('ann a cop', () => ann.data.job.name === 'police');
+  same(ann.data.job.onDuty, false, 'ann on duty');
+  same(labels(await menu(ann, 'Police')), ['Wave to all'], 'lines off duty');
+  await ann.shut();
+  // The game's targeting: the list says it is everyone's, and a pick is done off duty; the police's own is still refused.
+  const sent = ann.events.filter(e => e.name === 'xel:client:actions').at(-1);
+  same(sent?.args[0].find(a => a.id === 'zz_probe/t_all')?.everyone, true, 'sent as everyone');
+  const ran = s.lines.filter(l => /t_all: Ann/.test(l)).length;
+  await aim(ann, 'zz_probe/t_all', { kind: 'player', player: bob.id, x: 200, y: 1, z: 10 });
+  await s.line(/t_all: Ann Dale to Bob Dale/);
+  same(s.lines.filter(l => /t_all: Ann/.test(l)).length, ran + 1, 'ran once');
+  const from = ann.events.length;
+  await aim(ann, 'xel_jobs/cuff', { kind: 'player', player: bob.id, x: 200, y: 1, z: 10 });
+  await nothing(ann, from);
+  same(cuffed(bob), false, 'cuffed by an officer off duty');
+  // Taken away: the key does nothing again for who has no job.
+  await s.run('t_all_off', /off/);
+  await s.run(`setjob ${ann.id} unemployed`, /unemployed/i);
+  await until('ann without a job', () => ann.data.job.name === 'unemployed');
+  const gone = bob.events.length;
+  press(bob);
+  await nothing(bob, gone);
+});
+
 // The game's targeting (Config.interaction = "native", the default): their game says which action on what; the server
 // asks everything again. Build 196 has no targeting, so the picks are sent as a newer game would send them.
-const aim = (p, id, what) => { p.emit('xel:target', id, what); return sleep(300); };
 await test('native: their game is given the actions, the self ones left out', async () => {
   const sent = cop.events.filter(e => e.name === 'xel:client:actions').at(-1);
   if (!sent) throw new Error('no list of actions');

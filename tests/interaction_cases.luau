@@ -130,6 +130,21 @@ if TARGET and not MENUS then
 		eq(HOST.count("xel:target"), before + 2, "someone else's pick")
 	end)
 
+	case("an action of everyone: on every character's targeting, whatever the job and the duty", function()
+		local everyone = { id = "x/all", label = "Take the bag", kind = "player", everyone = true, jobs = {}, types = {}, grade = 0, reach = 2 }
+		HOST.server("xel:client:actions", { LIST[1], everyone })
+		eq(shown(), "Handcuff,Take the bag", "a police officer on duty")
+		local off = table.clone(ME.job)
+		off.onDuty = false
+		HOST.server("xel:client:update", "job", off)
+		eq(shown(), "Take the bag", "off duty: only the one of everyone")
+		HOST.server("xel:client:update", "job", job("unemployed", nil, 0, true))
+		eq(shown(), "Take the bag", "no job")
+		HOST.server("xel:client:update", "job", job("police", "law", 1, true))
+		HOST.server("xel:client:actions", LIST)
+		eq(shown(), "Check the ATM,Handcuff", "back to the list")
+	end)
+
 	case("in handcuffs: the list leaves them out; a new list from the server replaces the old one", function()
 		local id = id_of("Handcuff")
 		HOST.server("xel:client:update", "metadata", { hunger = 80, thirst = 50, cuffed = true })
