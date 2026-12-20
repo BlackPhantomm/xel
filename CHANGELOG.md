@@ -8,6 +8,8 @@
   gone and the job menu is the way. For that, `XEL.registerAction` takes `everyone = true`: the action is every character's,
   whatever their job, grade or duty (the job menu opens for everyone while one exists), and `XEL.shared.config.interaction`
   says whether the owner chose `"native"` or `"menus"`.
+- The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
+  none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
