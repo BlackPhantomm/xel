@@ -36,6 +36,9 @@
 - No file of XEL is above 1,000,000 bytes any more, for hosting panels that refuse a bigger upload, some without a word:
   the map icons' picture (`blips.webp`, was 1,166,504 bytes) and the rims of `xel_mechanic` (1,003,402) are re-encoded at
   the same size in pixels. `node tools/check-docs.mjs` fails on a file above it.
+- `xel_dev`'s live panel hides while a menu, a form or a page of XEL is open, and is back when it closes: both were drawn
+  on the left of the screen and neither could be read. For it, a client script can now ask `call("xel_core", "menuOpen")`
+  whether one is open.
 - A dev mode, `/dev` or in `/admin`, for who makes the server (the permission `dev`: the owner): tests that scripts offer
   (`XEL.registerTest`), errors the moment they happen, scripts restarted from the game, gestures and clips by name, a live panel, and a
   character remembered before a test and put back after. With the new resources `xel_dev`, `xel_dev_list` and `xel_dev_tests`.
