@@ -10,6 +10,10 @@ const s = await new Server({
   config: 'Config.debug = true\nConfig.death.seconds = 60',
   files: {
     'xel_jobs/config.luau': t => t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms, Config.reach = 300, 2, 300, 3\n',
+    // A platform after build 196, that hangs one player on another: a stand-in that says what it was asked.
+    'xel_jobs/escort.luau': t => 'attach_player = function(id, to, o) print(`t_attach {id} {to} {o.mode}`) return true end\n'
+      + 'detach_player = function(id) print(`t_detach {id}`) return true end\n'
+      + 'register_command("t_detached", function(_, w) emit("player_detached", tonumber(w[1]), tonumber(w[2]), w[3]) end)\n' + t,
     'xel_jobs/seats.luau': t => t + '\nregister_command("testcar", function(src) spawn_car(src, "3d45e1e69ec09232", { handoff = true, at = { player(src).pos.x, player(src).pos.y, player(src).pos.z } }) end)\nregister_command("cargone", function(src, words) remove_object(tonumber(words[1])) end)\n',
   },
 }).start();
@@ -212,6 +216,32 @@ await test('gone in the middle of it', async () => {
   await sleep(300);
 });
 
+await test('escort on a platform that attaches players: attached, let go, and let go by the platform', async () => {
+  // Bob has left, and the cop drove off: on foot, with Eve.
+  cop.order({ do: 'seat', object: 0 }); cop.move([0, 0, 10]); await sleep(300);
+  const eve = await play('eve', [1, 0, 10]);
+  await act(cop, `/cuff ${eve.id}`, /is in handcuffs/);
+  let from = cop.events.length, mark = s.lines.length;
+  cop.say(`/escort ${eve.id}`);
+  await cop.told(/You lead Eve Dale/, from);
+  await s.line(new RegExp(`t_attach ${eve.id} ${cop.id} escort`), 4000, mark);
+  if (eve.events.slice(from).some(e => e.name === 'xel_jobs:escort')) throw new Error('its game asked to follow as well');
+  cop.say(`/escort`);
+  await cop.told(/You let go of Eve Dale/, from);
+  await s.line(new RegExp(`t_detach ${eve.id}`), 4000, mark);
+  // The platform lets go by itself (they were kept apart): the officer hears why.
+  from = cop.events.length;
+  cop.say(`/escort ${eve.id}`);
+  await cop.told(/You lead Eve Dale/, from);
+  await s.run(`t_detached ${eve.id} ${cop.id} apart`);
+  await cop.told(/no longer lead Eve Dale: too far apart/, from);
+  from = cop.events.length;
+  cop.say(`/escort ${eve.id}`);
+  await cop.told(/You lead Eve Dale/, from);
+  await act(cop, `/uncuff ${eve.id}`, /is free/);
+  await cop.told(/they are out of handcuffs/, from);
+});
+
 await test('rubbish from a player\'s game, and no script error', async () => {
   for (const junk of [null, -1, 1.5, 'x', {}, [], true]) doc.emit('xel_jobs:seat', junk, junk);
   await sleep(400);
@@ -219,20 +249,22 @@ await test('rubbish from a player\'s game, and no script error', async () => {
 });
 
 // The half in the player's game, with a stand-in for what it uses of the platform.
-if (process.env.LUAU) await test('the game\'s half: a free seat, an old version, the way out in handcuffs', async () => {
+if (process.env.LUAU) await test('the game\'s half: a free seat, an old version, the way out in handcuffs, being led', async () => {
   const file = join(s.dir, 'seats_client.luau');
   writeFileSync(file, `
 local clock, inside, sent, calls, handlers, listeners = 0, false, {}, {}, {}, {}
 local free, works = { [2] = true, [0] = true }, true
 function now() return clock end
 net = { on = function(n, f) handlers[n] = f end, emit = function(_, ...) table.insert(sent, { ... }) end }
-XEL = { on = function(n, f) listeners[n] = f end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
+XEL = { on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
 car = { health = function() return inside and {} or nil end }
 input = { block = function(n, on) table.insert(calls, n .. tostring(on)) end }
 seat = {
 	put = function(object, n) table.insert(calls, "put" .. tostring(object) .. tostring(n)) if object and works then inside = true end return true end,
 	leave = function() table.insert(calls, "leave") if not works then works = true return false, "ragdoll" end inside = false return true end,
 }
+local ticks = {}
+function on(n, f) if n == "tick" then table.insert(ticks, f) end end
 function NetToVeh(object) return object == 7 and 99 or 0 end
 function IsVehicleSeatFree(_, n) return free[n] == true end
 local function load_it()
@@ -258,6 +290,35 @@ is("INPUT_VEH_EXITtrue INPUT_VEH_EXITfalse")
 seat = nil
 load_it()
 handlers["xel_jobs:putIn"](5, 12, 7, { 1 }) assert(sent[3][2] == "missing")
+-- Led on build 196: a step from the officer, by exact moves, never in a car; an old game says so.
+seat = { put = function() return true end, leave = function() return true end }
+local moves, faced = {}, nil
+teleport = { to = function(x, y, z, _, o) table.insert(moves, { x, y, z, o and o.exact }) end, busy = function() return false end }
+skin = { make = function() end }
+ped = { face = function(h) faced = h return true end }
+local spots = { [3] = { x = 0, y = 0, z = 10 }, [9] = { x = 5, y = 0, z = 10.5 } }
+function me() return { id = 3 } end
+function player(id) return spots[id] and { id = id, pos = spots[id] } end
+ticks = {}
+load_it()
+local function tick() clock += 0.2 for _, f in ticks do f() end end
+XEL.player = { metadata = { cuffed = true } }
+handlers["xel_jobs:escort"](10, 9)
+assert(sent[#sent][1] == 10 and sent[#sent][2] == "ok", "answered")
+tick()
+assert(#moves == 1 and moves[1][1] == 4 and moves[1][2] == 0 and moves[1][3] == 10.5 and moves[1][4] == true, "a step from him")
+assert(faced == 270, "facing him: " .. tostring(faced))
+spots[3] = { x = 4, y = 0, z = 10.5 } tick() assert(#moves == 1, "close enough")
+spots[9] = { x = 9, y = 0, z = 10 } inside = true tick() assert(#moves == 1, "in a car") inside = false
+tick() assert(#moves == 2 and moves[2][1] == 8, "after him")
+spots[9] = { x = 40, y = 0, z = 10 } tick() assert(#moves == 2, "far off: the server lets go")
+spots[9] = { x = 9, y = 0, z = 10 }
+XEL.player = { metadata = {} } listeners.playerUpdated() tick() assert(#moves == 2, "uncuffed")
+XEL.player = { metadata = { cuffed = true } }
+handlers["xel_jobs:escort"](11, 9) handlers["xel_jobs:escort"](0, nil) tick() assert(#moves == 2, "let go")
+skin = nil
+load_it()
+handlers["xel_jobs:escort"](12, 9) assert(sent[#sent][1] == 12 and sent[#sent][2] == "missing", "old game")
 print("fine")
 `);
   const out = execFileSync(process.env.LUAU, [file], { encoding: 'utf8' });

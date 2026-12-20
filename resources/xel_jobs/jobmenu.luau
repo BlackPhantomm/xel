@@ -102,6 +102,19 @@ XEL.registerJobAction("takeout", {
 	Jobs.takeOutNearest(officer)
 end)
 
+-- The nearest one in handcuffs, on foot, and letting go: the server checks it twice a second.
+XEL.registerJobAction("escort", {
+	label = line("menuEscort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, order = 45,
+}, function(officer)
+	Jobs.escortNearest(officer)
+end)
+
+XEL.registerJobAction("unescort", {
+	label = line("menuUnescort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, order = 46,
+}, function(officer)
+	Jobs.stopEscort(officer)
+end)
+
 -- Nobody chosen: the nearest person who is down, as /rescue alone does.
 XEL.registerJobAction("rescue", {
 	label = line("menuRescue"), icon = "heart", types = MEDICAL, grade = Config.rescue.grade, order = 10,

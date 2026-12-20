@@ -119,26 +119,13 @@ local function vehicle_near(officer): (number?, string?)
 	return best, best == nil and (list_objects and "noVehicle" or "noVehicleKnown") or nil
 end
 
--- Who the job menu means: the nearest within reach that it can be done to, or nil.
+-- Whom the job menu's line means: on foot, and for the police in handcuffs or down.
 local function fits_in(officer, p): boolean
 	if car_of(p) then
 		return false
 	end
 	return officer.job.type == "medical" or (p.metadata.cuffed and true or false) or p.metadata.isDead == true
 end
-local function nearest(officer, fits)
-	local here = record(officer.source)
-	local best, least = nil, math.huge
-	for _, p in XEL.nearbyPlayers(officer.source, rule.reach) do
-		local there = record(p.source)
-		local d = here and here.pos and there and there.pos and XEL.distance(here.pos, there.pos) or math.huge
-		if d < least and fits(officer, p) then
-			best, least = p, d
-		end
-	end
-	return best
-end
-
 ---------------------------------------------------------------------------
 -- Asking a game
 ---------------------------------------------------------------------------
@@ -267,6 +254,7 @@ function Jobs.putIn(officer, target)
 		end
 		return true
 	end, function()
+		Jobs.releaseEscort(target) -- led to the door: let go, or the lead would pull them out again
 		local ok, why = ask_game(target, "xel_jobs:putIn", function()
 			return car_of(target) == object
 		end, object, Config.seatOrder)
@@ -287,7 +275,7 @@ function Jobs.putInNearest(officer)
 	if not on_duty(officer) then
 		return
 	end
-	local target = nearest(officer, fits_in)
+	local target = Jobs.nearest(officer, rule.reach, fits_in)
 	if not target then
 		return officer:notify(say(officer.job.type == "medical" and "nobodyToPutIn" or "nobodyCuffed"), "warning")
 	end
@@ -330,7 +318,7 @@ function Jobs.takeOutNearest(officer)
 	if not on_duty(officer) then
 		return
 	end
-	local target = nearest(officer, function(_, p)
+	local target = Jobs.nearest(officer, rule.reach, function(_, p)
 		return car_of(p) ~= nil
 	end)
 	if not target then

@@ -67,7 +67,7 @@ await test('off duty: told to go on duty, and no menu', async () => {
 await test('on duty: the lines of the job and its grade, nobody else\'s', async () => {
   await duty(cop, 'police', 0);
   let def = await menu(cop, 'Police');
-  same(labels(def), ['Handcuff', 'Remove handcuffs', 'Search', 'Fine', 'Put into the vehicle', 'Take out of the vehicle'], 'grade 0');
+  same(labels(def), ['Handcuff', 'Remove handcuffs', 'Search', 'Fine', 'Escort', 'Stop escorting', 'Put into the vehicle', 'Take out of the vehicle'], 'grade 0');
   await cop.shut();
   await duty(cop, 'police', 2);
   def = await menu(cop, 'Police');
@@ -239,6 +239,13 @@ const obey = p => {
   const take = p.take.bind(p);
   p.take = e => {
     take(e);
+    // Led (build 196): its game answers, and follows whom the server names.
+    if (e.name === 'xel_jobs:escort') {
+      p.led = typeof e.args[1] === 'number' ? e.args[1] : null;
+      if (p.led !== null) p.emit('xel_jobs:escorting', e.args[0], p.escortAnswer ?? 'ok');
+      if (p.escortAnswer === 'missing') p.led = null;
+      return;
+    }
     const put = e.name === 'xel_jobs:putIn';
     if (!put && e.name !== 'xel_jobs:takeOut') return;
     p.asked.push(e);
@@ -261,10 +268,16 @@ await test('F5 into the vehicle: the nearest in handcuffs, not the nearest; from
   const car = await own(s, cop);
   await out(s, cop, car);
   await sleep(1200);
+  // Led to it: the lead lets go without a word when they are put in.
+  from = cop.events.length;
+  cop.say(`/escort ${bob.id}`);
+  await cop.told(/You lead Bob Dale/, from);
   from = await pick(cop, 'Police', 'Put into the vehicle');
   await full(cop, from);
   await cop.told(/Bob Dale is in the vehicle/, from);
   same(bob.asked.at(-1).args[2], car.object, 'the car');
+  same(bob.led, null, 'still led in the car');
+  if (cop.notices(from).some(t => /no longer lead/.test(t))) throw new Error('told of a lost lead');
   if (cop.notices(from).some(t => /Ann Dale/.test(t))) throw new Error('ann was the one');
   from = await pick(cop, 'Police', 'Take out of the vehicle');
   await full(cop, from);
@@ -285,6 +298,68 @@ await test('F5 into the vehicle: the nearest in handcuffs, not the nearest; from
   from = await pick(cop, 'Police', 'Put into the vehicle');
   await cop.told(/Bob Dale is too far from the vehicle/, from);
   bob.move([1, 0, 10]); cop.move([0, 0, 10]); await sleep(300);
+  cop.say(`/uncuff ${bob.id}`);
+  await until('bob free', () => !cuffed(bob));
+});
+
+await test('F5 escort: the one in handcuffs follows; it ends when let go, apart, out of handcuffs; an old game', async () => {
+  cop.move([0, 0, 10]); bob.move([1.5, 0, 10]); ann.move([0.8, 0, 10]); await sleep(300);
+  let from = await pick(cop, 'Police', 'Escort');
+  await cop.told(/Nobody in handcuffs next to you/, from);
+  cop.say(`/cuff ${bob.id}`);
+  await until('bob cuffed', () => cuffed(bob));
+  // Ann, free, stands nearer: bob is the one.
+  const mark = bob.events.length;
+  from = await pick(cop, 'Police', 'Escort');
+  await cop.told(/You lead Bob Dale/, from);
+  await until('bob to follow the cop', () => bob.led === cop.id);
+  await bob.told(/Cop Dale leads you/, mark);
+  // They walk together: it goes on.
+  ann.move([40, 0, 10]); cop.move([4, 0, 10]); bob.move([3, 0, 10]); await sleep(1200);
+  if (cop.notices(from).some(t => /no longer lead/.test(t))) throw new Error('let go while walking together');
+  from = await pick(cop, 'Police', 'Escort');
+  await cop.told(/already leading Bob Dale/, from);
+  // Let go from the menu, and once more with nobody.
+  from = await pick(cop, 'Police', 'Stop escorting');
+  await cop.told(/You let go of Bob Dale/, from);
+  await until('bob let go', () => bob.led === null);
+  from = await pick(cop, 'Police', 'Stop escorting');
+  await cop.told(/You aren't leading anyone/, from);
+  // Too far apart: the officer drove or ran off.
+  from = cop.events.length;
+  cop.say(`/escort ${bob.id}`);
+  await cop.told(/You lead Bob Dale/, from);
+  await until('bob to follow', () => bob.led === cop.id);
+  cop.move([30, 0, 10]); await sleep(200);
+  await cop.told(/no longer lead Bob Dale: too far apart/, from);
+  await until('bob let go', () => bob.led === null);
+  // Out of handcuffs: over.
+  cop.move([4, 0, 10]); await sleep(300);
+  from = cop.events.length;
+  cop.say(`/escort ${bob.id}`);
+  await cop.told(/You lead Bob Dale/, from);
+  await until('bob to follow', () => bob.led === cop.id);
+  cop.say(`/uncuff ${bob.id}`);
+  await cop.told(/no longer lead Bob Dale: they are out of handcuffs/, from).catch(e => { throw new Error(e.message + JSON.stringify(cop.notices(from))); });
+  await until('bob let go', () => bob.led === null);
+  // Nobody else may: not someone without the job, nor a free person.
+  from = ann.events.length;
+  ann.move([5, 0, 10]); await sleep(300);
+  ann.say(`/escort ${bob.id}`);
+  await ann.told(/isn't your job/, from);
+  from = cop.events.length;
+  cop.say(`/escort ${bob.id}`);
+  await cop.told(/Bob Dale isn't in handcuffs/, from);
+  // A game too old to be led.
+  cop.say(`/cuff ${bob.id}`);
+  await until('bob cuffed', () => cuffed(bob));
+  bob.escortAnswer = 'missing';
+  from = await pick(cop, 'Police', 'Escort');
+  await cop.told(/can't be led yet/, from);
+  bob.escortAnswer = 'ok';
+  // An answer nobody asked for.
+  ann.emit('xel_jobs:escorting', 1, 'ok'); ann.emit('xel_jobs:escorting', 'x', {});
+  ann.move([40, 0, 10]);
   cop.say(`/uncuff ${bob.id}`);
   await until('bob free', () => !cuffed(bob));
 });

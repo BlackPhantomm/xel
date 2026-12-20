@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The police can lead someone in handcuffs: **Escort** and **Stop escorting** in the job menu, or `/escort [player]`. They
+  follow at the officer's side. The server decides who may lead whom and lets go by itself when they part (`escort.far`,
+  10 m), either is down or in a vehicle, someone leaves, or the handcuffs come off; `/putin` lets go first. After build 196
+  FasterMP's `attach_player` does it for every game; on build 196 the led person's game moves them a step from the officer
+  ten times a second, so others see them slide rather than walk. Not watched in the game yet.
 - **Put into the vehicle** from the job menu takes the nearest person on foot in handcuffs or down (the ambulance: anyone on
   foot), and **Take out of the vehicle** the nearest one in a vehicle. Before, both took whoever stood nearest, such as a
   colleague or a free bystander, and were refused.
