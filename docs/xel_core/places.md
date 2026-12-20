@@ -201,7 +201,7 @@ name nobody else uses.
 - `type`: `string`. Up to 40 letters, digits, `-` or `_`
 - `def`: `table`. See below
 - `fn`: `function`. `fn(player, place)`, when a player presses the key. You can wait inside. `place` is
-  `{id, type, name, label, x, y, z, heading, radius, data}`
+  `{id, type, name, label, x, y, z, heading, radius, data, marked}`
 
 | In `def` | Type | Meaning |
 |---|---|---|
@@ -302,7 +302,9 @@ end)
 XEL.getPlaces(type: string?): ({ Place }?, string?)
 ```
 
-Waits. The places of a type, or all of them.
+Waits. The places of a type, or all of them, each as `fn` of [`registerPlaceType`](#registerplacetype) gets it, without
+`radius`. `marked` is `true` where players see a mark on the ground (or someone standing): a resource that draws marks of
+its own leaves that spot to it.
 
 **Parameters**
 

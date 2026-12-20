@@ -16,7 +16,7 @@ Desk = {}
 
 local function here(player, place): boolean
 	if not Rounds.able(player) then
-		player:notify(Say("unable"), "error")
+		player:notify(Say(Rounds.able(player, true) and "getOut" or "unable"), "error")
 		return false
 	elseif not player:isNear(place, 6) then
 		player:notify(Say("walkedAway"), "warning")
@@ -53,28 +53,82 @@ end
 -- A crew
 ---------------------------------------------------------------------------
 
+-- Who has the menu of a job's place open: citizen id -> {job, player, place, stale}. A crew that forms, grows or goes
+-- shows it to them again: their menu was made before, and would never have the line to join it.
+local viewing = {}
+
+local function show_again(id: string)
+	for cid, view in table.clone(viewing) do
+		-- A menu left open long ago may be under another one now: not brought up over it.
+		if view.job == id and not view.stale and now() - view.at < 120 then
+			view.stale = true
+			viewing[cid] = nil
+			XEL.thread(Desk.open, view.player, view.place, true)
+		end
+	end
+end
+
+-- The key of places, as players see it on their prompt.
+local function key_name(): string
+	local keys = XEL.shared.config.keys
+	return (type(keys) == "table" and type(keys.interact) == "string" and keys.interact ~= "" and keys.interact or "e"):upper()
+end
+
+local function clock(seconds: number): string
+	seconds = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function names_of(round): string
+	local names = {}
+	for i, cid in round.order do
+		names[i] = round.members[cid].player.fullname
+	end
+	return table.concat(names, ", ")
+end
+
 -- The list is shown again each time someone joins: the menu before it then answers nil, and says nothing.
 local function lobby(round, place)
 	round.view = (round.view or 0) + 1
-	local view, leader = round.view, round.members[round.leader].player
-	local items = { { label = Say("crewGo"), icon = "check", value = "go" } }
+	local view, leader, job = round.view, round.members[round.leader].player, round.job
+	local left = math.max(1, (round.waitTill or now()) - now())
+	local items = { {
+		label = Say("crewGo"),
+		right = Say("crewSize", { count = #round.order, most = job.crew }),
+		description = #round.order < 2 and Say("crewGoAlone") or nil,
+		icon = "check",
+		value = "go",
+	} }
 	for _, cid in round.order do
 		table.insert(items, { label = round.members[cid].player.fullname, icon = "person", disabled = true })
 	end
 	local choice = leader:menu({
-		title = Say("crewTitle"),
-		subtitle = Say("crewHelp"),
+		title = Say("crewTitle", { job = job.label }),
+		subtitle = Say("crewHelp", { key = key_name(), job = job.label, name = round.name, time = clock(left) }),
 		items = items,
 		near = place,
 		back = false,
-		timeout = Config.crewWait,
+		timeout = left,
 	})
 	if round.view ~= view or round.over or round.started then
 		return
 	elseif choice == "go" and here(leader, place) then
-		return Rounds.begin(round)
+		Rounds.begin(round, true)
+		if not round.started and not round.over then
+			return lobby(round, place) -- they were told why, and may try again
+		end
+		return show_again(job.id)
 	end
 	Rounds.dissolve(round)
+	show_again(job.id)
+end
+
+-- Someone left a crew that waits: the others see who is still in it.
+function Desk.crewChanged(round)
+	if round.place and not round.started and not round.over then
+		XEL.thread(lobby, round, round.place)
+		show_again(round.job.id)
+	end
 end
 
 local function start_crew(player, place, job)
@@ -82,11 +136,14 @@ local function start_crew(player, place, job)
 	if not round then
 		return
 	end
-	for _, other in XEL.nearbyPlayers(player.source, 15) do
-		if not Rounds.of[other.citizenid] then
-			other:notify(Say("crewCall", { name = player.fullname, job = job.label }), "info", 8000)
+	round.waitTill, round.place = now() + Config.crewWait, place
+	-- Only those who could join: the others would come for nothing.
+	for _, other in XEL.nearbyPlayers(player.source, Config.crewCall) do
+		if not Rounds.of[other.citizenid] and Rounds.allowed(other, job) and Rounds.wait(other, job) == 0 then
+			other:notify(Say("crewCall", { name = player.fullname, job = job.label, key = key_name(), time = clock(Config.crewWait) }), "info", 15000)
 		end
 	end
+	show_again(job.id)
 	lobby(round, place)
 end
 
@@ -94,16 +151,22 @@ local function join_crew(player, place, round)
 	if not Rounds.join(player, round) then
 		return player:notify(Say("crewGone"), "warning")
 	end
-	player:notify(Say("crewIn", { name = round.name }), "success", 8000)
-	local leader = round.members[round.leader].player
-	leader:notify(Say("crewJoined", { name = player.fullname }), "success")
+	round.waitTill = now() + Config.crewWait -- as long again, for the next one
+	player:notify(Say("crewIn", { name = round.name, job = round.job.label }), "success", 10000)
+	for _, cid in round.order do
+		local member = round.members[cid].player
+		if member ~= player then
+			member:notify(Say("crewJoined", { name = player.fullname, count = #round.order, most = round.job.crew }), "success")
+		end
+	end
+	show_again(round.job.id)
 	XEL.thread(lobby, round, place)
 end
 
 local function waiting_crews(job)
 	local out, seen = {}, {}
 	for _, round in Rounds.of do
-		if not seen[round] and round.job.id == job.id and not round.started and not round.test then
+		if not seen[round] and round.job.id == job.id and not round.started and not round.over and not round.test then
 			seen[round] = true
 			table.insert(out, round)
 		end
@@ -119,23 +182,27 @@ end
 ---------------------------------------------------------------------------
 
 local function rows(player, job)
-	local items = { {
+	local items = {}
+	-- Those who were called come for this line: first.
+	for _, round in job.crew > 1 and waiting_crews(job) or {} do
+		local full = #round.order >= job.crew
+		table.insert(items, {
+			label = Say("joinCrew", { name = round.name }),
+			right = Say("crewSize", { count = #round.order, most = job.crew }),
+			description = full and Say("crewFull") or Say("joinCrewHelp", { names = names_of(round), time = clock((round.waitTill or now()) - now()) }),
+			icon = "people",
+			disabled = full,
+			value = round,
+		})
+	end
+	table.insert(items, {
 		label = Say("start"),
 		description = job.car ~= "" and job.deposit > 0 and Say("startHelp", { price = XEL.money(job.deposit) }) or nil,
 		icon = "check",
 		value = "start",
-	} }
+	})
 	if job.crew > 1 then
 		table.insert(items, { label = Say("startCrew"), description = Say("startCrewHelp", { count = job.crew }), icon = "people", value = "crew" })
-		for _, round in waiting_crews(job) do
-			table.insert(items, {
-				label = Say("joinCrew", { name = round.name }),
-				right = Say("crewSize", { count = #round.order, most = job.crew }),
-				icon = "people",
-				disabled = #round.order >= job.crew,
-				value = round,
-			})
-		end
 	end
 	for i, line in job.shop do
 		table.insert(items, { label = Say("buy", { item = ItemLabel(line.name) }), right = XEL.money(line.price), icon = line.name:find("pick") and "pick" or "shop", value = i })
@@ -167,9 +234,12 @@ local function purchase(player, job, line)
 	end
 end
 
-function Desk.open(player, place)
+-- `again`: shown again because a crew changed; quiet when they have gone meanwhile.
+function Desk.open(player, place, again: boolean?)
 	local job = Jobs.all[place.name]
-	if not job or not job.live then
+	if again and (not job or not job.live or not player.source or Rounds.of[player.citizenid] or not Rounds.able(player) or not player:isNear(place, 6)) then
+		return
+	elseif not job or not job.live then
 		return player:notify(Say("jobOff"), "warning")
 	elseif not here(player, place) then
 		return
@@ -183,7 +253,13 @@ function Desk.open(player, place)
 		return Desk.round(player, mine, other)
 	end
 	while true do
+		local view = { job = job.id, player = player, place = place, at = now() }
+		viewing[player.citizenid] = view
 		local choice = player:menu({ title = job.label, subtitle = job.about ~= "" and job.about or nil, items = rows(player, job) })
+		if view.stale then
+			return -- another one shows it as it is now
+		end
+		viewing[player.citizenid] = nil
 		if not choice or not here(player, place) then
 			return
 		end
@@ -227,7 +303,7 @@ function Desk.round(player, round, why: string?)
 	if #names > 1 then
 		table.insert(items, { label = Say("crewIs"), description = table.concat(names, ", "), icon = "people", disabled = true })
 	end
-	local choice = player:menu({ title = round.job.label, subtitle = why, items = items, near = false, at = step and 2 or 1 })
+	local choice = player:menu({ title = round.job.label, subtitle = why or (not round.started and Say("crewWaiting", { name = round.name }) or nil), items = items, near = false, at = step and 2 or 1 })
 	if choice == "stop" and Rounds.of[player.citizenid] == round then
 		Rounds.leave(player)
 	end

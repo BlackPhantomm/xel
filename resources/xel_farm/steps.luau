@@ -11,7 +11,7 @@
 Kinds = {}
 KindOrder = { "go", "do", "gather", "turn", "load", "unload", "deliver", "sell" }
 
-local COMMON = { "label", "spots", "map", "pick", "count", "level", "xp", "pay", "perKm", "marker", "markerColour", "markerSize" }
+local COMMON = { "label", "spots", "map", "pick", "count", "level", "xp", "pay", "perKm", "marker", "markerColour", "markerSize", "by" }
 local HAND = { "prompt", "seconds", "gesture", "prop", "tool", "wear" }
 
 local function fields(...)
@@ -43,9 +43,10 @@ end
 -- Going somewhere, doing something
 ---------------------------------------------------------------------------
 
--- Being there is enough, on foot or at the wheel.
+-- Being there is enough, on foot or at the wheel. The other kinds are done on foot unless a step says otherwise.
 Kinds.go = {
 	fields = fields({ "radius" }),
+	defaults = { by = "both" },
 	auto = true,
 	act = function()
 		return {}
