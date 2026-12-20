@@ -88,18 +88,18 @@ XEL.registerJobAction("licence", {
 	end
 end)
 
+-- These two choose for themselves: the nearest person they can be done to (in handcuffs or
+-- down and on foot; in a vehicle), not whoever stands nearest.
 XEL.registerJobAction("putin", {
-	label = line("menuPutIn"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = true,
-	reach = Config.seat.reach, order = 50,
-}, function(officer, target)
-	Jobs.putIn(officer, target)
+	label = line("menuPutIn"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, order = 50,
+}, function(officer)
+	Jobs.putInNearest(officer)
 end)
 
 XEL.registerJobAction("takeout", {
-	label = line("menuTakeOut"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = true,
-	reach = Config.seat.reach, order = 51,
-}, function(officer, target)
-	Jobs.takeOut(officer, target)
+	label = line("menuTakeOut"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, order = 51,
+}, function(officer)
+	Jobs.takeOutNearest(officer)
 end)
 
 -- Nobody chosen: the nearest person who is down, as /rescue alone does.

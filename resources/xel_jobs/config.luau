@@ -218,7 +218,12 @@ Config.text = {
 		treated = "{name} feels better.",
 
 		-- Into a vehicle, and out of it
-		noVehicle = "No vehicle here. Only one that somebody has sat in counts.",
+		noVehicle = "No vehicle next to you.",
+		noVehicleKnown = "No vehicle here that the server knows of: it learns where one is once somebody has sat in it.",
+		targetFar = "{name} is too far from you.",
+		nobodyCuffed = "Nobody in handcuffs or down next to you, on foot.",
+		nobodyToPutIn = "Nobody on foot next to you.",
+		nobodyInVehicle = "Nobody in a vehicle next to you.",
 		vehicleFar = "{name} is too far from the vehicle.",
 		vehicleMoves = "Stop the vehicle first.",
 		inVehicle = "{name} is in a vehicle already.",
@@ -237,7 +242,8 @@ Config.text = {
 		youTakenOut = "{name} took you out of the vehicle.",
 		seatFull = "No free seat for {name}.",
 		seatMissing = "{name}'s version of FasterMP can't do that yet.",
-		seatFailed = "That didn't work. Stand closer to the vehicle and try again.",
+		seatFailed = "{name} couldn't get in: no free seat, or the vehicle isn't close enough in their game. Try again beside it.",
+		leaveFailed = "{name} couldn't get out. Try again in a moment.",
 		gotAway = "{name} got out of the vehicle!",
 
 		-- Dispatch. {where} is one of the two lines that follow
@@ -368,7 +374,12 @@ Config.text = {
 		rescued = "{name} est de nouveau debout.",
 		treated = "{name} va mieux.",
 
-		noVehicle = "Pas de véhicule ici. Seul compte un véhicule où quelqu'un s'est assis.",
+		noVehicle = "Pas de véhicule à côté de vous.",
+		noVehicleKnown = "Pas de véhicule ici que le serveur connaisse : il apprend où il est quand quelqu'un s'y est assis.",
+		targetFar = "{name} est trop loin de vous.",
+		nobodyCuffed = "Personne de menotté ou à terre à côté de vous, à pied.",
+		nobodyToPutIn = "Personne à pied à côté de vous.",
+		nobodyInVehicle = "Personne dans un véhicule à côté de vous.",
 		vehicleFar = "{name} est trop loin du véhicule.",
 		vehicleMoves = "Arrêtez d'abord le véhicule.",
 		inVehicle = "{name} est déjà dans un véhicule.",
@@ -387,7 +398,8 @@ Config.text = {
 		youTakenOut = "{name} vous a sorti du véhicule.",
 		seatFull = "Pas de place libre pour {name}.",
 		seatMissing = "La version de FasterMP de {name} ne le permet pas encore.",
-		seatFailed = "Ça n'a pas marché. Rapprochez-vous du véhicule et réessayez.",
+		seatFailed = "{name} n'a pas pu monter : pas de place libre, ou le véhicule n'est pas assez près dans son jeu. Réessayez à côté.",
+		leaveFailed = "{name} n'a pas pu descendre. Réessayez dans un instant.",
 		gotAway = "{name} est sorti du véhicule !",
 
 		down = "Quelqu'un est à terre, {where}.",

@@ -10,7 +10,7 @@ const s = await new Server({
   config: 'Config.debug = true\nConfig.death.seconds = 60',
   files: {
     'xel_jobs/config.luau': t => t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms, Config.reach = 300, 2, 300, 3\n',
-    'xel_jobs/seats.luau': t => t + '\nregister_command("testcar", function(src) spawn_car(src, "3d45e1e69ec09232", { handoff = true }) end)\nregister_command("cargone", function(src, words) remove_object(tonumber(words[1])) end)\n',
+    'xel_jobs/seats.luau': t => t + '\nregister_command("testcar", function(src) spawn_car(src, "3d45e1e69ec09232", { handoff = true, at = { player(src).pos.x, player(src).pos.y, player(src).pos.z } }) end)\nregister_command("cargone", function(src, words) remove_object(tonumber(words[1])) end)\n',
   },
 }).start();
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -41,12 +41,12 @@ const act = async (p, line, told) => {
   const from = p.events.length;
   p.say(line);
   await bar(p, from);
-  return p.told(told, from);
+  return p.told(told, from).catch(e => { throw new Error(e.message + JSON.stringify(p.notices(from))); });
 };
 const refused = async (p, line, told) => {
   const from = p.events.length;
   p.say(line);
-  await p.told(told, from);
+  await p.told(told, from).catch(e => { throw new Error(e.message + JSON.stringify(p.notices(from))); });
   if (p.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar all the same');
 };
 
@@ -64,11 +64,12 @@ await test('not without the job, on duty, and not on oneself', async () => {
   await refused(cop, `/takeout ${bob.id}`, /isn't in a vehicle/);
 });
 
-await test('no vehicle here, or one that nobody has sat in', async () => {
-  await refused(cop, `/putin ${bob.id}`, /No vehicle here/);
+await test('no vehicle here; one that nobody has sat in is found all the same', async () => {
+  await refused(cop, `/putin ${bob.id}`, /No vehicle next to you/);
   cop.say('/testcar');
   car = await until('the car', () => [...cop.objects.values()].find(o => o.owner === cop.id));
-  await refused(cop, `/putin ${bob.id}`, /No vehicle here/);
+  // The server knows where it is (object, build 196): past the vehicle, to the next check.
+  await refused(cop, `/putin ${bob.id}`, /Bob Dale isn't in handcuffs/);
   cop.order({ do: 'seat', object: car.id, seat: -1, model: car.model });
   await sleep(1500);
   cop.order({ do: 'seat', object: 0 });
@@ -97,9 +98,9 @@ await test('too far from the vehicle, from the officer, and walking away during 
   cop.move([5, 0, 10]); bob.move([8, 0, 10]); await sleep(200);
   await refused(cop, `/putin ${bob.id}`, /Bob Dale is too far from the vehicle/);
   bob.move([-5, 0, 10]); await sleep(200);
-  await refused(cop, `/putin ${bob.id}`, /stand next to them/);
+  await refused(cop, `/putin ${bob.id}`, /Bob Dale is too far from you/);
   cop.move([20, 0, 10]); bob.move([21, 0, 10]); await sleep(200);
-  await refused(cop, `/putin ${bob.id}`, /No vehicle here/);
+  await refused(cop, `/putin ${bob.id}`, /No vehicle next to you/);
   cop.move([0, 0, 10]); bob.move([1, 0, 10]); await sleep(200);
   const from = cop.events.length, n = bob.asked.length;
   cop.say(`/putin ${bob.id}`);
@@ -107,7 +108,7 @@ await test('too far from the vehicle, from the officer, and walking away during 
   cop.move([50, 0, 10]);
   await sleep(350);
   cop.emit('xel:ui:result', b.args[0], true);
-  await cop.told(/No vehicle here/, from);
+  await cop.told(/No vehicle next to you/, from);
   same(bob.asked.length, n, 'asked');
   cop.move([0, 0, 10]); await sleep(200);
 });
@@ -115,7 +116,7 @@ await test('too far from the vehicle, from the officer, and walking away during 
 await test('a game that can\'t, has no seat, lies or says nothing', async () => {
   bob.does = 'missing'; await act(cop, `/putin ${bob.id}`, /version of FasterMP can't/);
   bob.does = 'full'; await act(cop, `/putin ${bob.id}`, /No free seat/);
-  bob.does = 'nothing'; await act(cop, `/putin ${bob.id}`, /didn't work/);
+  bob.does = 'nothing'; await act(cop, `/putin ${bob.id}`, /couldn't get in/);
   // Somebody else's answer counts for nothing.
   const from = cop.events.length;
   cop.say(`/putin ${bob.id}`);
@@ -123,7 +124,7 @@ await test('a game that can\'t, has no seat, lies or says nothing', async () => 
   await until('bob to be asked', () => bob.asked.length >= 4 && bob.events.slice(-40).some(e => e.name === 'xel_jobs:putIn' && bob.asked.at(-1) === e));
   await sleep(200);
   for (let i = 0; i < 30; i++) doc.emit('xel_jobs:seat', i, 'full');
-  await cop.told(/didn't work/, from);
+  await cop.told(/couldn't get in/, from);
   bob.does = 'obey';
 });
 
@@ -193,7 +194,7 @@ await test('not while it moves; from the wheel; not into one that is gone', asyn
   await sleep(200);
   cop.say(`/cargone ${car.id}`);
   await until('it to be gone', () => !cop.objects.has(car.id));
-  await refused(cop, `/putin ${bob.id}`, /No vehicle here/);
+  await refused(cop, `/putin ${bob.id}`, /No vehicle next to you/);
 });
 
 await test('gone in the middle of it', async () => {
@@ -207,7 +208,7 @@ await test('gone in the middle of it', async () => {
   await bar(cop, from);
   await until('bob to be asked', () => bob.asked.length > n);
   await bob.leave();
-  await cop.told(/not here any more|didn't work/, from);
+  await cop.told(/not here any more|couldn't get in/, from);
   await sleep(300);
 });
 
@@ -246,7 +247,7 @@ handlers["xel_jobs:takeOut"](2, 12)
 is("putnilnil leave leave") assert(not inside and #sent == 0)
 works = false
 handlers["xel_jobs:putIn"](3, 12, 7, { 1, 2, 3, 0 })
-is("put72 put70 putnilnil") assert(sent[1][1] == 3 and sent[1][2] == "not seated in time")
+is("put72 put70 put7nil putnilnil") assert(sent[1][1] == 3 and sent[1][2] == "not seated in time")
 free = {}
 handlers["xel_jobs:putIn"](4, 12, 7, { 1, 2 }) assert(sent[2][2] == "full")
 XEL.player = { metadata = { cuffed = true } }

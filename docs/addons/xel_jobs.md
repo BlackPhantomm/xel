@@ -9,7 +9,9 @@ Commands go by the `type` of a job (`law`, `medical`) in
 
 The same work is in the [job menu](../xel_core/jobmenu.md) (F5): handcuff, search, fine, licences, put in and take out
 for the police; revive, treat, put in and take out for the ambulance. It acts on the nearest person and runs the same
-checks as the commands. Its words are the `menu...` lines of `Config.text`.
+checks as the commands. **Put into the vehicle** takes the nearest person on foot who is in handcuffs or down (for the
+ambulance, anyone on foot), and **Take out of the vehicle** the nearest one in a vehicle, not simply whoever stands
+nearest: a colleague beside you is never the one. Its words are the `menu...` lines of `Config.text`.
 
 ## Commands
 
@@ -113,16 +115,22 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 /putin <player>
 ```
 
-Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first.
-All three of you have to be close together, and the vehicle has to stand still.
+Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first,
+then any free passenger seat. All three of you have to be close together, and the vehicle has to stand still. Standing next
+to several, it is the one you last sat in, else the nearest.
 
 | | Who can be put in |
 |---|---|
 | `law` | Someone in handcuffs, or down |
 | `medical` | The same, and anyone who says yes: the others are asked |
 
-The server only knows where a vehicle is once somebody has sat in it. One that has just come out of a garage counts as soon
-as you have been inside.
+From FasterMP build 196 the server knows where every vehicle of a player or a script is, also one nobody has sat in since
+a restart; the game's own parked cars don't count. On an older server it only knows a vehicle once somebody has sat in it,
+and the officer is told so.
+
+When it doesn't work, the officer reads what is missing: no vehicle next to them, the person too far from them or from the
+vehicle, the vehicle still moving, an older FasterMP, or a person who couldn't get in (no free seat, or the vehicle not
+close enough in their game).
 
 Needs FasterMP build 194 in the game of the person who is moved. On an older one the officer is told.
 

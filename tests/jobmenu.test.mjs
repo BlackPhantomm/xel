@@ -1,7 +1,7 @@
 // The job menu (Config.keys.jobmenu): who gets it, which lines, who an action is done to, and the ways round it.
 // `node tests/jobmenu.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';
-import { boot, play } from './cars.mjs';
+import { boot, play, own, out, sit, getOut } from './cars.mjs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
@@ -225,6 +225,68 @@ await test('taxi: the calls, from the menu', async () => {
   await tom.choose('Calls and fares');
   await until('the calls', () => tom.ui.kind === 'menu' && tom.ui.def.title === 'Fares');
   await tom.shut();
+});
+
+// A bar waited out to its end, as the vehicle's takes longer.
+const full = async (p, from) => {
+  const b = await p.next('xel:ui:progress', () => true, 4000, from);
+  await sleep(b.args[1].ms + 60);
+  p.emit('xel:ui:result', b.args[0], true);
+};
+// What bob's game does when xel_jobs asks it to take a seat or leave it: as it is told.
+const obey = p => {
+  p.asked = [];
+  const take = p.take.bind(p);
+  p.take = e => {
+    take(e);
+    const put = e.name === 'xel_jobs:putIn';
+    if (!put && e.name !== 'xel_jobs:takeOut') return;
+    p.asked.push(e);
+    p.order(put ? { do: 'seat', object: e.args[2], seat: e.args[3][0], model: '3d45e1e69ec09232' } : { do: 'seat', object: 0 });
+  };
+};
+
+await test('F5 into the vehicle: the nearest in handcuffs, not the nearest; from beside it and from the wheel', async () => {
+  cop.move([0, 0, 10]); bob.move([1.5, 0, 10]); ann.move([40, 0, 10]); doc.move([100, 0, 10]); await sleep(200);
+  obey(bob);
+  let from = await pick(cop, 'Police', 'Put into the vehicle');
+  await cop.told(/Nobody in handcuffs or down next to you/, from);
+  from = await pick(cop, 'Police', 'Handcuff');
+  await until('bob cuffed', () => cuffed(bob));
+  // Ann, free, stands nearer than bob: before, the line took her ("isn't in handcuffs").
+  ann.move([0.5, 0, 10]); await sleep(300);
+  from = await pick(cop, 'Police', 'Put into the vehicle');
+  await cop.told(/No vehicle next to you/, from);
+  // A car nobody has sat in: the server finds it by where its game says it is (build 196).
+  const car = await own(s, cop);
+  await out(s, cop, car);
+  await sleep(1200);
+  from = await pick(cop, 'Police', 'Put into the vehicle');
+  await full(cop, from);
+  await cop.told(/Bob Dale is in the vehicle/, from);
+  same(bob.asked.at(-1).args[2], car.object, 'the car');
+  if (cop.notices(from).some(t => /Ann Dale/.test(t))) throw new Error('ann was the one');
+  from = await pick(cop, 'Police', 'Take out of the vehicle');
+  await full(cop, from);
+  await cop.told(/Bob Dale is out of the vehicle/, from);
+  // From the wheel.
+  sit(cop, car); await sleep(1300);
+  from = await pick(cop, 'Police', 'Put into the vehicle');
+  await full(cop, from);
+  await cop.told(/Bob Dale is in the vehicle/, from);
+  from = await pick(cop, 'Police', 'Take out of the vehicle');
+  await full(cop, from);
+  await cop.told(/Bob Dale is out of the vehicle/, from);
+  from = await pick(cop, 'Police', 'Take out of the vehicle');
+  await cop.told(/Nobody in a vehicle next to you/, from);
+  getOut(cop); await sleep(1300);
+  // Too far from the vehicle, the one in handcuffs.
+  ann.move([40, 0, 10]); bob.move([7, 0, 10]); cop.move([5.5, 0, 10]); await sleep(300);
+  from = await pick(cop, 'Police', 'Put into the vehicle');
+  await cop.told(/Bob Dale is too far from the vehicle/, from);
+  bob.move([1, 0, 10]); cop.move([0, 0, 10]); await sleep(300);
+  cop.say(`/uncuff ${bob.id}`);
+  await until('bob free', () => !cuffed(bob));
 });
 
 await test('handcuffs and /freeze: neither undoes the other; still in handcuffs after a rejoin', async () => {

@@ -48,16 +48,26 @@ net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
 		if #order_now == 0 then
 			return net.emit("xel_jobs:seat", ticket, "full")
 		end
-		local each = math.max(3, seconds / #order_now)
+		-- A seat the car lacks ends at once, a taken one waits: a little time each, then the
+		-- first free passenger seat, whichever it is, with what is left.
+		local each = math.clamp(seconds / (#order_now + 1), 2, 3)
+		local function try(n: number?, most: number): boolean
+			local called, ok, reason = pcall(seat.put, object, n, math.max(1, math.ceil(most)))
+			why = not called and tostring(ok) or not ok and reason or why
+			return called and ok and wait_for(in_vehicle, math.min(most, till - now()))
+		end
+		local seated = false
 		for _, n in order_now do
 			if latest ~= ticket or now() >= till then
 				break
 			end
-			local called, ok, reason = pcall(seat.put, object, n, math.ceil(each))
-			why = not called and tostring(ok) or not ok and reason or nil
-			if called and ok and wait_for(in_vehicle, math.min(each, till - now())) then
+			seated = try(n, each)
+			if seated then
 				break
 			end
+		end
+		if not seated and latest == ticket and now() < till then
+			try(nil, till - now())
 		end
 		if latest ~= ticket then
 			return

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Put into the vehicle** from the job menu takes the nearest person on foot in handcuffs or down (the ambulance: anyone on
+  foot), and **Take out of the vehicle** the nearest one in a vehicle. Before, both took whoever stood nearest, such as a
+  colleague or a free bystander, and were refused.
+- `/putin`: from FasterMP build 196 the server finds a vehicle by where its game says it is, also one nobody has sat in since
+  a restart of `xel_jobs` or the server; before, a car parked before a restart was "no vehicle here". Next to several, the one
+  the officer last sat in. When it doesn't work the officer reads what is missing: no vehicle, the person too far from them
+  or from the vehicle, no free seat. The person's game tries `Config.seatOrder`, then any free passenger seat.
 - The police's job menu has **Fine** and no longer **Give a bill** too. `xel_bills` takes `menu = false` on a job of its
   `Config.jobs` to leave the line out of that job's menu; `/bill` still works for it. The other jobs keep the line.
 - Handcuffs and ropes hold someone still, the way `/freeze` does: no walking, running, jumping, getting into a vehicle or

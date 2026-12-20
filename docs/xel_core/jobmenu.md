@@ -34,7 +34,9 @@ decides.
 | Taxi | Calls and fares, as `/fares` | [`xel_taxi`](../addons/xel_taxi.md) |
 | Every job of `xel_bills`' `Config.jobs`, but the police (`menu = false`) | Give a bill (a form asks the amount and what for) | [`xel_bills`](../addons/xel_bills.md) |
 
-Each runs the same function as its command, so `/cuff 12` and the menu refuse the same things.
+Each runs the same function as its command, so `/cuff 12` and the menu refuse the same things. A line may also choose its
+person itself, as **Put into the vehicle** does (the nearest in handcuffs, not the nearest): register it without
+`target` and look in `fn`.
 
 ### registerJobAction
 
