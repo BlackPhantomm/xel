@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `xel_emotes` no longer raises an error twice a second on a FasterMP without `anim.playing`: it checks the function is there, as it
+  does for `anim.play`. There the end of a gesture can't be seen, so it is told over at once, and the stop key still stops.
 - The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
   none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
