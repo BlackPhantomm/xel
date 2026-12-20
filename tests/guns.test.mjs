@@ -74,6 +74,13 @@ await test('the gun shop sells what can be held, and rounds by the number', asyn
   const ui = await arms(s, ann); const seen = JSON.stringify(ui.def.items.map(i => i.label));
   if (/K17|Heathen/.test(seen)) throw new Error('one nobody could hold: ' + seen); if (!/Rounds|rounds/.test(seen)) throw new Error(seen); await ann.shut();
 });
+await test('/admin: guns and rounds are a line each when giving an item, so the rest stays on one page', async () => {
+  ann.say('/admin'); await ann.choose('^Players'); await ann.choose('^Ann'); await ann.choose('^Pockets'); const ui = await ann.choose('^Give an item');
+  const list = await until('the items', () => ann.ui.kind === 'menu' && ann.ui); const labels = list.def.items.map(i => i.label);
+  if (labels[0] !== 'Guns' || labels[1] !== 'Rounds' || labels.length > 62 || labels.some(l => / pistol$|rounds$/i.test(l) && l !== 'Rounds')) throw new Error(labels.slice(0, 8).join(', ') + ' … ' + labels.length);
+  await ann.choose('^Guns$'); const guns = await until('the guns', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Guns' && ann.ui); if (guns.def.items.length !== 55) throw new Error('guns: ' + guns.def.items.length);
+  await ann.shut();
+});
 await test('no script error', async () => { const bad = s.errors(); if (bad.length) throw new Error(bad.slice(0, 4).join('\n')); });
 await s.remove();
 
