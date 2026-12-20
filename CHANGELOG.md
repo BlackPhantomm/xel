@@ -12,6 +12,8 @@
   says that a player points a gun at them (both need a FasterMP after build 196: `peds.act`, `peds.aimed`). A place type
   can be `quiet`: someone stands there, without a key. `XEL.shared.config.interaction` gives resources the owner's choice.
 
+- The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
+  none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
