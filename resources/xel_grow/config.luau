@@ -421,6 +421,8 @@ Config.text = {
 		},
 		-- The police
 		seizeAction = "Seize a plant or a table",
+		useAction = "The plant or table here",
+		nothingHere = "No plant or table here.",
 		nothingNear = "Nothing to seize here.",
 		items = {
 			weed_seed = { "Cannabis seed", "Plant it, in a pot." },
@@ -586,6 +588,8 @@ Config.text = {
 			peckish = "Creux", heavy = "Lourd", drowsy = "Somnolent", jittery = "Nerveux", bitter = "Amer",
 		},
 		seizeAction = "Saisir un plant ou une table",
+		useAction = "Le plant ou la table ici",
+		nothingHere = "Pas de plant ni de table ici.",
 		nothingNear = "Rien à saisir ici.",
 		items = {
 			weed_seed = { "Graine de cannabis", "À planter, dans un pot." },

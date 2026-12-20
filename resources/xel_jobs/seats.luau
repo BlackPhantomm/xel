@@ -304,9 +304,10 @@ function Jobs.takeOut(officer, target)
 	end, function()
 		local before = held[target.citizenid]
 		held[target.citizenid] = nil -- not an escape
+		-- The officer's number: their game sets them down a step from the officer, within reach of the handcuffs.
 		local ok, why = ask_game(target, "xel_jobs:takeOut", function()
 			return target.source ~= nil and car_of(target) == nil
-		end)
+		end, officer.source)
 		if not ok and before and car_of(target) == before.object then
 			held[target.citizenid] = before
 		end

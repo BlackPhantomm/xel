@@ -1037,6 +1037,23 @@ on("prop_interact", function(source, id, data)
 	end)
 end)
 
+-- The same through the job menu, for everyone: with interaction = "menus", or a game without prompts on objects.
+XEL.registerAction("use", {
+	label = function() return say("useAction") end,
+	everyone = true,
+	target = "self",
+	reach = 3,
+	icon = "leaf",
+	order = 150,
+}, function(player)
+	local t = nearest(player.source, Config.reach + 0.5)
+	if not t then
+		return player:notify(say("nothingHere"), "warning")
+	elseif not working[player.citizenid] then
+		open(player, t)
+	end
+end)
+
 -- XEL's prompt: their game says the key was pressed. Whatever is nearest them now, as the server sees it.
 local offered = {} -- source -> words
 net.on("xel_grow:use", function(source)
