@@ -323,3 +323,4 @@ Each person can have one vehicle out at a time. That is the platform's rule, not
 |---|---|---|---|
 | `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and a changed game could do the same: this is what makes weapon items worth something |
 | `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |
+| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. FasterMP can add one only by putting it in the hand for a moment. `false`: a weapon enters the wheel when it is first used |

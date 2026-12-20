@@ -15,6 +15,8 @@ Locales.en = {
 	["ui.off"] = "Players can't arrange their screen on this server.",
 	["drop.take"] = "Pick up: {what}",
 	["drop.look"] = "Look through {count} things",
+	["drop.bag_open"] = "Open it",
+	["drop.bag_take"] = "Take the bag",
 	["cash.gave"] = "You gave {amount} to {name}.",
 	["cash.got"] = "{name} gave you {amount}.",
 
@@ -363,6 +365,7 @@ Locales.en = {
 
 	hospital = "Hospital",
 	["death.fee"] = "The hospital charged you {amount}.",
+	["weapon.gone"] = "That isn't in your pockets any more.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 
 	["char.not_now"] = "You can't change character now. Use /logout first.",
@@ -379,6 +382,9 @@ Locales.en = {
 	["error.same_person"] = "That is you.",
 	["error.not_enough_items"] = "There aren't that many.",
 	["error.too_heavy"] = "Too heavy.",
+	["error.one_bag"] = "You already carry a bag.",
+	["error.bag_in_bag"] = "A bag doesn't fit into a bag.",
+	["error.bag_not_empty"] = "Empty it first.",
 	["error.no_room"] = "No room for that.",
 	["error.unknown_item"] = "No such item.",
 	["error.too_many_drops"] = "You have left too much lying around. Pick something up first.",

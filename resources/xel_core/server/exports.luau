@@ -67,6 +67,14 @@ provide("hasPermission", function(source, permission)
 	return p ~= nil and p ~= false and p:can(permission)
 end)
 
+-- Their game has lost weapons the core didn't take: the wheel is filled from the pockets again.
+provide("fillWheel", function(source)
+	if type(source) == "number" then
+		Core.weapons.again(source)
+	end
+	return true
+end)
+
 provide("getPlaces", function(type_)
 	return Core.places.list(type_)
 end)

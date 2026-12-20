@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Bags: an item with `holds`, such as the new `duffelbag`, has room of its own beside the pockets. It can be set down, looked into and
+  taken, with everything in it, and still lies there after a restart. With the new resource `xel_bag` players take one from somebody with
+  their hands up, tied up, cuffed or down, or pull it off from behind. It isn't seen on the back yet: FasterMP p11.201 can't hang it there.
+- `weapons.wheel` (off by default): what is in the pockets is in the game's weapon wheel, also after joining, and nothing else is.
+- A weapon that was dropped, stolen or put away somewhere, and that FasterMP couldn't take out of the weapon wheel, such as a knife, leaves
+  the hand as soon as it is picked there. Before, it could be held, though a hit with it did nothing.
+
 ## 1.0.1 - 2026-12-20
 
 - `xel_shops`: car dealers sell. A car dealer on duty, at the dealership or with **Sell a vehicle** in his job menu

@@ -85,6 +85,7 @@ local Defaults = {
 	weapons = {
 		enforce = true,
 		blockUnknown = false,
+		wheel = false,
 	},
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
 	pad = { inventory = "rb+down", interact = "right" },

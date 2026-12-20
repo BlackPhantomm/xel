@@ -61,6 +61,9 @@ end)
 
 | Reason | Meaning |
 |---|---|
+| `one_bag` | They already carry a [bag](inventory.md#bags) |
+| `bag_in_bag` | A bag doesn't go into a bag |
+| `bag_not_empty` | A bag with things in it isn't destroyed |
 | `unknown_item` | No item of that name |
 | `not_enough_items` | They don't have that many, or that slot doesn't hold them |
 | `too_heavy` | It would go over the weight limit |

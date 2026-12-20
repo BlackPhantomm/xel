@@ -132,6 +132,10 @@ Config = {
 		-- pockets: the game itself gives weapons away.
 		enforce = true,
 		blockUnknown = false, -- also cancel weapons this server has no item for
+		-- true: every weapon in the pockets is in the game's weapon wheel, and none that isn't (a small one may still be seen
+		-- there, and can't be held: see config/weapons.luau). FasterMP can add one only by putting it in the hand for a moment:
+		-- players see each one as they join. false: a weapon enters the wheel when it is first used.
+		wheel = false,
 	},
 
 	-- jobmenu: the actions of one's job (cuff, treat, bill...), for those whose job has some. "" for none.

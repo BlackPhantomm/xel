@@ -11,6 +11,8 @@ Locales.fr = {
 	["ui.off"] = "Sur ce serveur, les joueurs ne peuvent pas arranger leur écran.",
 	["drop.take"] = "Ramasser : {what}",
 	["drop.look"] = "Fouiller : {count} objets",
+	["drop.bag_open"] = "L'ouvrir",
+	["drop.bag_take"] = "Prendre le sac",
 	["cash.gave"] = "Vous avez donné {amount} à {name}.",
 	["cash.got"] = "{name} vous a donné {amount}.",
 
@@ -359,6 +361,7 @@ Locales.fr = {
 
 	hospital = "Hôpital",
 	["death.fee"] = "L'hôpital vous a facturé {amount}.",
+	["weapon.gone"] = "Ce n'est plus dans vos poches.",
 	["weapon.blocked"] = "Cette arme n'est pas dans vos poches : elle ne fait rien ici.",
 
 	["char.not_now"] = "Impossible de changer de personnage maintenant. Faites d'abord /logout.",
@@ -375,6 +378,9 @@ Locales.fr = {
 	["error.same_person"] = "C'est vous.",
 	["error.not_enough_items"] = "Il n'y en a pas autant.",
 	["error.too_heavy"] = "Trop lourd.",
+	["error.one_bag"] = "Vous portez déjà un sac.",
+	["error.bag_in_bag"] = "Un sac n'entre pas dans un sac.",
+	["error.bag_not_empty"] = "Videz-le d'abord.",
 	["error.no_room"] = "Pas de place pour ça.",
 	["error.unknown_item"] = "Objet inconnu.",
 	["error.unknown_job"] = "Métier inconnu.",

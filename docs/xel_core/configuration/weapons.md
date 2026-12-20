@@ -6,9 +6,9 @@ hand, by the name that [items](items.md) use. What weapons may do is in the
 
 ```lua
 Config.weaponHashes = {
-	pistol = { hash = "362c337e", lethal = true },
+	pistol = { hash = "362c337e", lethal = true, small = true },
 	molotov = { hash = "517ab3f0", lethal = true, thrown = true },
-	flashlight = { hash = "eba4bbde" },
+	flashlight = { hash = "eba4bbde", small = true },
 }
 ```
 
@@ -19,6 +19,10 @@ Config.weaponHashes = {
 | `hash` | string | The weapon's hash, 8 hex digits |
 | `lethal` | boolean | `true`: [`weapons.enforce`](main.md#weapons) watches it |
 | `thrown` | boolean | `true`: it leaves the pockets when used, and still counts for two minutes |
+| `small` | boolean | `true`: carried out of sight, such as a pistol or a knife. FasterMP can take one out of the hand, but not out of the game's weapon wheel |
+
+A small weapon that was dropped, stolen or put in a bag can so still be seen in the wheel until its player joins again. It is of no use
+there: picked, it leaves the hand at once, and a hit with it does nothing.
 
 The list is the platform's. A hash that isn't in the platform's `weapons` resource is refused by players' games,
 so there is little reason to add one. To take a weapon away from your server, remove its **item**.
