@@ -124,6 +124,19 @@ case("places: prompt in reach, for my job only, key sends it, marks on the map",
 	eq(HOST.count("xel:place:use"), n, "used from afar")
 end)
 
+case("coordinates without a height: the game looks for the ground there", function()
+	local to, asked = teleport.to, nil
+	teleport.to = function(...) asked = table.pack(...) end
+	HOST.server("xel:body:ground", { x = 1200, y = -350, z = 0 })
+	HOST.wait(0.2)
+	assert(asked, "nowhere") eq(asked[1], 1200) eq(asked[2], -350) eq(asked[4], true, "the ground") eq(asked[5].direct, true)
+	asked = nil
+	HOST.server("xel:body:ground", "rubbish")
+	HOST.wait(0.2)
+	eq(asked, nil)
+	teleport.to = to
+end)
+
 case("places: their icon takes the colour asked for, and what has no pin is never black", function()
 	local settings = table.clone(INIT)
 	settings.blips = { enabled = true, max = 9, style = "icon" }

@@ -273,6 +273,20 @@ function Life.teleport(source: any, position: any)
 	return true
 end
 
+-- The same where nobody knows the height: their game finds the ground at x and y.
+function Life.toGround(source: any, position: any)
+	local s = type(source) == "number" and Core.sessions[source]
+	if not s or not s.character then
+		return nil, "offline"
+	end
+	local at = type(position) == "table" and Core.point({ x = position.x, y = position.y, z = 0 })
+	if not at then
+		return nil, "invalid_place"
+	end
+	net.emit(source, "xel:body:ground", at)
+	return true
+end
+
 ---------------------------------------------------------------------------
 -- Saving
 ---------------------------------------------------------------------------

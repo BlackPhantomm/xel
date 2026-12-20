@@ -16,7 +16,7 @@ everything.
 | | |
 |---|---|
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/hudzone`](#hudzone), [`/char`](#char) |
-| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
@@ -206,6 +206,20 @@ Takes you to them.
 Takes you to the waypoint on your map, out of your vehicle first.
 
 **Who may:** mod
+
+### /tpcoords
+
+```text
+/tpcoords <x> <y> [z]
+```
+
+Takes you to coordinates. With `x` and `y` alone, your game finds the ground there, and you get out of your vehicle first. With
+`z` too, you go to that height. Paste them as you have them: with commas, as [`/coords`](#coords) says them, or as a map on the web
+writes them, `X: 1,200, Y: -350`. Also in `/admin`, **Me**.
+
+**Who may:** mod
+
+**Examples:** `/tpcoords 1200 -350`, `/tpcoords 1200, -350, 12`, `/tpcoords x = 1200.00, y = -350.00, z = 12.00`
 
 ### /repair
 
