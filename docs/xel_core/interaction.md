@@ -26,7 +26,7 @@ Whether a player's game has targeting is found out in their game, when it starts
 
 | Target | Native (game's targeting) | Job menu |
 |---|---|---|
-| `"player"` | On every other player: done to the one looked at | Done to the nearest player within `reach` |
+| `"player"` | On every other player: done to the one looked at | Done to the nearest player within `reach`, or with `nearest = false` to whomever `fn` picks |
 | `"self"` | Not shown: nothing to look at | A line, done to nobody |
 | `"zone"` | On the zone: a sphere | A line while the player stands in the zone, or within `reach` of it |
 | `"car"` | On that shared car, or on every car | Not shown |
@@ -83,6 +83,7 @@ Declares an action of a job, shown by both front ends.
 | `grade` | number | The lowest grade that sees it. 0 unless given |
 | `target` | string | `"player"`, `"npc"`, `"car"`, `"model"`, `"zone"` or `"self"`. `"self"` unless given |
 | `reach` | number | Metres, 1 to 15. 3 unless given. The game's targeting goes to 10 at most |
+| `nearest` | boolean | With `"player"`: `false` leaves the choice to `fn` in the job menu, which gets no `target` and picks someone itself (the nearest one in handcuffs, say). The game's targeting still gives the one looked at. `true` unless given |
 | `zone` | table | With `"zone"`: `{x, y, z, radius}`, the radius up to 50 m |
 | `model` | string | With `"model"`: the object's model, 1 to 16 hex digits |
 | `npc` | number | With `"npc"`: the person's id, from the platform's `npc.create` |

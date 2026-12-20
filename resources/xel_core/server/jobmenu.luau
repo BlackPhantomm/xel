@@ -100,6 +100,8 @@ function Jobmenu.register(resource: string, name: any, def: any)
 		grade = XEL.int(def.grade, 0) or 0,
 		kind = on.kind,
 		target = on.kind == "player", -- what older code of the core read
+		-- false: in the job menu the resource chooses whom (fn gets nil), as the nearest one in handcuffs
+		nearest = def.nearest ~= false,
 		model = on.model,
 		zone = on.zone,
 		npc = on.npc,
@@ -226,7 +228,7 @@ local function open(source: number)
 		return
 	end
 	local target = nil
-	if a.kind == "player" then
+	if a.kind == "player" and a.nearest then
 		target = Jobmenu.nearest(source, a.reach)
 		if not target then
 			return Core.tell(source, "jobmenu.nobody", nil, "warning")

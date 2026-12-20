@@ -62,7 +62,7 @@ detail, Docker included.
    the ground ([`xel_ground`](https://github.com/xel-framework/xel/tree/main/resources/xel_ground)).
 4. Open `server.toml` in a text editor and give your server its name: `name = "..."` under `[list]`. The pack's file
    replaced the one FasterMP wrote, so the answers of the first start are gone: `who` is `friends` again.
-5. Start the server with `start.bat`. The console says `XEL 1.0.0 ready: 89 places`.
+5. Start the server with `start.bat`. The console says `XEL 1.0.1 ready: 89 places`.
 
 On Linux, step 3 is by hand: in `resources`, `ln -s xel_ground/slots/1 xel_ground_1` for 1 to 6, and
 `autostart = false` at the end of the `resource.toml` of `save`, `car`, `peds` and `chat`.

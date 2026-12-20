@@ -8,7 +8,7 @@
 --
 -- XEL framework, LGPL-3.0-or-later. Documentation: docs/ in the repository.
 
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 local CORE = "xel_core"
 
 XEL = {
@@ -1097,7 +1097,8 @@ end
 -- "self" (nothing, the default; job menu only), "zone" (zone={x, y, z, radius}), "car" (car=id, or every car),
 -- "npc" (npc=id) or "model" (model="hex"): for those three `target` is {kind, car?, npc?, model?, x, y, z}, and the
 -- game's targeting alone shows them. Run the same checks as your command does: a front end is a shortcut, not a
--- permission. Also: description, icon, order (smaller first, 100 unless given).
+-- permission. nearest = false: in the job menu a "player" action gets no `target` and fn picks someone itself.
+-- Also: description, icon, order (smaller first, 100 unless given).
 local job_actions = {}
 function XEL.registerAction(name: string, def, fn)
 	job_actions[name] = fn

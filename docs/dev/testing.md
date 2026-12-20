@@ -29,7 +29,7 @@ players join it over the network and send what their games would.
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
 | `tests/jobmenu.test.mjs` | The job menu: who gets it, which lines, the nearest person, the lines of `xel_jobs`, `xel_bills` and `xel_taxi` and of another resource, and lies from a game. Picks of the game's targeting: too far, wrong job, false numbers, zones, objects, an action removed. Handcuffs at once, beside `/freeze` and across a rejoin | A server and the test player |
-| `tests/seats.test.mjs` | `/putin` and `/takeout` of `xel_jobs`: who may, from where, and games that don't do as asked | The same; `LUAU` for its last test |
+| `tests/seats.test.mjs` | `/putin`, `/takeout` and `/escort` of `xel_jobs`: who may, from where, games that don't do as asked, and a platform that attaches players | The same; `LUAU` for its last test |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |

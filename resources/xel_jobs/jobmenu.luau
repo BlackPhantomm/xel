@@ -89,18 +89,46 @@ XEL.registerAction("licence", {
 	end
 end)
 
+-- These choose for themselves in the job menu (nearest = false): the nearest person they can be done to (in handcuffs
+-- or down and on foot; in a vehicle), not whoever stands nearest. On the game's targeting, the one looked at.
 XEL.registerAction("putin", {
 	label = line("menuPutIn"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player",
-	reach = Config.seat.reach, order = 50,
+	nearest = false, reach = Config.seat.reach, order = 50,
 }, function(officer, target)
-	Jobs.putIn(officer, target)
+	if target then
+		Jobs.putIn(officer, target)
+	else
+		Jobs.putInNearest(officer)
+	end
 end)
 
 XEL.registerAction("takeout", {
 	label = line("menuTakeOut"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player",
-	reach = Config.seat.reach, order = 51,
+	nearest = false, reach = Config.seat.reach, order = 51,
 }, function(officer, target)
-	Jobs.takeOut(officer, target)
+	if target then
+		Jobs.takeOut(officer, target)
+	else
+		Jobs.takeOutNearest(officer)
+	end
+end)
+
+-- The nearest one in handcuffs, on foot, and letting go: the server checks it twice a second.
+XEL.registerAction("escort", {
+	label = line("menuEscort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, target = "player",
+	nearest = false, reach = Config.reach, order = 45,
+}, function(officer, target)
+	if target then
+		Jobs.escort(officer, target)
+	else
+		Jobs.escortNearest(officer)
+	end
+end)
+
+XEL.registerAction("unescort", {
+	label = line("menuUnescort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, order = 46,
+}, function(officer)
+	Jobs.stopEscort(officer)
 end)
 
 -- Nobody chosen: the nearest person who is down, as /rescue alone does.
