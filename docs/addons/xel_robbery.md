@@ -111,7 +111,7 @@ Config.kinds = {
 |---|---|
 | `ms` | How long the bar takes |
 | `dirty` | `{least, most}` dirty money |
-| `items` | `{{name, count = {least, most}}}`: things, in the pockets. With no room, nothing is given and the spot stays to do |
+| `items` | `{ { name, count = { least, most } } }`: things, in the pockets. With no room, nothing is given and the spot stays to do |
 | `item` | An item needed for it. `use = true`: it is used up |
 | `after` | A kind of spot to finish first |
 | `opens` | Seconds after it is done before what is `after` it can be reached |
