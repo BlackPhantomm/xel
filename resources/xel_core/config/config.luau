@@ -111,10 +111,12 @@ Config = {
 		enabled = true,
 		hungerMinutes = 100, -- minutes from full to empty
 		thirstMinutes = 70,
-		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, until they collapse.
-		-- false: it only warns them.
+		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, down to `least` percent and never
+		-- below it. least = 0: until they collapse. deadly = false: it only warns them.
 		deadly = true,
-		hurt = 10,
+		hurt = 5,
+		least = 30,
+		remind = 10, -- minutes between two reminders at zero. 0: they are told once
 	},
 
 	death = {

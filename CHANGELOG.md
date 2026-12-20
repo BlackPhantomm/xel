@@ -41,6 +41,9 @@
   or from the vehicle, no free seat. The person's game tries `Config.seatOrder`, then any free passenger seat.
 - The police's job menu has **Fine** and no longer **Give a bill** too. `xel_bills` takes `menu = false` on a job of its
   `Config.jobs` to leave the line out of that job's menu; `/bill` still works for it. The other jobs keep the line.
+- Fixed: hunger or thirst at zero never hurt anyone, and made an error each minute in their game. It does now, with `xel_vitals`, and more
+  gently: `needs.hurt` is 5 percent each minute instead of 10, never below `needs.least` (30), and they are reminded every `needs.remind` minutes
+  (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**
 
 ## 1.0.1 - 2026-12-20
 

@@ -1256,4 +1256,12 @@ case("walking with the inventory open: the page has the pointer, the game its ke
 	HOST.pos.x = x camera = nil
 end)
 
+case("starving: xel_vitals takes the health, and not from who is down", function()
+	local asked = {}
+	call = function(...) table.insert(asked, table.concat({ ... }, " ")) return true end
+	HOST.server("xel:body:hurt", 5, 30) eq(asked[1], "xel_vitals hurt 5 30")
+	Body.down = true HOST.server("xel:body:hurt", 5, 30) eq(#asked, 1) Body.down = false
+	call = nil HOST.server("xel:body:hurt", 5, 30)
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

@@ -281,10 +281,12 @@ Hunger and thirst.
 | `needs.enabled` | boolean | `true` | `false`: no hunger, no thirst |
 | `needs.hungerMinutes` | number | `100` | Minutes of play from full to empty |
 | `needs.thirstMinutes` | number | `70` | The same for thirst |
-| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute until they collapse; `false`: it only warns them |
-| `needs.hurt` | number | `10` | Percent of their most health lost each minute at zero (1 to 100): 10 takes a full health down in 10 minutes |
+| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute; `false`: it only warns them. Needs the resource `xel_vitals` |
+| `needs.hurt` | number | `5` | Percent of their most health lost each minute at zero (1 to 100) |
+| `needs.least` | number | `30` | It never takes them below this percent of their health. `0`: until they collapse |
+| `needs.remind` | number | `10` | Minutes between two reminders at zero. `0`: they are told once |
 
-Players are warned below 20, and reminded at zero.
+Players are warned below 20, and at zero.
 
 ### death
 

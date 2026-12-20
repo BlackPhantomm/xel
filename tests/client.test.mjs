@@ -41,6 +41,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// Hunger and thirst: a half of the server and one of the game, with a small stand-in of their own.
+{
+  const file = join(dir, 'needs.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function CONFIG()\n${text('resources/xel_core/config/config.luau')}\nend\nfunction LIFE()\n${text('resources/xel_core/server/life.luau')}\nend\nfunction VITALS()\n${text('resources/xel_vitals/client.lua')}\nend\n${text('tests/needs_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // What a resource sends players: 6 MiB at most, and the platform counts a picture as base64, a third more than
 // its file. Over it the server doesn't start the resource.
 for (const name of readdirSync(join(root, 'resources'))) {
