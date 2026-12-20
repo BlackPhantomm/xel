@@ -1226,6 +1226,18 @@ net.on("xel:inv:use", function(source, slot)
 	end
 	local use = Core.registry.uses[item.name]
 	if use then
+		if use.ammo then
+			XEL.thread(function()
+				local used = { name = item.name, slot = slot, count = item.count, metadata = item.metadata }
+				local n, why = Core.rounds.load(source, c, slot)
+				if not n then
+					return refuse(source, why)
+				end
+				Core.tell(source, "rounds.loaded", { count = n }, "success")
+				emit("xel:itemUsed", source, used)
+			end)
+			return
+		end
 		if use.weapon then
 			if Core.weapons.held(c, use.weapon) then
 				Core.weapons.putAway(source, use.weapon)

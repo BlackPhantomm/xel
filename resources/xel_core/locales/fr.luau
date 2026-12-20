@@ -364,6 +364,10 @@ Locales.fr = {
 
 	hospital = "Hôpital",
 	["death.fee"] = "L'hôpital vous a facturé {amount}.",
+	["rounds.loaded"] = "{count} munitions chargées.",
+	["error.other_gun"] = "Prenez d'abord en main l'arme qui va avec.",
+	["error.gun_full"] = "Elle ne prend pas plus de munitions.",
+	["error.weapon_later"] = "FasterMP ne peut pas encore mettre cette arme en main. Ce sera avec sa prochaine version.",
 	["weapon.gone"] = "Ce n'est plus dans vos poches.",
 	["weapon.blocked"] = "Cette arme n'est pas dans vos poches : elle ne fait rien ici.",
 

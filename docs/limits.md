@@ -8,7 +8,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 |---|---|
 | **A call that changes something and answers at once** | A script can [ask the core directly](getting-started/scripting.md#without-the-sdk), but such a call can't wait for the database. What changes something goes through the SDK, and answers within 10 seconds |
 | **Dressing any body** | Only the two main characters of the game can be dressed. The other looks keep the clothes they came with |
-| **Taking ammunition away** | A script can add bullets to the weapon in hand, not remove any or count them. A weapon comes with what the game gives it |
+| **Taking ammunition away** | A script can count the bullets of the weapon in hand and add some, not remove any. XEL has [rounds as items](xel_core/configuration/guns.md). A weapon comes with what the game gives it |
 | **Listing the parts and paints of a car** | A script can fit them (build 194), but not ask which ones a model takes, or which colour a paint is. [`xel_mechanic`](addons/xel_mechanic.md) has a list made from the game's names, and notices what a model refuses |
 | **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Hiding the game's mini-map** | A full screen can ask XEL's HUD to [go away](xel_core/client/functions.md#a-screen-of-your-own), not the game's |

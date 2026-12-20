@@ -76,7 +76,7 @@ const ICONS = {
 // one named like its glyph, if there is one. First match wins, so the narrow words come first.
 const ITEM_WORDS = [
   [/ammo|bullet|shell|round|magazine|clip/, 'ammo'],
-  [/rifle|shotgun|smg|carbine/, 'rifle'],
+  [/rifle|shotgun|smg|carbine|sniper|machine_?gun|launcher|spear_?gun/, 'rifle'],
   [/flash_?bang|stun_?grenade/, 'bomb', 'flashbang'],
   [/pistol|gun|revolver|taser/, 'gun'],
   [/machete/, 'knife', 'machete'],

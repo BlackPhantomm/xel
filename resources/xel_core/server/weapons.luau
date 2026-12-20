@@ -42,11 +42,36 @@ local function platform_ready(): boolean
 	return false
 end
 
+-- The guns of config/guns.luau that FasterMP didn't try itself: their games take one only with this list.
+local more = nil
+local function apply(source: number, weapon: string)
+	local w = Config.weaponHashes[weapon]
+	if not w.untested then
+		return net.emit(source, "weapons:apply", w.hash)
+	end
+	if not more then
+		more = {}
+		for _, other in Config.weaponHashes do
+			if other.untested then
+				table.insert(more, other.hash)
+			end
+		end
+	end
+	net.emit(source, "weapons:apply", w.hash, more)
+end
+
+-- Whether players' games would take it at all.
+local function possible(w): boolean
+	return not w.untested or Core.moreGuns
+end
+
 -- Puts a weapon in a player's hand. Their game says on screen how it went.
 function Weapons.equip(source: number, weapon: string)
 	local w = Config.weaponHashes[weapon]
 	if not w then
 		return nil, "unknown_weapon"
+	elseif not possible(w) then
+		return nil, "weapon_later"
 	end
 	if not platform_ready() then
 		print("weapons: the platform's `weapons` resource isn't running: start it, or weapons can't be used")
@@ -68,7 +93,7 @@ function Weapons.equip(source: number, weapon: string)
 	if queue then
 		queue.last = weapon -- their wheel is being filled, one weapon after the other: this one stays in the hand
 	else
-		net.emit(source, "weapons:apply", w.hash)
+		apply(source, weapon)
 	end
 	-- Remembered, so that it is taken back when its item leaves the pockets or the character leaves.
 	local s = Core.sessions[source]
@@ -162,6 +187,22 @@ local function in_hand(source: number): number?
 	return p and type(p.weapon) == "string" and tonumber(p.weapon, 16) or nil
 end
 
+-- The weapon in their hand, by its name here, or nil.
+function Weapons.inHand(source: number): string?
+	local held = in_hand(source)
+	return held and by_number[held]
+end
+
+function Weapons.named(hash: string): string?
+	local n = tonumber(hash, 16)
+	return n and by_number[n]
+end
+
+-- Whether it is in their pockets.
+function Weapons.theirs(c, weapon: any): boolean
+	return type(weapon) == "string" and owns(c, weapon)
+end
+
 local function number_of(weapon: string): number
 	return tonumber(Config.weaponHashes[weapon].hash, 16)
 end
@@ -178,7 +219,7 @@ local function hand_over(source: number, c, weapon: string): boolean
 	if in_hand(source) == number_of(weapon) then
 		return true
 	end
-	net.emit(source, "weapons:apply", Config.weaponHashes[weapon].hash)
+	apply(source, weapon)
 	for _ = 1, 40 do
 		XEL.wait(100)
 		if not able(source, c) then
@@ -243,7 +284,7 @@ local function next_missing(c, refused): string?
 		local def = Core.shared.items[item.name]
 		local weapon = def and def.weapon
 		local w = weapon and Config.weaponHashes[weapon]
-		if w and not w.thrown and not refused[weapon] and not Weapons.drawn(c, weapon) then
+		if w and not w.thrown and possible(w) and not refused[weapon] and not Weapons.drawn(c, weapon) then
 			if not w.small then
 				return weapon
 			end
@@ -317,6 +358,13 @@ end
 -- A weapon that left their pockets may still be in their wheel (a small one always is). Picked there, it is out of the hand
 -- again at once.
 local function strays()
+	for source, s in Core.sessions do
+		local c = s.character
+		local name = c and not filling[source] and able(source, c) and Weapons.inHand(source)
+		if name and owns(c, name) then
+			Core.rounds.inHand(source, s, name)
+		end
+	end
 	if not Config.weapons.enforce then
 		return
 	end
@@ -355,6 +403,7 @@ end
 -- Their body was made again: whatever the wheel held is gone with the old one.
 function Weapons.again(source: number)
 	local s = Core.sessions[source]
+	Core.rounds.again(source)
 	if wheel() and s and s.character then
 		Core.characters.setMeta(s.character, "weapons", {})
 		Weapons.fill(source)
@@ -389,6 +438,7 @@ end
 -- using one takes it out again.
 function Weapons.restore(_source: number, s)
 	local c = s.character
+	Core.rounds.again(_source)
 	if c and type(c.metadata.weapons) == "table" and next(c.metadata.weapons) then
 		s.left = s.left or {}
 		for weapon in c.metadata.weapons do

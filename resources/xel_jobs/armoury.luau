@@ -61,7 +61,7 @@ local function open(player, place)
 	while allowed(player, place, stock) do
 		local items = {}
 		for _, line in stock.items do
-			if XEL.shared.items[line.name] then
+			if XEL.shared.items[line.name] and not XEL.shared.items[line.name].soon then
 				local low = player.job.grade.level < line.grade
 				local from = job and job.grades[line.grade + 1] -- grades count from 0
 				table.insert(items, {

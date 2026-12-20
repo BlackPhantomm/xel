@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Guns: the game's 55, by their maker's name, are items (`config/guns.luau`), in the gun shop by sort and in the police armoury. FasterMP p11.201 can put
+  two of them in a hand; the others wait for its next version and show by themselves then.
+- Rounds are items, twelve kinds. Used, they go into the gun in the hand. What is left in it is kept with the character.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at

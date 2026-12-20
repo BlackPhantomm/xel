@@ -369,6 +369,10 @@ Locales.en = {
 
 	hospital = "Hospital",
 	["death.fee"] = "The hospital charged you {amount}.",
+	["rounds.loaded"] = "{count} rounds loaded.",
+	["error.other_gun"] = "Take the gun they are for in your hand first.",
+	["error.gun_full"] = "It takes no more rounds.",
+	["error.weapon_later"] = "FasterMP can't put that gun in a hand yet. It comes with its next version.",
 	["weapon.gone"] = "That isn't in your pockets any more.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 
