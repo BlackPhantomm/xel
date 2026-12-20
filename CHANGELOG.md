@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- New resource `xel_grow`: cannabis grown as real objects in the world. A seed and a pot from the pockets put a plant in
+  front of the player; it needs water and feed, grows on the server's clock (also with nobody near, and through restarts),
+  shows its stage with another model of the game, and is harvested ripe for buds with a purity. A drying table, put down the
+  same way, turns buds into weed of that purity; a buyer (`grow_buyer`) pays by purity, a supplier (`grow_supplier`) sells
+  what it takes. Others may harvest a ripe plant (`steal`); the police seize plants and tables from their job menu or the
+  object's own menu, and keep what was ripe as evidence. Limits per player, per area and for the server. The game's own
+  prompt is on each object where FasterMP has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
+  has **The plant or table here** for everyone. Each harvest or
+  batch is marked before items move, with a receipt in the same step: a server killed in between neither gives twice nor
+  loses. The models of the stages have not been seen in the game yet: they are in the config.
+- `call("xel_core", "interaction")` says `"native"` or `"menus"`, for a resource that puts the game's own prompt on its
+  objects. Items with a `purity` show it in the inventory.
 - Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
   targeting, and as a line of the job menu (F5), which takes from the nearest one in reach who has a bag and can't stop it
   (hands up, tied, cuffed, down, or looking away). With `Config.interaction = "menus"` in `xel_core` the prompt of `xel_bag` is

@@ -606,6 +606,7 @@ Locales.fr = {
 	["ui.meta_citizenid"] = "Identifiant citoyen",
 	["ui.meta_serial"] = "Numéro de série",
 	["ui.meta_plate"] = "Plaque",
+	["ui.meta_purity"] = "Pureté (%)",
 	["ui.inventory_close"] = "Fermer",
 	["ui.inventory_no_room"] = "Aucun emplacement libre dans : {label}.",
 	["ui.kind_food"] = "Nourriture",
