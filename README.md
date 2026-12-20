@@ -147,7 +147,7 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 1.0.0, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
+Version 1.0.1, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
