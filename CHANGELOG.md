@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `xel_emotes` no longer raises an error twice a second on a FasterMP without `anim.playing`: it checks the function is there, as it
+  does for `anim.play`. There the end of a gesture can't be seen, so it is told over at once, and the stop key still stops.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
