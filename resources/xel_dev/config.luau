@@ -73,7 +73,7 @@ Config.text = {
 		putBack = "Put everything back", putBackAbout = "As it was {t}. Food and rounds you gave away stay away", putDone = "Everything is as it was.", putFailed = "That didn't work: {why}",
 		dontPut = "Keep it as it is now", dontPutAbout = "Forgets what was remembered",
 		kit = "Give me the test kit", kitDone = "Given: {list}", hungry = "Hungry and thirsty", fed = "Fed", downNow = "Down, as if hurt", up = "Up again",
-		cuffs = "Handcuffs", emptyHand = "Empty my hand",
+		cuffs = "Handcuffs", fillWheel = "Every weapon into the wheel", emptyHand = "Empty my hand",
 
 		look = "Look into", lookAbout = "What XEL knows about a player or a place", mine = "Myself", nearestPlayer = "The nearest player", nobody = "Nobody is near.",
 		places = "Places near me", metres = "{n} m", go = "Go there", all = "Write all of it to the server's window",
@@ -125,7 +125,7 @@ Config.text = {
 		putBack = "Tout remettre", putBackAbout = "Comme c'était {t}. La nourriture et les balles données ne reviennent pas", putDone = "Tout est comme avant.", putFailed = "Cela n'a pas marché : {why}",
 		dontPut = "Laisser comme maintenant", dontPutAbout = "Oublie ce qui était retenu",
 		kit = "Me donner le lot de test", kitDone = "Donné : {list}", hungry = "Faim et soif", fed = "Rassasié", downNow = "À terre, comme blessé", up = "Debout",
-		cuffs = "Menottes", emptyHand = "Vider ma main",
+		cuffs = "Menottes", fillWheel = "Toutes les armes dans la roue", emptyHand = "Vider ma main",
 
 		look = "Regarder", lookAbout = "Ce que XEL sait d'un joueur ou d'un lieu", mine = "Moi-même", nearestPlayer = "Le joueur le plus proche", nobody = "Personne n'est près.",
 		places = "Les lieux près de moi", metres = "{n} m", go = "Y aller", all = "Tout écrire dans la fenêtre du serveur",
