@@ -140,6 +140,15 @@ net.on("xel_jobs:seat", function(source, ticket, why)
 	end
 end)
 
+-- Where their game seated them, of how many passenger seats, in the console: a seat that puts them in a wrong place
+-- can then be told by its number.
+net.on("xel_jobs:seated", function(source, ticket, at, most)
+	local a = type(ticket) == "number" and answers[ticket]
+	if a and a.source == source then
+		print(`putin: #{source} in seat {tonumber(at) or "?"} of {tonumber(most) or "?"} passenger seats`)
+	end
+end)
+
 -- Waits until `there()` or no hope. True, or false and why.
 local function ask_game(target, event: string, there, ...): (boolean, string?)
 	tickets += 1

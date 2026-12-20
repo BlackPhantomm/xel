@@ -255,7 +255,8 @@ if (process.env.LUAU) await test('the game\'s half: a free seat, an old version,
 local clock, inside, sent, calls, handlers, listeners = 0, false, {}, {}, {}, {}
 local free, works = { [2] = true, [0] = true }, true
 function now() return clock end
-net = { on = function(n, f) handlers[n] = f end, emit = function(_, ...) table.insert(sent, { ... }) end }
+local seated = {} -- where it says it sat, for the server's console
+net = { on = function(n, f) handlers[n] = f end, emit = function(n, ...) table.insert(n == "xel_jobs:seated" and seated or sent, { ... }) end }
 XEL = { on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
 car = { health = function() return inside and {} or nil end }
 input = { block = function(n, on) table.insert(calls, n .. tostring(on)) end }
@@ -273,7 +274,7 @@ end
 local function is(wanted) local got = table.concat(calls, " ") assert(got == wanted, got) calls = {} end
 load_it()
 handlers["xel_jobs:putIn"](1, 12, 7, { 1, 2, 3, 0 })
-is("put72 putnilnil") assert(inside and #sent == 0)
+is("put72 putnilnil") assert(inside and #sent == 0 and #seated == 1 and seated[1][1] == 1)
 works = false
 handlers["xel_jobs:takeOut"](2, 12)
 is("putnilnil leave leave") assert(not inside and #sent == 0)

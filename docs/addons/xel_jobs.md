@@ -118,7 +118,9 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 ```
 
 Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first,
-then any free passenger seat. All three of you have to be close together, and the vehicle has to stand still. Standing next
+then any free passenger seat. Only seats the vehicle has are tried, as their game counts them: in a vehicle of fewer than
+three passenger seats, which has no back bench, the seat next to the driver comes first. The server's console says which
+seat their game used, of how many (`putin: #2 in seat 0 of 1 passenger seats`). All three of you have to be close together, and the vehicle has to stand still. Standing next
 to several, it is the one you last sat in, else the nearest.
 
 | | Who can be put in |
@@ -243,7 +245,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `seat.grade`, `seat.ms` | number | `0`, `2500` | Who may put people into vehicles and take them out, how long |
 | `seat.reach` | number | `6` | Metres from the vehicle, for both people, and between them |
 | `seat.seconds` | number | `12` | How long the person's game may try, before the officer reads that it didn't work |
-| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one. `0` is next to the driver, `1` and `2` are in the back |
+| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one that the vehicle has. `0` is next to the driver, `1` and `2` are in the back. With fewer than three passenger seats, `0` comes first |
 | `escort.grade` | number | `0` | Who may lead someone in handcuffs ([`/escort`](#escort)) |
 | `escort.far` | number | `10` | Metres apart at which it ends by itself |
 | `fleet.jobs` | table | `police`, `ambulance` | The [service vehicles](#service-vehicles) of each job |
