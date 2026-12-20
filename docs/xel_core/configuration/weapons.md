@@ -20,6 +20,7 @@ Config.weaponHashes = {
 | `lethal` | boolean | `true`: [`weapons.enforce`](main.md#weapons) watches it |
 | `thrown` | boolean | `true`: it leaves the pockets when used, and still counts for two minutes |
 | `small` | boolean | `true`: carried out of sight, such as a pistol or a knife. FasterMP can take one out of the hand, but not out of the game's weapon wheel |
+| `melee` | boolean | `true`: held in the hands, such as a bat or a crowbar. In this game one falls to the ground, where anyone can take it, as soon as another weapon comes to the hand. With [`weapons.wheel`](main.md#weapons) it is not put in the wheel: it comes to the hand when its item is used, and goes back to the pockets (out of the hand) when it is used again or before another weapon comes |
 
 A small weapon that was dropped, stolen or put in a bag can so still be seen in the wheel until its player joins again. It is of no use
 there: picked, it leaves the hand at once, and a hit with it does nothing.

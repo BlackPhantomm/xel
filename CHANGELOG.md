@@ -45,6 +45,14 @@
 - Bags: an item with `holds`, such as the new `duffelbag`, has room of its own beside the pockets. It can be set down, looked into and
   taken, with everything in it, and still lies there after a restart. With the new resource `xel_bag` players take one from somebody with
   their hands up, tied up, cuffed or down, or pull it off from behind. It isn't seen on the back yet: FasterMP p11.201 can't hang it there.
+- Fixed: with `weapons.wheel`, a baseball bat given to a player fell to the ground, where anyone could take it, instead of
+  going into the weapon wheel, and the player read "That isn't in your pockets any more." about a weapon they never had.
+  In this game a weapon held in the hands (`melee` in `config/weapons.luau`: bat, golf club, sledgehammer, machete,
+  crowbar) falls as soon as another comes to the hand, and XEL emptied the hand by handing over a spare one. Now a melee
+  weapon isn't put in the wheel: it comes to the hand when its item is used, and back to the pockets when used again or
+  before another weapon comes, and the hand is never emptied with a spare one over it. With a FasterMP after p11.201
+  (`select_weapon`, and a player's game whose `weapon_ways` has `give` and `select`), weapons go into the wheel without
+  coming to the hand, and the hand is emptied by choosing bare hands.
 - `weapons.wheel` (off by default): what is in the pockets is in the game's weapon wheel, also after joining, and nothing else is.
 - A weapon that was dropped, stolen or put away somewhere, and that FasterMP couldn't take out of the weapon wheel, such as a knife, leaves
   the hand as soon as it is picked there. Before, it could be held, though a hit with it did nothing.
