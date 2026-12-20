@@ -27,8 +27,8 @@ Staff put marks on the map from `/admin`, under **Blips**: choose a family, then
 it can take, then the name on the map and who sees it, everyone or one job. The blip goes where you stand.
 
 - They show on the **whole map**, wherever the player is. They do nothing else: no key, no mark on the ground.
-- The game takes 100 marks from all resources together (20 before FasterMP build 195). Blips come first, nearest
-  first, then the places near the player, as many as [`blips.max`](configuration/main.md#blips).
+- FasterMP takes 100 marks from each resource (20 on older builds). Blips come first, nearest first, then the places
+  near the player, as many as [`blips.max`](configuration/main.md#blips), 100 in all at most.
 - Each one can be changed from its line: name and who sees it, icon, colour, moved where you stand, or removed.
 - Who may: those who may use [`/place`](commands.md#place). They are places of the type `blip`, so `/place set` works on
   them too.
@@ -82,6 +82,12 @@ made. XEL tells the two kinds apart by the name, so an unnamed blip without a pi
 ::: warning After build 194
 Colours came to FasterMP on 17 December 2026, after build 194. Before that, pins are white and the others black, and nothing breaks.
 :::
+
+## In the list of the map
+
+The 12 marks nearest to a player, places or blips, also have a row in the list beside the game's map, under *Personal*: they pick one there and the
+map goes to it. The game keeps its other categories for its own places. `blips.listed = false` in the
+[configuration](configuration/main.md) takes them out. In that list a coloured place can show another icon, its colour's.
 
 ## Zooming out
 

@@ -15,7 +15,7 @@ everything.
 
 | | |
 |---|---|
-| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/hudzone`](#hudzone), [`/char`](#char) |
+| Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/hudzone`](#hudzone), [`/char`](#char) |
 | Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
@@ -28,9 +28,15 @@ everything.
 | Bugs, from `xel_bug` | [`/bug`](../addons/xel_bug.md#bug), [`/bugs`](../addons/xel_bug.md#bugs) |
 | Company, from `xel_society` | [`/company`](../addons/xel_society.md#company) |
 | Parcels, from `xel_delivery` | [`/delivery`](../addons/xel_delivery.md#delivery) |
+| Jobs made in the game, from `xel_farm` | [`/farm`](../addons/xel_farm.md#farm), [`/work`](../addons/xel_farm.md#work) |
+| Bills, from `xel_bills` | [`/bill`](../addons/xel_bills.md#bill), [`/bills`](../addons/xel_bills.md#bills) |
+| Jail, from `xel_jail` | [`/jail`](../addons/xel_jail.md#jail), [`/unjail`](../addons/xel_jail.md#unjail), [`/jailtime`](../addons/xel_jail.md#jailtime) |
+| Applications, from `xel_jobcenter` | [`/applications`](../addons/xel_jobcenter.md#applications) |
+| Taxi, from `xel_taxi` | [`/taxi`](../addons/xel_taxi.md#taxi), [`/fares`](../addons/xel_taxi.md#fares) |
 | Small ads, from `xel_ads` | [`/ad`](../addons/xel_ads.md#ad), [`/announce`](../addons/xel_ads.md#announce), [`/ads`](../addons/xel_ads.md#ads) |
 | Chance, from `xel_dice` | [`/roll`](../addons/xel_dice.md#roll), [`/coin`](../addons/xel_dice.md#coin) |
-| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/call911`](../addons/xel_jobs.md#call911) |
+| Ropes, from `xel_rope` | [`/untie`](../addons/xel_rope.md#untie), [`/struggle`](../addons/xel_rope.md#struggle) |
+| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/putin`](../addons/xel_jobs.md#putin), [`/takeout`](../addons/xel_jobs.md#takeout), [`/call911`](../addons/xel_jobs.md#call911) |
 
 ## Everyone
 
@@ -62,6 +68,19 @@ Back to your list of characters, where you stand. Not while you are down, in a v
 `characters.fightSeconds` (60 s) of a hit given or taken. A server can make it take
 `characters.logoutSeconds`, standing still, and then wait `characters.switchSeconds` before anyone is played
 again. Both are 0.
+
+### /ui
+
+```text
+/ui
+```
+
+Opens the edit mode of [your screen](interface.md#each-players-own-screen): where the inventory, the bars, the money,
+the speedometer and the messages stand, how large they are, and how they look. Kept for you.
+
+**Who may:** everyone, unless [`ui.customize`](configuration/main.md#ui) is off
+
+**Example:** `/ui`
 
 ### /hudzone
 

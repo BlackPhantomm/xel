@@ -323,6 +323,7 @@ XEL.registerPlaceType("office", {
 	label = function() return say("office") end,
 	prompt = function() return say("officePrompt") end,
 	radius = 2,
+	jobs = true, -- each company needs one
 	fields = { job = "whose office it is (else any boss's, for their own company)" },
 }, function(player, place)
 	open(player, { job = place.data.job or player.job.name, place = place })

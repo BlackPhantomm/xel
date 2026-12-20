@@ -53,7 +53,7 @@ end
 | Job, gang, staff | [`setJob`](#setjob), [`setDuty`](#setduty), [`hasJob`](#hasjob), [`setGang`](#setgang), [`hasGang`](#hasgang), [`setGroup`](#setgroup), [`can`](#can), [`isAtLeast`](#isatleast) |
 | Look | [`setModel`](#setmodel) |
 | Data | [`getMeta`](#getmeta), [`setMeta`](#setmeta), [`addMeta`](#addmeta) |
-| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`openStash`](#openstash) |
+| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`exchange`](#exchange), [`openStash`](#openstash) |
 | Vehicles | [`getVehicles`](#getvehicles), [`giveVehicle`](#givevehicle), [`buyVehicle`](#buyvehicle) |
 | Body | [`position`](#position), [`isNear`](#isnear), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
 | Screen | [`notify`](../interface.md#notify), [`menu`](../interface.md#menu), [`input`](../interface.md#input), [`confirm`](../interface.md#confirm), [`progress`](../interface.md#progress) |
@@ -322,10 +322,11 @@ end)
 ### setDuty
 
 ```luau
-player:setDuty(onDuty: boolean): true
+player:setDuty(onDuty: boolean): (true?, string?)
 ```
 
-Waits. Puts them on or off duty.
+Waits. Puts them on or off duty. In a job with [`duty = false`](../configuration/jobs.md#settings) they are always on
+duty: `false` is refused.
 
 **Parameters**
 
@@ -333,7 +334,9 @@ Waits. Puts them on or off duty.
 
 **Returns**
 
-- `true`
+- `true`, or `nil` and a reason
+
+**Reasons:** `no_duty`
 
 **Example**
 
@@ -862,6 +865,52 @@ XEL.registerCommand("lunch", { playersOnly = true }, function(ctx)
 end)
 ```
 
+### exchange
+
+```luau
+player:exchange(deal: Deal, reason: string?): (true?, string?)
+```
+
+Waits. Several changes to one character in one step: things out and in, money, data kept with them, a company's part.
+All of it is checked first; then everything happens, or nothing does. For work that turns one thing into another, a sale,
+a pay that comes with points of experience.
+
+The prices are yours. Never use one that a player's game sent.
+
+**Parameters**
+
+- `deal`: `table`. Every part may be left out:
+
+| In `deal` | Type | What it does |
+|---|---|---|
+| `take` | list | Up to 50 `{name, count, slot?}` that leave the pockets. Their room counts for what comes |
+| `give` | list | Up to 50 `{name, count, metadata?}` that come in |
+| `money` | number | Whole. Above 0 it is paid to them, below 0 it is taken |
+| `account` | string | `"cash"` (the default), `"bank"` or `"dirty"` |
+| `society` | table | `{name, amount}`: paid to that shared account, on top. Nothing is taken from them for it |
+| `meta` | table | `{key = value}`: kept with the character, as [`setMeta`](#setmeta) does |
+
+- `reason`: `string?`. What for, in the journals
+
+**Returns**
+
+- `true`, or `nil` and a reason
+
+**Reasons:** `not_enough_items`, `not_enough_money`, `account_full`, `too_heavy`, `no_room`, `unknown_item`, `invalid_amount`, `unknown_account`, `unknown_society`, `invalid_metadata`
+
+**Example**
+
+```lua
+XEL.registerPlaceType("smelter", { label = "Smelter", prompt = "Melt three ores" }, function(player)
+	local ok, reason = player:exchange({
+		take = { { name = "iron_ore", count = 3 } },
+		give = { { name = "ironbar", count = 1 } },
+		money = -5,
+	}, "Smelter")
+	player:notify(ok and "One bar." or "No: " .. reason)
+end)
+```
+
 ### openStash
 
 ```luau
@@ -883,9 +932,9 @@ Who may open it is your business: anyone you call this for can.
 
 - `true`, or `nil` and a reason
 
-**Reasons:** `offline`, `not_found`, `same_person`
+**Reasons:** `offline`, `not_found`, `same_person`, `too_far`
 
-`offline` also for the pockets of someone who isn't there.
+`offline` also for the pockets of someone who isn't there, `too_far` for those of someone more than 8 metres away.
 
 **Example**
 

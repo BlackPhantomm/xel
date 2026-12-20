@@ -9,7 +9,9 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **A call that changes something and answers at once** | A script can [ask the core directly](getting-started/scripting.md#without-the-sdk), but such a call can't wait for the database. What changes something goes through the SDK, and answers within 10 seconds |
 | **Dressing any body** | Only the two main characters of the game can be dressed. The other looks keep the clothes they came with |
 | **Taking ammunition away** | A script can add bullets to the weapon in hand, not remove any or count them. A weapon comes with what the game gives it |
-| **Choosing the colour of a car** | The game picks one when a vehicle is new. It keeps it from then on (build 193), but nobody can choose another yet |
+| **Listing the parts and paints of a car** | A script can fit them (build 194), but not ask which ones a model takes, or which colour a paint is. [`xel_mechanic`](addons/xel_mechanic.md) has a list made from the game's names, and notices what a model refuses |
+| **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
+| **Hiding the game's mini-map** | A full screen can ask XEL's HUD to [go away](xel_core/client/functions.md#a-screen-of-your-own), not the game's |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
 | **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Locking a car** | Anyone can get in. With [`xel_keys`](addons/xel_keys.md), only those with a key can start it. `vehicleEntered` tells a script who got in |
@@ -19,7 +21,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **More than one page per resource**, or adding to another resource's page | Menus and forms from the server, so that most scripts need no page |
 | **Being hurt by the people of the game** | FasterMP stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
 | **Places that show from afar on the map** | Zoomed out, every icon of a script is a small square: FasterMP gives them all the same [style](xel_core/blips.md#zooming-out) |
-| **More than 100 marks on the map** (20 before FasterMP build 195), for all resources together | XEL shows the staff's [blips](xel_core/blips.md#blips-made-in-game) first, then the nearest places, 12 unless you change `blips.max` |
+| **More than 100 marks on the map from one resource** (500 from all together; 20 before build 194) | XEL shows the staff's [blips](xel_core/blips.md#blips-made-in-game) first, then the nearest places, 70 unless you change [`blips.max`](xel_core/configuration/main.md#blips), 100 in all at most |
 | **Names of characters** over heads and in the player list | Those are FasterMP's and show the name in FasterMP. XEL shows the character's name in its chat, menus and messages |
 
 ## Limits worth knowing as an author
@@ -37,7 +39,8 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 
 ## Limits of XEL itself, for now
 
-- Taxi drivers and car dealers have a job, but no work to do yet.
-- Phones, lockpicks and ropes are items without a use. Scripts can give them one.
+- Car dealers have a job, but no work to do yet except writing [bills](addons/xel_bills.md).
+- Phones are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
-- Handcuffs stop fighting, aiming and using things, not walking or driving.
+- Handcuffs stop fighting, aiming and using things, not walking or driving. The way out of a vehicle
+  is blocked for them too, but whether the game heeds that [isn't known yet](addons/xel_jobs.md#handcuffs).

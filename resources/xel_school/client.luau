@@ -35,6 +35,13 @@ net.on("xel_school:test", function(object, limit)
 	end
 end)
 
+-- The test is over and the vehicle goes: out of it first, the game's own way.
+net.on("xel_school:out", function()
+	if type(seat) == "table" and type(seat.leave) == "function" then
+		pcall(seat.leave)
+	end
+end)
+
 set_interval(1000, function()
 	if not dent or type(car) ~= "table" or type(car.health) ~= "function" then
 		return

@@ -110,7 +110,7 @@ end)
 
 1. **The server decides.** Check distance, job, grade and amounts there. Never take a price, an item name or a player
    number from a player's game without checking it.
-2. **Use the calls that do it in one step**: `player:buy`, `player:buyVehicle`, `player:giveItem`,
+2. **Use the calls that do it in one step**: `player:buy`, `player:exchange`, `player:buyVehicle`, `player:giveItem`,
    `player:transferMoney`, `player:moveMoney`, `XEL.society.deposit`, `XEL.society.withdraw`. Doing it in two makes money
    or items appear or vanish.
 3. **Look at the result** of every change: `local ok, reason = ...`. After `"timeout"` you don't know whether it
@@ -145,6 +145,7 @@ Items
   player:addItem(name, count?, metadata?)      player:removeItem(name, count?, slot?)
   player:giveItem(to, name, count?)            player:canCarry(name, count?)
   player:buy({{name, count, price, metadata?}}, account, reason?)
+  player:exchange({take?, give?, money?, account?, society?, meta?}, reason?)   -- all of it, or nothing
   player:openStash(id, {label?, slots?, maxWeight?})   player:getInventory()
 Work
   player:setJob(name, grade?)                  player:hasJob(name, minGrade?)
@@ -234,8 +235,10 @@ node tools/defaults.mjs           after a change to config/config.luau
 node tools/names.mjs              after a change to config/vehicles.luau
 node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
 node tools/blips.mjs              after a change to docs/.vitepress/theme/blips.json
+node tools/parts.mjs names.txt    only for new names of vehicle parts: writes xel_mechanic/parts.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program
+node tests/page.test.mjs          needs CHROME, Chrome or Edge
 node tests/emotes.test.mjs
 node tests/core.test.mjs          needs SIXM_SERVER and SIXM_RESOURCES, as do the two below
 node tests/evening.test.mjs

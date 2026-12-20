@@ -18,6 +18,7 @@ start of a name.
 | `/licence give\|remove <player> <type>` | `law`, from the licence's grade | `weapon` or `driver`. Any distance |
 | `/rescue [player]` | `medical` | Brings back someone who is down (the closest one if you name nobody). Needs a defibrillator, or uses up a first aid kit |
 | `/treat <player>` | `medical` | Full health for someone who isn't down. Uses up a bandage or a first aid kit. `me` works |
+| `/putin <player>`, `/takeout <player>` | `law`, `medical` | Into the vehicle next to you, and out of one. The police: only someone in handcuffs or down. The ambulance asks the others |
 | `/call911 <text>` | Everyone, also when down | Reaches the police and ambulance on duty, with the distance and direction |
 
 When someone goes down, the ambulance on duty is told by itself. Using a defibrillator from the

@@ -279,7 +279,7 @@ staff("openinv", "Look into someone's pockets", { PLAYER }, function(ctx, a)
 		return ctx.reply("Only in the game: it opens on your screen.")
 	end
 	-- Your own are simply your inventory.
-	local ok, why = Core.inventory.open(ctx.source, a.player ~= ctx.player and character(a.player).inventory or nil)
+	local ok, why = Core.inventory.open(ctx.source, a.player ~= ctx.player and character(a.player).inventory or nil, true)
 	answer(ctx, ok, why, L("done.pockets", { name = a.player.fullname }))
 end)
 

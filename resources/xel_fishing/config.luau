@@ -9,7 +9,7 @@ Config = {
 	pause = 2, -- seconds between two tries
 	-- Anyone may do this work. For someone on duty in this job, the company gets this much more, in percent of
 	-- what they are paid: nothing is taken from them. nil: no company.
-	company = nil, -- such as { job = "fisher", percent = 10 }, for a job of yours with `society = true`
+	company = { job = "fisher", percent = 10 },
 	perHour = 60, -- tries one character gets in an hour, whatever comes of them. 0: no limit
 
 	-- What each fish sold takes off the price of its kind, for everyone, in percent;

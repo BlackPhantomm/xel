@@ -52,6 +52,7 @@ end)
 | Reason | Meaning |
 |---|---|
 | `unknown_job` | No job of that name |
+| `no_duty` | `setDuty(false)` in a job with [`duty = false`](./configuration/jobs.md#settings): always on duty |
 | `unknown_gang` | No gang of that name |
 | `unknown_grade` | The job or gang has no such grade |
 | `unknown_group` | No staff group of that name |
@@ -64,6 +65,9 @@ end)
 | `not_enough_items` | They don't have that many, or that slot doesn't hold them |
 | `too_heavy` | It would go over the weight limit |
 | `no_room` | No free slot |
+| `too_many_drops` | They have as many piles on the ground as one character may |
+| `place_here` | Nothing can be dropped on a place that people use |
+| `too_far` | Someone's pockets, from more than 8 metres |
 | `invalid_metadata` | The data of an item, or a value of `setMeta`, is too big, too deep, or holds something that can't be saved |
 
 ## Vehicles

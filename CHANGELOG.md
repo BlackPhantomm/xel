@@ -1,7 +1,111 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-20
 
+For FasterMP build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.
+
+- Every player can arrange their own screen, with `/ui` or the gear of their pockets: move and size the pockets, the trunk, the chosen item,
+  the status bars, the money, the speedometer, the prompt and the messages, and choose how they look. Bars or rings, colours,
+  when they show, km/h or mph. It is kept for them. `ui.customize = false` switches it off.
+- What is dropped lies on the ground as a real object: the thing itself, or a small box. With the new resource `xel_ground`.
+- Players can walk, run and jump while their inventory is open (`inventory.walk`).
+- The view stays still while the inventory is open: the mouse doesn't turn it any more (`inventory.stillView`).
+- A health bar of XEL's own, for who wants one in `/ui`, with the new resource `xel_vitals`.
+- Things can be dropped on the ground, for anyone to pick up: **Drop** in the inventory, or a drag out of the window
+  (`inventory.drop`). They lie there for 15 minutes.
+- Nothing twice: whatever goes from one inventory to another is counted before and after, and undone if it doesn't add up. A
+  weapon, or anything else with a slot of its own, has a number; a copy of it is taken away.
+- A stash, or someone's pockets, closes when you walk away, go down or are cuffed. Until now it stayed open and went on
+  showing what changed in it.
+- What a script keeps on an item, the name of a stash and the citizen ID of someone searched are no longer sent to
+  players' games, and a game that asks for too much at once is ignored.
+- The inventory stands on the right of the screen, smaller, with a stash or a trunk over the pockets. `inventory.layout` has
+  two others: `"belt"`, along the bottom, and `"sides"`, the one before.
+- A weapon in hand is put away by using it again. Things beyond the size of a stash that was made smaller can be reached.
+  Who stands near to be given something is always up to date.
+- Fixed: the weight of a stack was shown times the number of items in it.
+- Fixed: something put in an inventory that couldn't be read from the database was lost. It is refused now.
+- Hunger or thirst at zero hurts: `needs.hurt` percent of their health each minute (10 by default) until they collapse. `needs.deadly` is now `true` by default; `false` keeps the warnings only. **A server that wants the old way sets `deadly = false`.**
+- `xel_farm`: **Ground markers** in a job's menu of `/farm`, and **Ground marker** in a step's: a column, an arrow, a pink
+  column or none, a colour and a size, saved with the job. What is left as usual follows the core's `markers` (a small
+  blue column): the large column of before is gone. The names over the points are drawn by XEL's page in the hand of its
+  prompt; the platform's labels only without it.
+- `xel_farm`: one mark a point: none of the job's on top of the mark of its start or of a place of the map, and points
+  at the same spot share one. A job's points other than its start show only to the people of a round; staff's view of
+  them ends when `/farm` is closed.
+- `xel_farm`: the work vehicle shows on the map of its crew (`blip_car`, its name), and goes from it with the vehicle. In
+  a job for one job only, leaving that job or going off duty ends one's round: the vehicle goes and its deposit comes
+  back, as with `/work`.
+- Client: `call("xel_core", "worldLabels", name, list)` puts texts over points of the world, drawn by XEL's page and
+  placed from `camera.get` each frame ([names over the world](docs/xel_core/client/functions.md#names-over-the-world)).
+  `XEL.shared.config.markers` gives the server's marks of places to other resources.
+
+- Character list: Enter plays the character that shows, the one under the mouse or in focus, in one press (it played
+  the one chosen before when the mouse pointed at another). `tests/page.test.mjs` tries the page in a browser.
+
+- `xel_school`: a driving test failed (too many faults, too slow, away too long) ends at once: after `test.leave` seconds
+  the driver is put out of the vehicle the game's way and the vehicle is removed, even with them still at the wheel. They
+  start again from the desk and pay again. A passed test does the same after 8 seconds.
+
+- `xel_garage`: a vehicle paid for at the impound comes out at once at one of the impound's `vehiclespawn` spots (named
+  like it, then `-2`, `-3`...). With several the player picks one, or leaves it in the garage; else the nearest free one
+  (`spotRoom`). In `/place`, an impound is followed by where its vehicles appear.
+
+- No more delivery points: a vehicle bought at a dealership is stored in a garage, the one the dealership's `garage`
+  setting picks (a choice of the garages there are, in `/place`) or else the nearest one without a job, and the buyer is
+  told which. The database makes the old `dealerdelivery` places garages (schema 6), none removed: one that had a
+  garage's name gets the next free name, and its stored vehicles and nearby spawn spot follow it. **One in `config/places.luau` must be written `garage`.** A place setting
+  whose help ends with a type in brackets, `"...: <garage>"`, is a choice of the places of that type.
+
+- `/place`: whether someone stands at a place (as usual, nobody, someone) and their model, in the form of **Put one here**
+  and **Change its settings**; an empty model is one of the new [`people`](docs/xel_core/configuration/main.md#people) of the
+  config, the same at that place for everyone (`/place set <n> ped random`). **Where they stand**: on the point, or where
+  the staff stand, facing their way, up to 30 metres off (setting `pedAt`); they move and turn with the place.
+- `/place`: **Duplicate here** in each place's menu puts a copy where the staff stand and face, with its label and every
+  setting; the short name is the next free number. The menu stays open, to walk to the next fuel pump and choose it again.
+- A form taller than the screen (the `/place` form of a casino table) scrolls between its title and its buttons, which stay
+  in sight: mouse wheel, arrows and controller go field by field. `?demo=longform` shows one.
+- Jobs: `duty = false` in a job of `config/jobs.luau` (or `XEL.registerJob`) gives it no duty: its people are always on
+  duty, for salaries and every resource; `/duty` says the job has none, `player:setDuty(false)` answers `no_duty`, and `/place`
+  asks no duty point for it. A place type says it is a job's duty point with `duty = true`. Jobs keep their duty by default.
+- The map shows every place up to `blips.max`, now 70 (it was 12, and never more than 20): FasterMP takes 100 marks from all
+  resources. The 12 nearest keep their row in the list beside the map; the other resources of XEL keep room for 30. A build
+  that takes 20 gets the 20 nearest.
+- The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
+  meanwhile no longer brings it back over them.
+- A character comes into the game with empty hands: a weapon taken out before (a fishing rod too) is no longer put back in
+  the hand after a rejoin or a change of character. Its item stays in the pockets.
+- The job `dealer` is now `cardealer`. The database moves its people, company account, journal and places by itself
+  (schema 5); `xel_bills` and `xel_jobcenter` move theirs. In `/place`, the car dealer's checklist has its showroom. **A server that changed `dealer` in its configs must rename it there too.**
+- `xel_jobs`: service vehicles. At a `fleet` place, someone on duty takes one of their job's cars (`Config.fleet`, by grade); it
+  comes out where the place's vehicles appear, belongs to nobody, and starts for them and colleagues on duty (`xel_keys`). It
+  goes back at the place, off duty, when they leave, or after `fleet.alone` seconds with nobody in it.
+- `/place` alone: a menu by what players know. Each job of the server with its checklist (duty, armoury, company office,
+  its own garages: `Police  2/3`, MISSING where one is), each service (banks, garages and vehicles, shops...), and
+  **What's missing** everywhere. **Put one here** fills in the job by itself, and leads through pairs: a garage then where its
+  vehicles appear, a jail then its exit, a driving school then its start and each
+  point of the way. Each place can have its own map icon (a name or a 0x code from the blips page, typed in) and colour, or none, and
+  its own ground marker (kind, colour, size), or none. **Name on the map** is the first field, and a line of each place's menu. Who sees a place's icon: everyone, its job only (the usual with a `job`), or staff only. A type says where it goes with `group`, `need`, `jobs` and `next`.
+  The usual ground marker is smaller (`markers.scale` 0.3).
+- `xel_casino`: a casino as an activity. A cage for chips, European roulette at a shared table, blackjack for five, slot machines
+  and a free wheel of fortune once a day, on screens of their own for mouse, keyboard and controller. Every draw is the server's,
+  every game shows what the house keeps, bets survive a crash, and a daily limit of loss. An events company can own it: its account
+  wins and loses, never below zero, and croupiers on duty run tables for a part.
+- `xel_farm`: staff make jobs in the game with `/farm`, from steps (go, do, find, turn, load, unload, deliver, sell), for
+  crews, with levels, a vehicle and its deposit, clothes; five templates: post, pizzas, a mine, the water company, baggage.
+  `player:exchange` gives and takes items, money, data and a company's part in one step. A client script can show XEL's
+  prompt and a task on the HUD (`prompt`, `task`), and ask for `vehicleModels` and a `gesture`.
+- A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
+  looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
+- `call("xel_core", "clearScreen", name, true)` from a client script: the HUD, the speedometer and the prompts go while a screen of your
+  own is open. The character screen and the job sheet of mechanics use it.
+- `xel_repair`: a new vehicle whose model has no glass somewhere isn't broken any more.
+- The papers of a vehicle have an `odometer`, in metres.
+- `Core.blips` has the shape
+  `{families, list, byName}`: `/place` checks a typed icon with `Core.blips.byName`, and `blip_` may be left out
+  of a typed name. A place's **Map icon** can now also be picked from the pictures, with the same picker as the staff's
+  blips. On the map the staff's blips come first, then the nearest places up to `blips.max` (70), 100 in all at most;
+  the 12 nearest of all keep their row in the list beside the map. Places made in `/place` go in the staff log.
 - `xel_loading`: a loading screen while joining. XEL's logo, written as with a pen, or yours, until the game is ready;
   or a clip and a song of yours in a loop, with pause, mute and volume, until the player presses Enter. `show` chooses
   the logo, the clip or both; with a song, its waves move around the logo. `xel_core` leaves it the mouse while it
@@ -12,9 +116,13 @@
 - `xel_emotes`: 1,982 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
   eating and drinking, machines, jobs, cars, drunk, hurt, scared, held up. The names you know haven't changed. Big groups
   open on their parts, a search takes several words, and a wave is done once instead of again and again. The names come
-  from a public list: some 390 were tried in the game. They hold still until FasterMP [plays them](https://github.com/traidy2222/FasterMP/pull/638).
+  from a public list: some 390 were tried in the game. They move on FasterMP build 196 ([its PR 638](https://github.com/traidy2222/FasterMP/pull/638)).
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
+- 558 styles of clothes with their colours, from the clothes shop, and a tab for hats, glasses, watches, jewellery and nails.
+- Tattoos by part of the body, each with its picture. They turn to the side it is on, in light clothes, and dress again afterwards.
+- The body has twelve measures for women and ten for men, each in steps from least to most.
+- The clothes shop dresses people with a face of their own: on the character screen, at the shop's prices.
 - A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
 - **Menus don't stop the player any more.** They walk, drive, look around, talk and write in the chat meanwhile; only the
   menu's own keys are kept from the game. `hold = true` in `player:menu` keeps them there with the mouse, as before. A menu
@@ -23,6 +131,9 @@
   closes everything. Scripts whose menus are in loops have it without a change; `back` is for the others.
   See [menus in menus](docs/xel_core/interface.md#menus-in-menus).
 - Going back works in the garage's impound, the staff of a company and the jobs of `/admin` too.
+- So do `/ads`, `/bills`, `/bugs`, `/id`, `/reports`, `/keys`, the pumps and the driving school. A form of the pump that is
+  cancelled goes back to its menu.
+- In a menu, which row one is on stands beside the title: the line at the bottom has room for three keys.
 - An arrow held down in a menu goes on by itself.
 - Fixed: the page could believe it had the keyboard and ignore the keys.
 - Fixed: without the page, a script whose menu closed because the player went down waited for 15 minutes.
@@ -62,7 +173,48 @@
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 - Documentation: 1,539 [blips](docs/xel_core/blips.md) of the game, each with its picture, 497 with their name, to search and copy, and why some shrink to a square when you zoom out.
+- Fixed: a progress bar that began right after a choice in a menu left the mouse with the menu, and the player could not move until another one opened.
+- Fixed: the person of a place could appear in the same spot as a player who stood right on it. They wait until the player steps aside.
 
+New, on every version:
+
+- `xel_mechanic`: the work of a mechanic. They take charge of the vehicle in the workshop, see its state, repair it, try paints and parts on
+  it under a camera that turns around it, and show the client a quote. 248 colours, 495 rims, and 7,107 parts for 173 models. An owned vehicle keeps the result. Needs build 194.
+- `call("xel_core", "holdLooks", object, on)`: while a script tries colours and parts on an owned vehicle, XEL doesn't keep them.
+- `xel_id`: the ID card. Use the `idcard` item or type `/id` to look at yours or show it to someone close.
+- `xel_radio`: the radio, in writing. `/radio 98.5` with the `radio` item, then `/rt` to speak. Frequencies 1 to 3.9 are kept for
+  the police and the ambulance on duty.
+- `xel_report`: `/report` asks the staff for help. `/reports` shows them who waits: go there, bring them, answer, close.
+- `xel_bug`, for test servers: `/bug` reports a bug with what is needed to mend it, and the errors of every script, also in the
+  players' games, are gathered in one list. `/bugs` shows it, `node tools/bugs.mjs` reads it.
+- `xel_keys`: an owned vehicle starts only for its owner and for those who were lent a key (`/keys`). Lockpicks have a use.
+- `xel_repair`: repair kits have a use, and mechanics have work: drivers stop at a workshop, a mechanic names a price, the company
+  gets its share.
+- `xel_fuel`: owned vehicles use fuel for the way they go, stop when the tank is empty, and are filled at pumps or from a jerrycan.
+
+On every version of FasterMP:
+
+- `xel_fishing`: a first honest job. Fishing spots and fish markets, both put down with `/place`. Prices go down a little
+  when a lot is sold, and come back.
+- `xel_delivery`: rounds of 3 to 6 parcels from a depot to the places that are on the map already, for anyone. Paid by the
+  distance, against a deposit. `/delivery` says what is left.
+- `xel_rope`: the `rope` item ties up someone who is down or agrees. `/untie` frees them, quicker with a knife, and `/struggle`
+  is for the one who is tied. `cuffed` is then `"rope"` instead of `true`: the police free them with `/uncuff`.
+- `xel_ads`: `/ad` puts a small ad in everyone's chat, for a price. `/announce` does it in the name of a company, which pays.
+  `/ads` shows the last ones, and the staff can take one down there.
+- `xel_dice`: `/roll 2d6` and `/coin`, drawn by the server and read by those nearby.
+- `xel_jobs`: `/putin` and `/takeout`, for the police and the ambulance, put someone into a vehicle and take them out. Needs
+  FasterMP build 194 in the game of the person who is moved.
+- `xel_bills`: `/bill` gives someone near you a bill for your company. They pay now or later, or refuse; `/bills` lists the unpaid
+  ones, to pay or to cancel. A fine paid on the spot stays `/fine`.
+- `xel_jobcenter`: a job center. Public jobs are taken at once, companies are applied to, and their boss answers with `/applications`.
+  Two new public jobs, `fisher` and `courier`: their work fills the company account, and they can be given an owner later.
+- `xel_jail`: `/jail` sends someone in handcuffs to a place of the type `jail` for some minutes. Only the time they play counts, and
+  the server brings back whoever walks away. `/unjail` for the police and the staff, `/jailtime` for the prisoner.
+- `xel_taxi`: `/taxi` calls a driver, `/fares` shows drivers who waits. The meter counts the way the server sees the vehicle go, and
+  the customer pays at the end. With no customer around, drivers take fares between the places of the map, for less.
+
+- The 12 nearest places have a row in the list beside the game's map (`blips.listed`).
 - Places have a [colour](docs/xel_core/blips.md#colours) on the map: `colour` in `registerPlaceType`, or `/place set <number> colour green`.
   Banks are green and garages teal. Blips without a pin are no longer black. After build 194 of FasterMP.
 - A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two

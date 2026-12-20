@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -98,6 +98,12 @@ when they change.
 shows in the same place on your server. Each player can also move their whole HUD in from the edges with
 [`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
 
+### ui
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `ui.customize` | boolean | `true` | Players may [arrange their own screen](../interface.md#each-players-own-screen) with `/ui` or the gear of their pockets. `hud`, `speedometer` and `inventory.layout` are then where they begin. `false`: everyone has it as it is set here |
+
 ### speedometer
 
 What players see in a vehicle: [what it shows](../speedometer.md).
@@ -135,7 +141,21 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 |---|---|---|---|
 | `blips.enabled` | boolean | `true` | The places near the player are marked on the map. [Blips](../blips.md#blips-made-in-game) made in `/admin` show either way |
 | `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground. Blips made in `/admin` always show their icon |
-| `blips.max` | number | `12` | How many places: the nearest ones. Blips made in `/admin` come first, then these. The game takes 100 at most (20 before FasterMP build 195), shared with every other resource that draws marks |
+| `blips.listed` | boolean | `true` | The 12 nearest marks, places or blips, also have a row in the list beside the game's map, from where a player goes to them. After build 194 of FasterMP |
+| `blips.max` | number | `70` | How many places are on the map: the nearest ones. Blips made in `/admin` come first, then these; 100 at most in all. Fewer when the platform takes fewer: 20 before build 194 |
+
+FasterMP takes 100 marks on the map from each resource, 500 from all together. `xel_core`'s 100 hold the staff's
+blips and the places: 70 places leave room for 30 blips before the farthest places are cut. XEL's other resources
+draw their own marks, from their own 100:
+
+| Resource | Marks | When |
+|---|---|---|
+| [`xel_farm`](../../addons/xel_farm.md) | 20 | The points of a job in hand |
+| [`xel_delivery`](../../addons/xel_delivery.md) | `most`, 6 | The places of a round |
+| [`xel_school`](../../addons/xel_school.md) | 1 | The next point of a driving test |
+| [`xel_taxi`](../../addons/xel_taxi.md) | 1 | Where the driver goes |
+
+With many blips made in `/admin`, lower `blips.max` so that they all fit with the places.
 
 ### markers
 
@@ -147,7 +167,21 @@ A mark on the ground where a place is. It needs FasterMP build 193; before that,
 | `markers.distance` | number | `25` | From how far they are seen, in metres. 75 at most |
 | `markers.kind` | string | `"cylinder"` | `"cylinder"`, `"chevron"` or `"pink_cylinder"` |
 | `markers.colour` | string | `"blue"` | A colour name of the game, such as `"red"` or `"green"` |
-| `markers.scale` | number | `0.5` | The size, 0.1 to 10 |
+| `markers.scale` | number | `0.3` | The size, 0.1 to 10. One place can be smaller or larger: [its marker](../places.md#the-menu) |
+
+### people
+
+Type: list. Default: eleven shop and counter staff of [`config/peds.luau`](peds.md).
+
+Who stands at a place set in `/place` to **Someone** without a model: one of these, picked by the place's number, so
+everyone sees the same person there, and still after a restart. Names of [`config/peds.luau`](peds.md), or hashes.
+
+```lua
+Config = {
+	-- ...
+	people = { "s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00" },
+}
+```
 
 ## Characters
 
@@ -214,7 +248,8 @@ Hunger and thirst.
 | `needs.enabled` | boolean | `true` | `false`: no hunger, no thirst |
 | `needs.hungerMinutes` | number | `100` | Minutes of play from full to empty |
 | `needs.thirstMinutes` | number | `70` | The same for thirst |
-| `needs.deadly` | boolean | `false` | `true`: after 5 minutes at zero, they collapse |
+| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute until they collapse; `false`: it only warns them |
+| `needs.hurt` | number | `10` | Percent of their most health lost each minute at zero (1 to 100): 10 takes a full health down in 10 minutes |
 
 Players are warned below 20, and reminded at zero.
 
@@ -260,9 +295,15 @@ The salary goes to whoever is on duty when the time is up, and to jobs with
 |---|---|---|---|
 | `inventory.slots` | number | `30` | Slots of a character's pockets, and of a stash that doesn't say |
 | `inventory.maxWeight` | number | `30000` | Grams they can carry |
+| `inventory.layout` | string | `"stacked"` | Where it stands on the screen. `"stacked"`: on the right, a stash or a trunk over the pockets. `"belt"`: along the bottom, wide and low. `"sides"`: larger, the pockets on the left and the other on the right |
+| `inventory.walk` | boolean | `true` | On foot, with mouse and keyboard, players walk, run and jump while their inventory is open; the pointer does the rest. `false`: they stand still, and the inventory has its keys |
+| `inventory.stillView` | boolean | `true` | While the inventory, or the edit mode of `/ui`, is open on foot, the view doesn't turn and the mouse only moves the pointer. It comes along with who walks. `false`: the game keeps its camera, which with some ways to run the game follows the mouse |
+| `inventory.drop.enabled` | boolean | `true` | Players can drop things [on the ground](../inventory.md#on-the-ground). `false`: only give or destroy them |
+| `inventory.drop.minutes` | number | `15` | How long something lies there |
+| `inventory.drop.perPlayer` | number | `8` | Piles one character may have lying around at once |
 
 If you lower them, nothing is lost. Someone over the weight limit keeps what they have and can't add to it.
-Things in slots that no longer exist are kept too, but players don't see them any more.
+Things in slots that no longer exist are kept too: players can take them out, and put nothing in their place.
 
 ### vehicles
 

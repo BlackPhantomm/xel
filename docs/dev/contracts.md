@@ -116,15 +116,19 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 
 | action | Fields |
 |---|---|
-| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`). It may come again at any time: what is open stays open. |
-| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst` (needs from 0 to 100, 100 is full), `peek` (true while the player holds the show key) |
+| `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `inventoryLayout?` (`stacked`, `belt`, `sides`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`), `customize?` (false: no edit mode), `ui?` (what this player chose, below). It may come again at any time: what is open stays open. |
+| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst, health?` (needs from 0 to 100, 100 is full; `health` only with `xel_vitals`), `peek` (true while the player holds the show key) |
 | `drive` | What the HUD shows in a vehicle. A patch: `open, kind` (`car`, `boat`, `air`, `pedal`), `speed` (km/h), `body` and `fuel` (0 to 100), `odometer` (km), `height` (m), `headlights, beams, locked, engine, belt, peek` (booleans), `indicators` (`off`, `left`, `right`, `hazard`), `rpm` (0 to 1), `gear`. `false` for a number: not known, not shown. The speed comes ten times a second at most, and only when it changes |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
+| `task` | `open, title, text?, note?, done?, count?, seconds?`: the work in hand of another resource, under the money |
+| `worldLabels` | `list` (texts): the names over points of the world, in this order. Sent again when it changes |
+| `worldLabelsAt` | `at`: three numbers for each of `list`, up to thirty times a second and only when they change: from the middle of the screen in half-heights, right and up, then how solid from 0 to 1 (0: not shown) |
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
-| `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |
+| `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}], drop` (true: things can be dropped on the ground), `free` (true: the player walks meanwhile, so the page has the pointer and no keys). Sent again on each change. |
 | `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
+| `edit` | `open, scene` (`inventory`, `hud`): the player arranges their screen (`edit.js`) |
 | `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
@@ -152,10 +156,16 @@ when it goes up and for as long as it is under 25. Values sent while `visible` i
 shows everything, and the player's id. `safeZone` is the game's own setting: it moves the HUD, the prompt and
 the notifications inwards, by a tenth of the height at 1. `hudShift` moves only the money down.
 
-`Inv = {id, label, slots, weight, maxWeight, items = [{slot, name, label, count, weight, description, usable, metadata, kind?}]}` (weights in grams).
+`Inv = {id, label, slots, weight, maxWeight, items = [{slot, name, label, count, weight, description, usable, metadata, kind?, drawn?, held?}]}` (weights in grams, an item's for the whole stack). `id` is only good to tell one container from another, and `metadata` has what the page shows and nothing else. `held`: a weapon in their hand, which using puts away.
 `kind` is `food`, `drink`, `care`, `weapon`, `gear` or `other`; without it the page tells it from the item's name, as it
 does the picture (`ITEM_WORDS` in `icons.js`).
 `Field = {name, label, type: "text"|"number"|"select"|"check", required?, min?, max?, placeholder?, default?, options?: [{value, label}]}`.
+
+`ui = {layout?, at?, fade?, show?, status?, drive?}`: `at = {piece: [x, y, size]}`, x and y from 0 to 1 of the free room (1: at the right or
+lower edge), size 0.6 to 1.5; `fade = {piece: 20 to 100}`; `show = {piece: "auto" | "always" | "never"}`; `status = {look: "bars" | "rings",
+row, health, colours = {health, hunger, thirst}}`; `drive = {style, unit}`. The pieces are `pockets, container, card, status, money, drive,
+prompt, notes, news`. What is left out is as the server has it. The server cleans what it keeps (`server/ui.luau`), the page
+cleans what it gets (`clean` in `edit.js`): a new choice goes in both.
 
 ### Routes from the page
 
@@ -164,11 +174,16 @@ does the picture (`ITEM_WORDS` in `icons.js`).
 | `ready` | `{}` once the listeners are in place |
 | `characterSelect`, `characterDelete` | `{citizenid}` |
 | `characterCreate` | `{firstname, lastname, dob: "YYYY-MM-DD", sex: "m"|"f", nationality, model}` |
-| `inventoryMove` | `{from: "player"|"other", fromSlot, to: "player"|"other", toSlot, count}` |
+| `inventoryMove` | `{from: "player"|"other", fromSlot, to: "player"|"other", toSlot, count}`. `toSlot` 0, to the other side: wherever it fits |
 | `inventoryUse` | `{slot}` |
 | `inventoryGive` | `{slot, count, target}` |
 | `inventoryDestroy` | `{slot, count}` |
+| `inventoryDrop` | `{slot, count}`: on the ground where they stand |
 | `inventoryClose` | `{}` |
+| `inventoryKeys` | `{on}`: with `free`, the field of an amount needs the keyboard, or no longer does |
+| `editOpen` | `{scene}`: the gear of the pockets |
+| `editSave` | `{ui}`: what they chose, as above |
+| `editClose` | `{}` |
 | `menuSelect` | `{id, index}` (from 1) |
 | `menuBack` | `{id}`: one step back |
 | `menuClose`, `dialogClose` | `{id}` |

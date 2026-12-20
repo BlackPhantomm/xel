@@ -27,6 +27,7 @@ people have the job.
 | `type` | string | `"law"`: the police commands of [`xel_jobs`](../../addons/xel_jobs.md). `"medical"`: the ambulance ones. Two police forces can both have `"law"`. Any other text is for your own scripts |
 | `society` | boolean | `true`: the job has a company account |
 | `defaultDuty` | boolean | `true`: on duty as soon as they get the job |
+| `duty` | boolean | `false`: the job has no duty. Its people are always on duty, salary and work included; [`/place`](../places.md#the-menu) doesn't ask for a duty point for it, and `/duty` says it has none. For work where going on duty makes no sense |
 | `offDutyPay` | boolean | `true`: paid off duty too |
 | `grades` | list | The grades, lowest first. They count from 0: the first line is grade 0 |
 
@@ -46,11 +47,14 @@ people have the job.
 | `ambulance` | `medical` | Trainee 400, Paramedic 600, Doctor 850, Head doctor 1,100 (boss) |
 | `mechanic` | `mechanic` | Apprentice 300, Mechanic 500, Garage owner 750 (boss) |
 | `taxi` | | Driver 350, Owner 600 (boss) |
-| `dealer` | | Salesperson 350, Owner 650 (boss) |
+| `fisher` | | Deckhand 250, Owner 500 (boss) |
+| `courier` | | Courier 250, Owner 500 (boss) |
+| `cardealer` | | Salesperson 350, Owner 650 (boss) |
 
-The work is in the addons: [`xel_jobs`](../../addons/xel_jobs.md) for the police and the ambulance, and
-[`xel_repair`](../../addons/xel_repair.md) for mechanics. Anyone can go [fishing](../../addons/xel_fishing.md) or [deliver parcels](../../addons/xel_delivery.md). Taxi drivers
-have a salary, duty and a company; their work is up to you. `dealer` receives a part of each vehicle sale.
+The work is in the addons: [`xel_jobs`](../../addons/xel_jobs.md) for the police and the ambulance,
+[`xel_repair`](../../addons/xel_repair.md), [`xel_taxi`](../../addons/xel_taxi.md), [`xel_fishing`](../../addons/xel_fishing.md) and
+[`xel_delivery`](../../addons/xel_delivery.md). `cardealer` receives a part of each vehicle sale. Players take a public job or apply at the
+[job center](../../addons/xel_jobcenter.md).
 
 ## Removing a job
 

@@ -81,10 +81,19 @@ local function open(player, place)
 	end
 end
 
+-- The jobs that have a list: /place shows each of them still without an armoury.
+local armoury_jobs = {}
+for _, list in Config.armouries do
+	if type(list.job) == "string" and not table.find(armoury_jobs, list.job) then
+		table.insert(armoury_jobs, list.job)
+	end
+end
+
 XEL.registerPlaceType("armoury", {
 	label = function() return say("armoury") end,
 	prompt = function() return say("armouryPrompt") end,
 	radius = 2,
+	jobs = armoury_jobs, -- each job that has a list below needs one
 	fields = {
 		job = "only people with this job see it",
 		stock = "which list of config.luau it hands out (else the one of the player's job)",

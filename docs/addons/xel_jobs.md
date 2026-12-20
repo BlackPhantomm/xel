@@ -20,7 +20,8 @@ Commands go by the `type` of a job (`law`, `medical`) in
 
 On or off duty. Salaries and the commands below go by it.
 
-**Who may:** anyone with a job, except those in `duty.never`
+**Who may:** anyone with a job, except those in `duty.never` and the jobs with
+[`duty = false`](../xel_core/configuration/jobs.md#settings): those are always on duty, and need no `duty` place
 
 ### /cuff
 
@@ -102,6 +103,39 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 
 **Who may:** `medical`, from grade `treat.grade`
 
+### /putin
+
+```text
+/putin <player>
+```
+
+Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first.
+All three of you have to be close together, and the vehicle has to stand still.
+
+| | Who can be put in |
+|---|---|
+| `law` | Someone in handcuffs, or down |
+| `medical` | The same, and anyone who says yes: the others are asked |
+
+The server only knows where a vehicle is once somebody has sat in it. One that has just come out of a garage counts as soon
+as you have been inside.
+
+Needs FasterMP build 194 in the game of the person who is moved. On an older one the officer is told.
+
+**Who may:** `law` and `medical`, from grade `seat.grade`
+
+**Example:** `/putin 12`
+
+### /takeout
+
+```text
+/takeout <player>
+```
+
+Takes someone out of the vehicle they sit in, in any seat. The same rules.
+
+**Who may:** `law` and `medical`, from grade `seat.grade`
+
 ### /call911
 
 ```text
@@ -121,10 +155,11 @@ down too.
 |---|---|
 | `duty` | Go on or off duty |
 | `armoury` | Take equipment for their job, free, up to what one person may carry |
+| `fleet` | Take a [service vehicle](#service-vehicles) of their job, or put theirs back |
 
 | Setting | For | What it does |
 |---|---|---|
-| `job` | both | Only people with this job see it |
+| `job` | all | Only people with this job see it |
 | `stock` | `armoury` | Which list of `armouries` it hands out. Without it, the one with the name of the player's job |
 
 ```text
@@ -146,7 +181,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `locale` | string | `"en"` | `"en"`, `"fr"`, or one you add to `Config.text` |
 | `reach` | number | `3` | Metres between two people, for anything one does to the other |
 | `duty.command` | boolean | `true` | `/duty` works anywhere. `false`: only at a `duty` place |
-| `duty.never` | table | `{ unemployed = true }` | Jobs without duty |
+| `duty.never` | table | `{ unemployed = true }` | Jobs without duty here. Better: [`duty = false`](../xel_core/configuration/jobs.md#settings) in the job, which keeps them always on duty for every resource |
 | `duty.pause` | number | `10` | Seconds between two changes |
 | `cuffs.grade`, `cuffs.item`, `cuffs.ms` | | `0`, `"handcuffs"`, `2500` | Who may handcuff, what it takes, how long |
 | `search.grade`, `search.ms` | number | `0`, `4000` | Who may search, how long |
@@ -160,6 +195,13 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `rescue.items` | list | `defib` (kept), `medkit` | What it takes: the first of these they carry. `keep = true`: not used up |
 | `treat.grade`, `treat.ms` | number | `0`, `4000` | Who may treat, how long |
 | `treat.items` | list | `bandage`, `medkit` | What it takes |
+| `seat.grade`, `seat.ms` | number | `0`, `2500` | Who may put people into vehicles and take them out, how long |
+| `seat.reach` | number | `6` | Metres from the vehicle, for both people, and between them |
+| `seat.seconds` | number | `12` | How long the person's game may try, before the officer reads that it didn't work |
+| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one. `0` is next to the driver, `1` and `2` are in the back |
+| `fleet.jobs` | table | `police`, `ambulance` | The [service vehicles](#service-vehicles) of each job |
+| `fleet.most` | number | `1` | How many one person may have out at once |
+| `fleet.alone` | number | `600` | Seconds a service vehicle may stand with nobody in it before it goes back |
 | `dispatch.command` | string | `"call911"` | What one types to call for help |
 | `dispatch.call` | list | `{ "law", "medical" }` | Types of jobs that get those calls |
 | `dispatch.down` | list | `{ "medical" }` | Types of jobs told when someone goes down. `{}`: nobody |
@@ -188,15 +230,55 @@ Config.armouries.sheriff = {
 
 Everything handed out is a line in the console.
 
+## Service vehicles
+
+The police and the ambulance take their cars from the job, not from their own garage. In
+[`/place`](../xel_core/places.md#the-menu), the job's checklist has **Service vehicles**: put one down, then where its
+vehicles appear.
+
+There, someone on duty picks one of their job's list, up to their grade. It comes out at the place's `vehiclespawn`
+(with `xel_garage`), else in front of them. It belongs to nobody: never in a garage list, it can't be sold, there is
+nothing to pay to get it back. With [`xel_keys`](xel_keys.md), it starts for them and their colleagues on duty, and
+for nobody else.
+
+It goes back, and is gone from the street:
+
+- when they choose **Put it back** at the place;
+- when they go off duty, change job or leave the server;
+- when nobody sat in it for `fleet.alone` seconds, destroyed or not.
+
+```lua
+Config.fleet.jobs.sheriff = {
+	{ name = "policegranger", grade = 0 },
+	{ name = "policebuffalo", grade = 2, version = "a5088879" },
+}
+```
+
+| In a line | What it does |
+|---|---|
+| `name` | A vehicle of [`xel_core/config/vehicles.luau`](../xel_core/configuration/vehicles.md) |
+| `grade` | The lowest grade that may take it |
+| `version` | A preset of the model, such as a police livery, as eight hex digits. Leave it out if you don't know one |
+
+Plates can't be written yet (FasterMP has no call for it). Who took which, and when it went back and why, are lines
+in the console.
+
 ## Handcuffs
 
 `cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it.
+
+Someone tied up with a rope by [`xel_rope`](xel_rope.md) has the same mark, with `"rope"` in it instead of `true`. The table
+below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on them in place of the rope.
 
 | In handcuffs, someone can't | They still can |
 |---|---|
 | Open their inventory, use, move or give an item | Walk, drive and fight |
 | Use a bank, a shop, a garage or any other place | |
 | Hand over cash, use the police and ambulance commands | |
+
+Someone in handcuffs who sits in a vehicle has the key to get out kept from them (`input.block`, FasterMP build 193). **Don't
+count on it:** the platform takes the name of that control without promising that the game listens, and nobody has seen it
+work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
 
 The platform gives a server no way to hold a player still: see [limits](../limits.md). Other scripts can read
 the mark and act on it:
@@ -213,7 +295,7 @@ end)
 
 | Metadata | What it is |
 |---|---|
-| `cuffed` | `true` in handcuffs |
+| `cuffed` | `true` in handcuffs, `"rope"` when tied up with a rope. Ask `if player.metadata.cuffed`, not `== true` |
 | `licences` | `{weapon = true, driver = true}` |
 
 When someone goes down, the ambulance on duty is told by itself. To call for help from a script, tell the

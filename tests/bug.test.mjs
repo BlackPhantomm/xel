@@ -46,7 +46,7 @@ await test('the same error with another number is one error, counted', async () 
   ann.say('/boom 13');
   const b = await saved('two of them', b => find(b.errors, /boom/)?.count === 2);
   const e = find(b.errors, /boom/);
-  if (!/^0\.\d/.test(e.version) || e.side !== 'server') throw new Error(JSON.stringify(e));
+  if (!/^\d+\.\d+\.\d+$/.test(e.version) || e.side !== 'server') throw new Error(JSON.stringify(e));
 });
 
 await test('an error of a game is taken, with who had it; nonsense and floods are not', async () => {

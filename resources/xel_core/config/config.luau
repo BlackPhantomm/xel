@@ -24,6 +24,10 @@ Config = {
 	hud = "auto",
 	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
+	-- Players may arrange their own screen with /ui, or the gear of their pockets: where the inventory and the parts of
+	-- the HUD stand, how large they are, their colours. What is set in this file is where they begin. false: they can't.
+	ui = { customize = true },
+
 	-- What is shown at the wheel: speed, fuel (with xel_fuel), lights, and what is wrong. Part of the HUD:
 	-- with hud = "off" there is none.
 	speedometer = {
@@ -86,13 +90,26 @@ Config = {
 	inventory = {
 		slots = 30,
 		maxWeight = 30000, -- grams
+		-- Where it stands on the screen. "stacked": on the right, a stash or a trunk over the pockets. "belt": along
+		-- the bottom, wide and low. "sides": the pockets on the left, the other on the right.
+		layout = "stacked",
+		-- With mouse and keyboard they can walk about while it is open. false: they stand still.
+		walk = true,
+		-- While it is open on foot, the mouse doesn't turn the view. false: it may.
+		stillView = true,
+		-- Things dropped on the ground, for anyone to pick up. Not saved: gone after `minutes`, or a restart.
+		-- perPlayer: piles one character may have lying around.
+		drop = { enabled = true, minutes = 15, perPlayer = 8 },
 	},
 
 	needs = {
 		enabled = true,
 		hungerMinutes = 100, -- minutes from full to empty
 		thirstMinutes = 70,
-		deadly = false, -- true: at zero for 5 minutes, they collapse
+		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, until they collapse.
+		-- false: it only warns them.
+		deadly = true,
+		hurt = 10,
 	},
 
 	death = {
@@ -122,13 +139,25 @@ Config = {
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
-	-- the game's own icon for each kind of place (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
-	blips = { enabled = true, max = 12, style = "icon" },
+	-- Places marked on the map, the nearest first: `max` of them. FasterMP takes 100 marks from each resource
+	-- (500 from all together; 20 on older builds). The blips staff make in /admin all go in first, then these:
+	-- 70 leaves 30 for staff blips before places are cut, and 100 is the most in any case. The 12 nearest also
+	-- have a row in the list beside the map (`listed`). style: "icon", the game's own icon for each kind of place
+	-- (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
+	blips = { enabled = true, max = 70, style = "icon", listed = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".
-	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 },
+	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
+
+	-- Who stands at a place set in /place to "someone" without a model: one of these, by the place's number, so
+	-- the same one for everyone and after a restart. Names of config/peds.luau, or hashes.
+	people = {
+		"s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00", "s_m_x_aa_shopkeepercarsales_00",
+		"s_f_x_aa_shopkeepercarsales_00", "s_f_x_aa_shopkeeperclothingmid_00", "s_m_x_aa_gasstation_00",
+		"s_f_x_aa_gasstation_uniform_mixed_mid_00", "s_m_x_aa_carrentalstaff_00", "s_f_x_aa_carrentalstaff_00",
+		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
+	},
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }

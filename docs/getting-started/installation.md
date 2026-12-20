@@ -2,6 +2,8 @@
 
 From nothing to a server you can play on. Most of the work is walking around the map to put things down.
 
+To try XEL first, the [ready-to-play server](ready-server.md) has a city already placed.
+
 You need:
 
 - A FasterMP server, build 192 or later, on Windows or Linux. It needs neither the game nor a graphics card.
@@ -37,7 +39,7 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_fuel`, `xel_fishing`, `xel_delivery`, `xel_school`, `xel_ads`, `xel_dice` and, for a test server, `xel_bug` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_ads`, `xel_dice` and, for a test server, `xel_bug` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
 2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line
@@ -73,7 +75,7 @@ the console lists it at each start
 Start the server. The console should show a line such as:
 
 ```text
-[xel_core] XEL 0.4.1 ready: 0 places
+[xel_core] XEL 1.0.0 ready: 0 places
 ```
 
 Type `xel` in that console. It says how many are playing, and `Database: working`. Type `resources` to see that

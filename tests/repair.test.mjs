@@ -17,7 +17,7 @@ const game = p => {
     if (e.name !== 'xel_repair:do') return;
     const said = p.says[e.args[1]];
     if (e.args[1] === 'repair' && said === 'ok') p.repairs++;
-    if (said !== undefined) p.emit('xel_repair:done', e.args[0], said);
+    if (said !== undefined) p.emit('xel_repair:done', e.args[0], said, p.body, p.parts);
   };
   return p;
 };
@@ -43,6 +43,10 @@ await test('a kit: only at the wheel, and only if something is broken', async ()
   bob.says.look = { a: 1 }; from = bob.events.length; // rubbish counts as a no
   await useItem(bob, 'repairkit'); await bob.told(/can't be repaired/, from);
   bob.says.look = 'ok';
+  // Two windows this model never showed whole, and nothing else: nothing to repair.
+  bob.body = 1; bob.parts = 0b11; from = bob.events.length;
+  await useItem(bob, 'repairkit'); await bob.told(/nothing to repair/, from);
+  bob.body = bob.parts = undefined;
   same(kits(), 3, 'kits');
 });
 

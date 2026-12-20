@@ -11,9 +11,10 @@ Config = {
 	dealership = {
 		-- Part of each sale that goes to a job's shared account, in percent (0: none).
 		share = 10,
-		society = "dealer",
+		society = "cardealer",
 		-- true: the vehicle stands there once it is paid, for its owner to drive away. Where:
-		-- a `vehiclespawn` place with the dealership's name, else in front of them.
+		-- a `vehiclespawn` place with the dealership's name, else in front of them. Its papers name a
+		-- garage all the same: the dealership's `garage` setting, else the nearest. false: it is stored there.
 		handOver = true,
 	},
 }
@@ -89,8 +90,8 @@ Config.text = {
 		shopReason = "{shop}: {count} x {item}",
 		vehicleReason = "Vehicle: {label}",
 		shareReason = "Sale: {label}",
-		boughtHere = "The {label} is yours. Drive it to a garage when you are done with it.",
-		boughtVehicle = "The {label} is yours. It waits at: {garage}",
+		boughtHere = "The {label} is yours. Its garage: {garage}. Store it there or at any other.",
+		boughtVehicle = "The {label} is yours. It is stored at: {garage}",
 		noGarage = "There is no garage to deliver to yet. Tell the staff.",
 		-- Names of what is in Config.stock and vehicles.luau, and of the licences.
 		stock = { general = "General store", hardware = "Hardware store", clinic = "Clinic supplies", guns = "Gun shop" },
@@ -139,8 +140,8 @@ Config.text = {
 		shopReason = "{shop} : {count} x {item}",
 		vehicleReason = "Véhicule : {label}",
 		shareReason = "Vente : {label}",
-		boughtHere = "Le véhicule {label} est à vous. Rentrez-le au garage quand vous avez fini.",
-		boughtVehicle = "Le véhicule {label} est à vous. Il attend ici : {garage}",
+		boughtHere = "Le véhicule {label} est à vous. Son garage : {garage}. Rangez-le là ou dans un autre.",
+		boughtVehicle = "Le véhicule {label} est à vous. Il est rangé ici : {garage}",
 		noGarage = "Aucun garage où livrer pour l'instant. Prévenez l'équipe.",
 		stock = { general = "Épicerie", hardware = "Quincaillerie", clinic = "Fournitures médicales", guns = "Armurerie" },
 		categories = {

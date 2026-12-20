@@ -170,5 +170,7 @@ XEL.registerPlaceType("shop", {
 	ped = "s_m_x_aa_shopkeeperbodega_00", -- who stands there, where FasterMP can show them
 	prompt = function() return say("shopPrompt") end,
 	radius = 2,
+	group = "shops",
+	need = true,
 	fields = { stock = "what it sells: " .. table.concat(names, ", ") },
 }, open)

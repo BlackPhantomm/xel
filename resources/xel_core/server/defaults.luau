@@ -10,6 +10,7 @@ local Defaults = {
 	},
 	hud = "auto",
 	hudShift = 0,
+	ui = { customize = true },
 	speedometer = {
 		enabled = true,
 		style = "dial",
@@ -56,12 +57,17 @@ local Defaults = {
 	inventory = {
 		slots = 30,
 		maxWeight = 30000,
+		layout = "stacked",
+		walk = true,
+		stillView = true,
+		drop = { enabled = true, minutes = 15, perPlayer = 8 },
 	},
 	needs = {
 		enabled = true,
 		hungerMinutes = 100,
 		thirstMinutes = 70,
-		deadly = false,
+		deadly = true,
+		hurt = 10,
 	},
 	death = {
 		enabled = true,
@@ -82,8 +88,14 @@ local Defaults = {
 	},
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
 	pad = { inventory = "rb+down", interact = "right" },
-	blips = { enabled = true, max = 12, style = "icon" },
-	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 },
+	blips = { enabled = true, max = 70, style = "icon", listed = true },
+	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
+	people = {
+		"s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00", "s_m_x_aa_shopkeepercarsales_00",
+		"s_f_x_aa_shopkeepercarsales_00", "s_f_x_aa_shopkeeperclothingmid_00", "s_m_x_aa_gasstation_00",
+		"s_f_x_aa_gasstation_uniform_mixed_mid_00", "s_m_x_aa_carrentalstaff_00", "s_f_x_aa_carrentalstaff_00",
+		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
+	},
 	saveSeconds = 60,
 }
 

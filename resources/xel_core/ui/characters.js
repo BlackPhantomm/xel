@@ -29,6 +29,8 @@
         return true;
       }
       if (busy) return true;
+      // Enter plays the row that shows, whatever has the focus: the one under the mouse or in focus, else the chosen one.
+      if (view === 'pick' && action === 'accept' && (!el || el.dataset.index !== undefined)) { play(shownIndex()); return true; }
       if (view === 'pick' && el?.dataset.index !== undefined) {
         // Up and down choose as they go, whether or not the page has the keyboard (no focus event without it).
         if (action === 'up' || action === 'down') {
@@ -40,8 +42,6 @@
           if (next < data.list.length) choose(next);
           return true;
         }
-        // On the one chosen: play. On another: choose it, once the game can show it.
-        if (action === 'accept') { if (Number(el.dataset.index) === current) confirmPick(); else press(Number(el.dataset.index)); return true; }
         if (action === 'delete') { askDelete(); return true; }
       }
       if (view === 'create' && action === 'accept' && el && !el.matches('button')) { create(); return true; } // a field, or a list
@@ -268,6 +268,13 @@
     else draw();
     const answer = await UI.post(route, body);
     if (!answer.ok && busy) fail(UI.errorText(answer.error));
+  }
+
+  // Enter on a row: another is chosen first (not while the game can't show it yet), the new-character row opens the form.
+  function play(index) {
+    if (index === data.list.length) return press(index);
+    if (index !== current) choose(index);
+    if (index === current) confirmPick();
   }
 
   function confirmPick() {

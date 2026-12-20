@@ -18,6 +18,7 @@ local function send(message)
 		SendNUIMessage(message)
 	end
 end
+Page.send = send -- for what changes too often to be kept: it is not shown again after a reload
 
 -- The black loading screen over everything (the move to the scene, a spawn).
 -- Kept with the rest, so that a page that only now got ready shows it too (joining).
@@ -48,24 +49,46 @@ local function set_typing(on_: boolean)
 	end
 end
 
+-- The inventory of someone who walks meanwhile: the page has the pointer alone, the keys stay the game's.
+local walking = false -- decided when it opens
+local field = false -- they are typing an amount: the keyboard is the page's until they are done
+local has_keys = false
+function Page.walks(): boolean
+	if not walking or field or not modal.inventory then
+		return false
+	end
+	for name in modal do
+		if name ~= "inventory" then
+			return false -- something over it, which wants the keyboard
+		end
+	end
+	return true
+end
+
 local function focus()
 	if not has_page then
 		return
 	end
 	local want = Page.works and next(modal) ~= nil and now() >= screen_until
-	if want ~= IsNuiFocused() then
+	local free = want and Page.walks()
+	local keys = want and not free
+	local focused = IsNuiFocused()
+	if want ~= focused or (want and keys ~= has_keys) then
 		set_typing(false)
-		if want and type(input.overlay_busy) == "function" and input.overlay_busy() then
+		if want and not focused and type(input.overlay_busy) == "function" and input.overlay_busy() then
 			return -- the console or a menu of the platform is open: later
 		end
 		if want then
 			SetNuiFocusKeepInput(true) -- so that this side can read the keys
 		end
-		SetNuiFocus(want, want)
+		SetNuiFocus(keys, want)
+		has_keys = keys
 	end
-	set_typing(want)
-	-- A menu that leaves the player free: no focus, only its own keys.
-	MenuKeys.take("page", state.menu ~= nil and not want)
+	set_typing(keys)
+	-- A menu that leaves the player free: no focus, only its own keys. The same for an inventory they walk with,
+	-- whose clicks must not be blows either.
+	MenuKeys.take("page", (state.menu ~= nil and not want) or free)
+	Body.hands("inventory", free)
 end
 
 local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
@@ -104,6 +127,11 @@ function Page.hide(action: string, message)
 	focus()
 end
 
+-- Their pockets, or the edit mode over them.
+function Page.inventory(): boolean
+	return modal.inventory == true or modal.edit == true
+end
+
 function Page.isOpen(): boolean
 	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen()
 end
@@ -129,8 +157,31 @@ net.on("xel:client:items", function(news)
 	end
 end)
 
+-- Another resource has a screen of its own over everything: our HUD, the speedometer and the prompts of places are
+-- away meanwhile. The platform doesn't say who asks, nor when they stop: so each gives its name, says it again at least
+-- every three seconds, and is forgotten otherwise.
+local LEASE = 3
+local screens = {} -- name -> until when
+local wished = false -- whether the HUD would be there
+
+function Page.clear(): boolean
+	local t = now()
+	for name, till in screens do
+		if till > t then
+			return true
+		end
+		screens[name] = nil
+	end
+	return false
+end
+
 -- Only what changed goes to the page.
 function Page.hud(changes)
+	if changes.visible ~= nil then
+		wished = changes.visible
+	end
+	changes = table.clone(changes)
+	changes.visible = wished and not Page.clear()
 	local patch = { action = "hud" }
 	local any = false
 	for k, v in changes do
@@ -141,6 +192,65 @@ function Page.hud(changes)
 	if any then
 		send(patch)
 	end
+end
+
+if type(provide) == "function" then
+	provide("clearScreen", function(name, on_)
+		if type(name) ~= "string" or name == "" or #name > 64 then
+			return false
+		end
+		screens[name] = on_ == true and now() + LEASE or nil
+		Page.hud({})
+		return true
+	end)
+end
+
+-- What the player is busy with, under their money: the work in hand, how much of it is done, the time left. It belongs
+-- to one resource at a time, which says it again at least every three seconds. False: the page can't show it.
+local task = nil -- {name, till, message}
+local shown_task = nil
+local function draw_task()
+	local want = task and now() < task.till and not Page.clear() and task.message or nil
+	if want ~= shown_task then
+		shown_task = want
+		if want then
+			Page.show("task", want)
+		else
+			Page.hide("task")
+		end
+	end
+end
+if type(provide) == "function" then
+	provide("task", function(name, values)
+		if type(name) ~= "string" or name == "" or (task and task.name ~= name and now() < task.till) then
+			return false
+		end
+		if type(values) ~= "table" then
+			task = nil
+			draw_task()
+			return false
+		end
+		local m = { open = true }
+		for _, key in { "title", "text", "note" } do
+			m[key] = type(values[key]) == "string" and values[key]:sub(1, 200) or nil
+		end
+		for _, key in { "done", "count", "seconds" } do
+			m[key] = type(values[key]) == "number" and values[key] or nil
+		end
+		-- The time runs on the page: the same task again is no news.
+		local same = task ~= nil and task.name == name
+		for _, key in { "title", "text", "note", "done", "count" } do
+			same = same and task.message[key] == m[key]
+		end
+		same = same and math.abs((m.seconds or -9) - (task.message.seconds and task.ends - now() or -9)) < 2
+		if not same then
+			task = { name = name, message = m, ends = now() + (m.seconds or 0) }
+		end
+		task.till = now() + LEASE
+		draw_task()
+		return Page.works
+	end)
+	set_interval(1000, draw_task)
 end
 
 -- The same for the vehicle's (client/drive.luau, which keeps `all`). It can come ten times a second.
@@ -272,6 +382,9 @@ function Page.dismiss()
 		Page.hide(kind)
 	end
 	TextUI.dismiss()
+	if modal.edit then
+		Page.hide("edit")
+	end
 	if modal.inventory then
 		Page.hide("inventory")
 		net.emit("xel:inv:close")
@@ -382,9 +495,29 @@ if has_page then
 	route("inventoryDestroy", function(d)
 		net.emit("xel:inv:destroy", d.slot, d.count)
 	end)
+	route("inventoryDrop", function(d)
+		net.emit("xel:inv:drop", d.slot, d.count)
+	end)
+	-- The player arranges their screen (ui/edit.js): what they chose is theirs, and kept by the server for them.
+	route("editOpen", function(d)
+		Page.edit(d.scene)
+	end)
+	route("editSave", function(d)
+		if type(d.ui) == "table" and Page.settings then
+			Page.settings.ui = d.ui
+			Page.init() -- for a page that is loaded again
+			net.emit("xel:ui:save", d.ui)
+		end
+	end)
+	route("editClose", function()
+		Page.hide("edit")
+	end)
 	route("inventoryClose", function()
-		Page.hide("inventory")
-		net.emit("xel:inv:close")
+		Page.closeInventory()
+	end)
+	route("inventoryKeys", function(d)
+		field = walking and d.on == true
+		focus()
 	end)
 	route("menuSelect", function(d)
 		answer("menu", d.id, d.index)
@@ -423,6 +556,9 @@ function Page.init()
 		keys = m.keys,
 		theme = m.theme,
 		hudMode = m.hudMode,
+		inventoryLayout = m.inventoryLayout,
+		ui = m.ui,
+		customize = m.customize,
 		hudShift = m.hudShift,
 		drive = m.drive,
 		safeZone = XEL.player and tonumber(XEL.player.metadata.hudZone) or 0,
@@ -493,8 +629,16 @@ function Page.pressed(name: string): boolean
 		return false
 	end
 	local pad = m.pad and m.pad[name]
-	return (m.keys[name] ~= nil and input.pressed(m.keys[name]))
-		or (pad ~= nil and pad ~= "" and type(input.pad_pressed) == "function" and input.pad_pressed(pad))
+	local key = m.keys[name]
+	if type(key) == "string" and key ~= "" and input.pressed(key) then
+		Page.onPad = false
+		return true
+	end
+	if pad ~= nil and pad ~= "" and type(input.pad_pressed) == "function" and input.pad_pressed(pad) then
+		Page.onPad = true -- which of the two they play with
+		return true
+	end
+	return false
 end
 
 net.on("xel:client:init", function(message)
@@ -549,8 +693,32 @@ net.on("xel:client:charactersError", function(text)
 	end
 end)
 
+-- The edit mode, on the inventory or on the HUD. Not on the list of characters, and not while they are down.
+function Page.edit(scene: any)
+	if not Page.works then
+		return ui.notify("This needs the interface, which can't open here.", 6000)
+	end
+	if XEL.player and not Body.down and not modal.edit and Page.settings and Page.settings.customize ~= false then
+		Page.show("edit", { open = true, scene = scene == "hud" and "hud" or "inventory" }, true)
+	end
+end
+net.on("xel:client:edit", function()
+	Page.edit("hud")
+end)
+
+function Page.closeInventory()
+	Page.hide("inventory")
+	net.emit("xel:inv:close")
+end
+
 net.on("xel:client:inventory", function(message)
 	if message.open and Page.works then
+		if not modal.inventory then
+			-- On foot, with mouse and keyboard, where the platform can keep single controls from the game.
+			walking = Page.settings ~= nil and Page.settings.walk == true and not Page.onPad and MenuKeys.able() and Body.onFoot()
+			field = false
+		end
+		message.free = walking
 		Page.show("inventory", message, true)
 	elseif message.open then
 		ui.notify("The inventory needs the interface, which can't open here.", 6000)

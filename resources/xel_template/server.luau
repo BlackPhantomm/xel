@@ -32,6 +32,7 @@ end)
 -- 2. A PLACE. An admin stands somewhere and types: /place add flyerstand first
 -- Players who walk up see `prompt`; pressing the key runs the function.
 XEL.registerPlaceType("flyerstand", {
+	group = "shops",
 	label = function() return say("stand") end,
 	prompt = function() return say("standPrompt") end,
 	radius = 2,

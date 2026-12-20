@@ -274,6 +274,29 @@ local function show(test)
 	net.emit(player.source, "xel_school:spot", { x = stop.x, y = stop.y, z = stop.z, label = label })
 end
 
+-- The test vehicle goes, after `seconds` to read what they were told. The platform takes away only an
+-- empty car: whoever sits in it is asked to get out first, for `Config.test.out` seconds at most.
+local function take_away(object: number, seconds: number)
+	XEL.thread(function()
+		XEL.wait(seconds * 1000)
+		local till = now() + Config.test.out
+		while true do
+			local inside = false
+			for _, p in players() do
+				if type(p.car) == "table" and p.car.object == object then
+					inside = true
+					net.emit(p.id, "xel_school:out", object)
+				end
+			end
+			if (not inside and remove_object(object)) or now() > till then
+				break
+			end
+			XEL.wait(500)
+		end
+		pcall(remove_object, object)
+	end)
+end
+
 -- Over. `key`: what to tell them; nil when they passed.
 local function finish(test, key: string?)
 	local player = test.player
@@ -284,10 +307,8 @@ local function finish(test, key: string?)
 	if player.source then
 		net.emit(player.source, "xel_school:test", false)
 	end
-	-- A moment to get out, then it goes.
-	set_timeout(key and 4000 or 8000, function()
-		remove_object(test.object)
-	end)
+	-- A failed test is over at once: out of the vehicle, and it goes. They start again from the desk.
+	take_away(test.object, key and Config.test.leave or 8)
 	if key then
 		if not player.source then
 			return
@@ -487,6 +508,8 @@ end)
 XEL.registerPlaceType("driving_check", {
 	label = function() return say("check") end,
 	hidden = true,
+	group = "school",
+	next = "driving_check", -- one after the other, along the way
 	fields = {
 		step = "its turn on the way: 1, 2, 3...",
 		limit = "km/h from here on",
@@ -497,6 +520,8 @@ XEL.registerPlaceType("driving_check", {
 XEL.registerPlaceType("driving_start", {
 	label = function() return say("start") end,
 	hidden = true,
+	group = "school",
+	next = "driving_check",
 }, function() end)
 
 local function desk(player, place)
@@ -540,6 +565,9 @@ end
 XEL.registerPlaceType("driving_school", {
 	label = function() return say("place") end,
 	prompt = function() return say("prompt") end,
+	group = "school",
+	need = true,
+	next = "driving_start",
 }, function(player, place)
 	local id = player.citizenid
 	if not well(player) then

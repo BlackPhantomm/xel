@@ -17,6 +17,17 @@ local cars = {} -- shared car number -> papers of the owned vehicle it is
 local rings = {} -- vehicle id -> {object, owner, who = {citizen id -> {name, picked}}}
 local seats = {} -- player number -> {object, held, sent}: who is at a wheel
 local picking = {} -- player number -> true during a try
+local fleet = {} -- shared car number -> {citizenid, job}: a service vehicle of xel_jobs, nobody's
+
+-- xel_jobs lends a service vehicle for a shift: it starts for who took it and their colleagues on
+-- duty. Without a citizen id, the vehicle went back.
+provide("fleet", function(object, citizenid, job)
+	if type(object) ~= "number" then
+		return false
+	end
+	fleet[object] = type(citizenid) == "string" and type(job) == "string" and { citizenid = citizenid, job = job } or nil
+	return true
+end)
 
 ---------------------------------------------------------------------------
 -- Which vehicles are out, and who may start them
@@ -96,8 +107,11 @@ local function follow(player)
 	if not seat then
 		return
 	end
-	local v = cars[object]
-	local hold = v ~= nil and not has_key(player, v)
+	local v, lent = cars[object], fleet[object]
+	local job = player.job
+	local hold = if v ~= nil
+		then not has_key(player, v)
+		else lent ~= nil and lent.citizenid ~= player.citizenid and not (job.onDuty == true and (job.name == lent.job or (job.type ~= nil and Config.jobs[job.type] == true)))
 	if hold and not seat.told then
 		seat.told = true
 		player:notify(say("noKey"), "warning")

@@ -25,9 +25,10 @@ end
 local function start()
 	Core.registry.load()
 	Core.weapons.load()
-	Core.places.register("hospital", { label = L("hospital"), hidden = true })
+	Core.places.register("hospital", { label = L("hospital"), hidden = true, group = "hospital", need = true }, "xel_core")
 	-- What staff put on the map in /admin: a mark for everyone, or for one job, and nothing else.
-	Core.places.register("blip", { label = L("blip.type"), mapOnly = true })
+	-- No group: /place's checklist leaves them out, they have their own menu.
+	Core.places.register("blip", { label = L("blip.type"), mapOnly = true, group = "" }, "xel_core")
 	if not Core.migrate() then
 		print("xel_core can't run without its database: nobody can play until this is fixed and it is restarted")
 		return
@@ -65,6 +66,8 @@ on("resource_started", function()
 end)
 
 every(1, Core.vehicles.watch)
+every(1, Core.inventory.look)
+every(1, Core.drops.look)
 every(5, Core.life.locate)
 every(60, Core.life.minute)
 every(60, function()

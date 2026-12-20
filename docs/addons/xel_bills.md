@@ -1,0 +1,86 @@
+# xel_bills
+
+Bills between people: a mechanic, a doctor or a car dealer writes one, the customer pays now or later, and the money goes
+to the company.
+
+1. On duty and next to the customer, `/bill` opens a form: who, how much, what for.
+2. The customer sees it at once and pays, keeps it for later, or refuses. No answer within a minute is a no.
+3. A bill kept for later stays in `/bills` until it is paid or cancelled, also through restarts.
+
+A fine that is paid on the spot is still [`/fine`](xel_jobs.md#fine). A bill by the police is for someone who has to pay and
+can't, or won't, right now: they can't refuse it.
+
+## Commands
+
+### /bill
+
+```text
+/bill
+```
+
+Opens the form. The people within `reach` are in its list.
+
+**Who may:** jobs in `Config.jobs`, on duty, from their `grade`
+
+### /bills
+
+```text
+/bills
+```
+
+Your unpaid bills, to pay in cash or by bank, from anywhere. Those who wrote bills see the unpaid ones there too, and can
+cancel them. The boss sees and cancels those of the whole company.
+
+**Who may:** everyone
+
+## Configuration
+
+`resources/xel_bills/config.luau`. After a change: `restart xel_bills`.
+
+| Setting | Type | Default | What it does |
+|---|---|---|---|
+| `locale` | string | `"en"` | `"en"`, `"fr"`, or one you add to `Config.text` |
+| `reach` | number | `4` | Metres between the two people |
+| `min` | number | `1` | The smallest bill |
+| `length` | number | `40` | Characters of what it is for |
+| `accounts` | list | `{ "cash", "bank" }` | What a bill can be paid from |
+| `shareAccount` | string | `"bank"` | Where the writer's share goes |
+| `wait` | number | `60` | Seconds someone has to answer |
+| `pause` | number | `15` | Seconds between two bills by the same person |
+| `refusedPause` | number | `300` | Seconds before the same person can bill someone who said no |
+| `open` | number | `3` | Unpaid bills one person can have from one company |
+| `written` | number | `20` | Unpaid bills one person can have written |
+| `keepDays` | number | `60` | An unpaid bill is forgotten after that many days, at a start of the resource. `0`: never |
+| `Config.jobs` | table | ambulance, mechanic, taxi, cardealer, police | Who writes bills (below) |
+| `Config.text` | table | | Every text players read, by language |
+
+### Config.jobs
+
+```lua
+Config.jobs.mechanic = { max = 10000, share = 20 }
+```
+
+| In a job | What it does |
+|---|---|
+| `max` | The largest bill |
+| `grade` | The lowest grade that may write one. `0` if you leave it out |
+| `share` | Percent of it for who wrote it, the rest stays with the company. `0` if you leave it out |
+| `refuse` | `false`: nobody can refuse it. It counts before they see it, so leaving the server doesn't help |
+
+The name is the job's in [`config/jobs.luau`](../xel_core/configuration/jobs.md), and the job needs `society = true`.
+
+## Good to know
+
+- Nobody is made to pay: an unpaid bill is a debt and nothing more. What follows is up to your players.
+- The share is paid when the bill is, also to someone who is away by then.
+- Someone who has left the company can't see or cancel its bills any more. Its boss can.
+- If the server is killed while someone pays, the bill shows "Being paid" after the start, until the journal of the core
+  has been looked at: some 15 seconds. Nobody pays twice.
+- A paid or cancelled bill is deleted. The payment is in the transactions of the person and of the company, with the bill's
+  number. A cancelled one is a line in the console.
+
+## For scripts
+
+The bills are in the resource's own database and have no functions for other scripts. To ask for money on the spot, use
+[`player:confirm`](../xel_core/interface.md#confirm) and
+[`XEL.society.deposit`](../xel_core/server/functions.md#societydeposit).

@@ -1,4 +1,6 @@
 // The core, on a real server with real connections. `node tests/core.test.mjs [part of a name]`
+import { readFileSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const CONFIG = `
@@ -134,6 +136,43 @@ await test('inventory: using, giving, destroying', async () => {
   ann.emit('xel:inv:close');
 });
 
+await test('dropping: on the ground, onto the same pile, picked up by whoever stands there', async () => {
+  const piles = p => p.events.findLast(e => e.name === 'xel:client:drops')?.args[0] ?? [];
+  const slot = (p, name, side = 'player') => p.inventory?.[side]?.items.find(i => i.name === name)?.slot;
+  const all = name => (ann.data.items[name] ?? 0) + (bob.data.items[name] ?? 0);
+  await s.run(`giveitem ${ann.id} rope 3`, /\+3 rope/);
+  await s.run(`giveitem ${ann.id} scrap 1`, /\+1 scrap/);
+  ann.emit('xel:inv:open');
+  await until('the ropes', () => slot(ann, 'rope') && ann.inventory.drop === true);
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  await until('bob sees it', () => piles(bob).length === 1 && /Rope$/.test(piles(bob)[0].prompt));
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  await until('two on one pile', () => piles(bob).length === 1 && /×2/.test(piles(bob)[0].prompt));
+  // One kind of thing: straight into the pockets, and only once. Two connections: either may be first.
+  const id = piles(bob)[0].id;
+  bob.emit('xel:drop:take', id);
+  ann.emit('xel:drop:take', id);
+  await until('one of them has both', () => (bob.data.items.rope === 2 || ann.data.items.rope === 3) && !piles(ann).length && !piles(bob).length);
+  await sleep(500);
+  if (all('rope') !== 3) throw new Error('ropes: ' + all('rope'));
+  // Several: looked through.
+  ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
+  ann.emit('xel:inv:drop', slot(ann, 'scrap'), 1);
+  await until('two things', () => /2 things/.test(piles(bob)[0]?.prompt));
+  bob.emit('xel:drop:take', piles(bob)[0].id);
+  await until('the pile', () => slot(bob, 'scrap', 'other'));
+  bob.emit('xel:inv:move', 'other', slot(bob, 'scrap', 'other'), 'player', 0, 1);
+  bob.emit('xel:inv:move', 'other', slot(bob, 'rope', 'other'), 'player', 0, 1);
+  await until('nothing left', () => !bob.inventory.other && !piles(bob).length && bob.data.items.scrap === 1);
+  // Nothing that isn't there.
+  for (const bad of [[77, 1], [slot(ann, 'phone'), 5], [slot(ann, 'phone'), -1], ['x', 1], [null, null]]) ann.emit('xel:inv:drop', ...bad);
+  for (const bad of [999, -1, 'x', null, id]) bob.emit('xel:drop:take', bad);
+  await sleep(500);
+  if (piles(bob).length || all('rope') !== 3 || ann.data.items.phone !== 1) throw new Error('something moved');
+  ann.emit('xel:inv:close');
+  bob.emit('xel:inv:close');
+});
+
 await test('weapons: given by item, and worthless without it', async () => {
   await s.run(`giveitem ${ann.id} pistol 1`, /\+1 pistol/);
   ann.emit('xel:inv:open');
@@ -214,6 +253,18 @@ await test('leaving and coming back keeps everything', async () => {
   }
   const spawn = bob.events.slice(from).find(e => e.name === 'xel:client:spawn');
   if (Math.abs(spawn.args[0].position.x - 2.5) > 0.1) throw new Error('spawns at ' + JSON.stringify(spawn.args[0]));
+  bob.move([2, 0, 10]);
+});
+
+await test('their own screen is kept for them, cleaned', async () => {
+  bob.emit('xel:ui:save', { layout: 'belt', at: { pockets: [0.2, 0.5, 9], evil: [0, 0, 1] }, show: { money: 'never', status: 'x' }, status: { colours: { hunger: 'red' } }, big: 'x'.repeat(5000) });
+  await sleep(500);
+  await bob.leave();
+  bob = await s.join('bob', [2, 0, 10]);
+  await bob.hello();
+  const ui = bob.events.findLast(e => e.name === 'xel:client:init').args[0].ui;
+  if (JSON.stringify([ui?.layout, ui?.at, ui?.show, ui?.status, ui?.big]) !== JSON.stringify(['belt', { pockets: [0.2, 0.5, 1.5] }, { money: 'never' }, undefined, undefined])) throw new Error(JSON.stringify(ui));
+  await bob.select();
   bob.move([2, 0, 10]);
 });
 
@@ -440,6 +491,38 @@ end)
   } finally { await t.remove(); }
 });
 
+await test('what is dropped has an object on the ground: itself, a box for several, nothing once it is taken', async () => {
+  const g = new Server({ ours: ['xel_core', 'xel_ground'] });
+  const in_ = (...p) => join(g.dir, 'resources', ...p);
+  for (let n = 1; n <= 6; n++) symlinkSync(in_('xel_ground/slots', String(n)), in_('xel_ground_' + n), 'junction'); // as tools/install.mjs does
+  await g.start();
+  try {
+    await g.line(/XEL .* ready/);
+    const eve = await g.join('eve');
+    await eve.hello();
+    await eve.create('Eve', 'Stone');
+    // The last the server said of each of the six, and what is in the files of those that run.
+    const runs = n => /\bstarted|restarted/.test(g.lines.findLast(l => l.includes(`xel_ground_${n} `)) ?? '');
+    const lies = () => [1, 2, 3, 4, 5, 6].filter(runs).flatMap(n => {
+      try { return JSON.parse(readFileSync(in_('xel_ground/slots', String(n), 'maps/pile.map.json'), 'utf8')).objects; } catch { return []; } // half written
+    });
+    const models = readFileSync(in_('xel_ground/config.lua'), 'utf8');
+    const of = name => '0x' + models.match(new RegExp(`\\t${name} = '(\\w+)'`))[1];
+    const boxes = [...models.match(/Config.boxes = \{(.*)\}/)[1].matchAll(/'(\w+)'/g)].map(m => '0x' + m[1]);
+    const slot = name => eve.inventory?.player?.items.find(i => i.name === name)?.slot;
+    eve.emit('xel:inv:open');
+    await until('the pockets', () => slot('water') && slot('phone'));
+    eve.emit('xel:inv:drop', slot('water'), 1);
+    await until('the bottle', () => lies().length === 1 && lies()[0].model === of('water'));
+    eve.emit('xel:inv:drop', slot('phone'), 1);
+    await until('a box for the two', () => lies().length === 1 && boxes.includes(lies()[0].model));
+    eve.emit('xel:drop:take', eve.events.findLast(e => e.name === 'xel:client:drops').args[0][0].id);
+    await until('the pile', () => eve.inventory?.other?.items.length === 2);
+    for (const { slot: n, count } of eve.inventory.other.items) eve.emit('xel:inv:move', 'other', n, 'player', 0, count);
+    await until('nothing there', () => lies().length === 0);
+  } finally { await g.remove(); }
+});
+
 await test('a place\'s radius has to make sense', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_banking'] }).start();
   try {
@@ -453,6 +536,324 @@ await test('a place\'s radius has to make sense', async () => {
     const from = a.events.length;
     a.say(`/place set ${a.places[0].id} radius big`);
     await a.told(/radius isn't valid/, from);
+  } finally { await t.remove(); }
+});
+
+await test('/place alone: each job its checklist, what is missing everywhere, pairs, the icon and the marker', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_jobs', 'xel_garage', 'xel_society'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    const top = () => until('the places menu', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
+    const row = (ui, label) => ui.def.items.find(i => i.label === label);
+    a.say('/place');
+    let ui = await top();
+    const police = row(ui, 'Police');
+    if (!police || police.right !== '0/4' || police.icon !== 'alert' || !/Duty/.test(police.description)) throw new Error(JSON.stringify(ui.def.items));
+    if (!row(ui, 'Garages & vehicles') || !/^What/.test(ui.def.items[0].label)) throw new Error(ui.def.items.map(i => i.label).join());
+    if (row(ui, 'Unemployed')) throw new Error('a job without points');
+    // The checklist of the police: duty missing; put one here, the job is filled in, with its own icon and no marker.
+    await a.choose('^Police$');
+    ui = await until('the checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && a.ui);
+    const want = { Duty: 'MISSING', Armoury: 'MISSING', Office: 'MISSING', 'Service vehicles': 'MISSING', Garage: '0' };
+    for (const [label, right] of Object.entries(want)) if (row(ui, label)?.right !== right) throw new Error(`${label}: ${JSON.stringify(ui.def.items)}`);
+    if (!/on or off duty/.test(row(ui, 'Duty').description) || row(ui, 'Garage').icon) throw new Error(JSON.stringify(ui.def.items));
+    await a.choose('^Duty$'); await a.choose('^Put one here');
+    const form = await until('the form', () => a.ui.kind === 'dialog' && a.ui);
+    if (form.def.fields.some(f => f.name === 'job')) throw new Error('asked about the job');
+    for (const name of ['mapicon', 'colour', 'marker', 'markerColour', 'markerSize']) if (!form.def.fields.some(f => f.name === name)) throw new Error(`no ${name}`);
+    const kinds = form.def.fields.find(f => f.name === 'marker').options.map(o => o.label);
+    if (!/not seen/.test(kinds.find(k => /Pink/.test(k)))) throw new Error(kinds.join());
+    if (form.def.fields[0].name !== 'label' || form.def.fields[0].label !== 'Name on the map' || form.def.fields[0].default !== 'Duty') throw new Error(JSON.stringify(form.def.fields[0]));
+    await a.fill({ label: 'Front desk', name: '1', mapicon: 'blip_location_police_station', colour: 'red', marker: 'none' });
+    const duty = await until('the duty place', () => a.places?.find(p => p.type === 'duty'));
+    if (duty.label !== 'Front desk' || duty.job !== 'police' || duty.icon !== 'blip_location_police_station' || duty.colour !== 'red' || duty.marker !== false || duty.blip !== true) throw new Error(JSON.stringify(duty));
+    ui = await until('the list of that type', () => a.ui.kind === 'menu' && a.ui.def.title === 'Duty' && a.ui.def.items.length === 2 && a.ui);
+    // Its name on the map, from its own menu.
+    await a.choose('^Front desk$'); await a.choose('^Name on the map: Front desk$'); await a.fill({ label: 'Police HQ' });
+    await until('the new name on the map', () => a.places.find(p => p.id === duty.id)?.label === 'Police HQ');
+    await a.back(); await a.back('Duty');
+    ui = await until('duty placed', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && /^1 · \d+ m$/.test(row(a.ui, 'Duty')?.right ?? '') && a.ui);
+    if (row(ui, 'Duty').icon !== 'check') throw new Error('no check mark');
+    // Its own garage, then where its vehicles appear, with its name.
+    await a.choose('^Garage$'); await a.choose('^Put one here');
+    await a.fill({ name: 'pd', mapicon: 'none' });
+    await a.choose('^Here$');
+    await t.line(/place \d+: vehiclespawn "pd"/);
+    const garage = await until('the garage', () => a.places.find(p => p.type === 'garage'));
+    if (garage.job !== 'police' || garage.blip !== false) throw new Error(JSON.stringify(garage));
+    await a.back('Garage');
+    ui = await until('the spawn in the checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && /^1/.test(row(a.ui, 'Where vehicles appear')?.right ?? '') && a.ui);
+    await a.shut();
+    // What's missing, everywhere: picking one puts it here.
+    a.say('/place');
+    await top(); await a.choose('^What');
+    ui = await until('the missing list', () => a.ui.kind === 'menu' && /^What/.test(a.ui.def.title) && a.ui);
+    const labels = ui.def.items.map(i => i.label);
+    for (const label of ['Police: Armoury', 'Police: Office', 'Ambulance: Duty', 'Garages & vehicles: Impound']) if (!labels.includes(label)) throw new Error(labels.join());
+    if (labels.includes('Police: Duty')) throw new Error('duty is there');
+    await a.choose('^Police: Armoury$'); await a.fill({ name: 'a' });
+    await until('the armoury', () => a.places.some(p => p.type === 'armoury' && p.job === 'police'));
+    await a.choose('^Police: Office$'); await a.fill({ name: 'o' });
+    await until('the office', () => a.places.some(p => p.type === 'office' && p.job === 'police'));
+    // The service vehicles, then where they appear: led there.
+    await a.choose('^Police: Service vehicles$'); await a.fill({ name: 'f' });
+    await a.choose('^Here$');
+    await t.line(/place \d+: vehiclespawn "f"/);
+    await until('the fleet', () => a.places.some(p => p.type === 'fleet' && p.job === 'police'));
+    await a.back();
+    ui = await until('police complete', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && row(a.ui, 'Police')?.right === '5/5' && a.ui); // and where the vehicles of its garage and fleet appear
+    if (row(ui, 'Police').icon !== 'check') throw new Error('no check mark');
+    await a.shut();
+    // The settings stay commands: off the map, back on it with its own icon.
+    await t.run(`place set ${duty.id} blip none`, /./);
+    await until('off the map', () => a.places.find(p => p.id === duty.id)?.blip === false);
+    await t.run(`place set ${duty.id} blip`, /./);
+    await until('back on the map', () => a.places.find(p => p.id === duty.id)?.blip === true);
+    // The icon of one place, typed in: a name of the list, a code even unnamed, anything else refused.
+    const icon = async (text) => {
+      a.say('/place');
+      await top(); await a.choose('^All places'); await a.choose('^Police HQ$'); await a.choose('^Map icon'); await a.choose('^Type a name');
+      await a.fill({ icon: text });
+    };
+    await icon('blip_marker_star');
+    await until('the named icon', () => a.places.find(p => p.id === duty.id)?.icon === 'blip_marker_star');
+    await a.shut();
+    await icon('0x6bfa7a8b');
+    await until('the code', () => a.places.find(p => p.id === duty.id)?.icon === '0x6BFA7A8B');
+    await a.shut();
+    await icon('blip_no_such_thing');
+    await a.told(/isn't an icon.*blips/);
+    if (a.places.find(p => p.id === duty.id).icon !== '0x6BFA7A8B') throw new Error('changed after all');
+    await a.shut();
+    await t.run('place list duty', /duty 1 "Police HQ"/);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test('/place: someone standing there or nobody, their model or one at random, and where they stand', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_shops'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place add shop corner Corner');
+    const shop = await until('the shop', () => a.places?.find(p => p.type === 'shop'));
+    if (!/^[0-9a-f]{16}$/.test(shop.ped) || shop.pedAt) throw new Error('its type has someone: ' + JSON.stringify(shop));
+    const mine = () => a.places.find(p => p.id === shop.id);
+    const settings = async (values, check) => {
+      a.say('/place');
+      await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Change its settings');
+      const form = await a.fill(values);
+      if (check) check(form.def.fields);
+      await a.shut();
+    };
+    await settings({ people: 'none' }, (fields) => {
+      for (const name of ['people', 'pedModel']) if (!fields.some(f => f.name === name)) throw new Error(`no ${name}`);
+      if (fields.find(f => f.name === 'people').default !== '') throw new Error('not as usual at first');
+    });
+    await until('nobody', () => mine().ped === undefined);
+    await settings({ people: 'yes', pedModel: '' });
+    await until('someone at random', () => /^[0-9a-f]{16}$/.test(mine().ped ?? ''));
+    const random = mine().ped;
+    await t.run(`place set ${shop.id} ped random`, /ped = random/);
+    await sleep(400);
+    if (mine().ped !== random) throw new Error('another one at random each time');
+    await settings({ people: 'yes', pedModel: 's_m_x_aa_shopkeepercarsales_00' });
+    await until('that model', () => mine().ped === '6e1532fdbd31239d');
+    let from = a.events.length;
+    await settings({ people: 'yes', pedModel: 'nobody_at_all' });
+    await a.told(/No person of that name/, from);
+    if (mine().ped !== '6e1532fdbd31239d') throw new Error('changed after all');
+    // Where they stand: here, facing my way; too far from the point is refused; back on the point.
+    const stand = async (at, choice) => {
+      a.move(at); await sleep(500);
+      a.say('/place');
+      await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Where they stand'); await a.choose(choice);
+      await until('the menu of the place', () => a.ui.kind === 'menu' && a.ui.def.title === 'Corner');
+      await a.shut();
+    };
+    await stand([3, 1, 10], '^Here');
+    await until('their own spot', () => mine().pedAt && Math.abs(mine().pedAt.x - 3) < 0.5 && Math.abs(mine().pedAt.y - 1) < 0.5);
+    from = a.events.length;
+    await stand([100, 0, 10], '^Here');
+    await a.told(/isn't a valid place/, from);
+    if (Math.abs(mine().pedAt.x - 3) > 0.5) throw new Error('too far, yet moved');
+    await t.run(`place set ${shop.id} pedAt 5`, /valid/);
+    if (Math.abs(mine().pedAt.x - 3) > 0.5) throw new Error('typed in');
+    await stand([0, 0, 10], '^Back on the point');
+    await until('on the point', () => mine().pedAt === undefined);
+    // Nobody there yet: someone at random stands where I put them.
+    await t.run(`place set ${shop.id} ped none`, /ped = none/);
+    await until('nobody', () => mine().ped === undefined);
+    await stand([2, 0, 10], '^Here');
+    await until('someone, aside', () => /^[0-9a-f]{16}$/.test(mine().ped ?? '') && mine().pedAt);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test('/place: a place duplicated here, again and again with the menu open, with all its settings', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_shops'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    a.say('/place add shop corner Corner');
+    const shop = await until('the shop', () => a.places?.find(p => p.type === 'shop'));
+    await t.run(`place set ${shop.id} stock hardware`, /stock = hardware/);
+    await t.run(`place set ${shop.id} colour red`, /colour = red/);
+    await t.run(`place set ${shop.id} ped random`, /ped = random/);
+    a.move([2, 0, 10]); await sleep(500);
+    a.say('/place');
+    await a.choose('^All places'); await a.choose('^Corner$'); await a.choose('^Where they stand'); await a.choose('^Here');
+    await until('their own spot', () => a.places.find(p => p.id === shop.id).pedAt);
+    const original = a.places.find(p => p.id === shop.id);
+    for (const [i, x] of [[1, 50], [2, 120]]) {
+      a.move([x, 0, 10]); await sleep(500);
+      await a.choose('^Duplicate here');
+      const copy = await until(`copy ${i}`, () => a.places.length === i + 1 && a.places.find(p => p.id !== shop.id && Math.abs(p.x - x) < 0.5));
+      if (copy.label !== 'Corner' || copy.colour !== 'red' || !/^[0-9a-f]{16}$/.test(copy.ped ?? '') || Math.abs(copy.pedAt.x - (x + 2)) > 0.5) throw new Error(JSON.stringify(copy));
+      await until('the menu stays open', () => a.ui.kind === 'menu' && a.ui.def.title === 'Corner');
+    }
+    await a.shut();
+    await t.run('place list shop', /shop 2 "Corner"/);
+    // Saved: names as for one put down, the next free number; the settings of the type too.
+    const rows = await until('the copies on the disk', async () => {
+      const disk = await t.disk();
+      const list = disk.all("SELECT name, data FROM xel_places WHERE type = 'shop' ORDER BY id");
+      disk.close();
+      return list.length === 3 && list;
+    });
+    if (rows[1].name !== '1' || rows[2].name !== '2' || !rows.every(r => /"stock":"hardware"/.test(r.data) && /"ped":"random"/.test(r.data))) throw new Error(JSON.stringify(rows));
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test('a job without duty: always on duty, /duty says so, and /place asks no duty point for it', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_jobs'], files: { 'xel_core/config/jobs.luau': j => j.replace('label = "Taxi",', 'label = "Taxi",\n\t\tduty = false,') } }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    await t.run(`setjob ${a.id} taxi 0`, /./);
+    await until('a taxi driver on duty', () => a.data.job.name === 'taxi' && a.data.job.onDuty === true);
+    const from = a.events.length;
+    a.say('/duty');
+    await a.told(/has no duty/, from);
+    await sleep(300);
+    if (a.data.job.onDuty !== true) throw new Error('went off duty');
+    // The police still go on and off duty.
+    await t.run(`setjob ${a.id} police 0`, /./);
+    await until('police, off duty', () => a.data.job.name === 'police' && a.data.job.onDuty === false);
+    a.say('/duty');
+    await until('on duty', () => a.data.job.onDuty === true);
+    a.say('/place');
+    const ui = await until('the places menu', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
+    if (ui.def.items.some(i => i.label === 'Taxi')) throw new Error('a duty point asked for the taxi: ' + ui.def.items.map(i => i.label).join());
+    if (!ui.def.items.some(i => i.label === 'Police' && /Duty/.test(i.description ?? ''))) throw new Error(JSON.stringify(ui.def.items));
+    await a.choose('^What');
+    const missing = await until('the missing list', () => a.ui.kind === 'menu' && /^What/.test(a.ui.def.title) && a.ui);
+    const labels = missing.def.items.map(i => i.label);
+    if (labels.includes('Taxi: Duty') || !labels.includes('Police: Duty')) throw new Error(labels.join());
+    await a.shut();
+    // Back in the job: on duty again, whatever it was in the other.
+    await t.run(`setjob ${a.id} taxi 0`, /./);
+    await until('taxi again', () => a.data.job.name === 'taxi' && a.data.job.onDuty === true);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test('the job dealer becomes cardealer in the database; its checklist has the showroom, which picks its garage', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_garage', 'xel_shops', 'xel_society'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    let a = await t.join('a');
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    if (!t.base) {
+      // A database of before: schema 4, with the old name.
+      await t.stop();
+      const { DatabaseSync } = await import('node:sqlite');
+      const db = new DatabaseSync(t.dir + '/data/db/xel_core.db');
+      db.exec(`UPDATE xel_characters SET job = 'dealer', job_grade = 1;
+        DELETE FROM xel_societies WHERE name IN ('dealer', 'cardealer');
+        INSERT INTO xel_societies(name, balance) VALUES ('dealer', 700);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('office', 'cars', '', 5, 5, 10, 0, '{"job":"dealer"}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', 'docks', 'Docks delivery', 40, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('garage', 'south', '', 60, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', 'south', '', 65, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('garage', '1', '', 300, 5, 10, 0, '{"job":"police"}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('dealerdelivery', '1', '', 20, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('vehiclespawn', '1', '', 24, 5, 10, 0, '{}', 0);
+        INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 1', citizenid, '3d45e1e69ec09232', 'Tulip', '1', 'stored', 0 FROM xel_characters LIMIT 1;
+        INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 2', citizenid, '3d45e1e69ec09232', 'Tulip', 'south', 'stored', 0 FROM xel_characters LIMIT 1;
+        UPDATE xel_meta SET value = '4' WHERE key = 'schema';`);
+      db.close();
+      await t.start();
+      await t.line(/now at schema 5/);
+      await t.line(/now at schema 6/);
+      await t.line(/XEL .* ready/);
+      const disk = await t.disk();
+      // Delivery points are garages, none removed. One with an unrelated garage's name (names are counters) gets the
+      // next free one; its vehicles follow, and so does its spawn spot, nearer to it than to that garage.
+      const kept = disk.all("SELECT type, name, x FROM xel_places WHERE type IN ('garage', 'dealerdelivery', 'vehiclespawn') ORDER BY x");
+      const want = [['garage', '3', 20], ['vehiclespawn', '3', 24], ['garage', 'docks', 40], ['garage', 'south', 60], ['garage', '2', 65], ['garage', '1', 300]];
+      if (JSON.stringify(kept.map(r => [r.type, r.name, r.x])) !== JSON.stringify(want)) throw new Error(JSON.stringify(kept));
+      const cars = disk.all("SELECT plate, garage FROM xel_vehicles WHERE plate LIKE 'OLD %' ORDER BY plate").map(r => r.garage).join();
+      if (cars !== '3,2') throw new Error(cars);
+      const job = disk.get("SELECT job FROM xel_characters").job;
+      const money = disk.all("SELECT name, balance FROM xel_societies WHERE name IN ('dealer', 'cardealer')");
+      const office = disk.get("SELECT data FROM xel_places WHERE name = 'cars'").data;
+      disk.close();
+      if (job !== 'cardealer' || money.length !== 1 || money[0].name !== 'cardealer' || money[0].balance !== 700 || !/"cardealer"/.test(office)) throw new Error(JSON.stringify({ job, money, office }));
+      a = await t.join('a'); await a.hello(); await a.select(0);
+      if (a.data.job.name !== 'cardealer') throw new Error(JSON.stringify(a.data.job));
+    }
+    a.say('/place add garage harbour Harbour garage');
+    await t.line(/place \d+: garage "Harbour garage"/);
+    a.say('/place');
+    await until('the places menu', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && a.ui);
+    await a.choose('^Car dealer$');
+    let ui = await until('its checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Car dealer' && a.ui);
+    if (ui.def.items.find(i => i.label === 'Car dealer — showroom')?.right !== 'MISSING') throw new Error(JSON.stringify(ui.def.items));
+    if (ui.def.items.some(i => /delivery/i.test(i.label))) throw new Error('a delivery point: ' + JSON.stringify(ui.def.items));
+    await a.choose('^Car dealer — showroom$'); await a.choose('^Put one here');
+    const form = await until('the form', () => a.ui.kind === 'dialog' && a.ui);
+    if (form.def.fields.some(f => f.name === 'job')) throw new Error('asked about the job');
+    // Its garage: a choice of those there are.
+    const pick = form.def.fields.find(f => f.name === 'garage');
+    if (pick?.type !== 'select' || !pick.options.some(o => o.value === 'harbour' && o.label === 'Harbour garage (harbour)')) throw new Error(JSON.stringify(pick));
+    await a.fill({ name: 'north', garage: 'harbour' });
+    const shop = await until('the showroom', () => a.places.find(p => p.type === 'dealership'));
+    await t.run('place list dealership', /dealership north /);
+    // Nothing comes after it now: no point to put down next.
+    await sleep(500);
+    if (a.ui.kind === 'menu' && /delivery/i.test(a.ui.def.title)) throw new Error('asked for a delivery point');
+    if (shop.job || shop.seen) throw new Error('only for the job: ' + JSON.stringify(shop));
+    // Who sees its icon: with a job, that job only, unless everyone; or staff only.
+    const b = await t.join('b', [4, 0, 10]); await b.hello(); await b.create('Bob', 'Dale');
+    const seen = (p) => p.places?.find(x => x.id === shop.id);
+    await t.run(`place set ${shop.id} job cardealer`, /./);
+    await until('job only', () => seen(b)?.job === 'cardealer' && !seen(b).seen && seen(b).blip === true);
+    await t.run(`place set ${shop.id} seen everyone`, /./);
+    await until('everyone', () => seen(b)?.seen === 'everyone');
+    await t.run(`place set ${shop.id} seen staff`, /./);
+    await until('staff only', () => seen(b)?.blip === false && seen(a)?.blip === true && seen(a)?.seen === 'everyone');
+    await t.run(`place set ${shop.id} seen`, /./); await t.run(`place set ${shop.id} job`, /./);
+    await a.back();
+    ui = await until('the showroom there', () => a.ui.kind === 'menu' && a.ui.def.title === 'Car dealer' && /^1/.test(a.ui.def.items.find(i => i.label === 'Car dealer — showroom')?.right ?? '') && a.ui);
+    if (ui.def.items.some(i => /delivery/i.test(i.label))) throw new Error(JSON.stringify(ui.def.items));
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
 });
 

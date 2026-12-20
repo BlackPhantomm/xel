@@ -63,6 +63,33 @@ Config = {
 	rescue = { grade = 0, ms = 8000, items = { { name = "defib", keep = true }, { name = "medkit" } } },
 	treat = { grade = 0, ms = 4000, items = { { name = "bandage" }, { name = "medkit" } } },
 
+	-- /putin and /takeout. reach: metres from the vehicle, for both people. seconds: how
+	-- long the game may try to get them in or out.
+	seat = { grade = 0, ms = 2500, reach = 6, seconds = 12 },
+
+	-- Service vehicles: at a "fleet" place, people on duty take one of their job's. It is
+	-- nobody's: never in a garage, never sold, nothing to pay. `name`: one of
+	-- xel_core/config/vehicles.luau. `grade`: the lowest grade that may take it. `version`:
+	-- a preset of the model (a livery), as FasterMP's spawn_car takes it, if you know one.
+	-- It goes back at the place, when they go off duty or leave, and when nobody sat in it for
+	-- `alone` seconds. `most`: how many one person may have out at once.
+	fleet = {
+		most = 1,
+		alone = 600,
+		jobs = {
+			police = {
+				{ name = "policebuffalo", grade = 0 },
+				{ name = "policestanier", grade = 0 },
+				{ name = "policegranger", grade = 1 },
+				{ name = "policecoquette", grade = 3 },
+			},
+			ambulance = {
+				{ name = "ambulance", grade = 0 },
+				{ name = "ambulance2", grade = 1 },
+			},
+		},
+	},
+
 	dispatch = {
 		command = "call911", -- what one types to call for help
 		call = { "law", "medical" }, -- job types that get those calls
@@ -72,6 +99,10 @@ Config = {
 		ms = 12000, -- how long the notice stays; the line in the chat stays longer
 	},
 }
+
+-- Where /putin puts someone: the first free one of these. 0 is next to the driver, 1 and 2
+-- are in the back.
+Config.seatOrder = { 1, 2, 3, 0 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
@@ -85,6 +116,8 @@ Config.text = {
 		helpLicence = "Give someone a licence, or take it away (police)",
 		helpRescue = "Bring back someone who is down next to you (ambulance)",
 		helpTreat = "Treat someone's wounds (ambulance)",
+		helpPutIn = "Put someone into the vehicle next to you (police, ambulance)",
+		helpTakeOut = "Take someone out of a vehicle (police, ambulance)",
 		helpCall = "Call the police and the ambulance",
 
 		-- Why not
@@ -115,6 +148,7 @@ Config.text = {
 		youCuffed = "{name} put you in handcuffs.",
 		uncuffed = "{name} is free.",
 		youUncuffed = "{name} took your handcuffs off.",
+		youUntied = "{name} untied you.",
 		alreadyCuffed = "{name} is already in handcuffs.",
 		notCuffed = "{name} isn't in handcuffs.",
 		searching = "Searching {name}",
@@ -146,6 +180,18 @@ Config.text = {
 		carryEnough = "You carry enough of those.",
 		took = "You took: {count} x {item}",
 
+		-- Service vehicles
+		fleet = "Service vehicles",
+		fleetPrompt = "Take a service vehicle",
+		fleetHelp = "For people on duty. It goes back here, or when your shift ends.",
+		fleetNone = "There is no service vehicle here for you.",
+		fleetDuty = "Go on duty first.",
+		fleetMost = "Bring back the one you have first.",
+		fleetBack = "Put it back",
+		fleetGone = "Your service vehicle went back.",
+		fleetNoRoom = "No room for it here. Try again in a moment.",
+		fleetOut = "{label} is out. It starts for you and your colleagues on duty.",
+
 		-- Ambulance
 		rescuing = "Reviving {name}",
 		treating = "Treating {name}",
@@ -155,6 +201,29 @@ Config.text = {
 		beingHelped = "{name} is taking care of you.",
 		rescued = "{name} is back on their feet.",
 		treated = "{name} feels better.",
+
+		-- Into a vehicle, and out of it
+		noVehicle = "No vehicle here. Only one that somebody has sat in counts.",
+		vehicleFar = "{name} is too far from the vehicle.",
+		vehicleMoves = "Stop the vehicle first.",
+		inVehicle = "{name} is in a vehicle already.",
+		notInVehicle = "{name} isn't in a vehicle.",
+		cuffsFirst = "{name} isn't in handcuffs.",
+		puttingIn = "Putting {name} into the vehicle",
+		takingOut = "Taking {name} out of the vehicle",
+		putInAsk = "Get into the vehicle?",
+		takeOutAsk = "Get out of the vehicle?",
+		seatAskText = "{name} wants to help you.",
+		seatAsked = "{name} has been asked.",
+		seatRefused = "{name} doesn't want to.",
+		putIn = "{name} is in the vehicle.",
+		youPutIn = "{name} put you into the vehicle.",
+		takenOut = "{name} is out of the vehicle.",
+		youTakenOut = "{name} took you out of the vehicle.",
+		seatFull = "No free seat for {name}.",
+		seatMissing = "{name}'s version of FasterMP can't do that yet.",
+		seatFailed = "That didn't work. Stand closer to the vehicle and try again.",
+		gotAway = "{name} got out of the vehicle!",
 
 		-- Dispatch. {where} is one of the two lines that follow
 		down = "Someone is down, {where}.",
@@ -190,6 +259,8 @@ Config.text = {
 		helpLicence = "Donner un permis à quelqu'un, ou le retirer (police)",
 		helpRescue = "Relever quelqu'un à terre à côté de vous (ambulance)",
 		helpTreat = "Soigner les blessures de quelqu'un (ambulance)",
+		helpPutIn = "Mettre quelqu'un dans le véhicule à côté de vous (police, ambulance)",
+		helpTakeOut = "Sortir quelqu'un d'un véhicule (police, ambulance)",
 		helpCall = "Appeler la police et l'ambulance",
 
 		notYourJob = "Ce n'est pas votre métier.",
@@ -217,6 +288,7 @@ Config.text = {
 		youCuffed = "{name} vous a menotté.",
 		uncuffed = "{name} est libre.",
 		youUncuffed = "{name} vous a enlevé les menottes.",
+		youUntied = "{name} vous a détaché.",
 		alreadyCuffed = "{name} est déjà menotté.",
 		notCuffed = "{name} n'est pas menotté.",
 		searching = "Vous fouillez {name}",
@@ -247,6 +319,17 @@ Config.text = {
 		carryEnough = "Vous en portez assez.",
 		took = "Vous avez pris : {count} x {item}",
 
+		fleet = "Véhicules de service",
+		fleetPrompt = "Prendre un véhicule de service",
+		fleetHelp = "Pour les personnes en service. Il revient ici, ou à la fin de votre service.",
+		fleetNone = "Il n'y a pas de véhicule de service ici pour vous.",
+		fleetDuty = "Prenez d'abord votre service.",
+		fleetMost = "Ramenez d'abord celui que vous avez.",
+		fleetBack = "Le ramener",
+		fleetGone = "Votre véhicule de service est rentré.",
+		fleetNoRoom = "Pas de place pour lui ici. Réessayez dans un instant.",
+		fleetOut = "{label} est sorti. Il démarre pour vous et vos collègues en service.",
+
 		rescuing = "Vous réanimez {name}",
 		treating = "Vous soignez {name}",
 		nobodyDown = "Personne n'est à terre à côté de vous.",
@@ -255,6 +338,28 @@ Config.text = {
 		beingHelped = "{name} s'occupe de vous.",
 		rescued = "{name} est de nouveau debout.",
 		treated = "{name} va mieux.",
+
+		noVehicle = "Pas de véhicule ici. Seul compte un véhicule où quelqu'un s'est assis.",
+		vehicleFar = "{name} est trop loin du véhicule.",
+		vehicleMoves = "Arrêtez d'abord le véhicule.",
+		inVehicle = "{name} est déjà dans un véhicule.",
+		notInVehicle = "{name} n'est pas dans un véhicule.",
+		cuffsFirst = "{name} n'est pas menotté.",
+		puttingIn = "Vous mettez {name} dans le véhicule",
+		takingOut = "Vous sortez {name} du véhicule",
+		putInAsk = "Monter dans le véhicule ?",
+		takeOutAsk = "Sortir du véhicule ?",
+		seatAskText = "{name} veut vous aider.",
+		seatAsked = "On demande à {name}.",
+		seatRefused = "{name} ne veut pas.",
+		putIn = "{name} est dans le véhicule.",
+		youPutIn = "{name} vous a mis dans le véhicule.",
+		takenOut = "{name} est sorti du véhicule.",
+		youTakenOut = "{name} vous a sorti du véhicule.",
+		seatFull = "Pas de place libre pour {name}.",
+		seatMissing = "La version de FasterMP de {name} ne le permet pas encore.",
+		seatFailed = "Ça n'a pas marché. Rapprochez-vous du véhicule et réessayez.",
+		gotAway = "{name} est sorti du véhicule !",
 
 		down = "Quelqu'un est à terre, {where}.",
 		call = "Appel de {name} (#{id}), {where} : {text}",

@@ -61,6 +61,12 @@ function Sessions.staffChanged(user_id: number, group: string)
 			user.staff = group
 		end
 	end
+	-- Icons only staff see.
+	for source, s in Core.sessions do
+		if s.user and s.user.id == user_id and s.character and Core.places then
+			Core.places.sendTo(source)
+		end
+	end
 end
 
 -- The pieces of a character made with xel_character's creator, to show and make them whole; nil for
@@ -124,6 +130,11 @@ local function send_init(source: number, s)
 		pad = Config.pad,
 		theme = Config.theme,
 		hudMode = Config.hud,
+		inventoryLayout = Config.inventory.layout,
+		stillView = Config.inventory.stillView ~= false,
+		walk = Config.inventory.walk ~= false,
+		ui = s.ui,
+		customize = Core.ui.allowed(),
 		hudShift = Config.hudShift,
 		drive = Config.speedometer,
 		death = Config.death.enabled,
@@ -290,6 +301,10 @@ net.on("xel:hello:player", function(source, story)
 			return start_over(source, s, why)
 		end
 		s.user = user
+		Core.ui.load(s)
+		if not alive(source, s) then
+			return
+		end
 		local before = s.resume
 		if before then
 			s.resume = nil
@@ -573,7 +588,7 @@ function Sessions.release(source: number, s, reason: string)
 	emit("xel:playerUnloaded", source, Core.characters.mirror(c), reason)
 	c.source, c.usedAt = nil, now()
 	c.inventory.viewers, c.inventory.told = {}, nil
-	s.character, s.settled = nil, false
+	s.character, s.settled, s.piles = nil, false, nil
 	if s.frozen then
 		s.frozen = nil
 		net.emit(source, "xel:body:freeze", false)

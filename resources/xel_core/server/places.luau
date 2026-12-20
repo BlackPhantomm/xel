@@ -34,10 +34,43 @@ local function radius_of(p, t): number
 	return own and math.clamp(own, 0.5, 50) or t.radius
 end
 
--- Who stands there: the model as the game wants it, or nil for nobody.
+-- Who stands there: the model as the game wants it, or nil for nobody. "random": one of Config.people,
+-- the same one at that place for everyone, and after a restart.
 local function ped_of(p, t): string?
 	local name = p.data.ped or t.ped
+	if name == "random" then
+		local list = Config.people or {}
+		name = #list > 0 and list[math.abs(p.id) % #list + 1] or nil
+	end
 	return Config.peds[name] or (type(name) == "string" and name:match("^%x+$") and #name <= 16 and name:lower()) or nil
+end
+
+-- Where they stand when it isn't on the point itself: behind a counter, beside the pumps.
+local function stand_of(p)
+	local at = p.data.pedAt
+	if type(at) ~= "table" or type(at.x) ~= "number" or type(at.y) ~= "number" or type(at.z) ~= "number" then
+		return nil
+	end
+	return { x = at.x, y = at.y, z = at.z, heading = tonumber(at.heading) or 0 }
+end
+Places.standOf = stand_of
+
+local MARKER_KINDS = { cylinder = true, chevron = true, pink_cylinder = true }
+local MARKER_SIZES = { small = 0.6, normal = 1, large = 1.8 } -- times markers.scale of the config
+
+-- The mark on the ground of one place, when it has its own: false for none, else what differs from the config.
+local function marker_of(p)
+	local d = p.data
+	if d.marker == "none" or d.marker == false then
+		return false
+	end
+	local kind = MARKER_KINDS[d.marker] and d.marker or nil
+	local colour = type(d.markerColour) == "string" and d.markerColour:match("^[%w_]+$") and d.markerColour:lower() or nil
+	local size = MARKER_SIZES[d.markerSize]
+	if not kind and not colour and not size then
+		return nil
+	end
+	return { kind = kind, colour = colour, size = size }
 end
 
 -- The game's map icons (server/blips.luau): whether one stands on a pin, nil for a name it doesn't know.
@@ -50,7 +83,16 @@ function Places.onPin(icon: any): boolean?
 end
 
 -- What players' games need: nothing a script keeps in `data` but who may use it.
-local function for_clients()
+-- Who sees its icon on the map: "everyone", "job" (who may use it: the usual), or "staff".
+local function seen_by(p, staff: boolean): string?
+	local seen = p.data.seen
+	if seen == "everyone" or (seen == "staff" and staff) then
+		return "everyone"
+	end
+	return nil
+end
+
+local function for_clients(staff: boolean)
 	local list = {}
 	for _, p in all do
 		local t = Places.types[p.type]
@@ -67,7 +109,10 @@ local function for_clients()
 				radius = radius_of(p, t),
 				heading = p.heading,
 				ped = ped_of(p, t),
-				blip = t.blip,
+				pedAt = stand_of(p), -- nil: on the point, facing its way
+				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false and (p.data.seen ~= "staff" or staff), -- one place may be off the map
+				seen = seen_by(p, staff), -- "everyone": its icon, not its use, for people of other jobs too
+				marker = marker_of(p),
 				mapOnly = t.mapOnly or nil,
 				icon = icon,
 				pin = Places.onPin(icon), -- which colours it takes; the game can say it only by its name
@@ -80,8 +125,12 @@ local function for_clients()
 	return list
 end
 
+local function is_staff(s): boolean
+	return s ~= nil and s.user ~= nil and s.user.staff ~= Core.registry.lowest
+end
+
 function Places.sendTo(source: number)
-	net.emit(source, "xel:client:places", for_clients())
+	net.emit(source, "xel:client:places", for_clients(is_staff(Core.sessions[source])))
 end
 
 local planned = false
@@ -92,10 +141,10 @@ local function tell_all()
 	planned = true
 	set_timeout(100, function()
 		planned = false
-		local list = for_clients()
+		local lists = { [false] = for_clients(false), [true] = for_clients(true) }
 		for source, s in Core.sessions do
 			if s.character then
-				net.emit(source, "xel:client:places", list)
+				net.emit(source, "xel:client:places", lists[is_staff(s)])
 			end
 		end
 	end)
@@ -135,7 +184,23 @@ function Places.load(): boolean
 	return true
 end
 
-function Places.register(type_: any, def: any)
+-- true: every job needs one. "optional": every job may have some. A list: those jobs need one.
+local function jobs_of(jobs: any)
+	if jobs == true or jobs == "optional" then
+		return jobs
+	elseif type(jobs) == "table" then
+		local list = {}
+		for _, name in jobs do
+			if type(name) == "string" then
+				table.insert(list, name)
+			end
+		end
+		return list
+	end
+	return nil
+end
+
+function Places.register(type_: any, def: any, resource: string?)
 	if type(type_) ~= "string" or not type_:match("^[%w_-]+$") or type(def) ~= "table" then
 		return nil, "a place type needs a plain name and a description"
 	end
@@ -150,6 +215,15 @@ function Places.register(type_: any, def: any)
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
 		mapOnly = def.mapOnly == true and def.hidden ~= true, -- a mark on the whole map, and nothing else
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
+		description = type(def.description) == "string" and def.description or nil, -- what players do there, in /place
+		next = type(def.next) == "string" and def.next or nil, -- the type /place offers right after one, with its name
+		group = type(def.group) == "string" and def.group or nil, -- the activity /place shows it under
+		need = def.need == true, -- at least one is needed: /place says when there is none
+		jobs = jobs_of(def.jobs), -- tied to jobs: /place shows it in each of them
+		except = type(def.except) == "table" and def.except or nil, -- jobs it isn't for
+		public = def.public == true, -- a job's, but open to everyone: /place doesn't set its job
+		duty = def.duty == true, -- where a job goes on duty: /place doesn't ask one for a job without duty
+		resource = type(resource) == "string" and resource or "?", -- whose it is
 	}
 	tell_all()
 	return true
@@ -182,6 +256,22 @@ function Places.add(def: any)
 	return public(p)
 end
 
+-- Where someone standing at `from` stands once the point is at `to`: the same spot beside it, turned with it.
+-- Headings go counter-clockwise from north, as the game's do.
+function Places.carry(stand, from, to)
+	if type(stand) ~= "table" then
+		return nil
+	end
+	local turn = math.rad(((tonumber(to.heading) or 0) - (tonumber(from.heading) or 0)) % 360)
+	local dx, dy = stand.x - from.x, stand.y - from.y
+	return {
+		x = to.x + dx * math.cos(turn) - dy * math.sin(turn),
+		y = to.y + dx * math.sin(turn) + dy * math.cos(turn),
+		z = to.z + (stand.z - from.z),
+		heading = ((tonumber(stand.heading) or 0) + math.deg(turn)) % 360,
+	}
+end
+
 local function save(p)
 	Core.db.touch("place:" .. p.id, function()
 		return "UPDATE xel_places SET label = ?, x = ?, y = ?, z = ?, heading = ?, data = ? WHERE id = ?",
@@ -203,6 +293,8 @@ function Places.turn(id: any, heading: any)
 	if not heading or heading ~= heading or math.abs(heading) > 100000 then
 		return nil, "invalid_place"
 	end
+	-- Someone standing beside it turns with it.
+	p.data.pedAt = Places.carry(stand_of(p), p, { x = p.x, y = p.y, z = p.z, heading = heading % 360 })
 	p.heading = heading % 360
 	save(p)
 	return true
@@ -222,6 +314,8 @@ function Places.change(id: any, at: any, label: any)
 		if not to then
 			return nil, "invalid_place"
 		end
+		-- Someone standing beside it goes with it.
+		p.data.pedAt = Places.carry(stand_of(p), p, { x = to.x, y = to.y, z = to.z, heading = p.heading })
 		p.x, p.y, p.z = to.x, to.y, to.z
 	end
 	if label ~= nil then
@@ -247,9 +341,18 @@ function Places.setData(id: any, key: string, value: any)
 	end
 	if key == "ped" and value ~= nil then
 		value = tostring(value):lower()
-		if value ~= "none" and not Config.peds[value] and not (value:match("^%x+$") and #value <= 16) then
+		if value ~= "none" and value ~= "random" and not Config.peds[value] and not (value:match("^%x+$") and #value <= 16) then
 			return nil, "unknown_ped"
 		end
+	end
+	if key == "pedAt" and value ~= nil then
+		-- Near its point: someone across the street from where the key is pressed makes no sense.
+		local at = type(value) == "table" and Core.point(value)
+		local heading = type(value) == "table" and tonumber(value.heading) or 0
+		if not at or heading ~= heading or math.abs(heading) > 100000 or XEL.distance(at, p) > 30 then
+			return nil, "invalid_place"
+		end
+		value = { x = at.x, y = at.y, z = at.z, heading = heading % 360 }
 	end
 	p.data[key] = value
 	save(p)
@@ -294,6 +397,17 @@ function Places.nearest(type_: string, pos)
 		end
 	end
 	return best and public(best), least
+end
+
+-- Whether a spot is a place's own: something lying there would take its prompt away from everyone.
+function Places.at(pos): boolean
+	for _, p in all do
+		local t = Places.types[p.type]
+		if t and not t.hidden and not t.mapOnly and XEL.distance(p, pos) <= math.min(radius_of(p, t), 3) + 2 then
+			return true
+		end
+	end
+	return false
 end
 
 -- Whether a character may use it: places can be for one job or gang.

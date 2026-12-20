@@ -264,6 +264,11 @@ local function place_camera(sc)
 	return camera.set(at, look, fov)
 end
 
+-- Whether the scene of the characters has the camera.
+function Body.inScene(): boolean
+	return scene_on
+end
+
 -- The scene's camera made again: dropped and set, so the game renders it afresh.
 function Body.recamera()
 	if scene_on and scene_now and type(camera) == "table" and camera.held() then
@@ -735,6 +740,15 @@ function Body.block(why: string, controls, on_: boolean)
 	end
 end
 
+-- What hands do, and nothing else: they go on walking, running and jumping.
+function Body.hands(why: string, on_: boolean)
+	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
+end
+
+function Body.onFoot(): boolean
+	return not in_car() and not (type(noclip) == "table" and type(noclip.on) == "function" and noclip.on() == true)
+end
+
 -- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
 local function lie()
 	HoldKeys("down", true)
@@ -931,6 +945,21 @@ net.on("xel:body:heal", function()
 	if has_health then
 		health.set(100000) -- the platform stops at the character's own maximum
 	end
+end)
+
+-- Hunger or thirst at zero: `percent` of their most health, gone. At nothing left, they are down.
+net.on("xel:body:hurt", function(percent)
+	if not has_health or Body.down then
+		return
+	end
+	local ped = PlayerPedId()
+	local most = GetPedMaxHealth(ped)
+	local now = GetEntityHealth(ped)
+	if most <= 0 or now <= 0 then
+		return
+	end
+	local left = math.floor(now - most * math.clamp(tonumber(percent) or 10, 1, 100) / 100)
+	health.set(math.max(0, left))
 end)
 
 net.on("xel:body:kill", function()

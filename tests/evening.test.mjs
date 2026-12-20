@@ -4,7 +4,7 @@ import { Server, test, finish, until, sleep, root } from './harness.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_id', 'xel_radio', 'xel_report', 'xel_keys', 'xel_repair', 'xel_fuel', 'xel_fishing', 'xel_delivery', 'xel_ads', 'xel_dice', 'xel_loading', 'xel_template'];
+const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_id', 'xel_radio', 'xel_report', 'xel_keys', 'xel_repair', 'xel_fuel', 'xel_fishing', 'xel_delivery', 'xel_bills', 'xel_jail', 'xel_taxi', 'xel_rope', 'xel_ads', 'xel_dice', 'xel_template', 'xel_loading'];
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
@@ -62,7 +62,7 @@ await test('four people arrive', async () => {
 await test('the admin builds the map by walking it', async () => {
   for (const [where, line, settings] of [
     ['bank', 'bank central Central bank'], ['garage', 'garage central Central garage'], ['impound', 'impound city City impound'],
-    ['shop', 'shop corner Corner shop', ['stock general']], ['dealer', 'dealership north North cars'],
+    ['shop', 'shop corner Corner shop', ['stock general']], ['dealer', 'dealership north North cars', ['garage central']],
     ['office', 'office police Police office', ['job police']], ['duty', 'duty station Front desk', ['job police']],
     ['armoury', 'armoury station Armoury', ['job police']], ['stand', 'flyerstand first Flyers'],
     ['clothes', 'clothing main Wardrobe'],
@@ -136,7 +136,8 @@ await test('dealership to garage: buy, take out, drive, store', async () => {
   const bank = bob.data.money.bank;
   bob.emit('xel:ui:result', bob.ui.id, i + 1); bob.ui = {};
   await bob.choose('bank');
-  await bob.told(/is yours/);
+  // Its papers name the garage the dealership picked.
+  await bob.told(/is yours\. Its garage: Central garage \(central\)/);
   if (bob.data.money.bank !== bank - price) throw new Error('charged ' + (bank - bob.data.money.bank));
   // Handed over on the spot.
   const car = await until('the car', () => [...bob.objects.values()].find(o => o.owner === bob.id));
@@ -310,14 +311,14 @@ await test('/admin in parts: freeze, a message, the world, the staff log, other 
 
 await test('/place: a menu to put down, change, move and remove', async () => {
   ann.say('/place');
-  await ann.choose('^New place here'); await ann.choose('^Cash machine');
-  const form = await ann.fill({ name: 'corner', label: 'Corner machine', job: 'police', radius: '3' });
+  await ann.choose('^Banks'); await ann.choose('^Cash machine'); await ann.choose('^Put one here');
+  const form = await ann.fill({ name: 'corner', label: 'Corner machine', job: 'police' });
   if (!form.def.fields.some(f => f.name === 'job' && f.options.length > 3)) throw new Error('no jobs to choose');
   const place = await until('the machine', () => ann.places.find(p => p.label === 'Corner machine'));
-  if (place.radius !== 3 || place.job !== 'police') throw new Error(JSON.stringify(place));
+  if (place.job !== 'police') throw new Error(JSON.stringify(place));
   await ann.choose('^Corner machine'); await ann.choose('^Change its settings');
-  await ann.fill({ label: 'Pier machine', job: '', radius: '' });
-  await until('the change', () => ann.places.some(p => p.id === place.id && p.label === 'Pier machine' && !p.job && p.radius !== 3));
+  await ann.fill({ label: 'Pier machine', job: '', radius: '3' });
+  await until('the change', () => ann.places.some(p => p.id === place.id && p.label === 'Pier machine' && !p.job && p.radius === 3));
   ann.move([ann.at[0] + 5, ann.at[1], ann.at[2]]); await sleep(400);
   await ann.choose('^Move it here');
   await until('the move', () => ann.places.some(p => p.id === place.id && Math.abs(p.x - ann.at[0]) < 0.5));
@@ -515,7 +516,7 @@ await test('a boss sees the company money, and a call to 911 reaches its caller 
   await bob.next('xel:client:society', l => typeof l[0] !== 'number', 4000, mark);
 });
 
-await test('two characters never have the same name; weapons and needs are there again after coming back', async () => {
+await test('two characters never have the same name; needs are there again after coming back, and the hands are empty', async () => {
   const carl = await s.join('carl', at.bank);
   await carl.hello();
   carl.emit('xel:char:create', { firstname: 'bob', lastname: 'MOSS', dob: '1990-05-17', sex: 'm', nationality: 'American', model: 'casual' });
@@ -533,7 +534,12 @@ await test('two characters never have the same name; weapons and needs are there
   await until('the list', () => carl.characters && !carl.data);
   const mark = carl.events.length;
   await carl.select();
-  await carl.next('weapons:apply', () => true, 9000, mark);
+  await sleep(7000); // weapons were given back from 5 s after the spawn, one each 3 s
+  if (carl.events.slice(mark).some(x => x.event === 'weapons:apply')) throw new Error('a weapon put back in the hand');
+  carl.inventory = null; // the one seen before the logout
+  carl.emit('xel:inv:open');
+  const kept = await until('the pistol kept', () => carl.inventory?.player.items.find(i => i.name === 'pistol'));
+  if (kept.drawn) throw new Error('still marked as out');
   if (typeof carl.data.metadata.hunger !== 'number') throw new Error('no hunger kept');
   await carl.leave();
 });
@@ -557,6 +563,49 @@ await test('a car keeps its paint from one outing to the next', async () => {
   // The same car came out of the garage, and again from the impound.
   const seen = s.lines.filter(l => /LOOKS /.test(l)).map(l => l.match(/LOOKS (\d+) (\w+)/).slice(1)).slice(-2);
   if (seen.length !== 2 || seen[0][1] !== seen[1][1] || seen[0][0] === seen[1][0]) throw new Error(JSON.stringify(seen));
+});
+
+await test('the impound brings a paid car out at once, at the spot the player picks or the nearest free one', async () => {
+  // Two spots of the impound: its name, then its name and -2.
+  for (const [name, x] of [['city', 110], ['city-2', 120]]) {
+    ann.move([x, 0, 10]); await sleep(150);
+    const from = ann.events.length;
+    ann.say(`/place add vehiclespawn ${name}`);
+    await ann.told(/^place \d+:/, from);
+  }
+  const xOf = o => Array.isArray(o.pos) ? o.pos[0] : o.pos?.x;
+  const fetch = async () => {
+    await go(bob, 'impound');
+    await sleep(3500);
+    const before = [...bob.objects.values()].find(o => o.owner === bob.id);
+    await use(bob, 'impound');
+    await bob.choose(bob.car.replace(/[^\w ]/g, '.'));
+    await bob.choose('bank');
+    const ui = await until('where it comes out', () => bob.ui.kind === 'menu' && bob.ui.def.title === 'Where should it be brought?' && bob.ui);
+    return { before, ui };
+  };
+  // Ann stands on the second spot: it says so, and still comes first when picked.
+  let { before, ui } = await fetch();
+  const labels = ui.def.items.map(i => i.label);
+  if (labels.join('|') !== 'Spot 1|Spot 2|Leave it at: Central garage') throw new Error(JSON.stringify(labels));
+  if (ui.def.items[0].description || !/Somebody is there/.test(ui.def.items[1].description)) throw new Error(JSON.stringify(ui.def.items));
+  const told = bob.events.length;
+  await bob.choose('^Spot 2');
+  let car = await until('the car at the second spot', () => [...bob.objects.values()].find(o => o.owner === bob.id && o.id !== before?.id && Math.abs(xOf(o) - 120) < 3));
+  await bob.told(/is ready/, told);
+  // Closed: the nearest free one. Ann now stands on the first.
+  ann.move([110, 0, 10]);
+  ({ before, ui } = await fetch());
+  await close(bob);
+  car = await until('the car at the free spot', () => [...bob.objects.values()].find(o => o.owner === bob.id && o.id !== before?.id && Math.abs(xOf(o) - 120) < 3));
+  // Left in the garage: it doesn't come out.
+  ann.move(at.bank);
+  ({ before, ui } = await fetch());
+  const mark = bob.events.length;
+  await bob.choose('^Leave it at');
+  await bob.told(/is yours again\. It waits at: Central garage$/, mark);
+  await sleep(600);
+  if ([...bob.objects.values()].some(o => o.owner === bob.id && o.id !== before?.id)) throw new Error('it came out all the same');
 });
 
 await test('company: hiring, the account, and no acting above one\'s grade', async () => {

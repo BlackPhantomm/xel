@@ -60,6 +60,7 @@ function Registry.job(name: string, def)
 		society = def.society == true,
 		defaultDuty = def.defaultDuty == true,
 		offDutyPay = def.offDutyPay == true,
+		duty = def.duty ~= false, -- false: no duty at all, always at work while in the job
 		grades = list,
 	}
 	tell("jobs")
@@ -133,7 +134,7 @@ function Registry.jobOf(name: string, level: number, on_duty: boolean)
 	if not grade then
 		return nil
 	end
-	return { name = name, label = job.label, type = job.type, onDuty = on_duty, grade = table.clone(grade) }
+	return { name = name, label = job.label, type = job.type, onDuty = on_duty or job.duty == false, grade = table.clone(grade) }
 end
 
 function Registry.gangOf(name: string, level: number)
@@ -173,5 +174,6 @@ function Registry.load()
 		accounts = { "cash", "bank", "dirty" },
 		keys = Config.keys,
 		theme = Config.theme, -- for other resources' pages to look the same
+		markers = Config.markers, -- and their marks on the ground
 	}
 end

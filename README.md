@@ -63,7 +63,10 @@ in French. The inventory, the characters and the shop are the real interface wit
 
 ## Install
 
-You need a [FasterMP server](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) and
+To try it first, take the **ready-to-play server**: every resource and a city of 89 points already placed, unzipped
+on a FasterMP server and started, nothing to type. The [guide](docs/getting-started/ready-server.md) has the steps.
+
+To build your own city, you need a [FasterMP server](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) and
 [Node.js](https://nodejs.org) 22. Download this repository, then in its folder:
 
 ```text
@@ -113,7 +116,10 @@ coming from FiveM get wrong.
 | [`xel_garage`](docs/addons/xel_garage.md) | Garages and the impound |
 | [`xel_keys`](docs/addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
 | [`xel_repair`](docs/addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
+| [`xel_mechanic`](docs/addons/xel_mechanic.md) | Mechanics at work: repair, paint and fit parts, with a quote the client accepts |
 | [`xel_fuel`](docs/addons/xel_fuel.md) | Fuel for owned vehicles: a tank each, pumps, jerrycans |
+| [`xel_ground`](docs/xel_core/inventory.md#on-the-ground) | What is dropped, as real objects on the ground |
+| [`xel_vitals`](docs/xel_core/interface.md#health) | Health, for players who want a bar of it in their HUD |
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
@@ -127,20 +133,39 @@ coming from FiveM get wrong.
 | [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
+| [`xel_farm`](docs/addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
+| [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |
+| [`xel_jail`](docs/addons/xel_jail.md) | Sentences: the police send someone to jail for some minutes |
+| [`xel_jobcenter`](docs/addons/xel_jobcenter.md) | Take a public job, or apply to the companies people run |
 | [`xel_school`](docs/addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
+| [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
+| [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
 
-Version 0.4.1, for **build 193** of FasterMP (it runs on 192 too, without what is new in 193). It is young: expect changes before 1.0.
+Version 1.0.0, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
+the list beside the map and moving gestures need.
 
-- Tested on a real FasterMP server, with scripted players who join over the network, trade, work, get hurt, leave and send
-  rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it shut.
+**Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
+[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). Illegal
+activities (drugs, robberies, gangs) are the next big part.
+
+- Tested on the official FasterMP release p11.201, on a real server, with scripted players who join over the network,
+  trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it
+  shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
-  cars, the chat, police, and restarting the framework while playing. Controllers, and servers with many real
-  players, are still to be tried.
+  cars, the chat, police, and restarting the framework while playing. On the 1.0.0 build were checked in the game: the
+  loading screen, the character creator making the player piece by piece, buying and cashing chips at the casino's cage,
+  and a whole round of a job made with `/farm`.
+
+Known limits:
+
+- Controllers, and servers with many real players at once, are still to be tried.
+- The newest parts, such as gestures and getting up after a fall, may still need fixing.
+- There is no housing, phone, crafting or drug trade yet, and car dealers have no work but [bills](docs/addons/xel_bills.md).
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/hDVnQeczrK)

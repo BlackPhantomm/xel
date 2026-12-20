@@ -7,7 +7,8 @@ A driving school. A player passes the theory test once, then a driving test for 
 - A question of your own goes in `questions.luau`, with one of the signs of `ui/pictures.js` as its `picture`.
 - The driving test: a vehicle of the school, check points to follow, a speed limit. Driving too fast or a knock is a fault.
   Three faults, 15 seconds out of the vehicle or 10 minutes and it is over.
-- A failed test can be taken again a few minutes later. It is paid each time.
+- A failed test ends at once: the driver is put out of the vehicle, and it goes. They start again from the desk, a few
+  minutes later (`test.pause`), and pay again: each test is paid.
 
 Where the vehicle goes and how fast is what the server sees. Only knocks are told by the driver's game.
 
@@ -70,4 +71,6 @@ take the same ones with [`/licence`](xel_jobs.md#licence), and the [ID card](xel
 | `test.away` | number | `15` | Seconds out of the vehicle before the test is over |
 | `test.minutes` | number | `10` | For the whole way |
 | `test.pause` | number | `300` | Seconds before another try |
+| `test.leave` | number | `3` | Seconds after a failed test, to read why, before the driver is put out and the vehicle goes |
+| `test.out` | number | `10` | Seconds at most to get out: then the vehicle goes all the same |
 | `Config.licences` | list | car, motorbike, truck | The licences: `id`, `price`, `limit` (km/h), `model` (the vehicle), `icon` |

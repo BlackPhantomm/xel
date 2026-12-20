@@ -14,12 +14,22 @@ players join it over the network and send what their games would.
 | `tests/bug.test.mjs` | `xel_bug`: reports, the errors of scripts and games, and what reads the list | The same |
 | `tests/keys.test.mjs` | `xel_keys`: who can start a vehicle, lent keys, lockpicks. `tests/cars.mjs` has what it shares with other tests about vehicles | A server and the test player; `LUAU` for its client script |
 | `tests/repair.test.mjs` | `xel_repair`: kits, prices, who is paid, and every way a repair can fall through | A server and the test player |
+| `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
+| `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
+| `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
+| `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |
+| `tests/jobcenter.test.mjs` | `xel_jobcenter`: public jobs, applications, and a public job that gets an owner | The same |
+| `tests/taxi.test.mjs` | `xel_taxi`: calls, the meter, paying or not, fares of the game's own, and the ways round them | The same |
+| `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
+| `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
+| `tests/seats.test.mjs` | `/putin` and `/takeout` of `xel_jobs`: who may, from where, and games that don't do as asked | The same; `LUAU` for its last test |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
+| `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
@@ -58,6 +68,7 @@ Say where the server program and its resources are:
 | `SIXM_RESOURCES` | The folder `FasterMP/apps/sixm-server/resources` |
 | `TESTCLIENT` | Only if the test player is somewhere else than `tests/client/target/release/` |
 | `LUAU` | The `luau` program, for `client.test.mjs` |
+| `CHROME` | Chrome or Edge, for `page.test.mjs` |
 | `XEL_TEST_POSTGRES` | To run the server tests on PostgreSQL: the address of a superuser, without a database, such as `postgres://me:secret@127.0.0.1:5432`. Each test server gets a database of its own, taken away at the end. Needs a FasterMP with `[database] url` |
 | `PSQL` | Only with the above, if `psql` isn't on the path |
 | `LUAU_COMPILE` | The `luau-compile` program, for `check-docs.mjs` |
@@ -70,6 +81,7 @@ node tests/core.test.mjs
 node tests/core.test.mjs money
 node tests/attacks.test.mjs
 LUAU=path/to/luau node tests/client.test.mjs
+CHROME=path/to/chrome node tests/page.test.mjs
 node tests/emotes.test.mjs
 VERBOSE=1 node tests/evening.test.mjs
 ```

@@ -393,6 +393,8 @@ XEL.registerPlaceType("delivery", {
 	label = function() return say("depot") end,
 	prompt = function() return say("depotPrompt") end,
 	radius = 2,
+	group = "delivery",
+	need = true,
 }, function(player, place)
 	if not at_depot(player, place) then
 		return

@@ -57,6 +57,41 @@ local function seat(player): (number?, any)
 	return p.car.driver == true and p.car.object or nil, p.pos
 end
 
+-- Which windows a model never showed whole: model -> bits, as `parts` of the platform's car.health has them. The game
+-- has no word for a window that isn't there: a convertible says that it is broken, brand new. So a window counts as broken
+-- only once it was seen whole on a vehicle of that model, by anyone, and that is remembered.
+local WINDOWS, DOORS = 0xFF, 0xFF00
+local absent = {}
+do
+	local kept = store.get("absent")
+	for model, bits in type(kept) == "table" and kept or {} do
+		absent[model] = XEL.int(bits, 0, WINDOWS)
+	end
+end
+
+-- What is really broken of `parts`, for a vehicle of that model. Learns from it on the way.
+local function broken(object: any, parts: any): number?
+	local n = XEL.int(parts, 0, 0xFFFF)
+	local model = type(object) == "number" and object > 0 and type(car_model) == "function" and car_model(object)
+	if not n or not model then
+		return n
+	end
+	local before = absent[model]
+	local now_ = bit32.band(before or WINDOWS, n)
+	if now_ ~= before then
+		absent[model] = now_
+		store.set("absent", absent)
+	end
+	return bit32.bor(bit32.band(n, DOORS), bit32.band(n, WINDOWS, bit32.bnot(now_)))
+end
+
+net.on("xel_repair:glass", function(source, parts)
+	local p = record(source)
+	if p and type(p.car) == "table" and p.car.driver == true then
+		broken(p.car.object, parts)
+	end
+end)
+
 local WORDS = { ok = true, old = true, noCar = true, whole = true, moving = true, cant = true }
 local asked = {} -- id -> {source, resolve}
 local last_id = 0
@@ -70,7 +105,7 @@ local function their_game(player, action: string): string
 	return (XEL.await(function(resolve)
 		last_id += 1
 		local id = last_id
-		asked[id] = { source = source, resolve = resolve }
+		asked[id] = { source = source, action = action, resolve = resolve }
 		net.emit(source, "xel_repair:do", id, action)
 		set_timeout(6000, function()
 			if asked[id] then
@@ -81,11 +116,16 @@ local function their_game(player, action: string): string
 	end))
 end
 
-net.on("xel_repair:done", function(source, id, said)
+net.on("xel_repair:done", function(source, id, said, body, parts)
 	local a = type(id) == "number" and asked[id]
 	if a and a.source == source then
 		asked[id] = nil
-		a.resolve(type(said) == "string" and WORDS[said] and said or "cant")
+		said = type(said) == "string" and WORDS[said] and said or "cant"
+		local p = record(source)
+		if a.action == "look" and said == "ok" and type(body) == "number" and body >= 0.999 and p and type(p.car) == "table" and broken(p.car.object, parts) == 0 then
+			said = "whole"
+		end
+		a.resolve(said)
 	end
 end)
 
@@ -104,6 +144,10 @@ if type(provide) == "function" then
 			emit("xel_repair:answer", id, their_game(player, "repair"))
 		end)
 		return id
+	end)
+	-- What is really broken: windows that a model doesn't have are left out of `parts`.
+	provide("broken", function(object, parts)
+		return broken(object, parts)
 	end)
 end
 
@@ -405,6 +449,8 @@ XEL.registerPlaceType("repair_shop", {
 	prompt = function() return say("prompt") end,
 	icon = "blip_store_mod_vehicle",
 	radius = 8,
+	group = "repair",
+	need = true,
 	fields = { company = "the job whose mechanics work here (else all of them)" },
 }, function(player, place)
 	-- A mechanic at work there has a job sheet to open, if xel_mechanic runs.

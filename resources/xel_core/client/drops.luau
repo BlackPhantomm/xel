@@ -1,0 +1,31 @@
+-- What lies on the ground next to the player: the prompt of places. The object itself is the business of xel_ground. The
+-- server says what is there; it looks again at who takes what.
+
+local REACH = 1.8 -- metres
+
+local list = {}
+
+net.on("xel:client:drops", function(piles)
+	list = type(piles) == "table" and piles or {}
+end)
+
+local function take(id)
+	net.emit("xel:drop:take", id)
+end
+
+set_interval(250, function()
+	local self = #list > 0 and XEL.player and me()
+	local p = self and player(self.id)
+	local best, least = nil, REACH
+	for _, pile in p and p.pos and list or {} do
+		local d = XEL.distance(pile, p.pos)
+		if d <= least then
+			best, least = pile, d
+		end
+	end
+	Places.spot("ground", best and { id = best.id, x = best.x, y = best.y, z = best.z, radius = REACH, prompt = best.prompt } or nil, take)
+end)
+
+XEL.on("playerUnloaded", function()
+	list = {}
+end)

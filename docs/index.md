@@ -10,6 +10,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 
 | You want to | Read |
 |---|---|
+| Try it in five minutes | [Ready-to-play server](getting-started/ready-server.md) |
 | Open a server | [Installation](getting-started/installation.md), then [Places](xel_core/places.md) |
 | Change a setting | [Main settings](xel_core/configuration/main.md) |
 | Run a server day to day | [Commands](xel_core/commands.md), [Backups and updates](getting-started/updating.md) |
@@ -26,6 +27,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_garage`](addons/xel_garage.md) | Garages and the impound |
 | [`xel_keys`](addons/xel_keys.md) | Keys for owned vehicles: lend one, take one back, or force the ignition |
 | [`xel_repair`](addons/xel_repair.md) | Repair kits, and a workshop where mechanics work |
+| [`xel_mechanic`](addons/xel_mechanic.md) | Mechanics at work: repair, paint and fit parts, with a quote the client accepts |
 | [`xel_fuel`](addons/xel_fuel.md) | Fuel for owned vehicles: a tank each, pumps, jerrycans |
 | [`xel_shops`](addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
@@ -40,18 +42,27 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_bug`](addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
+| [`xel_farm`](addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
+| [`xel_bills`](addons/xel_bills.md) | Bills from a company to a person, paid now or later |
+| [`xel_jail`](addons/xel_jail.md) | Sentences: the police send someone to jail for some minutes |
+| [`xel_jobcenter`](addons/xel_jobcenter.md) | Take a public job, or apply to the companies people run |
 | [`xel_school`](addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
+| [`xel_taxi`](addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
+| [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
+| [`xel_casino`](addons/xel_casino.md) | A casino: chips, roulette, blackjack, slot machines and a wheel of fortune, on screens of their own |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.
 
 ## Status
 
-Version 0.4.1, for build 193 of FasterMP. It runs on 192 too, without what is new in 193. It is tested on a real FasterMP server with scripted players, who join over
-the network, trade, work, get hurt and leave in the middle of it, and played in the game since 15 December 2026.
-It is young: the newest parts, such as gestures and getting up after a fall, may still need fixing.
+Version 1.0.0, for build 196 of FasterMP (release p11.201) or newer. It is tested on the official p11.201 release with
+scripted players, who join over the network, trade, work, get hurt and leave in the middle of it, and played in the game
+since 15 December 2026. It is new: the newest parts, such as gestures and getting up after a fall, may still need fixing,
+and controllers and servers with many real players are still to be tried. It is still experimental: tell us what to fix on
+[Discord](https://discord.gg/hDVnQeczrK). Illegal activities are the next big part.
 
 What the platform itself can't do yet is in [Limits](limits.md).
 

@@ -22,7 +22,7 @@ Config = {
 	minutes = 45, -- for a whole round. The deposit of what is left is lost after that
 	-- Anyone may do this work. For someone on duty in this job, the company gets this much more, in percent of
 	-- what they are paid: nothing is taken from them. nil: no company.
-	company = nil, -- such as { job = "courier", percent = 10 }, for a job of yours with `society = true`
+	company = { job = "courier", percent = 10 },
 	perHour = 6, -- rounds one character gets in an hour. 0: no limit
 }
 

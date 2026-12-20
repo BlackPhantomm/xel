@@ -6,7 +6,70 @@ map, and see what the key does when they are close.
 
 Owners: start here. Script authors: the functions are [further down](#for-scripts).
 
-## Putting one down
+## The menu
+
+Type `/place` alone in the game. It lists what your server has, the way players know it:
+
+- **What's missing**, at the top: every point still missing, everywhere. Pick one to put it where you stand.
+- **Each job** of [`config/jobs.luau`](./configuration/jobs.md) that needs points, such as `Police  2/3`: points
+  there, points needed. A check mark when nothing is missing, a warning sign and the names of what is missing otherwise.
+- **Each service**: banks, garages and vehicles, fuel, shops, clothes, hospital, prison, driving school, fishing,
+  deliveries, casino, job centre, farm jobs.
+
+Inside, one line per kind of point, with what players do there. Each says how many there are and how far the
+nearest is, or **MISSING**. Some are needed: at least one. Others are as many as you like (ATMs, fuel stations,
+fishing spots, slot machines): they show their count, never a warning.
+
+In a job, the lines are what that job needs, already tied to it: **Duty** (on and off duty), **Armoury** (its
+equipment, if [`xel_jobs`](../addons/xel_jobs.md) has a list for it), **Company office**, **Service vehicles** (if
+`xel_jobs` has a fleet for it) and where those appear. The car dealer's has its **showroom** (`dealership`, where players
+buy vehicles; what they buy is stored in a garage, the one its `garage` setting picks or the nearest). Its own **Garage**, for the vehicles people own, is there too, as
+many as you like.
+
+Pick a line:
+
+- **Put one here** puts one where you stand, facing where you face. In a job, it is that job's: no question about it.
+  The first field is **Name on the map**: what players read on the map and next to the key, such as `Job Center`. It
+  starts as the type's own; 32 characters at most. The form is filled in already: that name, the short name, the settings the type has (`stock` for a shop, the next `step`
+  of a driving test), the map icon and the ground marker.
+- Below are those already there, nearest first: go there, **Duplicate here**, **Name on the map**, change settings, where
+  its person stands, map icon, ground marker, move, remove.
+
+**Duplicate here** puts a copy where you stand, facing where you face: the same type, name on the map and settings (its
+job, icon, marker, who stands there, stock...). Its short name is the next free number, as for **Put one here**; a
+driving test point gets the next `step`; someone standing beside the point stands beside the copy the same way. The menu
+stays open: walk to the next pump or ATM and choose it again. A type that leads to another (a garage, then where its
+vehicles appear) asks for that one after each copy.
+
+Some points come in pairs, and the menu leads you through: after a garage or an impound, where its vehicles appear; after a jail, its exit; after a driving school, where the test vehicles
+wait, then each point of the way, one after another until you choose **Later**. Walk there, face the way, choose
+**Here**.
+
+**Map icon**: as its type, none (the place isn't on the map), or one you type: a name such as `blip_marker_star`, or a
+code such as `0x6BFA7A8B`. Find them on the [blips page](blips.md): click one to copy its name. Anything else is refused,
+and the place keeps its icon. Then its [colour](blips.md#colours). In the form of **Put one here**, the same field:
+empty for its type's, `none`, a name or a code.
+
+**Who sees its map icon**: as usual (everyone, or its job only when it has a `job`), everyone, this job only, or nobody
+but staff. Using the place still follows its `job`: a company's showroom can show to everyone, an armoury stays the
+police's.
+
+**Someone standing there**: as usual (shops, clothes shops and dealerships have someone, other places nobody), nobody, or
+someone. **Their model**: a name of [`config/peds.luau`](./configuration/peds.md) or a hash; empty, one chosen at random
+among [`people`](configuration/main.md#people) of the config, always the same at that place. Both are in the form of
+**Put one here** and of **Change its settings**. **Where they stand**, a line of each place's menu: on the point, facing
+its way, or **Here, facing my way**: where you stand now, up to 30 metres from the point, such as behind a counter. A place
+with nobody gets someone at random then. They move and turn with the place.
+
+**Ground marker**: as usual, none, a column, an arrow or a pink column; its colour; small, normal or large.
+[`markers`](configuration/main.md#markers) in the config gives the usual ones. Pink columns and colours other than
+red, blue, green, yellow and white haven't been seen in the game yet: the menu says so.
+
+All of it is kept in the place's settings: it stays after a restart, and goes with the place.
+
+**All places, nearest first**, at the bottom, lists every place.
+
+## Putting one down with commands
 
 1. Stand where you want it.
 2. Type `/place add <type> <name> [label]`. The type is one of the table below. The name is yours, in one
@@ -27,9 +90,9 @@ It works at once, for everyone, and stays after a restart.
 | `/place goto <number>` | Takes you there |
 | `/place set <number> <setting>` | Without a value: removes the setting |
 | `/place remove <number>` | Removes the place |
-| `/place` | The types that exist on this server |
+| `/place` | [The menu](#the-menu); from the console, the types that exist on this server |
 
-To move or rename a place, remove it and put it down again. Two places of the same type can't have the same
+To move or rename a place, use [the menu](#the-menu). Two places of the same type can't have the same
 name.
 
 ## Types
@@ -40,22 +103,31 @@ name.
 | [`atm`](../addons/xel_banking.md#places) | `xel_banking` | Deposit and withdraw, up to a limit |
 | [`garage`](../addons/xel_garage.md#places) | `xel_garage` | Store their vehicle, take one out |
 | [`impound`](../addons/xel_garage.md#places) | `xel_garage` | Pay to get a vehicle back |
-| [`dealerdelivery`](../addons/xel_garage.md#places) | `xel_garage` | Collect a new vehicle |
 | [`vehiclespawn`](../addons/xel_garage.md#places) | `xel_garage` | Nothing: it says where vehicles appear |
 | [`driving_school`](../addons/xel_school.md#opening-a-school) | `xel_school` | Pass the theory test, then a driving test |
 | [`driving_check`](../addons/xel_school.md#opening-a-school) | `xel_school` | No key: a point on the way of the driving test |
 | [`driving_start`](../addons/xel_school.md#opening-a-school) | `xel_school` | No key: where the test vehicles wait |
 | [`fuel`](../addons/xel_fuel.md#pumps) | `xel_fuel` | Fill their tank, buy a jerrycan |
-| [`repair_shop`](../addons/xel_repair.md#the-workshop) | `xel_repair` | Have their vehicle repaired, by a mechanic if there is one. |
+| [`repair_shop`](../addons/xel_repair.md#the-workshop) | `xel_repair` | Have their vehicle repaired, by a mechanic if there is one. Mechanics open their [job sheet](../addons/xel_mechanic.md) there |
 | [`shop`](../addons/xel_shops.md#places) | `xel_shops` | Buy items |
 | [`clothing`](../addons/xel_clothing.md) | `xel_clothing` | Try clothes on and buy them |
-| [`dealership`](../addons/xel_shops.md#places) | `xel_shops` | Buy vehicles |
+| [`dealership`](../addons/xel_shops.md#places) | `xel_shops` | Buy vehicles. In `/place`, under the car dealer too |
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |
 | [`armoury`](../addons/xel_jobs.md#places) | `xel_jobs` | Take equipment for their job |
+| [`fleet`](../addons/xel_jobs.md#service-vehicles) | `xel_jobs` | Take a service vehicle of their job, or put it back |
+| [`jail`](../addons/xel_jail.md#places) | `xel_jail` | Serve a sentence |
+| [`jail_exit`](../addons/xel_jail.md#places) | `xel_jail` | Nothing: it says where they come out |
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
+| [`casino_cage`](../addons/xel_casino.md#the-games) | `xel_casino` | Buy chips, cash them in |
+| [`casino_roulette`](../addons/xel_casino.md#roulette) | `xel_casino` | Play roulette with everyone at the table |
+| [`casino_blackjack`](../addons/xel_casino.md#blackjack) | `xel_casino` | Play blackjack, five seats |
+| [`casino_slots`](../addons/xel_casino.md#slot-machines) | `xel_casino` | Play a slot machine |
+| [`casino_wheel`](../addons/xel_casino.md#the-wheel-of-fortune) | `xel_casino` | Spin the wheel of fortune, once a day |
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
+| [`farm`](../addons/xel_farm.md#places) | `xel_farm` | Begin a job made with `/farm`. `/farm` puts these down itself |
+| [`jobcenter`](../addons/xel_jobcenter.md#places) | `xel_jobcenter` | Take a public job, or apply to a company |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 
 A type exists once its resource has started. Without that resource, its places stay saved but players don't see them.
@@ -73,7 +145,15 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
-| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, or `none`. Shops and dealerships have someone unless you write `none`. They look the way you looked when you put the place down. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `pedAt` | Where they stand, when not on the point: `{x, y, z, heading}`, 30 metres from the point at most. Set with **Where they stand** in [the menu](#the-menu) | |
+| `icon` | Its icon on the map, instead of its type's: a [name](blips.md) | `/place set 4 icon blip_store_gun` |
+| `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
+| `blip` | `none`: not on the map | `/place set 4 blip none` |
+| `seen` | Who sees its icon: `everyone`, `job` (its job only: the usual when it has a `job`) or `staff`. Who may use it doesn't change | `/place set 4 seen everyone` |
+| `marker` | Its mark on the ground: `none`, `cylinder`, `chevron` or `pink_cylinder` | `/place set 4 marker none` |
+| `markerColour` | The colour of that mark: `red`, `blue`, `green`, `yellow`, `white`, or another colour name of the game | `/place set 4 markerColour red` |
+| `markerSize` | `small`, `normal` or `large`, times [`markers.scale`](configuration/main.md#markers) | `/place set 4 markerSize small` |
 
 The settings that belong to one type (`stock`, `category`, `grade`, ...) are on the page of its resource.
 
@@ -134,7 +214,15 @@ name nobody else uses.
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
 | `mapOnly` | boolean | `true`: only a mark on the whole map, seen wherever the player is. No key, nothing on the ground, no one standing there. The staff's [blips](blips.md#blips-made-in-game) are such places |
-| `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down |
+| `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down. Ending with a list, as in `"what it sells: general, hardware"`, makes it a choice in the menu. Ending with a type in brackets, as in `"where they go: <garage>"`, makes it a choice of the places of that type, by name |
+| `description` | string | What players do there, in one line, for the menu of `/place` |
+| `next` | string | A type the menu offers right after one of these, with the same name. `xel_garage`'s garages have `"vehiclespawn"`. In the menu it is needed once there is one of these |
+| `group` | string | The service the menu shows it under: `banks`, `garages`, `fuel`, `repair`, `shops`, `clothes`, `hospital`, `prison`, `school`, `fishing`, `delivery`, `casino`, `jobcenter`, `farm`, or a name of your own. Without it and without `jobs`: under Other |
+| `need` | boolean | `true`: a server needs at least one, and the menu says when there is none. Else: as many as they like |
+| `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |
+| `except` | table | Job names that never need one, with `jobs = true` |
+| `public` | boolean | With `jobs`: the job's own, yet open to everyone, so the menu doesn't set its `job`. `xel_shops`'s dealerships have it |
+| `duty` | boolean | With `jobs`: where a job goes on duty. A job with [`duty = false`](configuration/jobs.md#settings) doesn't need one. `xel_jobs`'s duty points have it |
 
 `place.data` holds what `/place set` gave: a number, a text, `true` or `false`. Admins type what they like,
 so read it with `tonumber` or `tostring`.
