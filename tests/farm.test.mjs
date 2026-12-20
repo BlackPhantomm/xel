@@ -428,6 +428,56 @@ await test('a crew, as the one called sees it: told what to do, the line in a me
   await s.run(`farm off ${id}`, /is off/);
 });
 
+await test('the work vehicle: a spot with someone or a vehicle on it is skipped; all taken, nothing starts and nothing is lost', async () => {
+  const id = await make({ label: 'Van', car: '3d45e1e69ec09232', deposit: 50, steps: [{ kind: 'do', seconds: 1, pay: 10, spots: [[5, 0, 10]] }],
+    garage: [[20, 0, 10, 90], [40, 0, 10, 90]] });
+  const cat = await play('cat');
+  const near = (o, at) => Math.hypot(o.pos[0] - at[0], o.pos[1] - at[1]) < 1;
+  // Someone on the first spot: the second.
+  cat.move([20, 0, 10]); await sleep(300);
+  const had = cash(bob);
+  await begin(bob, 'Van');
+  const car = await until('the vehicle', () => carOf(bob));
+  if (!near(car, [40, 0, 10])) throw new Error('at ' + car.pos);
+  await until('the deposit', () => cash(bob) === had - 50);
+  // Bob's van on the second, Cat on the first: none for Ann, who keeps her money and can try again.
+  const hers = cash(ann);
+  ann.move(START); await sleep(200);
+  let from = ann.events.length;
+  await use(ann, 'Van'); await ann.choose('^Start$');
+  await ann.told(/The work vehicle has nowhere to come out.*Nothing was taken from you/, from);
+  await sleep(500);
+  same([cash(ann), state(ann), carOf(ann) ?? null], [hers, null, null], 'money, round and vehicle');
+  // Cat goes: the first spot for her.
+  cat.move([0, 60, 10]); await sleep(300);
+  await begin(ann, 'Van');
+  const van = await until('her vehicle', () => carOf(ann));
+  if (!near(van, [20, 0, 10])) throw new Error('at ' + van.pos);
+  await quit(ann); await quit(bob);
+  await until('both deposits back', () => cash(ann) === hers && cash(bob) === had);
+  // A crew waits through it, and goes once a spot is free.
+  await s.run(`farm off ${id}`, /is off/);
+  await make({ label: 'Van crew', car: '3d45e1e69ec09232', crew: 2, steps: [{ kind: 'do', seconds: 1, spots: [[5, 0, 10]] }], garage: [[20, 0, 10, 90]] });
+  await sleep(1500); // the vans before are gone
+  cat.move([20, 0, 10]); await sleep(300);
+  await use(ann, 'Van crew'); await ann.choose('^Start with others');
+  await use(bob, 'Van crew'); await bob.choose('^Join Ann Dale');
+  await until('the crew', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Bob Dale'));
+  from = bob.events.length;
+  await ann.choose("^Let's go");
+  await bob.told(/The work vehicle has nowhere to come out/, from);
+  const again = await until('the crew again', () => ann.ui.kind === 'menu' && ann.ui.def.items[0]?.label === "Let's go" && ann.ui);
+  same(again.def.items[0].right, '2 of 2', 'still together');
+  cat.move([0, 60, 10]); await sleep(300);
+  await ann.choose("^Let's go");
+  await until('the round for both', () => state(ann)?.spots && state(bob)?.spots);
+  const crewVan = await until('the vehicle', () => carOf(ann));
+  if (!near(crewVan, [20, 0, 10])) throw new Error('at ' + crewVan.pos);
+  await quit(ann);
+  await until('no round', () => !state(bob));
+  await cat.leave();
+});
+
 await test('levels: points, more pay, steps that open', async () => {
   await make({ label: 'Rise', levelXp: 2, levelMax: 3, levelPay: 50, loops: 0, steps: [
     { kind: 'do', seconds: 1, pay: 10, spots: [[5, 0, 10]], xp: 1 },

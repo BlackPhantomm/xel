@@ -19,6 +19,9 @@
   in the place's menu, with who is in and the time left, also in a menu that was open already, which before never showed
   it. The one who started sees how many joined and the time left; `/work` tells the others what they wait for. Someone who
   comes in a vehicle is told to get out, not that they can't.
+- `xel_farm`: the work vehicle comes out only at a free spot of its job, never where someone stands or a vehicle is
+  (`spotRoom`); before, it came out on top of them and could be lost. When every spot is taken, nothing starts and nothing
+  is taken: they are told, and try again. A crew stays together for it.
 
 ## 1.0.0 - 2026-12-20
 

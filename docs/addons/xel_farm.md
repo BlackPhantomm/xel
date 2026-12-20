@@ -87,7 +87,9 @@ line of a draw with a level is only drawn for someone at that level.
 ## The vehicle, the clothes, who may
 
 **Work vehicle**: the one you sit in, or one found by its name. It appears beside the starter, or at one of its own points
-(**Where it appears**, which also keeps the way it faces). A **deposit** is taken from cash, else from the bank, and comes
+(**Where it appears**, which also keeps the way it faces): a free one, never one where someone stands or a vehicle is
+(`spotRoom`). When all of them are taken, nothing starts and nothing is taken: they are told, clear one and try again; a
+crew stays together for it. A **deposit** is taken from cash, else from the bank, and comes
 back when the round ends, however it ends: by the end, `/work`, leaving the server, another character, a crash, a restart.
 A wreck keeps it. The vehicle goes a few seconds after. It shows on the map of its crew only, with its name, as long as
 it is there. In a job **Only for this job**, whoever leaves that job or goes off duty is out of the round; when it is the
@@ -175,6 +177,7 @@ resource's own database (`data/db/xel_farm.db`, the table `farm_jobs`: one row a
 | `crewWait` | number | `180` | Seconds a crew waits for its people. Each one who joins gives it as long again |
 | `crewCall` | number | `30` | Metres: who is this close to someone who starts a crew, and may join it, is told how |
 | `carStays` | number | `6` | Seconds the vehicle stays after the round |
+| `spotRoom` | number | `3.5` | Metres: someone, or a vehicle, this close to a spot of the work vehicle makes that spot taken |
 | `Config.mapTypes` | list | banks, shops... | The types of place a step may use with **Also the places of the map** |
 | `Config.items` | table | | The items of the templates, with their weight |
 | `Config.text` | table | | In `words.luau`: every text, by language |

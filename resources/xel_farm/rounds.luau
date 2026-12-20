@@ -961,11 +961,50 @@ local function take_deposit(player, book, job): (boolean, string?)
 	return false, why
 end
 
--- Waits. The vehicle, against its deposit. A word when there is none, and its values.
+-- Somebody stands there or sits in something there, or a vehicle is there: the game would make ours inside it, and
+-- the two would push each other away or apart. As xel_garage looks at its spots, with the vehicles too.
+function Rounds.spotTaken(at): boolean
+	for _, p in players() do
+		if p.pos and XEL.distance(p.pos, at) < Config.spotRoom then
+			return true
+		end
+	end
+	if type(objects) == "function" then
+		local ok, list = pcall(objects)
+		for _, o in ok and type(list) == "table" and list or {} do
+			if o.kind == "vehicle" and type(o.pos) == "table" and (o.zone or 0) == 0 and XEL.distance(o.pos, at) < Config.spotRoom then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The job's spots for its vehicle that are free now, in a random order. Nil: it has none, the vehicle comes beside them.
+local function free_spots(job)
+	if #job.garage == 0 then
+		return nil
+	end
+	local free = {}
+	for _, i in shuffled(#job.garage) do
+		if not Rounds.spotTaken(point(job.garage[i])) then
+			table.insert(free, job.garage[i])
+		end
+	end
+	return free
+end
+
+-- Waits. The vehicle, against its deposit. A word when there is none, and its values: then nothing was taken, and they
+-- may try again.
 local function bring_car(round, leader): (string?, any)
 	local job = round.job
+	local free = free_spots(job)
+	if free and #free == 0 then
+		return "spotsTaken" -- before the deposit: nothing to give back
+	end
+	local book = nil
 	if job.deposit > 0 and not round.test then
-		local book = Rounds.book(leader)
+		book = Rounds.book(leader)
 		local ok, why = take_deposit(leader, book, job)
 		if not ok then
 			return "noDeposit", { why = Why(why) }
@@ -974,21 +1013,28 @@ local function bring_car(round, leader): (string?, any)
 			return "noCar"
 		end
 	end
-	local spot = #job.garage > 0 and job.garage[math.random(1, #job.garage)] or nil
-	round.object = leader.source and spawn_car(leader.source, job.car, {
-		handoff = true,
-		at = spot and { spot[1], spot[2], spot[3] } or nil,
-		heading = spot and (spot[4] or 0) or nil,
-	}) or nil
-	if round.object then
-		local at = spot and point(spot) or leader:position()
-		round.carAt = at and { x = at.x, y = at.y, z = at.z } or nil
+	-- One spot after the other: the platform says no to one too far from them.
+	for _, spot in free or { false } do
+		round.object = leader.source and spawn_car(leader.source, job.car, {
+			handoff = true,
+			at = spot and { spot[1], spot[2], spot[3] } or nil,
+			heading = spot and (spot[4] or 0) or nil,
+		}) or nil
+		if round.object then
+			local at = spot and point(spot) or leader:position()
+			round.carAt = at and { x = at.x, y = at.y, z = at.z } or nil
+			return nil
+		end
 	end
-	return not round.object and "noCar" or nil
+	if book then
+		give_back(leader, book)
+	end
+	return "noCar"
 end
 
--- Waits. Off they go; or the crew is dissolved, and they are told why.
-function Rounds.begin(round)
+-- Waits. Off they go; or they are told why not. A crew that waits (`keep`) stays together to try again, and false comes
+-- back; else it is dissolved.
+function Rounds.begin(round, keep: boolean?): boolean?
 	local job, leader = round.job, round.members[round.leader].player
 	local at = leader:position()
 	if round.started or round.over or not at then
@@ -998,7 +1044,11 @@ function Rounds.begin(round)
 	round.start = job.start[1] or { at.x, at.y, at.z }
 	if job.car ~= "" then
 		local word, values = bring_car(round, leader)
-		if word then
+		if word and keep and not round.over then
+			round.started = false
+			tell(round, word, values, "error")
+			return false
+		elseif word then
 			return finish(round, word, values, "error")
 		end
 	end

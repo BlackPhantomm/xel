@@ -9,6 +9,7 @@ Config = {
 	crewWait = 180, -- seconds a crew waits for its people before it is dissolved
 	crewCall = 30, -- metres: who is this close to someone who starts a crew is told how to join it
 	carStays = 6, -- seconds the work vehicle stays once the round is over
+	spotRoom = 3.5, -- metres: someone or a vehicle this close to a spot of the work vehicle makes that spot taken
 }
 
 -- The types of place a step may use besides its own points ("also the places of the map").
