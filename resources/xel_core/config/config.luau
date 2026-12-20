@@ -5,6 +5,11 @@ Config = {
 	locale = "en", -- a file in locales/: "en", "fr"
 	currency = "$",
 	debug = false, -- true: more lines in the console
+	-- FasterMP's own save, car and peds fight with XEL (save puts a new player straight in the
+	-- world, without making a character), and chat with xel_chat. true: XEL stops those that run,
+	-- at each start of the server (chat only when xel_chat runs). A panel that never ran
+	-- preparer.cmd needs it. false: they run, and the console says so at each start.
+	stockOff = true,
 
 	-- The look of the interface. Take the two dashes off a line to change it.
 	theme = {

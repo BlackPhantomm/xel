@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
+  later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
+  sent new players straight into the world without making a character. It doesn't change their files, so it happens at
+  every start; `autostart = false` or the panel's list of resources turns them off for good. With `stockOff = false`, a
+  warning for each at every start instead.
 - Nobody stays on the loading screen for good. If the game still isn't ready after `giveUp` seconds (90, in
   `xel_loading`'s config), the screen goes by itself, the mouse is the player's again, and they read that the server's XEL
   interface didn't start and to tell the staff (English and French). Their F9 console and the server's console say who

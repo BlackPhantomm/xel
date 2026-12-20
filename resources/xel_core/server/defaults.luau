@@ -6,6 +6,7 @@ local Defaults = {
 	locale = "en",
 	currency = "$",
 	debug = false,
+	stockOff = true,
 	theme = {
 	},
 	hud = "auto",
