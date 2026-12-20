@@ -115,6 +115,9 @@ await test('/tpcoords: to the height given, else to the ground, and nowhere with
     ['1200.5,-350', ['ground', 1200.5, -350, 0]],
     ['1200, -350, 12', ['teleport', 1200, -350, 12]],
     ['x = 1200.00, y = -350.00, z = 0.00', ['teleport', 1200, -350, 0]],
+    ['X: 1,200, Y: -350', ['ground', 1200, -350, 0]],
+    ['1,200 -2,188', ['ground', 1200, -2188, 0]],
+    ['vector3(1200.0, -350.0, 12.0)', ['teleport', 1200, -350, 12]],
   ]) {
     from = ann.events.length;
     ann.say('/tpcoords ' + line);
@@ -122,7 +125,7 @@ await test('/tpcoords: to the height given, else to the ground, and nowhere with
     if (JSON.stringify(went(from)) !== JSON.stringify([want])) throw new Error(`${line}: ${JSON.stringify(went(from))}`);
     await ann.told(/went to 1200/, from);
   }
-  for (const line of ['1200', '1 2 3 4', 'here there', '1 2 high', '999999 5', 'nan nan']) {
+  for (const line of ['1200', '1 2 3 4', 'here there', '1 2 high', '999999 5', 'nan nan', 'X: 1200', 'X: 1200, Y: north']) {
     from = ann.events.length;
     ann.say('/tpcoords ' + line);
     await ann.told(/two or three numbers/, from);

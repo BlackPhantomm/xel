@@ -214,7 +214,8 @@ Takes you to the waypoint on your map, out of your vehicle first.
 ```
 
 Takes you to coordinates. With `x` and `y` alone, your game finds the ground there, and you get out of your vehicle first. With
-`z` too, you go to that height. Commas are fine, and so is what [`/coords`](#coords) says: paste it as it is. Also in `/admin`, **Me**.
+`z` too, you go to that height. Paste them as you have them: with commas, as [`/coords`](#coords) says them, or as a map on the web
+writes them, `X: 1,200, Y: -350`. Also in `/admin`, **Me**.
 
 **Who may:** mod
 

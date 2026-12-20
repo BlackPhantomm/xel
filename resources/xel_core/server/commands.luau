@@ -408,17 +408,38 @@ staff("wp", "Go to the waypoint on your map", {}, function(ctx)
 	net.emit(ctx.source, "xel:body:waypoint", L("error.no_waypoint"))
 end)
 
--- "1200 -350", "1200, -350, 12" or what /coords says ("x = 1200.00, y = -350.00, z = 12.00"): the point, and whether
--- its height was given.
+-- "2,188" as maps write it, for 2188. No coordinate has more than five digits before the point.
+local function coordinate(word: string): number?
+	return tonumber((word:gsub("^([-+]?%d%d?),(%d%d%d%.?%d*)$", "%1%2")))
+end
+
+-- Coordinates as people have them: "1200 -350", "1200, -350, 12", "vector3(1200, -350, 12)", what /coords says
+-- ("x = 1200.00, y = -350.00, z = 12.00") or a map on the web ("X: 1,200, Y: -350"). The point, and whether its height
+-- was given.
 local function read_point(text: string): (any, boolean)
-	local n = {}
-	for word in text:lower():gsub("[xyz]%s*=", " "):gmatch("[^%s,]+") do
-		table.insert(n, tonumber(word) or false)
+	text = text:lower():gsub("\u{2212}", "-"):gsub("vec%a*%d", " "):gsub("[%(%)%[%]{};]", " ")
+	if text:find("[xyz]%s*[:=]") then
+		local at = {}
+		for axis, value in text:gmatch("([xyz])%s*[:=]%s*([^xyz:=]*)") do
+			at[axis] = coordinate(value:match("^(.-)[%s,]*$")) or false
+		end
+		return Core.point({ x = at.x, y = at.y, z = if at.z == nil then 0 else at.z }), at.z ~= nil
 	end
-	if #n ~= 2 and #n ~= 3 then
-		return nil, false
+	-- Between spaces first: a comma inside a word can be the one of "2,188". Else every comma is between two numbers.
+	for _, between in { "%S+", "[^%s,]+" } do
+		local n = {}
+		for word in text:gmatch(between) do
+			word = word:match("^,*(.-),*$")
+			if word ~= "" then
+				table.insert(n, coordinate(word) or false)
+			end
+		end
+		local at = (#n == 2 or #n == 3) and Core.point({ x = n[1], y = n[2], z = if #n == 3 then n[3] else 0 })
+		if at then
+			return at, #n == 3
+		end
 	end
-	return Core.point({ x = n[1], y = n[2], z = if #n == 3 then n[3] else 0 }), #n == 3
+	return nil, false
 end
 
 staff("tpcoords", "Go to coordinates: x y, or x y z", { { name = "place", type = "text", max = 100 } }, function(ctx, a)
