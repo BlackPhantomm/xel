@@ -474,7 +474,7 @@ end
 -- Me: what staff do for themselves
 ---------------------------------------------------------------------------
 
-local ME = { "wp", "revive", "heal", "coords", "ped" }
+local ME = { "wp", "tpcoords", "revive", "heal", "coords", "ped" }
 
 local function me(p)
 	return loop(p, L("admin.me"), function()
@@ -482,6 +482,14 @@ local function me(p)
 		if may(p, "wp") then
 			table.insert(lines, { label = L("admin.wp"), icon = "pin", run = function()
 				run(p, "wp")
+			end })
+		end
+		if may(p, "tpcoords") then
+			table.insert(lines, { label = L("admin.tpcoords"), icon = "pin", run = function()
+				local place = ask(p, L("admin.tpcoords"), { name = "place", label = L("admin.tpcoords_place"), type = "text", min = 3, max = 100, required = true })
+				if place then
+					run(p, "tpcoords", { place = place })
+				end
 			end })
 		end
 		if may(p, "revive") then

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `/tpcoords`: staff go to coordinates. With X and Y alone the game finds the ground there; with Z too, they go to that height.
+  It takes what `/coords` says as it is. Also in `/admin`, **Me**.
 - Players choose which blips they see: the new **Map** tab of `/ui`, or `/blips`. Every kind of place on this server has a switch, and the
   map follows while they choose. It is kept for them. Other resources can put their own blips there (`blipKinds`).
 - With the new resource `xel_landmarks`, the game's shops, petrol stations and the like are on the map, without its missions and
