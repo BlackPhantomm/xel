@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 - 2026-12-19
+## 1.0.0 - 2026-12-20
 
 For FasterMP build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.
 
