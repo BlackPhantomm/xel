@@ -38,7 +38,8 @@ At a job's place they read what it is, what it pays and their level, and choose:
 
 Then the HUD shows the work in hand under the money: the job, what to do now, how much of it is done, and the time left.
 The points of the step are on the map, the nearest with a beam, and have a mark on the ground and a name over it. At a point,
-XEL's prompt says what the key does. Where only being there counts, they just go there, on foot or driving.
+XEL's prompt says what the key does. Where only being there counts, they just go there, on foot or driving. A step may
+say on foot only, or in a vehicle only: they are told when they come the other way.
 
 `/work` shows the round, and ends it. A crew member who leaves goes alone; the one who started ends it for everyone.
 At another job's place they are told which round they are in, and shown it: one round at a time.
@@ -73,6 +74,7 @@ Every step has:
 | From this level, points it gives | Levels: see below |
 | Pay, per kilometre | For each one, and for each kilometre in a straight line from the point before |
 | Ground marker | Its own mark at its points, else the job's (below) |
+| On foot, in a vehicle | **On foot only**, **in a vehicle only**, or **on foot or in a vehicle**. Going somewhere is both unless you say otherwise; every other kind is on foot only. Checked by the server at the key, all through the bar, and on arrival. From a vehicle, a point is 2 metres wider and no gesture is played |
 
 Rounds follow one another until players stop, or up to **Rounds in a row**. **Pay at the end of each round** is shared by
 the crew. **Minutes for a round** ends one that takes too long. **Minutes before doing it again** keeps one person from the

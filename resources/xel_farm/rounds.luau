@@ -77,6 +77,27 @@ function Rounds.able(player, driving: boolean?): boolean
 		and not player.metadata.cuffed
 end
 
+function Rounds.inCar(player): boolean
+	local who = player.source and record(player.source)
+	return who ~= nil and type(who.car) == "table"
+end
+
+-- Why they can't work at a point of this step as they are, on foot or in a vehicle (the step's `by`), or nil.
+function Rounds.unfit(player, step): string?
+	local by = step and step.by or "foot"
+	if not Rounds.able(player, by ~= "foot") then
+		return if Rounds.able(player, true) then "getOut" else "unable"
+	elseif by == "vehicle" and not Rounds.inCar(player) then
+		return "getIn"
+	end
+	return nil
+end
+
+-- Metres from a point to work there: a little more from a vehicle, which is wider than someone on foot.
+function Rounds.reach(player, step): number
+	return if step and step.by ~= "foot" and Rounds.inCar(player) then Config.reach + 2 else Config.reach
+end
+
 function Rounds.allowed(player, job): boolean
 	return job.job == "" or player:hasJob(job.job, job.grade)
 end
@@ -197,6 +218,7 @@ local function state_of(round)
 		seconds = seconds_left(round),
 		prompt = not kind.auto and PromptOf(step) or nil,
 		reach = kind.auto and step.radius or Config.reach,
+		carReach = not kind.auto and step.by ~= "foot" and Config.reach + 2 or nil, -- from a vehicle
 		spots = spots,
 		mark = Jobs.markOf(round.job, step),
 		car = round.object,
@@ -607,7 +629,7 @@ local function settle(round, member, step, index: number, got): boolean
 end
 
 local function gesture(player, step, ms: number?)
-	if not player.source then
+	if not player.source or Rounds.inCar(player) then -- no gesture at the wheel
 		return
 	end
 	local name = step.gesture or ""
@@ -682,8 +704,9 @@ end
 
 -- Why they can't do it now, as a word and its values. May wait.
 local function refusal(round, member, step, kind, index: number): (string?, any)
-	if not Rounds.able(member.player) then
-		return "unable"
+	local unfit = Rounds.unfit(member.player, step)
+	if unfit then
+		return unfit
 	elseif stock_left(round, step, index) == 0 then
 		return "empty"
 	elseif (step.tool or "") ~= "" and not member.player:hasItem(step.tool) then
@@ -699,7 +722,7 @@ local function perform(round, member)
 	local step, stamp = round.job.steps[round.step], round.stamp
 	local kind = step and Kinds[step.kind]
 	local at = player:position()
-	local index = kind and not kind.auto and at and spot_at(round, at, Config.reach + 1)
+	local index = kind and not kind.auto and at and spot_at(round, at, Rounds.reach(player, step) + 1)
 	if not index then
 		return
 	end
@@ -718,8 +741,8 @@ local function perform(round, member)
 			and round.stamp == stamp
 			and round.members[member.cid] == member
 			and round.todo[index] == true
-			and Rounds.able(player)
-			and XEL.distance(player:position(), point(spot)) <= Config.reach + 1
+			and Rounds.unfit(player, step) == nil
+			and XEL.distance(player:position(), point(spot)) <= Rounds.reach(player, step) + 1
 	end
 	round.doing += 1
 	round.busy[index] = true
@@ -843,7 +866,7 @@ local function look(round)
 			return
 		end
 		watch_way(member, who.pos)
-		if kind and kind.auto and not member.busy and not round.over and round.stamp == stamp and Rounds.able(member.player, true) then
+		if kind and kind.auto and not member.busy and not round.over and round.stamp == stamp and not Rounds.unfit(member.player, step) then
 			local index = spot_at(round, who.pos, step.radius)
 			if index and not round.busy[index] then
 				arrive(round, member, step, index)

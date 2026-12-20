@@ -358,6 +358,7 @@ local WHERE = { "pick", "count", "map", "radius", "stock", "back" }
 local OWN = { "cargo", "item", "per", "into", "batch" }
 local PAY = { "pay", "perKm", "tip", "limit", "late", "damage", "level", "xp" }
 local MARK = { "marker", "markerColour", "markerSize" }
+local BY = { "by" }
 
 -- Recipes have a form of their own: up to three things in, and three out.
 local RECIPE, RECIPE_KEYS, RECIPE_NAMES = {}, {}, {}
@@ -529,6 +530,7 @@ local function edit_step(player, id: string, index: number)
 			{ label = Say("stepLook"), icon = "paper", value = LOOK },
 			{ label = Say("stepWhere"), icon = "split", value = WHERE },
 			{ label = Say("stepMark"), icon = "pin", value = MARK },
+			{ label = Say("stepBy"), right = Named("options", step.by or "foot"), icon = "car", value = BY },
 		}
 		for _, key in { "items", "draw", "prices" } do
 			if specs[key] then

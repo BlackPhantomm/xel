@@ -153,6 +153,7 @@ StepFields = {
 	prompt = text(60),
 	spots = spots(40),
 	map = { type = "check", default = false },
+	by = select({ "foot", "vehicle", "both" }, "foot"), -- how one is at a point to do it there; a kind says its own default
 	pick = select({ "free", "order", "random" }, "order"),
 	count = number(0, 100, 0),
 	radius = number(1, 50, 6),

@@ -478,6 +478,44 @@ await test('the work vehicle: a spot with someone or a vehicle on it is skipped;
   await cat.leave();
 });
 
+await test('on foot, in a vehicle: as each step says, the server checks it; old jobs keep what each kind did', async () => {
+  const id = await make({ label: 'Drive-in', loops: 1, car: '3d45e1e69ec09232', steps: [
+    { kind: 'do', label: 'On foot', seconds: 1, pay: 1, spots: [[5, 0, 10]] },
+    { kind: 'do', label: 'At the wheel', by: 'vehicle', seconds: 1, pay: 1, spots: [[9, 0, 10]] },
+    { kind: 'go', label: 'Anyhow', radius: 3, spots: [[30, 0, 10]] }] });
+  // Nothing said of it in the text: a job exported before. Each kind as before: going somewhere both ways, the rest on foot.
+  const code = JSON.parse((await s.run(`farm export ${id}`, /XELFARM1:(\{.*\})/))[1]);
+  same(code.steps.map(x => x.by), ['foot', 'vehicle', 'both'], 'the ways');
+  const had = cash(bob);
+  await begin(bob, 'Drive-in');
+  const car = await until('the vehicle', () => carOf(bob));
+  const sit = on => bob.order({ do: 'seat', object: on ? car.id : 0, seat: -1, model: car.model });
+  // In a vehicle where it is done on foot.
+  sit(true); bob.move([6, 0, 10]); await sleep(500);
+  let from = bob.events.length;
+  bob.emit('xel_farm:use');
+  await bob.told(/Get out of the vehicle first/, from);
+  sit(false); await sleep(300);
+  await work(bob, [5, 0, 10]);
+  await until('the next step', () => state(bob)?.text === 'At the wheel');
+  same(state(bob).carReach, 4.5, 'a little further from a vehicle');
+  // On foot where it is done from a vehicle.
+  bob.move([10, 0, 10]); await sleep(500);
+  from = bob.events.length;
+  bob.emit('xel_farm:use');
+  await bob.told(/This is done from a vehicle/, from);
+  // At the wheel, 3 metres off: done.
+  sit(true); bob.move([12, 0, 10]); bob.order({ do: 'object', id: car.id }); await sleep(500);
+  await act(bob);
+  await until('the pay for both', () => cash(bob) === had + 2);
+  await until('the last step', () => state(bob)?.text === 'Anyhow');
+  // Going somewhere: driving will do.
+  bob.move([30, 0, 10]); bob.order({ do: 'object', id: car.id });
+  await until('the end', () => !state(bob));
+  sit(false);
+  await s.run(`farm off ${id}`, /is off/);
+});
+
 await test('levels: points, more pay, steps that open', async () => {
   await make({ label: 'Rise', levelXp: 2, levelMax: 3, levelPay: 50, loops: 0, steps: [
     { kind: 'do', seconds: 1, pay: 10, spots: [[5, 0, 10]], xp: 1 },
@@ -601,6 +639,7 @@ await test('a pasted job is looked at like anything from outside', async () => {
     [{ steps: [{ ...step, gesture: 'a b' }] }, 'steps.1.gesture'], [{ steps: Array(21).fill(step) }, 'steps'], [{ shop: [{ name: 'fish', price: -1 }] }, 'shop'],
     [{ steps: [{ kind: 'sell', prices: [{ name: 'fish', min: 'x' }] }] }, 'steps.1.prices'], [{ outfit: { m: { items: ['hello'] } } }, 'outfit'],
     [{ marker: 'beam' }, 'marker'], [{ markerColour: 'gold' }, 'markerColour'], [{ steps: [{ ...step, markerSize: 'huge' }] }, 'steps.1.markerSize'],
+    [{ steps: [{ ...step, by: 'swimming' }] }, 'steps.1.by'],
   ]) same(await bad('XELFARM1:' + JSON.stringify({ ...full, ...change })), where, JSON.stringify(change).slice(0, 80));
   // And what makes something out of nothing can't be switched on.
   const id = await make({ label: 'Free gold', steps: [{ kind: 'turn', recipes: [{ take: [], give: [{ name: 'goldbar', count: 1 }] }] }] }, false);

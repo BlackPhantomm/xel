@@ -22,6 +22,9 @@
 - `xel_farm`: the work vehicle comes out only at a free spot of its job, never where someone stands or a vehicle is
   (`spotRoom`); before, it came out on top of them and could be lost. When every spot is taken, nothing starts and nothing
   is taken: they are told, and try again. A crew stays together for it.
+- `xel_farm`: each step says whether it is done **on foot only**, **in a vehicle only**, or **both** (**On foot, in a
+  vehicle** in its menu), checked by the server. Going somewhere stays both and the other kinds on foot: jobs saved or
+  exported before don't change.
 
 ## 1.0.0 - 2026-12-20
 

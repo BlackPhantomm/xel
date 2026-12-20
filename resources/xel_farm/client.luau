@@ -196,8 +196,10 @@ set_interval(100, function()
 	local text = placing
 	if not text and state and state.prompt then
 		local at = position()
+		local driving = state.carReach and type(car) == "table" and type(car.model) == "function" and car.model() ~= nil
+		local reach = driving and state.carReach or state.reach
 		for _, s in at and state.spots or {} do
-			if away(s, at) <= state.reach then
+			if away(s, at) <= reach then
 				text = state.prompt
 				break
 			end
