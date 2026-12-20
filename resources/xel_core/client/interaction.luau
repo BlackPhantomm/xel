@@ -3,7 +3,7 @@
 -- it (Config.interaction = "native"). The actions this character's job may use are added, and taken away when the
 -- job, its grade or duty change. A pick only says which action, on what: the server checks it all again.
 
-local actions = {} -- what the server sent: {id, label, icon, kind, jobs, types, grade, reach, model?, zone?, npc?, car?}
+local actions = {} -- what the server sent: {id, label, icon, kind, jobs, types, everyone, grade, reach, model?, zone?, npc?, car?}
 local added = {} -- our id -> the platform's id
 local ours = {} -- the platform's id -> our id
 
@@ -18,7 +18,11 @@ end
 -- Whether the action is shown to this character now. The server asks again on each pick.
 local function mine(a): boolean
 	local p = XEL.player
-	if not p or not p.job or not p.job.onDuty then
+	if not p or not p.job then
+		return false
+	elseif a.everyone then
+		return true
+	elseif not p.job.onDuty then
 		return false
 	end
 	local job = p.job

@@ -186,6 +186,6 @@ function Registry.load()
 		keys = Config.keys,
 		theme = Config.theme, -- for other resources' pages to look the same
 		markers = Config.markers, -- and their marks on the ground
-		interaction = if Config.interaction == "menus" then "menus" else "native", -- the game's own ways, or menus for everything
+		interaction = Config.interaction == "menus" and "menus" or "native", -- what shows the actions of jobs and others
 	}
 end
