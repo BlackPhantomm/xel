@@ -416,6 +416,24 @@ const UI = (() => {
   const handlers = {};
   const onInit = [];
 
+  // The page's own files against their sizes in this version of XEL (files.luau), once a visit: one missing or
+  // shorter, as a hosting panel that stops uploads at a size leaves it, is told back to be named in the
+  // server's console. A copy with CRLF line ends is only bigger, so it isn't one.
+  handlers.files = async ({ files }) => {
+    if (!files || typeof files !== 'object') return;
+    const bad = [];
+    for (const [file, size] of Object.entries(files)) {
+      if (!/^ui\/[\w./-]+$/.test(file) || file.includes('..')) continue;
+      let got = -1;
+      try {
+        const response = await fetch(`/${file}`);
+        if (response.ok) got = (await response.arrayBuffer()).byteLength;
+      } catch {}
+      if (got < size) bad.push({ file, size: got });
+    }
+    if (bad.length) post('files', { bad });
+  };
+
   // ---------------------------------------------------------------- layers and input
 
   // The open layer with the highest z gets the keys; the ones below it are inert.

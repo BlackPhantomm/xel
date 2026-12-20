@@ -41,6 +41,8 @@ case("what comes before the page is ready is shown once it is", function()
 	eq(HOST.page[1].action, "init", "first message")
 	eq(HOST.shown("characters").open, true)
 	eq(HOST.focus, true, "focus")
+	-- And, once a visit, asked to measure its own files.
+	eq(HOST.shown("files").files["ui/main.js"] > 1000, true, "the page's files not measured")
 end)
 
 case("choosing a character: focus back to the game, HUD on, put in place", function()
@@ -1170,6 +1172,51 @@ case("the view stays still while the inventory is open", function()
 	HOST.server("xel:client:init", settings) HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.sets, sets, "held though switched off")
 	HOST.server("xel:client:inventory", { open = false }) HOST.server("xel:client:init", INIT)
 	camera = nil
+end)
+
+case("a page that never answers: said in F9 and once to the server, the player told in their language", function()
+	HOST.wait(21) -- the waits of the cases before are over
+	local notes = #HOST.notices
+	emit("nui_unloaded") -- as good as a page that never loaded: no "ready"
+	local settings = table.clone(INIT)
+	settings.locale = { page_failed = "L'interface XEL ne s'est pas ouverte." }
+	HOST.server("xel:client:init", settings)
+	Page.show("characters", { open = true }, true)
+	HOST.wait(19)
+	eq(HOST.count("xel:page:failed"), 0, "too soon")
+	HOST.wait(2)
+	eq(HOST.count("xel:page:failed"), 1, "the server not told")
+	local f9, told = nil, nil
+	for i = notes + 1, #HOST.notices do
+		local n = HOST.notices[i]
+		f9 = f9 or (string.find(n, "print: XEL's page did not load", 1, true) and string.find(n, "resources/xel_core/ui/", 1, true) and n)
+		told = told or (n == "L'interface XEL ne s'est pas ouverte." and n)
+	end
+	assert(f9, "nothing in the F9 console") assert(told, "the player not told, in French")
+	HOST.server("xel:client:init", settings)
+	HOST.wait(21)
+	eq(HOST.count("xel:page:failed"), 1, "told twice")
+	Page.hide("characters")
+	HOST.route("ready", {})
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(21)
+end)
+
+case("the page measures its files once, and the short ones are said in F9 and to the server", function()
+	table.clear(HOST.page)
+	HOST.route("ready", {})
+	eq(HOST.shown("files"), nil, "asked again")
+	local notes = #HOST.notices
+	HOST.route("files", { bad = { { file = "ui/blips.webp", size = 1000 }, { file = "../secret", size = 1 }, "rubbish", { file = "ui/main.js" } } })
+	local list = HOST.last("xel:page:files")[1]
+	eq(#list, 2, "rubbish passed on") eq(list[1].file, "ui/blips.webp") eq(list[1].size, 1000) eq(list[2].size, -1, "a missing one")
+	local f9 = false
+	for i = notes + 1, #HOST.notices do
+		f9 = f9 or string.find(HOST.notices[i], "resources/xel_core/ui/blips.webp reached this game with 1000 bytes", 1, true) ~= nil
+	end
+	assert(f9, "nothing in the F9 console")
+	HOST.route("files", { bad = { { file = "ui/main.css", size = 1 } } })
+	eq(HOST.count("xel:page:files"), 1, "said twice")
 end)
 
 case("walking with the inventory open: the page has the pointer, the game its keys, and a click is no blow", function()

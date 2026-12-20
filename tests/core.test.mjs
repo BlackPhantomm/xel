@@ -902,4 +902,28 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
   } finally { await t.remove(); }
 });
 
+await test('a broken page or loading screen in a game: one line each in the console, with the name, and rubbish says nothing', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_loading'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('ann');
+    await a.hello();
+    const from = t.lines.length;
+    a.emit('xel:page:failed');
+    await t.line(/xel_core: its page did not load in #\d+ ann's game .*resources\/xel_core\/ui/, 8000, from);
+    a.emit('xel:page:files', [{ file: 'ui/blips.webp', size: 1000 }, { file: '../server.toml', size: 1 }, { file: 'ui/main.css', size: 99999999 }, 'x']);
+    await t.line(/resources\/xel_core\/ui\/blips\.webp reached #\d+ ann's game with 1000 bytes instead of \d+/, 8000, from);
+    a.emit('xel_loading:gaveUp', 'page', 90);
+    await t.line(/xel_loading: #\d+ ann waited 90 s on the loading screen .*resources\/xel_core\/ui/, 8000, from);
+    a.emit('xel:page:failed');
+    a.emit('xel:page:files', [{ file: 'ui/main.js', size: 1 }]);
+    a.emit('xel_loading:gaveUp', '<b>', 1e9);
+    await sleep(1500);
+    const said = t.lines.slice(from).filter(l => /did not load|reached #|waited .* on the loading/.test(l));
+    if (said.length !== 3) throw new Error(said.join('\n'));
+    { const bad = t.lines.slice(from).filter(l => /server\.toml|main\.(css|js) |<b>/.test(l)); if (bad.length) throw new Error('rubbish said: ' + bad.join('\n')); }
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
 finish();

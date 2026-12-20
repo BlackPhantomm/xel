@@ -237,6 +237,7 @@ node tools/defaults.mjs           after a change to config/config.luau
 node tools/names.mjs              after a change to config/vehicles.luau
 node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
 node tools/blips.mjs              after a change to docs/.vitepress/theme/blips.json
+node tools/files.mjs              after a change to a file of xel_core/ui: their sizes, for the page's check
 node tools/parts.mjs names.txt    only for new names of vehicle parts: writes xel_mechanic/parts.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program

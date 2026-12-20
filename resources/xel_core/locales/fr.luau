@@ -9,6 +9,7 @@ Locales.fr = {
 	["item.got"] = "{name} vous a donné {count} {item}.",
 	["drop.label"] = "Par terre",
 	["ui.off"] = "Sur ce serveur, les joueurs ne peuvent pas arranger leur écran.",
+	["ui.page_failed"] = "L'interface XEL ne s'est pas ouverte dans votre jeu : merci de prévenir l'équipe du serveur. En attendant, tapez /char dans le chat.",
 	["drop.take"] = "Ramasser : {what}",
 	["drop.look"] = "Fouiller : {count} objets",
 	["cash.gave"] = "Vous avez donné {amount} à {name}.",

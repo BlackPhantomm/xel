@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Nobody stays on the loading screen for good. If the game still isn't ready after `giveUp` seconds (90, in
+  `xel_loading`'s config), the screen goes by itself, the mouse is the player's again, and they read that the server's XEL
+  interface didn't start and to tell the staff (English and French). Their F9 console and the server's console say who
+  and the likely cause: `xel_core` not running in their game, no answer from the server, its page never loaded, or no
+  list of characters. A screen whose page showed but never answered no longer stays over the game after 20 seconds.
+- `xel_core`'s page that doesn't answer in 20 seconds is said in the player's F9 console ("XEL's page did not load: check
+  that resources/xel_core/ui/ ...") and once in the server's console with their name. The player reads it in the server's
+  language. Once loaded, the page measures its own files against this version's sizes (`files.luau`, made by
+  `node tools/files.mjs`), and the server's console names each that reached a game missing or short.
+- No file of XEL is above 1,000,000 bytes any more, for hosting panels that refuse a bigger upload, some without a word:
+  the map icons' picture (`blips.webp`, was 1,166,504 bytes) and the rims of `xel_mechanic` (1,003,402) are re-encoded at
+  the same size in pixels. `node tools/check-docs.mjs` fails on a file above it.
 - The police can lead someone in handcuffs: **Escort** and **Stop escorting** in the job menu, or `/escort [player]`. They
   follow at the officer's side. The server decides who may lead whom and lets go by itself when they part (`escort.far`,
   10 m), either is down or in a vehicle, someone leaves, or the handcuffs come off; `/putin` lets go first. After build 196
