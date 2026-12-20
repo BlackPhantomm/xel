@@ -198,3 +198,38 @@ end)
 XEL.registerPlaceType("atm", { icon = "blip_ambient_atm", colour = "green", label = function() return say("atm") end, prompt = function() return say("atmPrompt") end, radius = 1.5, group = "banks" }, function(player, place)
 	open(player, place, true)
 end)
+
+-- The game's own cash machines (Config.gameAtms). The player's game finds the one they stand at (atm.near) and says
+-- where it is; nothing here can check that a machine is really there, so the menu only moves their own money, as at
+-- any cash machine: up to atmLimit, near the spot their game named, and that spot near where they stand.
+local atAtm = {}
+net.limit("xel_banking:atm", 4, 5000)
+net.on("xel_banking:atm", function(source, x, y, z)
+	if not Config.gameAtms or atAtm[source] then
+		return
+	end
+	x, y, z = tonumber(x), tonumber(y), tonumber(z)
+	if not x or not y or not z or math.abs(x) > 1e5 or math.abs(y) > 1e5 or math.abs(z) > 1e4 then
+		return
+	end
+	XEL.thread(function()
+		local player = XEL.getPlayer(source)
+		if not player then
+			return
+		end
+		local place = { x = x, y = y, z = z, label = say("atm"), data = {} }
+		if not player:isNear(place, Config.gameAtmReach) then
+			return
+		end
+		atAtm[source] = true
+		local ok, problem = pcall(open, player, place, true)
+		atAtm[source] = nil
+		if not ok then
+			print("error: " .. tostring(problem))
+		end
+	end)
+end)
+
+on("player_left", function(p)
+	atAtm[p.id] = nil
+end)

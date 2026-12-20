@@ -44,6 +44,8 @@ Read from FasterMP's `docs/modding/reference.md` and `docs/hosting/server-toml.m
 
 So parts 1, 5 and 6 can be written now; 2, 3 and 4 wait for FasterMP (or take the XEL-shops route for 3).
 
+**Done: part 5.** `xel_banking`'s `gameAtms` (off by default): see [xel_banking](../addons/xel_banking.md#the-games-own-cash-machines).
+
 ## Parts (take one, say so in the PR)
 
 1. **Which of the game's systems can be on.** Find out, with FasterMP's server settings and code, whether shops and

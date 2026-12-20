@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `xel_banking`: `gameAtms` (off by default) opens the cash machine menu at the game's own cash machines, with no place
+  to put down. The player's game finds the one they stand at (FasterMP's `atm.near`, build 197 and later) and the
+  server checks they stand near it; it still only moves their own money, up to `atmLimit`. Switch the game's own
+  machines off with `block_atms`. Part 5 of the [native bridge](docs/dev/native-bridge.md).
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at

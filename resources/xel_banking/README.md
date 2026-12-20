@@ -14,6 +14,10 @@ Stand there and type `/place add bank central`, or list them in `xel_core/config
 
 The limit is for one operation, not for a day: a patient player can repeat it.
 
+With `gameAtms`, the server can't check that a machine is really where a player's game says. It only lets them move
+their own money there, up to `atmLimit`, standing near that spot. A player with a changed game could use a cash machine
+anywhere they stand.
+
 ## Settings (`config.luau`)
 
 | Setting | Meaning |
@@ -23,6 +27,7 @@ The limit is for one operation, not for a day: a patient player can repeat it.
 | `atmLimit`, `transferMax` | Most per operation; 0 for no limit |
 | `history`, `dateFormat` | How many movements are listed, and how their date is written |
 | `pause` | Seconds between two operations of one player |
+| `gameAtms`, `gameAtmReach` | `true`: the game's own cash machines open the `atm` menu, with no place to add (off by default). Needs a FasterMP game with `atm.near` (build 197 and later). Switch the game's own off with `block_atms` in server.toml. `gameAtmReach`: metres a player may stand from the machine their game found |
 
 A transfer shows the other person's name before it is confirmed, so a player who knows a citizen ID
 can learn the name behind it.
