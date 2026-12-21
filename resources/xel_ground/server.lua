@@ -6,6 +6,12 @@ local slot_of, written, up = {}, {}, {} -- pile -> slot; slot -> its file's text
 local told = false
 local fresh, off = false, false -- one was just started; they aren't there at all
 
+-- A FasterMP after p11.201 makes objects itself (prop.place), each in its own zone and with the game's own prompt on it:
+-- then none of the slots is needed, and a press goes to xel_core (dropTake). Else the slots, as before.
+local props = type(prop) == 'table' and type(prop.place) == 'function' and type(prop.remove) == 'function'
+local prompts = props -- false once the platform refused words on an object
+local placed, by_prop = {}, {} -- pile -> {prop, model, words}; prop -> pile
+
 local function number(v)
 	return type(v) == 'number' and v == v and v > -100000 and v < 100000
 end
@@ -54,9 +60,13 @@ local function slot_for(pile, all)
 end
 
 local function apply()
-	local list, seen = piles, {}
-	for _, pile in ipairs(list) do
-		seen[pile.id] = true
+	local list, seen = {}, {}
+	for _, pile in ipairs(piles) do
+		-- A map file is the same in every world: only what lies in the main one.
+		if not pile.zone or pile.zone == 0 then
+			list[#list + 1] = pile
+			seen[pile.id] = true
+		end
 	end
 	for id in pairs(slot_of) do
 		if not seen[id] then
@@ -94,26 +104,118 @@ local function apply()
 	end
 end
 
--- From xel_core, each time something changed: all there is, {{id, x, y, z, item?}}.
+local function unplace(id)
+	local p = placed[id]
+	if p then
+		placed[id], by_prop[p.prop] = nil, nil
+		pcall(prop.remove, p.prop)
+	end
+end
+
+-- The objects as xel_core last gave them: a new model is a new object, new words are changed on it.
+local function place_all()
+	local had = prompts
+	local seen, chosen = {}, {}
+	for _, pile in ipairs(piles) do
+		seen[pile.id] = true
+	end
+	for id in pairs(placed) do
+		if not seen[id] then
+			unplace(id)
+		end
+	end
+	for _, pile in ipairs(piles) do
+		local model = model_for(pile, chosen)
+		chosen[#chosen + 1] = { x = pile.x, y = pile.y, z = pile.z, model = model }
+		local words = prompts and pile.prompt or nil
+		local p = placed[pile.id]
+		if p and p.model == model then
+			if p.words ~= words and type(prop.set) == 'function' and pcall(prop.set, p.prop, { interact = words or false }) then
+				p.words = words
+			end
+		else
+			unplace(pile.id)
+			local spec = {
+				model = '0x' .. model, x = pile.x, y = pile.y, z = pile.z - Config.down, heading = (pile.id * 67) % 360,
+				solid = Config.solid, frozen = Config.frozen, distance = Config.distance, zone = pile.zone,
+				interact = words, data = { pile = pile.id },
+			}
+			local ok, id = pcall(prop.place, spec)
+			if not ok and words then
+				-- A platform from before prompts on objects: the object alone, and XEL's prompt.
+				prompts, words, spec.interact = false, nil, nil
+				ok, id = pcall(prop.place, spec)
+			end
+			if ok and type(id) == 'number' then
+				placed[pile.id] = { prop = id, model = model, words = words }
+				by_prop[id] = pile.id
+			else
+				print('xel_ground: no object for pile ' .. pile.id .. ': ' .. tostring(id))
+			end
+		end
+	end
+	if had and not prompts then
+		-- xel_core was told the objects carry the prompt: now it gives XEL's own again.
+		pcall(function()
+			exports.xel_core:dropsAgain()
+		end)
+	end
+end
+
+-- From xel_core, each time something changed: all there is, {{id, x, y, z, zone?, item?, prompt?}}. `prompt`: the words
+-- of the game's own prompt. The answer: "prompts" when the objects carry them, so that XEL's prompt is left out there.
 exports('show', function(list)
-	local clean = {}
+	local clean, worded = {}, false
 	for _, pile in ipairs(type(list) == 'table' and list or {}) do
 		if type(pile) == 'table' and number(pile.id) and number(pile.x) and number(pile.y) and number(pile.z) and #clean < 300 then
-			clean[#clean + 1] = { id = math.floor(pile.id), x = pile.x + 0.0, y = pile.y + 0.0, z = pile.z + 0.0, item = type(pile.item) == 'string' and pile.item or nil }
+			clean[#clean + 1] = {
+				id = math.floor(pile.id), x = pile.x + 0.0, y = pile.y + 0.0, z = pile.z + 0.0,
+				zone = number(pile.zone) and pile.zone >= 0 and math.floor(pile.zone) or nil,
+				item = type(pile.item) == 'string' and pile.item or nil,
+				prompt = type(pile.prompt) == 'string' and pile.prompt ~= '' and pile.prompt:sub(1, 60) or nil,
+			}
+			worded = worded or clean[#clean].prompt ~= nil
 		end
 	end
 	piles, dirty = clean, true
+	-- "prompts" only when there are words to put on them: with `interaction = "menus"` xel_core gives none.
+	if props then
+		return prompts and worded and 'prompts' or 'objects'
+	end
 	return true
 end)
+
+-- The game's own prompt on one of ours was pressed. The platform checked 4 m from where it put it; xel_core looks again.
+if props then
+	AddEventHandler('prop_interact', function(player, id, data)
+		local pile = by_prop[id]
+		if pile and type(data) == 'table' and data.pile == pile then
+			pcall(function()
+				exports.xel_core:dropTake(player, pile)
+			end)
+		end
+	end)
+end
 
 CreateThread(function()
 	-- Started again while xel_core ran on: what lies there already.
 	pcall(function()
 		exports.xel_core:dropsAgain()
 	end)
+	if props then
+		-- The slots of before would show the same things twice.
+		for n = 1, SLOTS do
+			if pcall(function() return exports[me .. '_' .. n]:here() end) then
+				ExecuteCommand('stop ' .. me .. '_' .. n)
+			end
+		end
+	end
 	while true do
 		Wait(EVERY)
-		if dirty and not off then
+		if dirty and props then
+			dirty = false
+			place_all()
+		elseif dirty and not off then
 			dirty = false
 			apply()
 		elseif fresh then

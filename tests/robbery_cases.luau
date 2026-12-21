@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- xel_robbery in the game: our prompt where aiming can't hold a place up, at what can be worked, and the alarm on the
--- police's map.
+-- xel_robbery in the game: our prompt near a clerk with a weapon in hand, the game's own robberies passed on, at what
+-- can be worked, and the alarm on the police's map.
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)
@@ -54,22 +54,56 @@ case("no gun in hand, no prompt", function()
 	eq(prompt, false)
 end)
 
-case(if MENUS then "menus: a gun in hand near the clerk, our prompt holds it up" else "native: aiming does it where someone stands; our prompt only where nobody does", function()
+-- Our prompt near the clerk with a gun in hand, on every build: with peds.aimed (ACTS, as FasterMP after build 196) too,
+-- where the clerk players aim at may be the game's own and not XEL's. Hidden there, nothing at all showed (build 197).
+case((if ACTS then "aiming can do it too, " else "") .. "a gun in hand near the clerk: our prompt holds it up", function()
 	hand = "362c337e"
 	HOST.wait(0.5)
-	if MENUS then
-		eq(prompt, "Hold up")
-		pressed = true
-		HOST.wait(0.3)
-		eq(sent("xel_robbery:start"), 1) eq(HOST.last("xel_robbery:start")[1], 3)
-	else
-		-- The stand-in has no peds.aimed: a game that can't say who is aimed at gets the prompt there too.
-		eq(prompt, if type(peds) == "table" and peds.aimed then false else "Hold up")
-	end
+	eq(prompt, "Hold up", "near the clerk")
+	local before = sent("xel_robbery:start")
+	pressed = true
+	HOST.wait(0.3)
+	eq(sent("xel_robbery:start"), before + 1) eq(HOST.last("xel_robbery:start")[1], 3)
 	HOST.pos = { x = 50, y = 1, z = 10 }
 	HOST.wait(0.5)
 	eq(prompt, "Hold up", "nobody to aim at")
 	hand = "5595784f"
+end)
+
+-- A new place, sent while they play (an admin put it down): the prompt there at once, no restart.
+case("a place put down while they play: the prompt there", function()
+	hand = "362c337e"
+	HOST.server("xel_robbery:places", { { id = 3, x = 10, y = 0, z = 10, person = true, label = "Shop" }, { id = 4, x = 50, y = 0, z = 10, person = false, label = "Back door" },
+		{ id = 97, x = 200, y = 0, z = 10, person = true, label = "Corner store" } })
+	HOST.pos = { x = 202, y = 0, z = 10 }
+	HOST.wait(0.5)
+	eq(prompt, "Hold up")
+	pressed = true
+	HOST.wait(0.3)
+	eq(HOST.last("xel_robbery:start")[1], 97)
+	hand = "5595784f"
+	HOST.pos = { x = 50, y = 1, z = 10 }
+	HOST.wait(0.3)
+end)
+
+-- The game's own shop robbery (FasterMP's `sixm:robbery`): ours threatened its clerk, the server is asked to make it
+-- one of XEL's. Not for someone else's robbery, not again every second, and again after a while.
+case("threatening the game's own clerk: the server is asked, once for the site", function()
+	local before = sent("xel_robbery:site")
+	HOST.server("sixm:robbery", "site", 8, 200, 1, 10, {}, 5, {})
+	eq(sent("xel_robbery:site"), before, "another player's robbery")
+	HOST.server("sixm:robbery", "start", 7, 200, 1, 10)
+	eq(sent("xel_robbery:site"), before, "not a site")
+	HOST.server("sixm:robbery", "site", 7, 200.5, 1, 10, {}, 5, {})
+	eq(sent("xel_robbery:site"), before + 1, "theirs")
+	local args = HOST.last("xel_robbery:site")
+	eq(args[1], 200.5) eq(args[2], 1) eq(args[3], 10)
+	HOST.wait(1)
+	HOST.server("sixm:robbery", "site", 7, 200.5, 1, 10, {}, 5, {})
+	eq(sent("xel_robbery:site"), before + 1, "a second later")
+	HOST.wait(15)
+	HOST.server("sixm:robbery", "site", 7, 200.5, 1, 10, {}, 5, {})
+	eq(sent("xel_robbery:site"), before + 2, "15 s later")
 end)
 
 -- The server says why a knife or someone else's gun won't do: the prompt shows for anything in hand, and as far

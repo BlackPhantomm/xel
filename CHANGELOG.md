@@ -6,6 +6,14 @@
   `tests/ci-suites.test.mjs`), none for documentation or pictures alone, everything when the core, the SDK, the test
   player or the workflow change. Every suite runs on `main`, on tags and releases, and by hand (*Run workflow*).
   [What runs when](docs/dev/testing.md#what-runs-when).
+- Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
+  game can say whom a player aims at (`peds.aimed`), so `xel_robbery` hid its own prompt near any place with a person and
+  left it to aiming; but the clerk behind a shop's counter is often the game's own, not the one XEL put there, and
+  aiming at it said nothing. XEL's prompt now shows near a place with a weapon in hand on every build and in both modes.
+  Threatening the game's own clerk in one of the game's shops holds up the nearest place too, on a FasterMP that shares
+  those robberies (`sixm:robbery`, heard in the robber's game, then every check on the server). A `robbery` place put
+  down with `/place add` reaches players' games within 5 seconds (15 before). Not tried in the game yet.
+
 - Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
   fought went into the weapon wheel, not the pockets, and fired. XEL took off only weapons it had given, and only those of
   its own list. Now any weapon in the hand that no item in the pockets backs is taken off at once, out of the wheel too
@@ -98,6 +106,12 @@
 - `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
   branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
   it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
+- What lies on the ground is picked up with the game's own prompt on its object, as the game's own things are: with a
+  FasterMP after p11.201, `xel_ground` makes each pile a real object (`prop.place`) in its own world, with the words of
+  the key on it, and XEL's prompt is left out there (back with `interaction = "menus"`, or on an older FasterMP, where
+  `xel_ground` keeps its map files). The key now takes **all** of a pile at once, into the bag the player carries as far
+  as it goes, the rest into the pockets; if it doesn't all fit, nothing is taken and the pile opens as before. A bag lying
+  there still asks whether to open it or take it. `Look through 3 things` is now `Pick up 3 things`.
 - New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
   holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
   a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot

@@ -17,7 +17,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
-  'jail', 'taxi', 'rope', 'garage', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter', 'robbery'];
+  'jail', 'taxi', 'rope', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
+  'robbery'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -43,7 +44,7 @@ export const RESOURCES = {
   xel_fishing: ['fishing', 'jobcenter'],
   xel_fuel: ['fuel', 'bug'],
   xel_garage: ['garage', 'core', 'dealer', 'fleet'],
-  xel_ground: ['core'],
+  xel_ground: ['core', 'ground'],
   xel_grow: ['grow', 'lab', 'grow_use'],
   xel_id: ['id'],
   xel_jail: ['jail'],
