@@ -62,11 +62,12 @@
     $('keep').innerHTML = ICONS.loop;
     $('keep').title = $('keep').ariaLabel = t('keep');
     $('keep').setAttribute('aria-pressed', String(keep));
-    $('corner').hidden = !ready && !line; // the logo says it loads
+    // The logo says it loads; and with nothing to watch or hear the screen goes by itself, so no "Ready, Enter".
+    $('corner').hidden = (!ready && !line) || (ready && bare());
     $('status').textContent = ready ? t('ready') : t('loading');
     screen.classList.toggle('ready', ready);
     $('count').textContent = ready && !keep && timer ? left : '';
-    $('enter').hidden = !ready;
+    $('enter').hidden = !ready || bare();
     $('hint').hidden = !blocked || paused || muted;
   }
 
