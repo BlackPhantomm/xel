@@ -152,9 +152,6 @@ Config = {
 		-- The game's own interactions switched off in each player's game, on a FasterMP that can (`interaction.block`,
 		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
 		gameActions = { "pickup", "hand_over_weapon" },
-		-- false: while a bat, a club or another melee weapon is in the hand, the game's aim is kept from it, which is how
-		-- the game throws one. A melee weapon that leaves the hand anyway (thrown, dropped) is gone from the pockets.
-		throwMelee = false,
 		-- Minutes a thrown melee weapon's item waits for whoever picks the game's one up, then lies there as an XEL pile.
 		thrownMinutes = 10,
 		-- A weapon of the game picked up in the world (lying in the map, dropped by someone the game moves). "xel": taken off,

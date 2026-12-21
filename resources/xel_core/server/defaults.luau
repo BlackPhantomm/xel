@@ -93,7 +93,6 @@ local Defaults = {
 		strip = true,
 		keep = {},
 		gameActions = { "pickup", "hand_over_weapon" },
-		throwMelee = false,
 		thrownMinutes = 10,
 		worldPickup = "xel",
 		worldPickupMax = 5,
