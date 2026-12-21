@@ -924,9 +924,10 @@ const UI = (() => {
       title: text(message.title),
       type: Object.hasOwn(NOTE_ICONS, message.type) ? message.type : 'info',
       ms: Math.max(1000, number(message.ms, 5000)),
+      tag: typeof message.tag === 'string' ? message.tag : '',
       times: 1,
     };
-    const same = [...onScreen, ...waiting].find((n) => n.text === note.text && n.title === note.title && n.type === note.type);
+    const same = [...onScreen, ...waiting].find((n) => n.tag === note.tag && n.text === note.text && n.title === note.title && n.type === note.type);
     if (same) {
       same.times += 1;
       if (same.el) { same.again.textContent = `×${same.times}`; expire(same); }
@@ -961,6 +962,14 @@ const UI = (() => {
   }
 
   handlers.notify = notify;
+
+  // A notice taken off before its time (its `tag`): the one waiting is dropped, the one on screen leaves.
+  handlers.notify_close = (message) => {
+    const tag = text(message.tag);
+    if (!tag) return;
+    for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i].tag === tag) waiting.splice(i, 1);
+    for (const note of onScreen.filter((n) => n.tag === tag)) { note.ms = 0; expire(note); }
+  };
 
   // What came into the pockets and what left them: a tile each, for a moment. The same thing again
   // within that moment counts on the tile that is there.

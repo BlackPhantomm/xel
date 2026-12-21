@@ -129,9 +129,20 @@ local function key_name(v, default: string): string
 	return v
 end
 
+-- The question's notice (sent by the server with this tag) off the screen: it is not left for its 20 s once answered,
+-- withdrawn, timed out or the officer is off duty. A build without the core's `closeNotice` leaves it to fade.
+local function close_notice()
+	if type(call) == "function" then
+		pcall(call, "xel_core", "closeNotice", "xel_jobs:ask")
+	end
+end
+
 net.on("xel_jobs:offer", function(o)
 	if type(o) ~= "table" or type(o.id) ~= "number" then
-		offer = nil
+		if offer then
+			offer = nil
+			close_notice()
+		end
 		return
 	end
 	offer = {
@@ -165,6 +176,7 @@ on("tick", function()
 	end
 	if now() > offer.till then
 		offer = nil -- the server has moved on too
+		close_notice()
 		return
 	end
 	local yes = pressed(offer.yes)
@@ -172,12 +184,16 @@ on("tick", function()
 	if (yes or no) and not busy() then
 		local id = offer.id
 		offer = nil
+		close_notice()
 		net.emit("xel_jobs:answer", id, yes)
 	end
 end)
 
 XEL.on("playerUnloaded", function()
-	offer = nil
+	if offer then
+		offer = nil
+		close_notice()
+	end
 end)
 
 -- Yes, and the server agreed: the GPS route there. The player's own waypoint is replaced, as a click on the map would.
