@@ -14,7 +14,7 @@ Config = {
 		share = 10,
 		society = "cardealer",
 		-- true: the vehicle stands there once it is paid, for its owner to drive away. Where:
-		-- a `vehiclespawn` place with the dealership's name, else in front of them. Its papers name a
+		-- a `vehiclespawn` place with the dealership's name; without one it waits in the garage. Its papers name a
 		-- garage all the same: the dealership's `garage` setting, else the nearest. false: it is stored there.
 		handOver = true,
 		-- A car dealer on duty sells to the person nearest him with a bill, at a price he sets. The buyer

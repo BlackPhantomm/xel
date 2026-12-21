@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Fixed: a vehicle bought at a dealership without a `vehiclespawn` place was made in front of the buyer, often indoors,
+  where it could land on its roof. It now waits in the garage. Put a `vehiclespawn` place with the dealership's name
+  down to keep the hand-over.
+- A dealership can have two spawn spots: `/place add vehiclespawn dealer` gives one to the nearest dealership. A
+  bought vehicle uses the first free one. `vehiclespawn` places made with `/place add` keep the way you face.
+  `XEL.vehicles.takeOut` takes a list of `spots`.
 - CI: the Windows `server` job may run 90 minutes (it was 45): the full list grew by about 18 minutes (`farm` alone about 9).
 
 
