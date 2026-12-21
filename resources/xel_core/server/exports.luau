@@ -104,6 +104,12 @@ provide("vehicleModels", function()
 	return list
 end)
 
+-- How players reach actions: "native" (the game's own targeting and prompts, where the platform has them) or "menus"
+-- (Config.interaction). A resource that puts prompts on its own objects follows it.
+provide("interaction", function()
+	return Core.interaction.native() and "native" or "menus"
+end)
+
 -- A gesture of config/anims.luau, such as "eat". False: there is none of that name.
 provide("gesture", function(source, kind)
 	return mirror(Core.sessions[source]) ~= nil and Core.anims.play(source, kind)

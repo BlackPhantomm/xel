@@ -1073,7 +1073,8 @@ end
 -- when a player presses the key there.
 -- XEL.registerPlaceType("bank", {label="Bank", prompt="Open the bank", radius=2}, function(player, place) ... end)
 -- Also: blip=false keeps it off the map; hidden=true makes it a point scripts look up
--- (no prompt); fields={stock="which catalogue"} tells admins what /place set can change.
+-- (no prompt); quiet=true: someone may stand there, but no key (your own client offers one);
+-- fields={stock="which catalogue"} tells admins what /place set can change.
 local places = {}
 function XEL.registerPlaceType(type_: string, def, fn)
 	places[type_] = fn
@@ -1088,6 +1089,11 @@ function XEL.removePlace(id, cb)
 end
 function XEL.getPlaces(type_: string?, cb)
 	return call("place.list", type_, cb)
+end
+-- The person standing at a place raises their hands ("hands_up"), cowers ("cower") or stands again ("stand" or nil),
+-- in every player's game that can (FasterMP after build 196). The `placeAimed` event says someone points a gun at them.
+function XEL.placePose(id: number, act: string?, cb)
+	return call("place.pose", id, act, cb)
 end
 
 -- An action of a job, declared once and shown by both front ends (Config.interaction): the game's own targeting
@@ -1537,6 +1543,14 @@ on("xel:placeUsed", function(source, place)
 			follow({ source = source, menus = {}, left = 0, at = 0, place = place }, places[place.type], p, place)
 		end
 		fire("placeUsed", p, place)
+	end
+end)
+
+-- Their game says they point something at the person of a place: a hint, checked for distance and an armed hand only.
+on("xel:placeAimed", function(source, place)
+	local p = online[source]
+	if p then
+		fire("placeAimed", p, place)
 	end
 end)
 
