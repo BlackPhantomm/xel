@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed: someone in handcuffs (or tied up) could leave with `/logout`, or vanish by having their game say it was in story
+  mode; the same in a fight or on the ground for story mode. Both now wait until it is over.
+- Nobody stays in handcuffs for ever any more: with no police on duty within 60 m for 10 minutes they come off
+  (`cuffs.alone` in `xel_jobs`), and `/uncuff` works for staff, from Moderator (`command.uncuff`), from anywhere.
+- Fixed: the menus of a garage and of service vehicles, opened before going down or into handcuffs, still brought a vehicle out.
+- For scripts: `call("xel_core", "held", source)` says why someone may not leave at will: `"down"`, `"cuffed"`, `"fight"` or nil.
 - Fixed, `xel_grow`: "Sell everything" priced each stack as if it were sold alone, so 60 buds in 20 stacks brought 39 % more
   than in one. And another stack put in the slot while the bar ran, at a drying table or a mixer, gave its batch the purity
   and the effects of the first. Things that couldn't be saved as they were put down no longer count against their owner,
