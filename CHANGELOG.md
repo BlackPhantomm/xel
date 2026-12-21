@@ -13,6 +13,14 @@
 - More pictures in the inventory: the duffel bag has its own (no longer the evidence bag's), and so do revolvers,
   submachine guns, shotguns, sniper rifles, launchers, the stun gun, shotgun shells, rockets, the gold bar (no longer
   ore), jewels, the casino chip, chemicals, seeds, plant pots and fertiliser. `icons.js` picks them by the item's name.
+- Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
+  game can say whom a player aims at (`peds.aimed`), so `xel_robbery` hid its own prompt near any place with a person and
+  left it to aiming; but the clerk behind a shop's counter is often the game's own, not the one XEL put there, and
+  aiming at it said nothing. XEL's prompt now shows near a place with a weapon in hand on every build and in both modes.
+  Threatening the game's own clerk in one of the game's shops holds up the nearest place too, on a FasterMP that shares
+  those robberies (`sixm:robbery`, heard in the robber's game, then every check on the server). A `robbery` place put
+  down with `/place add` reaches players' games within 5 seconds (15 before). Not tried in the game yet.
+
 - Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
   fought went into the weapon wheel, not the pockets, and fired. XEL took off only weapons it had given, and only those of
   its own list. Now any weapon in the hand that no item in the pockets backs is taken off at once, out of the wheel too

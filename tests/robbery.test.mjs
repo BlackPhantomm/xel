@@ -329,6 +329,31 @@ await test('the game\'s own robbery, passed on by another resource: one of ours,
   await rob.told(/over for you/, from, 4000);
 });
 
+await test('a robbery place put down while they play: their game has it within seconds, and the game\'s own robbery there holds it up', async () => {
+  const SHOP4 = [0, 900, 10];
+  await go(ann, SHOP4);
+  let from = rob.events.length;
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner4 Corner store');
+  const id = Number((await ann.told(/^place \d+:/, mark)).match(/^place (\d+):/)[1]);
+  await go(ann, [0, -900, 10]);
+  // Nobody asked (no hello): the server sends it by itself.
+  await rob.next('xel_robbery:places', a => Object.values(a[0] ?? {}).some(x => x.id === id), 8000, from);
+  await go(rob, SHOP4);
+  await hold(rob, PISTOL);
+  await sleep(1100);
+  // Their game heard of the game's own robbery far from any place: nothing.
+  from = rob.events.length;
+  rob.emit('xel_robbery:site', SHOP4[0] + 40, SHOP4[1], SHOP4[2]);
+  await sleep(800);
+  if (rob.notices(from).length) throw new Error('told something: ' + rob.notices(from).join(', '));
+  await sleep(1300);
+  rob.emit('xel_robbery:site', SHOP4[0] + 1, SHOP4[1], SHOP4[2]);
+  await rob.told(/Hold-up: Corner store/, from);
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+});
+
 await test('a fence buys the jewels for dirty money', async () => {
   await go(rob, FENCE);
   const jewels = count(rob, 'robbery_jewels'), before = dirty(rob);
