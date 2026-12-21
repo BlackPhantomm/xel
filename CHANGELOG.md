@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-21
+
 - `xel_jobs`, `/search`: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may refuse. Before,
   the police emptied anyone's pockets without a word. `search.consent = false` brings that back.
 - `xel_jobs`: the police armoury hands each character at most three times what one may carry of each thing in 12 hours
