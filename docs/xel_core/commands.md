@@ -261,14 +261,17 @@ Brings them to you.
 /noclip
 ```
 
-Flies you, or the vehicle you drive, where the camera looks, through everything: the keys in W, A, S and D's places
-(Z, Q, S, D on a French keyboard), Space up, Ctrl down, Shift faster, Alt slower. Again to land. How fast:
-[`noclip`](configuration/main.md#noclip).
+Flies you, or the vehicle you drive, where the camera looks, through everything: the letters W, A, S and D, Space up,
+Ctrl down, Shift faster, Alt slower. Again to stop. How fast: [`noclip`](configuration/main.md#noclip).
 
-- Off, if nothing holds you after a second (in the air, or under the ground), you are put on the ground below.
-- If the game stops moving you while noclip is on (keys held for 6 seconds and you don't move), it goes off by itself
-  and says so. The staff log has a line for it. When that comes from a fault FasterMP caught, the game refuses every
-  move by script until it is restarted, teleports and the landing above too: restart the game if you are stuck.
+- Off in the air, you fall, and a long fall kills: nothing puts you on the ground. Fly down first, or
+  [`/revive`](#revive) yourself.
+- FasterMP reads the letters, not their places: on a French (AZERTY) keyboard forward is the key marked W, not Z
+  (see [limits](../limits.md)).
+- If the game stops moving you while noclip is on (Space or Ctrl held for 6 seconds and you don't move), it goes off by
+  itself and says so. The staff log has a line for it. Only Space and Ctrl count, being the same on every keyboard: a
+  letter held while nothing moves may just be the wrong letter. When that stop comes from a fault FasterMP caught, the
+  game refuses every move by script until it is restarted, teleports too: restart the game if you are stuck.
 - It goes off when you go back to the characters, leave the server or `xel_core` stops.
 - Needs a FasterMP with noclip; otherwise it says so.
 

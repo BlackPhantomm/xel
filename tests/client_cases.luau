@@ -1385,49 +1385,48 @@ case("/noclip: flying for a long while stays on; keys held with nothing moving p
 	HOST.pos = { x = 0, y = 0, z = 50 }
 	local from = #HOST.sent
 	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
-	fly(20, { s = true }) fly(2, nil) fly(10, { space = true })
+	fly(20, { ctrl = true }) fly(2, nil) fly(10, { space = true })
 	eq(NC.on, true, "put off while it flew") eq(stops(from), "")
 	-- Held still by the platform while the world loads (up to 3 s): not stuck yet.
-	NC.moves = false fly(4, { d = true }) NC.moves = true fly(1, { d = true })
+	NC.moves = false fly(4, { space = true }) NC.moves = true fly(1, { space = true })
 	eq(NC.on, true, "put off during a wait for the world")
 	-- The fault: noclip says on and nothing moves any more.
 	NC.moves = false
-	fly(7, { s = true })
+	fly(7, { ctrl = true })
 	eq(NC.on, false, "still on, stuck") eq(stops(from), "stuck") assert(told("Noclip stopped moving you"), "not told")
-	-- It falls from where it hung: put on the ground below.
-	local asked
-	local to = teleport.to
-	teleport.to = function(x, y, z, ground, opts) asked = { x = x, z = z, ground = ground, direct = opts and opts.direct } end
-	HOST.pos = { x = HOST.pos.x, y = 0, z = 40 } HOST.wait(1.2)
-	teleport.to = to
-	assert(asked and asked.ground == true and asked.direct == true and asked.z == 40, "not put on the ground")
 	NC.moves = true
 end)
 
-case("/noclip: a letter that doesn't fly on this keyboard is never taken for being stuck; one that flew is", function()
+case("/noclip: letters never count for being stuck, on any keyboard, even one that flew", function()
 	fake_noclip(true)
 	local from = #HOST.sent
 	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
-	-- Z on a keyboard where W flies: nothing moves, and that is right.
+	-- Z on a French keyboard, where FasterMP's noclip flies with the letter W: nothing moves, and that is right.
 	NC.moves = false fly(10, { z = true }) NC.moves = true
-	eq(NC.on, true, "put off for a key that never flew")
-	fly(2, { w = true }) -- W flies here
-	NC.moves = false fly(7, { w = true }) NC.moves = true
-	eq(NC.on, false, "W flew before, and was held 7 s for nothing") eq(stops(from), "stuck")
+	eq(NC.on, true, "put off for Z")
+	-- W flew, then the letters are held for nothing: still not taken for stuck (a letter proves nothing).
+	fly(2, { w = true, s = true, d = true, a = true })
+	NC.moves = false fly(8, { w = true, s = true, d = true, a = true, q = true }) NC.moves = true
+	eq(NC.on, true, "put off for letters") eq(stops(from), "")
+	-- Space, the same key everywhere, held for nothing: stuck.
+	NC.moves = false fly(7, { space = true }) NC.moves = true
+	eq(NC.on, false, "Space held 7 s for nothing") eq(stops(from), "stuck")
 end)
 
-case("/noclip: typing in the chat or a page holds no key for it; landing on the ground needs nothing", function()
+case("/noclip: typing in the chat or a page holds no key for it; off, in the air or not, nothing moves them", function()
 	fake_noclip(true)
 	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
-	HOST.busy = true NC.moves = false fly(10, { s = true }) HOST.busy = false NC.moves = true
+	HOST.busy = true NC.moves = false fly(10, { space = true }) HOST.busy = false NC.moves = true
 	eq(NC.on, true, "put off while typing")
-	-- Off on the ground: nothing falls, nothing moves them.
+	-- Off high in the air: they fall, and XEL doesn't teleport them anywhere.
 	local asked = false
 	local to = teleport.to
 	teleport.to = function() asked = true end
-	HOST.server("xel:body:noclip", false, { words = NOCLIP_WORDS }) HOST.wait(1.5)
+	HOST.pos = { x = 0, y = 0, z = 120 }
+	HOST.server("xel:body:noclip", false, { words = NOCLIP_WORDS })
+	HOST.pos = { x = 0, y = 0, z = 110 } HOST.wait(1.5)
 	teleport.to = to
-	eq(asked, false, "moved off the ground")
+	eq(asked, false, "moved by XEL")
 end)
 
 case("/noclip put off by FasterMP, or back to the characters: the server is told", function()

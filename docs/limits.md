@@ -22,6 +22,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **Being hurt by the people of the game** | FasterMP stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
 | **Places that show from afar on the map** | Zoomed out, every icon of a script is a small square: FasterMP gives them all the same [style](xel_core/blips.md#zooming-out) |
 | **More than 100 marks on the map from one resource** (500 from all together; 20 before build 194) | XEL shows the staff's [blips](xel_core/blips.md#blips-made-in-game) first, then the nearest places, 70 unless you change [`blips.max`](xel_core/configuration/main.md#blips), 100 in all at most |
+| **Noclip keys that follow the keyboard** | FasterMP's noclip reads the letters W, A, S and D, not the keys in their places: on a French (AZERTY) keyboard forward is the key marked W, and Z does nothing. A script can't read a key by its place. [`/noclip`](xel_core/commands.md#noclip) says so, and only counts Space and Ctrl to tell whether noclip is stuck |
 | **Names of characters** over heads and in the player list | Those are FasterMP's and show the name in FasterMP. XEL shows the character's name in its chat, menus and messages |
 
 ## Limits worth knowing as an author
