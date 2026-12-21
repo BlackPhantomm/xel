@@ -307,10 +307,10 @@
 - Fix: a bat (or another melee weapon) thrown with the game's own throw could be had twice: the thrown one lay on the
   ground while its item still said **Out**; put away and used again, a second one came. With `weapons.wheel`, a melee
   weapon that leaves the hand without XEL (thrown, or dropped by the game) now leaves the pockets, and its item waits where
-  it went: whoever picks the game's one up within 15 m gets the item back with it, marked as in the hand (the thrower, or
-  another player: the item moves). Nobody within `weapons.thrownMinutes` (10): it lies there as an XEL pile. New
-  `weapons.throwMelee` (`false`): aiming is kept from the game while a lethal melee weapon is in the hand (on p11.202 this
-  does not stop the throw).
+  it went: the thrower who picks the game's one up gets the item back with it, marked as in the hand, wherever it went and
+  also when picked up at once; another player within 50 m of where it left the hand gets it (the item moves). Nobody within
+  `weapons.thrownMinutes` (10): it lies there as an XEL pile. Aiming stays the game's with a melee weapon in the hand
+  (keeping it from the game didn't stop the throw on p11.202, and took away melee lock-on).
 - New `weapons.worldPickup` (`"xel"`): what a weapon of the game picked up in the world becomes. `"xel"` keeps today's rule
   (taken off, but for a weapon a player threw); `"melee"` makes a melee one an item of the pockets, with a serial; `"all"`
   guns too. `weapons.worldPickupMax` (5) a character in 10 minutes; each one goes in the staff log.

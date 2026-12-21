@@ -256,22 +256,6 @@ function Weapons.named(hash: string): string?
 	return n and by_number[n]
 end
 
--- The melee weapons whose hash their games keep aiming from while one is in the hand: aiming is how the game throws
--- one (its arc, then attack), and a thrown one lies on the ground for anyone. `weapons.throwMelee` true: none. Lethal
--- ones only: the fishing rod is not thrown.
-function Weapons.noThrow(): { string }
-	local list = {}
-	if Config.weapons.throwMelee ~= true then
-		for _, w in Config.weaponHashes do
-			if w.melee and w.lethal then
-				table.insert(list, w.hash)
-			end
-		end
-		table.sort(list)
-	end
-	return list
-end
-
 -- Whether it is in their pockets.
 function Weapons.theirs(c, weapon: any): boolean
 	return type(weapon) == "string" and owns(c, weapon)
@@ -605,9 +589,18 @@ end
 -- it, leaves the pockets, and its item is kept aside where it went (a "thrown" mark). Whoever picks the game's one up
 -- there gets the item with it (`claim`); if nobody does in time, the item lies there as an XEL pile (`expire`).
 local AWAY = 1 -- seconds their game must say another thing is in the hand: one report could come between two
-local NEAR = 15 -- metres from where it left the hand, for the game's one picked up to be that one
+-- Metres from where it left the hand, for the game's one picked up by someone else to be that one: a thrown bat flies a
+-- good way. The thrower's own comes back to them from anywhere, within the time.
+local NEAR = 50
 
 local thrown_marks = {} -- {weapon, item = {name, metadata}, x, y, z, zone, at, by}
+
+-- Where it left the hand, the moment it did: kept until it is in the hand again or found gone (`lost`).
+local function left_at(source: number, s, c, weapon: string)
+	local p = player(source)
+	s.leftAt = s.leftAt or {}
+	s.leftAt[weapon] = p and p.pos and { x = p.pos.x, y = p.pos.y, z = p.pos.z, zone = p.zone } or nil
+end
 
 local function thrown_life(): number
 	return math.max(1, (tonumber(Config.weapons.thrownMinutes) or 10) * 60)
@@ -625,8 +618,15 @@ local function lost(source: number, s, c, weapon: string)
 	if s.seenMelee then
 		s.seenMelee[weapon] = nil
 	end
+	local spot = s.leftAt and s.leftAt[weapon]
+	if s.leftAt then
+		s.leftAt[weapon] = nil
+	end
 	mark(c, weapon, false)
-	take_back(source, { [weapon] = true })
+	-- Not in the hand: nothing to take off. Asking would be worse: their game may refuse while the throw goes on, and the
+	-- body's script asks again for a minute, so it would take the bat off the hand that picked it up again.
+	s.left = s.left or {}
+	s.left[weapon] = now()
 	local slot = nil
 	for n, item in c.inventory.items do
 		local def = Core.shared.items[item.name]
@@ -638,10 +638,11 @@ local function lost(source: number, s, c, weapon: string)
 	local item = slot and c.inventory.items[slot]
 	local p = player(source)
 	if item and Core.inventory.remove(c.inventory, item.name, 1, slot) then
-		if p and p.pos then
+		spot = spot or (p and p.pos and { x = p.pos.x, y = p.pos.y, z = p.pos.z, zone = p.zone })
+		if spot then
 			table.insert(thrown_marks, {
 				weapon = weapon, item = { name = item.name, metadata = item.metadata and table.clone(item.metadata) or nil },
-				x = p.pos.x, y = p.pos.y, z = p.pos.z, zone = p.zone, at = now(), by = c.citizenid,
+				x = spot.x, y = spot.y, z = spot.z, zone = spot.zone, at = now(), by = c.citizenid,
 			})
 		end
 	end
@@ -663,16 +664,26 @@ local function claim(source: number, s, c)
 	if not p or not p.pos then
 		return
 	end
-	local best, least = nil, NEAR
+	-- Their own first, wherever it went; else the nearest of someone else's.
+	local best, least, own, closest = nil, NEAR, false, nil
 	for i, m in thrown_marks do
-		if m.weapon == weapon and m.zone == p.zone and now() - m.at <= thrown_life() then
-			local d = XEL.distance(m, p.pos)
-			if d <= least then
+		if m.weapon == weapon and now() - m.at <= thrown_life() then
+			local d = if m.zone == p.zone then XEL.distance(m, p.pos) else math.huge
+			closest = math.min(closest or d, d)
+			if m.by == c.citizenid then
+				if not own then
+					best, own = i, true
+				end
+			elseif not own and d <= least then
 				best, least = i, d
 			end
 		end
 	end
 	if not best then
+		if closest and (not s.claimSaid or now() - s.claimSaid > 5) then
+			s.claimSaid = now()
+			print(`weapons: {c.citizenid} holds a {weapon} with no item: the nearest thrown one is {math.floor(closest)} m away (at most {NEAR}), not theirs`)
+		end
 		return
 	end
 	local m = table.remove(thrown_marks, best)
@@ -725,8 +736,12 @@ local function watch_melee(source: number, s, c)
 		if on == true and is_melee(weapon) then
 			if held == number_of(weapon) then
 				seen[weapon] = true
+				if s.leftAt then
+					s.leftAt[weapon] = nil -- back in the hand: it never went (or was picked up at once, item and all)
+				end
 			elseif seen[weapon] == true and left_hand(source, s, weapon) then
 				seen[weapon] = now() -- from now on
+				left_at(source, s, c, weapon) -- where it went, now: a second later they may have walked after it
 			elseif type(seen[weapon]) == "number" then
 				if not left_hand(source, s, weapon) then
 					seen[weapon] = true

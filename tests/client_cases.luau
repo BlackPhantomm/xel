@@ -470,44 +470,6 @@ case("weapons that left the pockets are taken back, once out of the car", functi
 	HOST.server("xel:body:disarm", "nonsense")
 end)
 
-case("a melee weapon of the server's list in the hand: aiming kept from the game (its throw), given back after", function()
-	local was = weapon
-	local holds = "5595784f"
-	weapon = { remove = was.remove, current = function() return holds end }
-	local settings = table.clone(INIT)
-	settings.meleeAim = { "29e48687", "d39bacd9" }
-	HOST.server("xel:client:init", settings)
-	HOST.wait(0.5)
-	eq(HOST.blocked.aim, nil, "bare hands")
-	holds = "29e48687"
-	HOST.wait(0.5)
-	eq(HOST.blocked.aim, true, "a bat in the hand")
-	holds = "362c337e"
-	HOST.wait(0.5)
-	eq(HOST.blocked.aim, nil, "a pistol")
-	holds = "ccca787d" -- the fishing rod: not on the list
-	HOST.wait(0.5)
-	eq(HOST.blocked.aim, nil, "a fishing rod")
-	holds = "d39bacd9"
-	HOST.wait(0.5)
-	eq(HOST.blocked.aim, true, "a crowbar")
-	-- `weapons.throwMelee = true`: an empty list, nothing kept.
-	settings.meleeAim = {}
-	HOST.server("xel:client:init", settings)
-	HOST.wait(0.5)
-	eq(HOST.blocked.aim, nil, "throwing allowed")
-	-- An older FasterMP: no weapon.current, nothing breaks.
-	settings.meleeAim = { "29e48687" }
-	HOST.server("xel:client:init", settings)
-	weapon = { remove = was.remove }
-	HOST.wait(0.5)
-	eq(HOST.blocked.aim, nil, "without weapon.current")
-	weapon = was
-	HOST.server("xel:client:init", INIT)
-	HOST.wait(0.5)
-	eq(next(HOST.blocked), nil)
-end)
-
 case("the game's own pickup and hand-over are switched off where FasterMP can, and given back when the server says so", function()
 	local held, calls = {}, 0
 	interaction = { block = function(name, on, opts)

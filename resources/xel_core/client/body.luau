@@ -1053,31 +1053,6 @@ net.on("xel:client:init", function(message)
 	end
 end)
 
--- A melee weapon in the hand can be thrown by the game: aiming shows its arc, attacking throws it, and it lies on the
--- ground for anyone (seen on p11.202). While one of the server's list (`meleeAim`, from `weapons.throwMelee`) is in the
--- hand, aiming is kept from the game. Only a FasterMP with `input.block` and `weapon.current`; elsewhere the server
--- takes one that left the hand out of the pockets.
-local melee_aim = {} -- hash as a number -> true
-net.on("xel:client:init", function(message)
-	melee_aim = {}
-	local list = type(message) == "table" and message.meleeAim
-	for _, hash in (type(list) == "table" and list or {}) do
-		local n = type(hash) == "string" and tonumber(hash, 16)
-		if n then
-			melee_aim[n] = true
-		end
-	end
-end)
-set_interval(150, function()
-	local on_ = false
-	if next(melee_aim) and type(weapon) == "table" and type(weapon.current) == "function" then
-		local ok, held = pcall(weapon.current)
-		local n = ok and type(held) == "string" and tonumber(held, 16)
-		on_ = n ~= nil and melee_aim[n] == true
-	end
-	Body.block("melee", { "aim" }, on_)
-end)
-
 -- Out of the hand, if it is the one in it.
 net.on("xel:body:putaway", function(hash)
 	if type(weapon) == "table" and type(weapon.remove) == "function" and type(weapon.current) == "function" and type(hash) == "string" then

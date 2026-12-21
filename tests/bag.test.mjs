@@ -312,6 +312,23 @@ await test('a bat thrown with the game\'s own throw is never had twice: whoever 
   if (p.given.includes(BAT)) throw new Error('a bat was given: ' + p.given);
   inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE); await sleep(700);
   if ((await has(p)).length !== 1) throw new Error('the bat left the pockets though put away');
+  // Picked up again at once (under a second, as seen on p11.202), and just after the server found it gone: the bat stays in
+  // the hand and in the pockets, and nothing is ever sent to take it off (their game could take the one picked up).
+  const kept = async (what) => {
+    await sleep(2500);
+    const b = await has(p); if (b.length !== 1 || !b[0].drawn) throw new Error(what + ': not one bat, out: ' + JSON.stringify(b));
+    if (p.holds !== BAT) throw new Error(what + ': taken off the hand');
+    if (p.given.some(g => g.startsWith('-') && g.includes(BAT))) throw new Error(what + ': asked to take the bat off: ' + p.given);
+    if (p.events.slice(from).some(e => /isn't in your pockets/.test(JSON.stringify(e.args)))) throw new Error(what + ': told it is not theirs');
+  };
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  from = p.events.length; p.given.length = 0; toss(p); await sleep(400); pick(p); await kept('picked up at once');
+  from = p.events.length; p.given.length = 0; toss(p); await sleep(1400); pick(p); await kept('picked up just after');
+  // Thrown far, and picked up 5 s later 30 m from where it left the hand: theirs again.
+  from = p.events.length; p.given.length = 0; toss(p); await sleep(300); p.move([530, 0, 10]); await sleep(5000); pick(p);
+  await p.told(/Picked up/, from); await kept('picked up far away');
+  p.move([500, 0, 10]); await sleep(500);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE); await sleep(700);
   // Thrown, and put away at once, before the server looked: it doesn't come back, and no second bat comes.
   inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
   from = p.events.length; p.given.length = 0;
