@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 Config = {}
 
 -- The object each item is on the ground, by the name of the item: its model's number, 16 hex digits. Items that aren't
@@ -12,6 +13,11 @@ Config.models = {
 	coffee = '47b99392bac2290f',
 	orange = 'a8d6fddbece70c9f',
 	phone = '27ff07a669b198f4',
+	phone_pro = 'a2690c9f7f092251',
+	phone_classic = '63dcbe3a4dd2be9c',
+	phone_edge = 'e9ff829ea8026027',
+	phone_slim = '327045f4eaa2af0a',
+	phone_blue = '27ff07a669b198f4',
 	idcard = 'baaa505d66034fd3', -- a wallet
 	lighter = '3e4ed5ea980f14e1',
 	radio = '811a343152ca7caf',

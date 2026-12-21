@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Blackjack. The cards on the table are kept from one state to the next: what is new comes out of the shoe, what moves slides, and the
 // dealer's hidden card turns when the server says what it is. Until then it isn't known here.
 'use strict';

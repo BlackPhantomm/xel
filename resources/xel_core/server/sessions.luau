@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- From connecting to playing: the player, their characters, choosing one, leaving.
 --
 -- A session goes: joined -> choosing -> loading -> playing (and back to choosing).
@@ -141,6 +142,7 @@ local function send_init(source: number, s)
 		blips = Config.blips,
 		markers = Config.markers,
 		interaction = Core.interaction.native() and "native" or "menus",
+		gameActions = Config.weapons.gameActions,
 	})
 end
 

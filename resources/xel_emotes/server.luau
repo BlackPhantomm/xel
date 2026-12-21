@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The menu of gestures. The list is in emotes.luau; the player's own game plays the one
 -- it is told to, and the others see it on their screens.
 

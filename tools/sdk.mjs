@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Brings every copy of the SDK up to date with the core's.
 //   node tools/sdk.mjs            updates resources/*/xel.luau
 //   node tools/sdk.mjs --check    only says which are old (exit code 1)

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_delivery: a round of parcels, and the ways to be paid without carrying one.
 // `node tests/delivery.test.mjs [part of a name]`
 import { appendFileSync, readFileSync } from 'node:fs';

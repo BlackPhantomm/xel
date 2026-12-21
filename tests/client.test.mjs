@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The client scripts of the core and of the chat, run by the plain Luau program with a stand-in for the
 // game: what they show, send and survive. `LUAU=path/to/luau node tests/client.test.mjs`
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync, existsSync } from 'node:fs';
@@ -35,6 +36,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'robbery_cases.luau', 'xel_robbery'], ['MENUS = true', 'robbery_cases.luau', 'xel_robbery'],
   ['', 'emotes_cases.luau', 'xel_emotes'], ['OLD = true', 'emotes_cases.luau', 'xel_emotes'],
   ['', 'seats_cases.luau', 'xel_jobs'],
+  ['', 'cuffs_cases.luau', 'xel_jobs'], ['OLD = true', 'cuffs_cases.luau', 'xel_jobs'],
   ['TARGET = true', 'interaction_cases.luau', 'xel_core'], ['TARGET = true MENUS = true', 'interaction_cases.luau', 'xel_core'],
   ['', 'interaction_cases.luau', 'xel_core'],
 ]) {

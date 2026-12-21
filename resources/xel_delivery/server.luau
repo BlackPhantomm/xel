@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Parcels from a depot to places that are on the map already. A round is kept with the
 -- character, so it outlives logging out and restarts. What proves a delivery is a parcel
 -- of that round taken out of the pockets: there are never more of those than places.

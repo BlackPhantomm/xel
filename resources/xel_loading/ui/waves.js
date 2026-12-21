@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The song drawn round the logo, as music channels do: a closed wave, the bass at the bottom and
 // the same on both sides, in colours that run after one another, and a beat the logo moves to.
 //   const waves = Waves(canvas, analyser, { colours, radius, reach, pulse, heard, beat }); waves.stop();

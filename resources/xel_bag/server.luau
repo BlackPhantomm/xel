@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who may take whose bag is worked out here, from where everyone stands and looks. A player's game only says that the
 -- key was pressed.
 
@@ -237,7 +238,7 @@ net.on("xel_bag:take", function(source)
 	end)
 end)
 
--- The same on the interaction layer: the game's targeting (the one looked at), and the job menu (F5), where fn picks
+-- The same on the interaction layer: the game's targeting (the one looked at), and the actions menu (F5), where fn picks
 -- the one in reach itself (nearest = false) as the prompt does. Every check stays in choose and take.
 XEL.registerAction("take", {
 	label = function() return say("take") end,

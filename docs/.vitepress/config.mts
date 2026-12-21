@@ -129,6 +129,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Coming from ESX or QBCore', link: '/from-fivem' },
       { text: 'Port a FiveM script with exports', link: '/port-fivem' },
       { text: 'Platform limits', link: '/limits' },
+      { text: 'Roadmap', link: '/roadmap' },
     ],
   },
   {
@@ -138,6 +139,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Architecture', link: '/dev/architecture' },
       { text: 'Testing', link: '/dev/testing' },
       { text: 'Internal contracts', link: '/dev/contracts' },
+      { text: 'Native bridge (plan)', link: '/dev/native-bridge' },
     ],
   },
 ]

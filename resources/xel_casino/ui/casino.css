@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 /* The look of XEL's other screens: dark strips, square corners, white for what is chosen. A server's own colours come with the
    table: accent and surface. Only chips, cards, wheels and reels have a shape of their own. */
 :root {

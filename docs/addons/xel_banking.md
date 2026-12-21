@@ -17,6 +17,20 @@ away), and look at their last movements.
 
 More on putting places down: [Places](../xel_core/places.md).
 
+### The game's own cash machines
+
+With `gameAtms = true`, every cash machine the world has opens the `atm` menu, with no place to put down. The prompt
+shows when a player stands at one. It needs a FasterMP game with `atm.near` (build 197 and later): on older games
+nothing shows. Switch the game's own machines off in server.toml, so its money can't come out of them:
+
+```toml
+block_atms = true
+```
+
+The server can't check that a machine is really where a player's game says it is. It only lets them move their own
+money there, up to `atmLimit`, standing within `gameAtmReach` of that spot. A player with a changed game could use a
+cash machine anywhere they stand. Leave `gameAtms` off if that matters to you, and put `atm` places down instead.
+
 ## Configuration
 
 `resources/xel_banking/config.luau`. After a change: `restart xel_banking`.
@@ -30,6 +44,8 @@ More on putting places down: [Places](../xel_core/places.md).
 | `history` | number | `20` | Movements shown, 200 at most |
 | `dateFormat` | string | `"%d/%m %H:%M"` | How dates are written. `"%m/%d %I:%M %p"` for month first |
 | `pause` | number | `1` | Seconds between two operations |
+| `gameAtms` | boolean | `false` | The game's own cash machines open the `atm` menu. Needs FasterMP build 197 or later |
+| `gameAtmReach` | number | `2.5` | Metres a player may stand from the machine their game found |
 | `Config.text` | table | | Every text players read, by language |
 
 ## Good to know

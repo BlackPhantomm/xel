@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_grow: a seed in a pot, water, feed, stages, a harvest, a drying table, the buyer; the police, thieves, a crash,
 // and the ways round it. `node tests/grow.test.mjs [part of a name]`
 // On a FasterMP with server props (prop.place, prop.set), the objects and the game's own prompt on them are tested
@@ -318,8 +319,8 @@ await test('Config.interaction = "menus": no prompt of the game on the objects, 
     dan.ui = {}; dan.emit('xel_grow:use');
     await until('the menu', () => dan.ui.kind === 'menu' && dan.ui.def.title === 'Cannabis plant');
     await dan.shut();
-    // The job menu too, for everyone: the same menu of the object.
-    dan.ui = {}; dan.emit('xel:jobmenu');
+    // The actions menu too, for everyone: the same menu of the object.
+    dan.ui = {}; dan.emit('xel:actions');
     await dan.choose('The plant or station here');
     await until('the menu from F5', () => dan.ui.kind === 'menu' && dan.ui.def.title === 'Cannabis plant');
   } finally { await m.remove(); }

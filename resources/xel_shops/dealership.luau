@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Dealerships. player:buyVehicle takes the money and writes the papers in one step.
 --
 -- Anyone buys at the counter, at the price of vehicles.luau. A car dealer on duty sells too:
@@ -375,7 +376,7 @@ XEL.registerPlaceType("dealership", {
 	},
 }, open)
 
--- In the job menu (F5) of the car dealer: the catalogue of the dealership they stand at.
+-- In the job menu (F6) of the car dealer: the catalogue of the dealership they stand at.
 XEL.registerAction("sell", {
 	label = function() return say("sell") end,
 	description = function() return say("sellHelp") end,

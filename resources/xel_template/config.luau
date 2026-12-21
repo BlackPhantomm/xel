@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of your script, in one place, so that nobody has to touch the code.
 -- This file is only in `server_scripts`: players never receive it.
 

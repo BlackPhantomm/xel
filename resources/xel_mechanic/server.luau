@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- A mechanic on duty takes charge of the vehicle in the bay, with a yes from whoever drives it. Parts are tried on
 -- the vehicle itself, a quote is shown, the client pays, the parts stay. In every other case they come off.
 --

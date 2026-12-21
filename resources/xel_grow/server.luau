@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Plants that grow on the server's clock, and stations that turn what they give into something to sell. Each one is a
 -- real object in the world (the platform's prop.place), saved in this resource's own database, and decided here: a
 -- player's game only says that a key was pressed near one.
@@ -1043,7 +1044,7 @@ on("prop_interact", function(source, id, data)
 	end)
 end)
 
--- The same through the job menu, for everyone: with interaction = "menus", or a game without prompts on objects.
+-- The same through the actions menu (F5), for everyone: with interaction = "menus", or a game without prompts on objects.
 XEL.registerAction("use", {
 	label = function() return say("useAction") end,
 	everyone = true,

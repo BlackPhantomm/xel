@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Rounds of work. The server knows the job as it was at the start, the step, the points, who stands where and since when.
 -- A player's game says one thing only: that the key was pressed. What it is worth is worked out here.
 

@@ -153,7 +153,9 @@ end)
   world.
 - Clothes, barbers, tattoos: no script can change what someone wears.
 - Car locks and keys, number plates on cars, ammunition.
-- Anything with exports of another resource: rewrite it as events, or put the code in one resource.
+- Exports of another resource that wait (a database, a callback): on FasterMP build 196 and later, resources of one
+  side can call each other (`provide` and `call`, or `exports[res]:name()` in a FiveM resource), but such a call
+  answers at once and can't wait. Rewrite what waits as events, or put the code in one resource.
 - Discord webhooks and other web requests: scripts have no access to the internet.
 - Databases of an ESX or QBCore server: XEL has no tool to bring characters over.
 

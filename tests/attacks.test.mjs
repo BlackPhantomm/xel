@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Every way in that was once found open, kept shut. `node tests/attacks.test.mjs [part of a name]`
 // Each of these worked against an earlier version.
 import { mkdirSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';
@@ -335,7 +336,7 @@ await test('killed while a character is made: all of them or nothing', on({}, as
   }
 }));
 
-await test('the job menu: a game names neither the line nor who it is done to', on({ probe: `
+await test('the job and actions menus: a game names neither the line nor who it is done to', on({ probe: `
 XEL.registerJobAction("t_tip", { label = "Tip", jobs = { "police" }, target = true, reach = 3 }, function(_, t) t:addMoney("cash", 100, "tip") end)
 register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", XEL.getPlayer(tonumber(w[1])):setDuty(true)) end) end)
 ` }, async s => {
@@ -344,6 +345,7 @@ register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", 
   const before = cash();
   // No job: the key with words of its own, and the event between resources sent from a game.
   eve.emit('xel:jobmenu', eve.id, 'zz_probe', 't_tip');
+  eve.emit('xel:actions', eve.id, 'zz_probe', 't_tip');
   eve.emit('xel:jobAction', eve.id, 'zz_probe', 't_tip', eve.id);
   await s.run(`setjob ${ann.id} police 0`, /police/i);
   await s.run(`t_duty ${ann.id}`, /t_duty/);

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Hold-ups: a clerk held at gunpoint, then registers, cases, safes and vaults worked one by one, the police told,
 -- dirty money and things for it. Everything is decided here. A player's game only says that they aim at a clerk (the
 -- core checks where they stand and that their hand isn't empty), that they pressed the prompt, or picked an action:
@@ -198,19 +199,39 @@ local function able(p): boolean
 		and not p.metadata.isDead and not p.metadata.cuffed
 end
 
--- A gun of theirs in their hand, as their game says it: the item in the pockets and its weapon in the hand.
-local function armed(p): boolean
+local BARE = tonumber("5595784f", 16) -- what the platform says of an empty hand
+
+-- A gun of theirs in their hand, as their game says it: the item in the pockets and its weapon in the hand. Else the
+-- text that says why: nothing in hand, something that is no gun, or a gun that isn't one of theirs.
+local function armed(p): (boolean, string?)
 	local who = p.source and record(p.source)
 	local hand = who and type(who.weapon) == "string" and tonumber(who.weapon, 16)
-	if not hand then
-		return false
+	if not hand or hand == 0 or hand == BARE then
+		return false, "notArmed"
 	end
+	local gun = false
 	for item, hash in Config.weapons do
-		if tonumber(hash, 16) == hand and p:hasItem(item) then
-			return true
+		if tonumber(hash, 16) == hand then
+			gun = true
+			if p:hasItem(item) then
+				return true
+			end
 		end
 	end
-	return false
+	return false, gun and "notOwnGun" or "wrongWeapon"
+end
+
+-- The guns that do it, in words: "Pistol or Rifle".
+local function guns(): string
+	local names = {}
+	for item in Config.weapons do
+		table.insert(names, label_of(item))
+	end
+	table.sort(names)
+	if #names <= 1 then
+		return names[1] or "-"
+	end
+	return table.concat(names, ", ", 1, #names - 1) .. " " .. say("orWord") .. " " .. names[#names]
 end
 
 -- Says it, but not again and again to someone who keeps aiming.
@@ -356,22 +377,34 @@ local function join(r, p)
 end
 
 -- Waits. `quiet`: from aiming, said again every few seconds; refusals then aren't repeated.
+-- Every refusal says why: a player who presses the key and sees nothing thinks it is broken.
 local function start(p, id: number, quiet: boolean?)
-	if not loaded or not XEL.cooldown(p.source, "robbery_start", 1) then
+	if not XEL.cooldown(p.source, "robbery_start", 1) then
 		return
+	end
+	if not loaded then
+		return refuse(p, "notReady", nil, quiet)
 	end
 	refresh()
 	local t = targets[id]
-	if not t or not able(p) or XEL.getPlayer(p.source) ~= p then
+	if XEL.getPlayer(p.source) ~= p then
 		return
+	elseif not t then
+		return refuse(p, "notHere", nil, quiet)
+	elseif not able(p) then
+		return refuse(p, "notAble", nil, quiet)
 	end
 	local r = active[id]
 	if r then
 		-- Another robber of the same crew, aiming too: in it, if they are there.
-		if not r.crew[p.source] and in_zone(p, r) and not (is_police(p) and not Config.lawCanRob) then
-			join(r, p)
+		if r.crew[p.source] then
+			return
+		elseif is_police(p) and not Config.lawCanRob then
+			return refuse(p, "isPolice", nil, quiet)
+		elseif not in_zone(p, r) then
+			return refuse(p, "tooFar", nil, quiet)
 		end
-		return
+		return join(r, p)
 	end
 	local def = Config.kinds[t.kind]
 	if is_police(p) and not Config.lawCanRob then
@@ -381,14 +414,16 @@ local function start(p, id: number, quiet: boolean?)
 	if not near then
 		return refuse(p, "tooFar", nil, quiet)
 	end
-	if not armed(p) then
-		return refuse(p, "notArmed", nil, quiet)
+	local ok, why = armed(p)
+	if not ok then
+		return refuse(p, why :: string, { guns = guns() }, quiet)
 	end
 	if (cooldowns[id] or 0) > os.time() then
-		return refuse(p, "cooldown", nil, quiet)
+		return refuse(p, "cooldown", { minutes = math.ceil((cooldowns[id] - os.time()) / 60) }, quiet)
 	end
-	if police_count() < def.police then
-		return refuse(p, "noPolice", { count = def.police }, quiet)
+	local police = police_count()
+	if police < def.police then
+		return refuse(p, "noPolice", { count = def.police, have = police }, quiet)
 	end
 	local crew = {}
 	local n = 0
@@ -729,21 +764,30 @@ provide("nativeRobbery", function(source, kind, x, y, z, amount)
 	return true
 end)
 
-XEL.on("playerLoaded", function(p)
+-- What their game needs to show anything: the settings, the places, the alarms. Also when it asks, because a game
+-- whose half of this resource started after the server sent them (a restart) would otherwise never show a prompt.
+-- Waits: the places as they are now.
+local function welcome(p)
+	refresh()
+	if not p.source then
+		return
+	end
 	net.emit(p.source, "xel_robbery:config", {
-		weapons = (function()
-			local list = {}
-			for _, hash in Config.weapons do
-				table.insert(list, hash:lower())
-			end
-			return list
-		end)(),
 		start = Config.start,
 		reach = Config.reach,
 		holdUp = say("holdUp"),
 	})
 	net.emit(p.source, "xel_robbery:places", for_clients())
 	send_alerts(p.source)
+end
+
+XEL.on("playerLoaded", welcome)
+
+net.on("xel_robbery:hello", function(source)
+	local p = XEL.getPlayer(source)
+	if p and XEL.cooldown(source, "robbery_hello", 2) then
+		XEL.thread(welcome, p)
+	end
 end)
 
 XEL.on("jobChanged", function(p)

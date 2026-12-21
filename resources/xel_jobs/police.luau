@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Police work. Each action: may they, the wait, may they still, then the one change.
 
 local say = Jobs.say
@@ -38,6 +39,7 @@ local function set_cuffs(officer, target, on: boolean)
 		return
 	end
 	local alone = Jobs.once("cuffs:" .. target.citizenid, function()
+		Jobs.gesture(officer, on and "cuff" or "uncuff")
 		-- Instant by default: no bar, no wait, nothing to check twice.
 		if (rule.ms or 0) > 0 then
 			if not officer:progress({ label = say(on and "cuffing" or "uncuffing", { name = name }), ms = rule.ms }) then
@@ -60,6 +62,15 @@ local function set_cuffs(officer, target, on: boolean)
 	end
 end
 Jobs.setCuffs = set_cuffs
+
+-- Their game asks when this resource starts there, and is told again with each character: a restart of either side
+-- finds the other ready. The answer is the same for everyone.
+net.on("xel_jobs:cuffsAsk", function(source)
+	net.emit(source, "xel_jobs:cuffs", Jobs.cuffSettings())
+end)
+XEL.on("playerLoaded", function(player)
+	net.emit(player.source, "xel_jobs:cuffs", Jobs.cuffSettings())
+end)
 
 XEL.registerCommand("cuff", {
 	help = function() return say("helpCuff") end,

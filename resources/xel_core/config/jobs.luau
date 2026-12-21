@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Jobs. Grades start at 0. `isBoss` opens the company menu (xel_society).
 -- society: the job has a shared account. offDutyPay: paid off duty too.
 -- Another resource can add one with XEL.registerJob(name, {...}) in the same shape.

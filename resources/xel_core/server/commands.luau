@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The core's own commands. Staff ones need the permission "command.<name>".
 
 local PLAYER = { name = "player", type = "player" }
@@ -469,6 +470,34 @@ staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
 		local ok, why = Core.life.teleport(ctx.source, at)
 		answer(ctx, ok, why, L("done.went", { name = a.player.fullname }))
 	end
+end)
+
+-- The server keeps whether it turned it on (`s.noclip`), so that a game can't log anything it didn't ask for,
+-- and the next /noclip after the game stopped it by itself turns it on again.
+staff("noclip", "Fly through everything; again to land", {}, function(ctx)
+	local s = not ctx.isConsole and Core.sessions[ctx.source]
+	if not s or not ctx.player then
+		return ctx.reply("Only in the game, as a character.")
+	end
+	s.noclip = if s.noclip then nil else true
+	log(ctx, L(if s.noclip then "done.noclip_on" else "done.noclip_off"))
+	local words = {}
+	for _, k in { "on", "off", "none", "refused", "stuck" } do
+		words[k] = L("noclip." .. k)
+	end
+	net.emit(ctx.source, "xel:body:noclip", s.noclip == true, { speeds = Config.noclip, words = words })
+end)
+
+-- Their game put noclip off by itself: stuck in the air, FasterMP took it back, none there, back to the characters.
+local NOCLIP_STOPS = { stuck = true, lost = true, refused = true, none = true, unloaded = true }
+net.on("xel:body:noclipStopped", function(source, why)
+	local s = Core.sessions[source]
+	if not s or not s.noclip or not NOCLIP_STOPS[why] then
+		return
+	end
+	s.noclip = nil
+	local p = XEL.getPlayer(source)
+	Core.staffSaid(`#{source} {p and p.fullname or "?"}`, L("done.noclip_stopped", { why = why }))
 end)
 
 staff("tphere", "Bring a player to you", { PLAYER }, function(ctx, a)

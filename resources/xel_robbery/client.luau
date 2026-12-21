@@ -1,7 +1,9 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shows what the server says: XEL's own prompt at a register or a case while a robbery lasts (and the game's targeting
 -- on it where FasterMP has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
 -- map. Holding a place up is aiming at its clerk (the core tells the server); where the game can't say that, or the
--- owner chose menus, a prompt appears near the clerk while a gun is in hand. What goes back is only "this one, now".
+-- owner chose menus, a prompt appears near the clerk while a weapon is in hand. Any weapon: the server says why one
+-- won't do, rather than nothing showing. What goes back is only "this one, now".
 
 local can_prompt = type(call) == "function"
 local can_map = type(map) == "table" and type(map.marks) == "function"
@@ -9,7 +11,7 @@ local can_mark = type(marker) == "table" and type(marker.set) == "function" and 
 local can_target = type(target) == "table" and type(target.add) == "function" and type(target.remove) == "function"
 local can_aim = type(peds) == "table" and type(peds.aimed) == "function" and type(peds.act) == "function"
 
-local settings = nil -- {weapons = {hex}, start, reach, holdUp}
+local settings = nil -- {start, reach, holdUp}
 local places = {} -- what can be held up: {id, x, y, z, at?, person, label}
 local state = nil -- the robbery they are in: {id, label, zone, spots, text, left, count}
 local alerts = {} -- for the police: {x, y, z, label, till}
@@ -40,20 +42,16 @@ local function menus(): boolean
 	return XEL.shared ~= nil and XEL.shared.config ~= nil and XEL.shared.config.interaction == "menus"
 end
 
-local function armed(): boolean
+local BARE = tonumber("5595784f", 16)
+
+-- Something in hand. Which weapon is the server's to judge, and to say.
+local function holding(): boolean
 	if not settings or type(weapon) ~= "table" or type(weapon.current) ~= "function" then
 		return false
 	end
 	local ok, hand = pcall(weapon.current)
-	if not ok or type(hand) ~= "string" then
-		return false
-	end
-	for _, h in settings.weapons or {} do
-		if tonumber(h, 16) == tonumber(hand, 16) then
-			return true
-		end
-	end
-	return false
+	local n = ok and type(hand) == "string" and tonumber(hand, 16)
+	return n ~= nil and n ~= false and n ~= 0 and n ~= BARE
 end
 
 ---------------------------------------------------------------------------
@@ -74,10 +72,11 @@ end
 
 -- A place to hold up with our prompt: where aiming at the clerk can't do it.
 local function nearest_place(at)
-	if state or not armed() then
+	if state or not holding() then
 		return nil
 	end
-	local best, least = nil, 3
+	-- As far as the server lets a place be held up from: across the shop, not only at the counter.
+	local best, least = nil, math.clamp(tonumber(settings.start) or 3, 1, 15)
 	for _, p in places do
 		if menus() or not can_aim or not p.person then
 			local d = math.min(XEL.distance(p, at), p.at and XEL.distance(p.at, at) or math.huge)
@@ -162,7 +161,13 @@ end
 
 local drawn = {}
 local on_map = ""
+local asked_at = -10
 set_interval(1000, function()
+	-- Nothing came (this half started after the server sent it): ask.
+	if not settings and XEL.isLoaded() and now() - asked_at >= 3 then
+		asked_at = now()
+		net.emit("xel_robbery:hello")
+	end
 	retarget()
 	if can_prompt then
 		pcall(call, "xel_core", "task", "xel_robbery", state and { title = state.label, text = state.text, done = state.count - state.left, count = state.count } or false)

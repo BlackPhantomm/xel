@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_school: the theory test, the way along the check points, and what ends it.
 // `node tests/school.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';

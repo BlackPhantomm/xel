@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Writes resources/xel_clothing/clothes.luau from a list of names, one to a line:
 //   node tools/clothes.mjs names.txt
 // A name is garment_s01_<type>_<mr1|fr1>_<style>_<colour>. Its hash is the game's own for it (joaat).
@@ -44,7 +45,8 @@ for (const name of names) {
   (((found[sex][slot] ??= {})[type] ??= {})[style] ??= []).push(joaat(name));
   kept++;
 }
-let out = `-- What can be worn, by sex and by where it is worn: {type, then for each style its colours}.
+let out = `-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- What can be worn, by sex and by where it is worn: {type, then for each style its colours}.
 -- Written by tools/clothes.mjs: change that, not this. The names behind the hashes come from
 -- the community hash database of NotHGM (MIT licence), checked there against real saves.
 

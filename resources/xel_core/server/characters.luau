@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Characters. One object per character while it is in use, whether its player is
 -- connected or a script is paying someone who is away: there is never a second
 -- copy to save over the first.
@@ -35,14 +36,23 @@ function Characters.mirror(c)
 	}
 end
 
--- One part of it changed: everyone who keeps a mirror hears the new value.
+-- One part of it changed: everyone who keeps a mirror hears the new value. Each change has a number, larger than
+-- the one before: a resource that already has a newer value from a direct call (rpc.luau) keeps it when the event
+-- comes. `Characters.capture`, while a direct call runs, also gets each change, to be answered with the call.
+local changes = 0
+Characters.capture = nil
 function Characters.update(c, key: string)
 	if not c.source then
 		return
 	end
 	local value = key == "items" and Core.inventory.totals(c.inventory) or c[key]
-	emit("xel:playerUpdated", c.source, key, value)
+	changes += 1
+	emit("xel:playerUpdated", c.source, key, value, changes)
 	net.emit(c.source, "xel:client:update", key, value)
+	local capture = Characters.capture
+	if capture then
+		table.insert(capture, { c.source, key, value, changes })
+	end
 end
 
 local function save(c)
@@ -475,6 +485,10 @@ function Characters.setMeta(c, key: any, value: any)
 	c.metadata[key] = value
 	save(c)
 	Characters.update(c, "metadata")
+	-- Handcuffs or a rope, by whichever script: nothing stays in their hand.
+	if key == "cuffed" and value and c.source then
+		Core.weapons.cuffed(c.source)
+	end
 	return true
 end
 

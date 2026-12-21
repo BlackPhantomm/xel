@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_banking. `restart xel_banking` after a change.
 
 Config = {
@@ -8,6 +9,11 @@ Config = {
 	history = 20, -- movements shown
 	dateFormat = "%d/%m %H:%M", -- "%m/%d %I:%M %p" for month first, 12 hours
 	pause = 1, -- seconds between two operations of the same player
+	-- true: the game's own cash machines open this cash machine menu, wherever the world has one. Needs a FasterMP
+	-- game with `atm.near` (build 197 and later); older games show nothing. Switch the game's own off with
+	-- `block_atms` in server.toml.
+	gameAtms = false,
+	gameAtmReach = 2.5, -- metres: how far from where their game says the machine is a player may stand
 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.

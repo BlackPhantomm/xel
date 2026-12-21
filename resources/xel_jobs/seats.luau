@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Putting someone into a vehicle and taking them out, for the police and the ambulance.
 -- Only a player's own game can seat them: it is asked, and then the server looks where
 -- they are. What their game says about it is only used to stop waiting sooner.
@@ -210,6 +211,7 @@ local function act(officer, target, texts, allowed, done)
 				return
 			end
 		end
+		Jobs.gesture(officer, "seat")
 		if not officer:progress({ label = say(texts.doing, { name = name }), ms = rule.ms }) then
 			return officer:notify(say("stopped"), "warning")
 		end

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Français.
 
 Locales = Locales or {}
@@ -319,10 +320,18 @@ Locales.fr = {
 	["done.weather"] = "monde : météo {name}",
 	["done.traffic"] = "monde : circulation {share}",
 	["done.walkers"] = "monde : passants {share}",
+	["done.noclip_on"] = "noclip activé",
+	["done.noclip_off"] = "noclip désactivé",
+	["done.noclip_stopped"] = "noclip désactivé tout seul ({why})",
 
 	["dm.from"] = "Staff : {text}",
 	["freeze.off"] = "Vous pouvez bouger à nouveau.",
 	["freeze.on"] = "Un membre du staff vous a figé sur place.",
+	["noclip.on"] = "Noclip activé : les lettres W A S D (W, pas Z, sur un clavier AZERTY), Espace pour monter, Ctrl pour descendre, Maj plus vite, Alt plus lentement. /noclip à nouveau pour l'arrêter : en l'air, vous tombez.",
+	["noclip.off"] = "Noclip désactivé.",
+	["noclip.none"] = "Le FasterMP de ce serveur n'a pas de noclip.",
+	["noclip.refused"] = "Le jeu a refusé le noclip. Réessayez dans un instant.",
+	["noclip.stuck"] = "Le noclip ne vous déplaçait plus : il est désactivé. Le jeu peut maintenant refuser tout déplacement, téléportations comprises : si vous êtes bloqué, relancez le jeu.",
 	["weather.clear"] = "Dégagé",
 	["weather.clouds"] = "Nuageux",
 	["weather.cycle"] = "Change tout seul",
@@ -366,6 +375,7 @@ Locales.fr = {
 	["death.fee"] = "L'hôpital vous a facturé {amount}.",
 	["weapon.gone"] = "Ce n'est plus dans vos poches.",
 	["weapon.blocked"] = "Cette arme n'est pas dans vos poches : elle ne fait rien ici.",
+	["weapon.foreign"] = "Seules les armes de vos poches servent ici : celle-ci a disparu.",
 
 	["char.not_now"] = "Impossible de changer de personnage maintenant. Faites d'abord /logout.",
 	["logout.progress"] = "Déconnexion. Ne bougez pas.",
@@ -424,6 +434,7 @@ Locales.fr = {
 	["error.cuffed"] = "Pas avec les menottes.",
 	["jobmenu.off_duty"] = "Prenez d'abord votre service.",
 	["jobmenu.nobody"] = "Personne n'est assez près.",
+	["actions.title"] = "Actions",
 	["interaction.far"] = "Trop loin.",
 	["error.occupied"] = "Il y a quelqu'un dedans.",
 	["error.no_car"] = "Pas de voiture ici.",
@@ -653,6 +664,16 @@ Locales.fr = {
 		["Short and strong."] = "Court et serré.",
 		["Phone"] = "Téléphone",
 		["Cracked in one corner."] = "Fendu dans un coin.",
+		["Pro Phone"] = "Téléphone Pro",
+		["Black and silver."] = "Noir et argent.",
+		["Classic Phone"] = "Téléphone Classique",
+		["Black, with a home button."] = "Noir, avec un bouton d'accueil.",
+		["Edge Phone"] = "Téléphone Edge",
+		["All screen, a camera hole in the glass."] = "Tout en écran, la caméra percée dans la vitre.",
+		["Slim Phone"] = "Téléphone Fin",
+		["Long and thin."] = "Long et fin.",
+		["Blue Phone"] = "Téléphone Bleu",
+		["Blue-grey."] = "Gris-bleu.",
 		["ID card"] = "Carte d'identité",
 		["State identification."] = "Délivrée par l'État.",
 		["Lighter"] = "Briquet",

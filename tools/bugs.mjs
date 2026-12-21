@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Reads the list of xel_bug, for whoever mends the scripts.
 //   node tools/bugs.mjs <store.json>              what is open, the errors most people had first
 //   node tools/bugs.mjs <store.json> --all        the closed ones too

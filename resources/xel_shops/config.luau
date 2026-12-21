@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_shops. `restart xel_shops` after a change.
 -- What dealerships sell is in vehicles.luau (models from Kerosene's list, MIT licence).
 
@@ -49,6 +50,11 @@ Config.stock = {
 			{ name = "burger", price = 12 },
 			{ name = "lighter", price = 8 },
 			{ name = "phone", price = 350, max = 1 },
+			{ name = "phone_classic", price = 300, max = 1 },
+			{ name = "phone_blue", price = 400, max = 1 },
+			{ name = "phone_slim", price = 550, max = 1 },
+			{ name = "phone_edge", price = 700, max = 1 },
+			{ name = "phone_pro", price = 950, max = 1 },
 			{ name = "radio", price = 180, max = 1 },
 			{ name = "duffelbag", price = 120, max = 1 },
 		},

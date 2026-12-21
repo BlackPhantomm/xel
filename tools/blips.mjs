@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The list of blips is sound, and the ones our scripts use are in it. Then it gives xel_core what the staff's
 // blip picker needs: the list for the server, the names in the order of the pictures for the page, and the picture
 // itself. `--check`: only says whether those are up to date.
@@ -36,7 +37,8 @@ const { tile, columns } = JSON.parse(readFileSync(join(root, 'docs/.vitepress/th
 const rows = Math.ceil(blips.length / columns);
 const core = join(root, 'resources/xel_core');
 const lua = s => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-const server = `-- Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
+const server = `-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
 -- The game's map icons, in the order of their pictures in ui/blips.webp. Each is
 -- {name, family, whether it stands on a pin, what it shows in English or ""}; the
 -- families' names are the locales' "blip.family_<n>". byName has the same lines by their
@@ -52,7 +54,8 @@ for _, b in Core.blips.list do
 \tCore.blips.byName[b[1]] = b
 end
 `;
-const page = `// Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
+const page = `/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
+// Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
 // The names of the game's map icons, in the order of their pictures in blips.webp.
 'use strict';
 

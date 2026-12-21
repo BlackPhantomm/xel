@@ -22,6 +22,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **Being hurt by the people of the game** | FasterMP stops the blows of passers-by while you are on a server. Falls, crashes and other players do hurt |
 | **Places that show from afar on the map** | Zoomed out, every icon of a script is a small square: FasterMP gives them all the same [style](xel_core/blips.md#zooming-out) |
 | **More than 100 marks on the map from one resource** (500 from all together; 20 before build 194) | XEL shows the staff's [blips](xel_core/blips.md#blips-made-in-game) first, then the nearest places, 70 unless you change [`blips.max`](xel_core/configuration/main.md#blips), 100 in all at most |
+| **Noclip keys that follow the keyboard** | FasterMP's noclip reads the letters W, A, S and D, not the keys in their places: on a French (AZERTY) keyboard forward is the key marked W, and Z does nothing. A script can't read a key by its place. [`/noclip`](xel_core/commands.md#noclip) says so, and only counts Space and Ctrl to tell whether noclip is stuck |
 | **Names of characters** over heads and in the player list | Those are FasterMP's and show the name in FasterMP. XEL shows the character's name in its chat, menus and messages |
 
 ## Limits worth knowing as an author
@@ -42,7 +43,9 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 - Phones are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
-  move them itself.
+  move them itself. What their game lets through anyway hurts nobody: the core cancels every hit of someone with the
+  `cuffed` mark but a car's, and empties their hand when the mark comes. There is no pose of hands behind the back yet:
+  [`Config.gestures`](addons/xel_jobs.md#gestures) uses names from the public list, not seen with handcuffs in the game.
 - [`/escort`](addons/xel_jobs.md#escort) on build 196: there is no way to hang one player on another, so the led person's
   own game moves them a step from the officer ten times a second. Others see them slide along, a little behind, without
   walking; on stairs and slopes they may drop a little each step. After build 196, FasterMP's `attach_player` does it for

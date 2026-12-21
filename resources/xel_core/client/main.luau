@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Saying hello, and keeping the HUD in step with the character.
 
 -- Asked every few seconds until there is a character or a list to choose from: the
@@ -97,12 +98,15 @@ net.on("xel:client:run", function(name)
 	end
 end)
 
--- The job menu. Only that the key went down is sent: the server knows the job and whether it has anything to show.
+-- The job menu and the actions menu. Only that a key went down is sent: the server knows the job and whether there is
+-- anything to show. One key for both (an older config): only the job menu's press, which then has both.
 on("tick", function()
-	if XEL.player and Page.settings and not Body.down and Page.pressed("jobmenu") and not Page.isOpen() and not Page.clear()
-		and not overlay()
-	then
-		net.emit("xel:jobmenu")
+	if not (XEL.player and Page.settings and not Body.down) then
+		return
+	end
+	local job, actions = Page.pressed("jobmenu"), Page.pressed("actions")
+	if (job or actions) and not Page.isOpen() and not Page.clear() and not overlay() then
+		net.emit(if job then "xel:jobmenu" else "xel:actions")
 	end
 end)
 

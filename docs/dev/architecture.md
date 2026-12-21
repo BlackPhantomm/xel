@@ -40,8 +40,16 @@ The SDK builds its calls on that. `player:addMoney(...)` sends `xel:rpc` with a 
 does the work and sends the answer back with the same number; the SDK wakes the thread. If 10 seconds pass, it
 wakes with `timeout`.
 
+Since build 196 FasterMP also has synchronous calls between resources of one side (`provide`, `call`). The SDK
+asks the core that way first (`rpc`, in [contracts](contracts.md#1-sdk-to-core-server)). A method that ends without
+waiting, as most do for a connected player, answers on the spot, and the thread never sleeps. One that waits goes on
+in its own thread in the core and answers by the event, as before. Anything the call can't carry falls back to the
+events, without running the method twice.
+
 Each resource also keeps a **mirror** of every player. The core sends each change before it sends the answer to
-the call that caused it, so a script that reads `player.money` after its own call sees the new amount.
+the call that caused it, so a script that reads `player.money` after its own call sees the new amount. A direct
+call's answer carries the changes it made; the events of those changes come after and are numbered, so the mirror
+never goes back to an older value.
 
 When the core starts, it says `xel:ready`. Each resource answers `xel:hello`, gets every player and all shared
 data, and registers its items, jobs and places again. That is why either side can be restarted alone, and why

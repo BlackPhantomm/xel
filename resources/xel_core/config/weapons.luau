@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The weapons the platform can put in a player's hand, by the name items use.
 -- The list is the platform's (its `weapons` resource must be running); a hash
 -- that isn't on it is refused by players' games. `lethal` ones are what

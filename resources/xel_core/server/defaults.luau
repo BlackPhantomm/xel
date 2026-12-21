@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The settings as they ship. An owner's config.luau is kept when XEL is updated, so it
 -- may lack what came since: whatever is missing there is taken from here.
 -- `node tools/defaults.mjs` writes this file from config/config.luau.
@@ -69,7 +70,7 @@ local Defaults = {
 		thirstMinutes = 70,
 		deadly = true,
 		hurt = 5,
-		least = 30,
+		least = 0,
 		remind = 10,
 	},
 	death = {
@@ -89,9 +90,12 @@ local Defaults = {
 		enforce = true,
 		blockUnknown = false,
 		wheel = false,
+		strip = true,
+		keep = {},
+		gameActions = { "pickup", "hand_over_weapon" },
 	},
 	interaction = "native",
-	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
 	pad = { inventory = "rb+down", interact = "right" },
 	blips = { enabled = true, max = 70, style = "icon", listed = true },
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
@@ -101,6 +105,7 @@ local Defaults = {
 		"s_f_x_aa_gasstation_uniform_mixed_mid_00", "s_m_x_aa_carrentalstaff_00", "s_f_x_aa_carrentalstaff_00",
 		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
 	},
+	noclip = { normal = 12, fast = 36, slow = 3 },
 	saveSeconds = 60,
 }
 

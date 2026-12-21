@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- English. To add a language, copy this file, change the two letters below, add it
 -- to `server_scripts` in resource.toml and set Config.locale. A text you leave out
 -- falls back to English. {words in braces} are filled in: keep them.
@@ -324,10 +325,18 @@ Locales.en = {
 	["done.weather"] = "world: weather {name}",
 	["done.traffic"] = "world: traffic {share}",
 	["done.walkers"] = "world: people on foot {share}",
+	["done.noclip_on"] = "noclip on",
+	["done.noclip_off"] = "noclip off",
+	["done.noclip_stopped"] = "noclip off by itself ({why})",
 
 	["dm.from"] = "Staff: {text}",
 	["freeze.off"] = "You can move again.",
 	["freeze.on"] = "A member of the staff froze you where you stand.",
+	["noclip.on"] = "Noclip on: W A S D, Space up, Ctrl down, Shift faster, Alt slower. /noclip again to stop: in the air, you fall.",
+	["noclip.off"] = "Noclip off.",
+	["noclip.none"] = "This server's FasterMP has no noclip.",
+	["noclip.refused"] = "The game refused noclip just now. Try again in a moment.",
+	["noclip.stuck"] = "Noclip stopped moving you, so it is off. The game may refuse every move now, teleports too: if you are stuck, restart the game.",
 	["weather.clear"] = "Clear",
 	["weather.clouds"] = "Clouds",
 	["weather.cycle"] = "Changing by itself",
@@ -371,6 +380,7 @@ Locales.en = {
 	["death.fee"] = "The hospital charged you {amount}.",
 	["weapon.gone"] = "That isn't in your pockets any more.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
+	["weapon.foreign"] = "Only weapons in your pockets can be used here: that one is gone.",
 
 	["char.not_now"] = "You can't change character now. Use /logout first.",
 	["logout.progress"] = "Logging out. Do not move.",
@@ -431,6 +441,7 @@ Locales.en = {
 	["error.cuffed"] = "Not with your hands cuffed.",
 	["jobmenu.off_duty"] = "Go on duty first.",
 	["jobmenu.nobody"] = "Nobody is close enough.",
+	["actions.title"] = "Actions",
 	["interaction.far"] = "Too far away.",
 	["error.occupied"] = "Somebody is in it.",
 	["error.no_car"] = "No car here.",

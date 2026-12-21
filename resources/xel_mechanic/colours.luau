@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The colours of the game's paints: its own name for each, how it is drawn here, and its name in French. In every other
 -- language a name is read from the game's: "racing_green" is "Racing green". In the order shown.
 --

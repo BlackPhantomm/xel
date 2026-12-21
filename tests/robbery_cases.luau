@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- xel_robbery in the game: our prompt where aiming can't hold a place up, at what can be worked, and the alarm on the
 -- police's map.
 local passed, failed = 0, 0
@@ -28,13 +29,24 @@ LOAD()
 emit("resource_started", "xel_robbery")
 HOST.server("xel:client:load", { source = 7, citizenid = "A", job = { name = "unemployed", onDuty = false }, items = {}, money = {}, metadata = {} },
 	{ config = { interaction = MENUS and "menus" or "native", markers = { enabled = true, kind = "cylinder", scale = 1 } }, jobs = {}, gangs = {}, items = {}, groups = {} })
-HOST.server("xel_robbery:config", { weapons = { "362c337e" }, start = 8, reach = 2, holdUp = "Hold up" })
-HOST.server("xel_robbery:places", { { id = 3, x = 10, y = 0, z = 10, person = true, label = "Shop" }, { id = 4, x = 50, y = 0, z = 10, person = false, label = "Back door" } })
 local function sent(name)
 	local n = 0
 	for _, s in HOST.sent do if s.name == name then n += 1 end end
 	return n
 end
+
+-- This half started after the server sent the settings (a restart): it asks, or no prompt would ever show.
+case("no settings yet: it asks the server, and stops once they come", function()
+	HOST.wait(1.1)
+	assert(sent("xel_robbery:hello") >= 1, "no hello")
+end)
+HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up" })
+HOST.server("xel_robbery:places", { { id = 3, x = 10, y = 0, z = 10, person = true, label = "Shop" }, { id = 4, x = 50, y = 0, z = 10, person = false, label = "Back door" } })
+case("settings came: no more asking", function()
+	local before = sent("xel_robbery:hello")
+	HOST.wait(3.5)
+	eq(sent("xel_robbery:hello"), before, "hellos")
+end)
 
 case("no gun in hand, no prompt", function()
 	HOST.pos = { x = 10, y = 1, z = 10 }
@@ -58,6 +70,20 @@ case(if MENUS then "menus: a gun in hand near the clerk, our prompt holds it up"
 	HOST.wait(0.5)
 	eq(prompt, "Hold up", "nobody to aim at")
 	hand = "5595784f"
+end)
+
+-- The server says why a knife or someone else's gun won't do: the prompt shows for anything in hand, and as far
+-- from the clerk as the server lets a place be held up from (start), not only at the counter.
+case("anything in hand, from across the shop: the prompt, so that the server can say why", function()
+	hand = "6b992eee"
+	HOST.pos = { x = 56, y = 0, z = 10 }
+	HOST.wait(0.5)
+	eq(prompt, "Hold up", "6 m away, a knife")
+	HOST.pos = { x = 59, y = 0, z = 10 }
+	HOST.wait(0.5)
+	eq(prompt, false, "9 m away")
+	hand = "5595784f"
+	HOST.wait(0.3)
 end)
 
 case("in a robbery: the key at what can be worked now, a mark on the ground, the HUD", function()

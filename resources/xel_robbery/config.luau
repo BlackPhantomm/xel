@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_robbery. `restart xel_robbery` after a change.
 -- Admins put down what can be robbed with /place: a "robbery" where the clerk stands, then "robbery_spot" points for its
 -- registers, cases, safes, vault and cash. Shops of xel_shops can be robbed too, without anything more (`shops`).
@@ -20,7 +21,7 @@ Config = {
 	-- Places of xel_shops robbed as one of the kinds below, by what they sell (their `stock`). {} for none.
 	shops = { general = "store" },
 
-	start = 8, -- metres from the clerk (or the point) to hold a place up
+	start = 8, -- metres from the clerk (or the point) to hold a place up; XEL's prompt shows that far too
 	reach = 2, -- metres from a register, a case, a safe to work on it
 	pause = 1, -- seconds between two things one player does
 
@@ -108,14 +109,20 @@ Config.text = {
 		what = { register = "Empty the register", case = "Smash the case", safe = "Crack the safe", vault = "Drill the vault", cash = "Take the cash" },
 		working = { register = "Emptying the register", case = "Smashing the case", safe = "Cracking the safe", vault = "Drilling the vault", cash = "Taking the cash" },
 		holdUp = "Hold up",
+		orWord = "or",
 		started = "Hold-up: {place}. Get what you came for and get out.",
 		joined = "You are in on the hold-up of {place}.",
 		taskText = "{left} left. Leaving ends it",
-		notArmed = "You need a gun in your hand.",
+		notArmed = "You need a gun in your hand: {guns}.",
+		wrongWeapon = "That won't scare anyone: you need {guns} in your hand.",
+		notOwnGun = "That gun isn't yours: hold up a place with {guns} from your pockets.",
+		notReady = "Hold-ups aren't ready yet. Try again in a moment.",
+		notHere = "There is nothing to hold up here.",
+		notAble = "Not now: on foot, free to move, and out of any car.",
 		isPolice = "Not while on duty.",
 		busy = "Someone is already robbing it.",
-		cooldown = "There is nothing to take here yet. Come back later.",
-		noPolice = "Too quiet: not enough police in town ({count} needed).",
+		cooldown = "There is nothing to take here yet. Come back in {minutes} min.",
+		noPolice = "Too quiet: not enough police on duty ({have} of {count} needed).",
 		noCrew = "You need {count} people for this.",
 		tooFar = "Too far away.",
 		notYet = "Not yet: {what} first.",
@@ -158,14 +165,20 @@ Config.text = {
 		what = { register = "Vider la caisse", case = "Briser la vitrine", safe = "Forcer le coffre", vault = "Percer la salle forte", cash = "Prendre l'argent" },
 		working = { register = "Vous videz la caisse", case = "Vous brisez la vitrine", safe = "Vous forcez le coffre", vault = "Vous percez la salle forte", cash = "Vous prenez l'argent" },
 		holdUp = "Braquer",
+		orWord = "ou",
 		started = "Braquage : {place}. Prenez ce que vous êtes venus chercher et partez.",
 		joined = "Vous êtes du braquage : {place}.",
 		taskText = "Il reste {left}. Partir y met fin",
-		notArmed = "Il vous faut une arme à feu en main.",
+		notArmed = "Il vous faut une arme à feu en main : {guns}.",
+		wrongWeapon = "Ça ne fera peur à personne : il vous faut {guns} en main.",
+		notOwnGun = "Cette arme n'est pas à vous : on braque avec {guns} de ses poches.",
+		notReady = "Les braquages ne sont pas encore prêts. Réessayez dans un instant.",
+		notHere = "Il n'y a rien à braquer ici.",
+		notAble = "Pas maintenant : à pied, libre de bouger, et hors de tout véhicule.",
 		isPolice = "Pas en service.",
 		busy = "Quelqu'un le braque déjà.",
-		cooldown = "Il n'y a rien à prendre ici pour l'instant. Revenez plus tard.",
-		noPolice = "Trop calme : pas assez de police en ville (il en faut {count}).",
+		cooldown = "Il n'y a rien à prendre ici pour l'instant. Revenez dans {minutes} min.",
+		noPolice = "Trop calme : pas assez de police en service ({have} sur {count}).",
 		noCrew = "Il faut être {count} pour ça.",
 		tooFar = "Trop loin.",
 		notYet = "Pas encore : d'abord {what}.",

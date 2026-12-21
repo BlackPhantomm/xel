@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The character in the game: putting them where they were, as who they were, and
 -- what happens when they go down.
 
@@ -745,9 +746,140 @@ function Body.hands(why: string, on_: boolean)
 	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
 end
 
-function Body.onFoot(): boolean
-	return not in_car() and not (type(noclip) == "table" and type(noclip.on) == "function" and noclip.on() == true)
+-- Whether FasterMP flies them now (/noclip). Read from the platform, not from what we asked: it is the truth.
+local function flying(): boolean
+	if type(noclip) ~= "table" or type(noclip.on) ~= "function" then
+		return false
+	end
+	local ok, on_ = pcall(noclip.on)
+	return ok and on_ == true
 end
+
+function Body.onFoot(): boolean
+	return not in_car() and not flying()
+end
+
+-- Staff's /noclip: the server says on or off (it decides who may), and gives the words to show.
+-- FasterMP's guard can stop the game's moves for the rest of a run after a fault in a long flight:
+-- noclip then still says it is on, and holds them in the air where they are. So it is watched: a
+-- key that flies held for a while and nothing moved, and it is put off, they are told, and the
+-- server's log says so. Off in the air, they fall: nothing puts them on the ground (an admin can
+-- /revive himself).
+local Noclip = { on = false, words = {}, since = nil, anchor = nil }
+-- Only keys that are the same on every keyboard: Space up, Ctrl down. FasterMP's noclip reads the
+-- letters W A S D as letters, not by their place, so which letter flies depends on the keyboard
+-- (on a French one the key marked W, not Z): a letter held while nothing moves proves nothing.
+local FLY_KEYS = { "space", "ctrl" }
+-- FasterMP holds a step up to 3 s for the world ahead to load: longer than that, it is stuck.
+local STUCK_SECONDS = 6
+
+local function say_noclip(word: string, kind: string)
+	local text = Noclip.words[word]
+	if text then
+		Page.notify({ text = tostring(text), type = kind })
+	end
+end
+
+local function held(key: string): boolean
+	local ok, down = pcall(input.down, key)
+	return ok and down == true
+end
+
+-- Whether a key that flies them is held now.
+local function fly_keys(): boolean
+	if type(input) ~= "table" or type(input.down) ~= "function" then
+		return false
+	end
+	-- Typing in the chat, the console or a page: the keys are not flying them.
+	if (type(input.overlay_busy) == "function" and input.overlay_busy()) or (type(IsNuiFocused) == "function" and IsNuiFocused()) then
+		return false
+	end
+	for _, key in FLY_KEYS do
+		if held(key) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Where they are, as a copy: the platform may hand the same table again, changed.
+local function spot()
+	local p = here()
+	return p and { x = p.x, y = p.y, z = p.z }
+end
+
+local function far_from(a, b, metres: number): boolean
+	local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
+	return dx * dx + dy * dy + dz * dz > metres * metres
+end
+
+-- Off without being asked. `why` for the server's log: stuck, lost (FasterMP put it off), refused,
+-- none (no noclip in this FasterMP), unloaded (back to the characters).
+local function noclip_stopped(why: string)
+	Noclip.on, Noclip.since, Noclip.anchor = false, nil, nil
+	if type(noclip) == "table" and type(noclip.set) == "function" then
+		pcall(noclip.set, false)
+	end
+	net.emit("xel:body:noclipStopped", why)
+end
+
+net.on("xel:body:noclip", function(on_, opts)
+	opts = type(opts) == "table" and opts or {}
+	if type(opts.words) == "table" then
+		Noclip.words = opts.words
+	end
+	if type(noclip) ~= "table" or type(noclip.set) ~= "function" or type(noclip.on) ~= "function" then
+		noclip_stopped("none")
+		return say_noclip("none", "warning")
+	end
+	if on_ ~= true then
+		Noclip.on, Noclip.since, Noclip.anchor = false, nil, nil
+		pcall(noclip.set, false)
+		return say_noclip("off", "info")
+	end
+	-- The server's speeds, where this FasterMP can take them (after build 197). Rubbish changes nothing.
+	if type(noclip.set_speeds) == "function" and type(opts.speeds) == "table" then
+		local speeds = {}
+		for _, k in { "normal", "fast", "slow" } do
+			local v = tonumber(opts.speeds[k])
+			if v and v > 0 and v < math.huge then
+				speeds[k] = v
+			end
+		end
+		pcall(noclip.set_speeds, speeds)
+	end
+	if not pcall(noclip.set, true) or not flying() then
+		noclip_stopped("refused")
+		return say_noclip("refused", "warning")
+	end
+	Noclip.on, Noclip.since, Noclip.anchor = true, nil, nil
+	say_noclip("on", "info")
+end)
+
+set_interval(500, function()
+	if not Noclip.on then
+		return
+	end
+	if not flying() then
+		noclip_stopped("lost")
+		return say_noclip("off", "info")
+	end
+	local p = spot()
+	if not p then
+		return
+	end
+	local counted = fly_keys()
+	if not counted or (Noclip.anchor and far_from(p, Noclip.anchor, 0.5)) then
+		Noclip.since, Noclip.anchor = if counted then now() else nil, if counted then p else nil
+		return
+	end
+	if not Noclip.since then
+		Noclip.since, Noclip.anchor = now(), p
+	elseif now() - Noclip.since >= STUCK_SECONDS then
+		noclip_stopped("stuck")
+		say_noclip("stuck", "warning")
+	end
+end)
 
 -- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
 local function lie()
@@ -799,6 +931,39 @@ net.on("xel:body:disarm", function(hashes)
 			end
 		end
 	end)
+end)
+
+-- The game's own interactions the server wants off (`weapons.gameActions`): picking a weapon up in the world, one handed
+-- over. Only a FasterMP after build 196 has `interaction.block`; elsewhere the server takes such a weapon off once it is in
+-- the hand. A name this FasterMP doesn't know raises: it is left out, said once in the F9 console.
+local game_blocked = {}
+net.on("xel:client:init", function(message)
+	local list = type(message) == "table" and message.gameActions
+	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(list) ~= "table" then
+		return
+	end
+	local want = {}
+	for _, name in list do
+		if type(name) == "string" then
+			want[name] = true
+		end
+	end
+	for name in table.clone(game_blocked) do
+		if not want[name] then
+			pcall(interaction.block, name, false, { claim = "xel" })
+			game_blocked[name] = nil
+		end
+	end
+	for name in want do
+		if not game_blocked[name] then
+			local ok, why = pcall(interaction.block, name, true, { claim = "xel" })
+			if ok then
+				game_blocked[name] = true
+			else
+				print(`XEL: the game's own "{name}" can't be switched off here: {why}`)
+			end
+		end
+	end
 end)
 
 -- Out of the hand, if it is the one in it.
@@ -1008,6 +1173,10 @@ end)
 
 XEL.on("playerUnloaded", function()
 	Body.gen += 1 -- a spawn still under way stops
+	-- Back to the characters: no flying behind the list. The screen puts them where it wants them.
+	if Noclip.on then
+		noclip_stopped("unloaded")
+	end
 	Look.want(nil)
 	Preview.want(nil)
 	pointed = nil

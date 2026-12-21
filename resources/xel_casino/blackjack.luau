@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Blackjack, up to five seats against the house. Cards are dealt here and shown as they fall; the
 -- dealer's second one is sent to nobody before it is turned.
 

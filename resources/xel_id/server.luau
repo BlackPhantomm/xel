@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The card is written here, from what the server knows of the character: nothing on it
 -- comes from a player's game, and nothing on it is kept in the item.
 

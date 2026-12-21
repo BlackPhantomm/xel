@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_robbery: a clerk held up, registers, cases, a vault, the police told, cooldowns through restarts, a fence; and
 // the ways round them. `node tests/robbery.test.mjs [part of a name]`. The test player says what it holds ({do: 'hold'}).
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -100,27 +101,48 @@ await test('the counter of a robbery: someone stands there, no key, no mark', as
   same(rob.shared.config.interaction, 'native', 'the owner\'s choice, for resources');
 });
 
-await test('no gun in hand: nothing happens', async () => {
+await test('their game asks again for what it needs to show a prompt: it gets it', async () => {
+  const from = rob.events.length;
+  rob.emit('xel_robbery:hello');
+  const c = await rob.next('xel_robbery:config', () => true, 3000, from);
+  same(c.args[0].holdUp, 'Hold up', 'the prompt');
+  await rob.next('xel_robbery:places', a => Object.values(a[0] ?? {}).some(x => x.id === shop), 3000, from);
+});
+
+await test('no gun in hand: they are told which guns do it', async () => {
   await go(rob, SHOP);
   await hold(rob, BARE);
   const from = rob.events.length;
   await start(rob, shop);
-  await rob.told(/gun in your hand/, from);
+  await rob.told(/gun in your hand: Pistol or Rifle/, from);
 });
 
-await test('a gun in hand that isn\'t in the pockets doesn\'t count', async () => {
+await test('a knife in hand: not a gun, and they are told so', async () => {
+  await hold(rob, '6b992eee');
+  const from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/won't scare anyone/, from);
+});
+
+await test('a gun in hand that isn\'t in the pockets doesn\'t count, and they are told it isn\'t theirs', async () => {
   await hold(rob, PISTOL);
   const from = rob.events.length;
   await start(rob, shop);
-  await rob.told(/gun in your hand/, from);
+  await rob.told(/That gun isn't yours/, from);
 });
 
-await test('no police on duty: too quiet', async () => {
+await test('somewhere that can\'t be held up: they are told', async () => {
+  const from = rob.events.length;
+  await start(rob, fence);
+  await rob.told(/nothing to hold up here/, from);
+});
+
+await test('no police on duty: too quiet, with how many are needed', async () => {
   await s.run(`giveitem ${rob.id} pistol 1`, /pistol/i);
   await until('the pistol', () => count(rob, 'pistol') === 1);
   const from = rob.events.length;
   await start(rob, shop);
-  await rob.told(/not enough police/, from);
+  await rob.told(/not enough police on duty \(0 of 1 needed\)/, from);
 });
 
 await test('a shop held up: the crew is told, the clerk raises their hands, the police get the alarm and a mark', async () => {
@@ -136,6 +158,12 @@ await test('a shop held up: the crew is told, the clerk raises their hands, the 
   await cop.told(/Alarm: hold-up/, copFrom);
   await cop.next('xel_robbery:alerts', a => a[0].length === 1, 3000, copFrom);
   await until('the clerk\'s hands up in the games', () => rob.places?.find(x => x.id === shop)?.pose === 'hands_up');
+});
+
+await test('a robbery under way: someone from afar can\'t join it, and is told', async () => {
+  const from = bob.events.length;
+  await start(bob, shop);
+  await bob.told(/Too far/, from);
 });
 
 await test('the register: a bar, then dirty money; the same register twice gives nothing', async () => {
@@ -162,7 +190,7 @@ await test('the same shop again: nothing to take yet, also after a restart of th
   await go(rob, SHOP);
   let from = rob.events.length;
   await start(rob, shop);
-  await rob.told(/nothing to take here yet/, from);
+  await rob.told(/nothing to take here yet\. Come back in \d+ min/, from);
   await s.run('restart xel_robbery', /xel_robbery/);
   await sleep(2500);
   from = rob.events.length;
