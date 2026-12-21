@@ -5,8 +5,11 @@ import { Server, test, finish, until, sleep } from './harness.mjs';
 const BARE = '5595784f', ES9 = '362c337e', LAIRD = '13a8dc79', K17 = '5875b5dc';
 const start = async (newer) => { const s = await new Server({
   ours: ['xel_core', 'xel_shops'], config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.start.money = { cash = 500000, bank = 0, dirty = 0 }',
-  // Stands for a FasterMP that has `set_ammo`.
-  files: newer ? { 'xel_core/server/util.luau': t => { const n = t.replace('type(set_ammo) == "function"', 'true'); if (n === t) throw new Error('moreGuns'); return n; } } : {},
+  // Stands for the FasterMP after p11.201, which has both `set_ammo` and `select_weapon`: its wheel is filled by giving only.
+  files: newer ? {
+    'xel_core/server/util.luau': t => { const n = t.replace('type(set_ammo) == "function"', 'true'); if (n === t) throw new Error('moreGuns'); return n; },
+    'xel_core/server/weapons.luau': t => { const n = t.replace('type(select_weapon) == "function"', 'true'); if (n === t) throw new Error('ways'); return n; },
+  } : {},
 }).start(); await s.line(/XEL .* ready/); return s; };
 // A player whose game does as it is told. A new body's gun has 30 rounds in it, and takes 100. `exact`: the count can go down.
 const wire = (p, newer) => {
@@ -17,7 +20,8 @@ const wire = (p, newer) => {
   p.shoot = n => { p.gun[kind(p.holds)] -= n; if (p.counting.has(p.holds)) p.emit('xel:rounds:left', p.holds, p.rounds()); };
   p.take = e => {
     take(e); const a = e.args;
-    if (e.name === 'weapons:apply') { p.given.push(a[0]); p.lists.push(a[1]); setTimeout(() => p.hold(a[0]), 60); }
+    // "give" puts it in the wheel and leaves the hand as it is.
+    if (e.name === 'weapons:apply') { p.given.push(a[0]); p.lists.push(a[1]); if (a[2] !== 'give') setTimeout(() => p.hold(a[0]), 60); }
     if (e.name === 'xel:body:disarm' && a[0].includes(p.holds)) p.hold(BARE);
     if (e.name === 'xel:body:putaway' && p.holds === a[0]) p.hold(BARE);
     if (e.name === 'xel:rounds:ask') p.emit('xel:rounds:have', a[0], p.rounds() ?? false, p.rounds() == null ? false : 100);
@@ -31,7 +35,12 @@ const open = async p => { p.emit('xel:inv:close'); p.inventory = null; await sle
 const use = async (p, name) => { const at = slot(await open(p), name); if (!at) throw new Error('no ' + name); await sleep(400); p.emit('xel:inv:use', at); };
 const told = async (p, pattern, act) => { const from = p.events.length; await act(); return p.told(pattern, from); };
 const left = p => p.data.metadata.rounds ?? {};
-const join = async (s, name, newer) => { const p = wire(await s.join(name), newer); await p.hello(); return p; };
+// The newer game says in its hello that it can give only, and select only.
+const join = async (s, name, newer) => {
+  const p = wire(await s.join(name), newer);
+  if (!newer) { await p.hello(); return p; }
+  p.emit('xel:hello:player', false, true); await until(name + "'s characters", () => p.characters || p.data); return p;
+};
 
 // A gun shop at their feet, opened by them.
 const arms = async (s, p) => {

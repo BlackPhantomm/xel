@@ -521,6 +521,20 @@ case("menus: one at a time, the newest wins, no blink between two", function()
 	eq(HOST.focus, false, "closed by the server")
 end)
 
+case("other resources can ask whether a menu or a page of XEL is on the screen (menuOpen)", function()
+	local open = HOST.provided.menuOpen
+	eq(open(), false, "nothing open")
+	HOST.server("xel:ui:menu", "m1", { title = "Free", items = { { label = "x" } } })
+	eq(open(), true, "a menu that leaves the player free")
+	HOST.route("menuClose", { id = "m1" })
+	HOST.wait(0.5)
+	eq(open(), false, "closed")
+	HOST.server("xel:ui:dialog", "m2", { title = "Amount", fields = { { name = "n", type = "number" } } })
+	eq(open(), true, "a form")
+	HOST.server("xel:ui:close", "m2")
+	eq(open(), false, "closed by the server")
+end)
+
 local FREE = { title = "Standing", back = true, items = { { label = "One" }, { label = "Two" } } }
 local function handed(): string
 	for i = #HOST.page, 1, -1 do

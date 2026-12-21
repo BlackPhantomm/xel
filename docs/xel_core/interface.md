@@ -366,7 +366,7 @@ For the `icon` of a menu row: `parcel`, `water`, `drop`, `food`, `bread`, `coffe
 `knife`, `ammo`, `bag`, `paper`, `fuel`, `fish`, `fruit`, `smoke`, `ring`, `shirt`, `leaf`, `ore`, `rope`,
 `mask`, `light`, `rifle`, `club`, `bomb`, `flame`, `cuffs`, `binoculars`, `car`, `person`, `people`,
 `home`, `shop`, `gear`, `heart`, `pin`, `star`, `clock`, `lock`, `trash`, `plus`, `check`, `cross`, `info`, `alert`,
-`left`, `right`, `wallet`, `work`, `move`, `split`, `send`.
+`search`, `left`, `right`, `wallet`, `work`, `move`, `split`, `send`.
 
 An item in the inventory gets one of these from its name: anything with `fish` in it gets the fish. There is
 no setting for it.

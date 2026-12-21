@@ -5,8 +5,8 @@
 UiFiles = {
 	["ui/index.html"] = 1781,
 	["ui/main.css"] = 78660,
-	["ui/icons.js"] = 28011,
-	["ui/main.js"] = 55936,
+	["ui/icons.js"] = 28110,
+	["ui/main.js"] = 55996,
 	["ui/drive.js"] = 8999,
 	["ui/characters.js"] = 25183,
 	["ui/inventory.js"] = 33268,

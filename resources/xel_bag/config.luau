@@ -26,6 +26,8 @@ Config = {
 Config.text = {
 	en = {
 		take = "Take the bag",
+		about = "From someone with their hands up, tied up, cuffed or down, or from behind.",
+		nobag = "There is no bag to take here.",
 		pull = "Pull the bag off",
 		taking = "Taking the bag",
 		taken = "You have the bag.",
@@ -41,6 +43,8 @@ Config.text = {
 	},
 	fr = {
 		take = "Prendre le sac",
+		about = "À quelqu'un qui lève les mains, ligoté, menotté ou à terre, ou par derrière.",
+		nobag = "Il n'y a pas de sac à prendre ici.",
 		pull = "Arracher le sac",
 		taking = "Vous prenez le sac",
 		taken = "Vous avez le sac.",

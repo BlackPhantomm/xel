@@ -16,6 +16,18 @@ local function wheel(): boolean
 	return Config.weapons.wheel == true
 end
 
+local function is_melee(weapon: any): boolean
+	local w = weapon and Config.weaponHashes[weapon]
+	return w ~= nil and w.melee == true
+end
+
+-- FasterMP after p11.201 (traidy2222/FasterMP#1149) gives a weapon without putting it in the hand, and empties a
+-- hand, when both the server (`select_weapon`) and the player's game (`weapon_ways`, said in its hello) have it.
+function Weapons.ways(source: number): boolean
+	local s = Core.sessions[source]
+	return type(select_weapon) == "function" and s ~= nil and s.ways == true
+end
+
 function Weapons.load()
 	for name, w in Config.weaponHashes do
 		by_number[tonumber(w.hash, 16)] = name
@@ -42,22 +54,30 @@ local function platform_ready(): boolean
 	return false
 end
 
--- The guns of config/guns.luau that FasterMP didn't try itself: their games take one only with this list.
+-- The guns of config/guns.luau that FasterMP didn't try itself: their games take one only with this list. Every way a
+-- weapon is handed over goes through here, so none of them forgets it. `way`: nil gives and selects; "give" only gives.
 local more = nil
-local function apply(source: number, weapon: string)
+local function apply(source: number, weapon: string, way: string?)
 	local w = Config.weaponHashes[weapon]
-	if not w.untested then
-		return net.emit(source, "weapons:apply", w.hash)
-	end
-	if not more then
-		more = {}
-		for _, other in Config.weaponHashes do
-			if other.untested then
-				table.insert(more, other.hash)
+	local extras = nil
+	if w.untested then
+		if not more then
+			more = {}
+			for _, other in Config.weaponHashes do
+				if other.untested then
+					table.insert(more, other.hash)
+				end
 			end
 		end
+		extras = more
 	end
-	net.emit(source, "weapons:apply", w.hash, more)
+	if way then
+		net.emit(source, "weapons:apply", w.hash, extras, way)
+	elseif extras then
+		net.emit(source, "weapons:apply", w.hash, extras)
+	else
+		net.emit(source, "weapons:apply", w.hash)
+	end
 end
 
 -- Whether players' games would take it at all.
@@ -92,6 +112,13 @@ function Weapons.equip(source: number, weapon: string)
 	local queue = Weapons.filling(source)
 	if queue then
 		queue.last = weapon -- their wheel is being filled, one weapon after the other: this one stays in the hand
+	elseif wheel() and Weapons.letGoMelee(source, weapon) then
+		-- A bat in the hand would fall to the ground as this one comes: it goes back to the pockets first.
+		set_timeout(800, function()
+			if Core.sessions[source] then
+				apply(source, weapon)
+			end
+		end)
 	else
 		apply(source, weapon)
 	end
@@ -175,11 +202,19 @@ end
 -- The platform puts a weapon in the wheel only by putting it in the hand, one at a time, and can't empty a hand. But taking
 -- a weapon away does: a small one only leaves the hand and stays in the wheel, which is just what is needed. With no small
 -- one of their own, a long one that they don't have comes, and goes again: that does leave the wheel.
-local SPARE = { "bat", "rifle", "golf-club" }
+-- A melee one never: the one in the hand, if it is one too, would fall to the ground (seen on build 196).
+local SPARE = { "rifle" }
 
 local filling = {} -- source -> {last = the weapon to end with}
 function Weapons.filling(source: number)
 	return filling[source]
+end
+
+local function mark(c, weapon: string, has: boolean)
+	local drawn = c.metadata.weapons
+	drawn = type(drawn) == "table" and table.clone(drawn) or {}
+	drawn[weapon] = has or nil
+	Core.characters.setMeta(c, "weapons", drawn)
 end
 
 local function in_hand(source: number): number?
@@ -248,6 +283,48 @@ local function is_small(weapon: any): boolean
 	return w ~= nil and w.small == true
 end
 
+-- The melee weapon in their hand, if one is.
+local function melee_held(source: number): string?
+	local held = in_hand(source)
+	local name = held and by_number[held]
+	return is_melee(name) and name or nil
+end
+
+-- A melee weapon in the hand goes back to the pockets, the way it goes without the wheel: out of the hand, and not
+-- dropped. Whether it did.
+function Weapons.letGoMelee(source: number, unless: string?): boolean
+	local s = Core.sessions[source]
+	local c = s and s.character
+	local name = melee_held(source)
+	if not c or not name or name == unless then
+		return false
+	end
+	if Weapons.drawn(c, name) then
+		mark(c, name, false)
+	end
+	take_back(source, { [name] = true })
+	return true
+end
+
+-- Waits. With FasterMP after p11.201: into the wheel without coming to the hand. Their game takes one request at a
+-- time, and puts back what the hand held within 3 s.
+local function give_only(source: number, weapon: string)
+	apply(source, weapon, "give")
+	XEL.wait(3200)
+end
+
+-- Waits. With FasterMP after p11.201: bare hands, and whether their game says so.
+local function select_bare(source: number): boolean
+	net.emit(source, "weapons:apply", "5595784f", nil, "select")
+	for _ = 1, 30 do
+		XEL.wait(100)
+		if in_hand(source) == BARE then
+			return true
+		end
+	end
+	return false
+end
+
 -- Waits. Nothing in the hand, and the wheel as it was.
 local function empty_hand(source: number, c)
 	local held = in_hand(source)
@@ -255,6 +332,14 @@ local function empty_hand(source: number, c)
 		return
 	end
 	local name = held and by_number[held]
+	if is_melee(name) then
+		-- Never a spare over it, nor bare hands: it would fall to the ground. Back to the pockets, as without the wheel.
+		Weapons.letGoMelee(source)
+		return
+	end
+	if Weapons.ways(source) and select_bare(source) then
+		return
+	end
 	if name and is_small(name) and put_down(source, name) then
 		return
 	end
@@ -269,7 +354,7 @@ local function empty_hand(source: number, c)
 		end
 	end
 	for _, weapon in SPARE do
-		if not owns(c, weapon) then
+		if not owns(c, weapon) and not is_melee(weapon) then
 			hand_over(source, c, weapon)
 			take_back(source, { [weapon] = true })
 			return
@@ -284,7 +369,8 @@ local function next_missing(c, refused): string?
 		local def = Core.shared.items[item.name]
 		local weapon = def and def.weapon
 		local w = weapon and Config.weaponHashes[weapon]
-		if w and not w.thrown and possible(w) and not refused[weapon] and not Weapons.drawn(c, weapon) then
+		-- A melee one comes to the hand only when it is used: in the wheel it falls as soon as another is taken.
+		if w and not w.thrown and not w.melee and possible(w) and not refused[weapon] and not Weapons.drawn(c, weapon) then
 			if not w.small then
 				return weapon
 			end
@@ -292,13 +378,6 @@ local function next_missing(c, refused): string?
 		end
 	end
 	return later
-end
-
-local function mark(c, weapon: string, has: boolean)
-	local drawn = c.metadata.weapons
-	drawn = type(drawn) == "table" and table.clone(drawn) or {}
-	drawn[weapon] = has or nil
-	Core.characters.setMeta(c, "weapons", drawn)
 end
 
 -- What is in their pockets and not in their wheel yet. One at a time, and what they held is in their hand again after.
@@ -313,7 +392,7 @@ function Weapons.fill(source: number)
 	local queue = {}
 	filling[source] = queue
 	XEL.thread(function()
-		local refused, before, gave = {}, nil, false
+		local refused, before, gave, melee = {}, nil, false, nil
 		local function still(): boolean
 			local now_ = Core.sessions[source]
 			return now_ ~= nil and now_.character == c
@@ -325,6 +404,24 @@ function Weapons.fill(source: number)
 				break
 			elseif not able(source, c) then
 				XEL.wait(2000) -- in a car, down or cuffed: later
+			elseif melee_held(source) then
+				-- A bat in the hand would fall to the ground as the next one comes: back to the pockets, and in the
+				-- hand again at the end.
+				local m = melee_held(source)
+				melee = melee or m
+				Weapons.letGoMelee(source)
+				for _ = 1, 20 do
+					XEL.wait(100)
+					if melee_held(source) ~= m then
+						break
+					end
+				end
+				if melee_held(source) == m then
+					XEL.wait(2000)
+				end
+			elseif Weapons.ways(source) then
+				mark(c, weapon, true) -- the hand stays as it is
+				give_only(source, weapon)
 			else
 				if not gave then
 					gave, before = true, in_hand(source)
@@ -340,11 +437,14 @@ function Weapons.fill(source: number)
 				end
 			end
 		end
-		if gave and still() and able(source, c) then
-			local last = queue.last or (before and by_number[before])
-			if last and Weapons.drawn(c, last) and owns(c, last) then
+		if still() and able(source, c) then
+			local last = queue.last or melee or (gave and before and by_number[before]) or nil
+			if last and owns(c, last) and (Weapons.drawn(c, last) or is_melee(last)) then
+				if is_melee(last) then
+					mark(c, last, true)
+				end
 				hand_over(source, c, last)
-			else
+			elseif gave then
 				empty_hand(source, c)
 			end
 		end
@@ -416,7 +516,7 @@ function Weapons.putAway(source: number, weapon: string)
 	local c = s and s.character
 	if not c or not Weapons.drawn(c, weapon) then
 		return
-	elseif wheel() then
+	elseif wheel() and not is_melee(weapon) then
 		return Weapons.emptyHand(source) -- it stays in the wheel
 	end
 	local drawn = table.clone(c.metadata.weapons)

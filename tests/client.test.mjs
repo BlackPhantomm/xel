@@ -25,12 +25,15 @@ const page = readFileSync(join(root, 'docs/addons/xel_loading.md'), 'utf8').repl
 const example = `function EXAMPLE(SetNuiFocus, IsNuiFocused, SendNUIMessage, RegisterNUICallback, SetNuiVisible, SetNuiRect, call)\n${page.match(/```lua\n-- client\.luau\n([\s\S]*?)```/)[1]}\nend`;
 for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
+  ['', 'dev_panel_cases.luau', 'xel_dev'],
   ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'sheets.luau', 'pieces.luau']],
   ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
   ['', 'landmarks_cases.luau', 'xel_landmarks'], ['NEWER = true', 'landmarks_cases.luau', 'xel_landmarks'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],
+  ['', 'emotes_cases.luau', 'xel_emotes'], ['OLD = true', 'emotes_cases.luau', 'xel_emotes'],
+  ['', 'seats_cases.luau', 'xel_jobs'],
   ['TARGET = true', 'interaction_cases.luau', 'xel_core'], ['TARGET = true MENUS = true', 'interaction_cases.luau', 'xel_core'],
   ['', 'interaction_cases.luau', 'xel_core'],
 ]) {

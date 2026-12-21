@@ -22,7 +22,7 @@ XEL.registerTest("Bag: a full one", "A duffel bag with some food, a pistol and a
 	player:notify("It is in your pockets now. Open the inventory and move it into the bag.", "success")
 end)
 
-XEL.registerTest("Wheel: three weapons at once", "With weapons.wheel = true: they go into the wheel one after the other, then your hand should be empty", function(player)
+XEL.registerTest("Wheel: three weapons at once", "With weapons.wheel = true: the pistol and the knife go into the wheel one after the other, then your hand should be empty. The bat stays in your pockets: used, it comes to the hand, and it never lies on the ground", function(player)
 	for _, name in { "pistol", "knife", "bat" } do
 		if not player:hasItem(name) then
 			player:addItem(name, 1)

@@ -136,6 +136,14 @@ function Page.isOpen(): boolean
 	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen()
 end
 
+-- For other resources' own pages: whether a menu, a form or a page of XEL is on the player's screen now, so as not to
+-- draw over it (xel_dev's live panel hides meanwhile). `call("xel_core", "menuOpen")`.
+if type(provide) == "function" then
+	provide("menuOpen", function()
+		return Page.isOpen()
+	end)
+end
+
 function Page.notify(n)
 	if Page.works then
 		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000 })
