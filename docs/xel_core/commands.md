@@ -16,7 +16,7 @@ everything.
 | | |
 |---|---|
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/blips`](#blips), [`/hudzone`](#hudzone), [`/char`](#char) |
-| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/noclip`](#noclip), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
@@ -254,6 +254,25 @@ Brings them to you.
 **Who may:** mod
 
 **Example:** `/tphere 12`
+
+### /noclip
+
+```text
+/noclip
+```
+
+Flies you, or the vehicle you drive, where the camera looks, through everything: the keys in W, A, S and D's places
+(Z, Q, S, D on a French keyboard), Space up, Ctrl down, Shift faster, Alt slower. Again to land. How fast:
+[`noclip`](configuration/main.md#noclip).
+
+- Off, if nothing holds you after a second (in the air, or under the ground), you are put on the ground below.
+- If the game stops moving you while noclip is on (keys held for 6 seconds and you don't move), it goes off by itself
+  and says so. The staff log has a line for it. When that comes from a fault FasterMP caught, the game refuses every
+  move by script until it is restarted, teleports and the landing above too: restart the game if you are stuck.
+- It goes off when you go back to the characters, leave the server or `xel_core` stops.
+- Needs a FasterMP with noclip; otherwise it says so.
+
+**Who may:** admin
 
 ### /freeze
 

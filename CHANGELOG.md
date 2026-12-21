@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `/noclip` for staff (admin) is back: fly through everything, again to land. Its speeds are a setting (`noclip`). If the
+  game stops moving them while it is on, it goes off by itself, tells them and writes a line in the staff log, instead of
+  leaving them held in the air. Off, someone who falls (in the air, or under the ground) is put on the ground below. Each
+  on and off is in the staff log. English and French.
 - Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
   fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
   away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,

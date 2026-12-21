@@ -103,6 +103,50 @@ await test('staff groups: permissions, and nobody above their own', async () => 
   await s.run(`setgroup ${ann.id} user`, /now in the group user/);
 });
 
+await test('/noclip: staff only, on and off in turn, in the staff log; a stop by itself is logged once', async () => {
+  const sent = from => ann.events.slice(from).filter(e => e.name === 'xel:body:noclip').map(e => e.args[0]);
+  let from = ann.events.length, line = s.lines.length;
+  ann.say('/noclip');
+  await ann.told(/not allowed/i, from);
+  // A game can't write in the staff log by saying noclip stopped.
+  ann.emit('xel:body:noclipStopped', 'stuck');
+  await sleep(300);
+  if (sent(from).length || s.lines.slice(line).some(l => /noclip/.test(l))) throw new Error('a player reached noclip');
+  await s.run('noclip', /Only in the game/);
+  await s.run(`setgroup ${ann.id} admin`, /now in the group admin/);
+  await until('ann is admin', () => ann.data.group === 'admin');
+  from = ann.events.length; line = s.lines.length;
+  ann.say('/noclip');
+  const on = (await ann.next('xel:body:noclip', () => true, 8000, from)).args;
+  if (on[0] !== true || on[1].speeds.normal !== 12 || on[1].speeds.fast !== 36 || !/W A S D/.test(on[1].words.on) || !on[1].words.stuck) throw new Error(JSON.stringify(on));
+  await s.line(/\[staff\] #\d+ .+: noclip on$/, 8000, line);
+  // Their game stopped it by itself: one line, whatever it sends after, and the next /noclip turns it on again.
+  line = s.lines.length;
+  ann.emit('xel:body:noclipStopped', 'stuck');
+  await s.line(/\[staff\] #\d+ .+: noclip off by itself \(stuck\)/, 8000, line);
+  ann.emit('xel:body:noclipStopped', 'stuck');
+  ann.emit('xel:body:noclipStopped', 'lost');
+  await sleep(300);
+  if (s.lines.slice(line).filter(l => /noclip off by itself/.test(l)).length !== 1) throw new Error('logged again');
+  from = ann.events.length;
+  ann.say('/noclip');
+  await until('on again', () => sent(from).length === 1);
+  ann.say('/noclip');
+  await until('off', () => sent(from).length === 2);
+  if (JSON.stringify(sent(from)) !== '[true,false]') throw new Error(JSON.stringify(sent(from)));
+  await s.line(/: noclip off$/, 8000, line);
+  // Something it doesn't know, while on: nothing.
+  ann.say('/noclip');
+  await until('on', () => sent(from).length === 3);
+  line = s.lines.length;
+  ann.emit('xel:body:noclipStopped', 'whatever');
+  await sleep(300);
+  if (s.lines.slice(line).some(l => /noclip/.test(l))) throw new Error('rubbish logged');
+  ann.say('/noclip');
+  await until('off', () => sent(from).length === 4);
+  await s.run(`setgroup ${ann.id} user`, /now in the group user/);
+});
+
 await test('/tpcoords: to the height given, else to the ground, and nowhere with rubbish', async () => {
   const went = (from) => ann.events.slice(from).filter(e => e.name === 'xel:body:teleport' || e.name === 'xel:body:ground').map(e => [e.name.slice(9), e.args[0].x, e.args[0].y, e.args[0].z]);
   let from = ann.events.length;

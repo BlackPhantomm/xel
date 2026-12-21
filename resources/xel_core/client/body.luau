@@ -745,9 +745,172 @@ function Body.hands(why: string, on_: boolean)
 	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
 end
 
-function Body.onFoot(): boolean
-	return not in_car() and not (type(noclip) == "table" and type(noclip.on) == "function" and noclip.on() == true)
+-- Whether FasterMP flies them now (/noclip). Read from the platform, not from what we asked: it is the truth.
+local function flying(): boolean
+	if type(noclip) ~= "table" or type(noclip.on) ~= "function" then
+		return false
+	end
+	local ok, on_ = pcall(noclip.on)
+	return ok and on_ == true
 end
+
+function Body.onFoot(): boolean
+	return not in_car() and not flying()
+end
+
+-- Staff's /noclip: the server says on or off (it decides who may), and gives the words to show.
+-- FasterMP's guard can stop the game's moves for the rest of a run after a fault in a long flight:
+-- noclip then still says it is on, and holds them in the air where they are. So it is watched: a
+-- key that flies held for a while and nothing moved, and it is put off, they are told, and the
+-- server's log says so. Off, a body that falls (nothing under it, or under the ground) is put on
+-- the ground below in one cut.
+local Noclip = { on = false, words = {}, since = nil, anchor = nil, last = nil, learned = {} }
+-- The same place on every keyboard: S, D, Space, Ctrl. The keys in W's and A's places are other
+-- letters on other keyboards (Z and Q on a French one): one counts once it has moved them.
+local FLY_KEYS = { "s", "d", "space", "ctrl" }
+local MAYBE_KEYS = { "w", "z", "a", "q" }
+-- FasterMP holds a step up to 3 s for the world ahead to load: longer than that, it is stuck.
+local STUCK_SECONDS = 6
+
+local function say_noclip(word: string, kind: string)
+	local text = Noclip.words[word]
+	if text then
+		Page.notify({ text = tostring(text), type = kind })
+	end
+end
+
+local function held(key: string): boolean
+	local ok, down = pcall(input.down, key)
+	return ok and down == true
+end
+
+-- The keys that fly, held now: `counted` those known to fly, `maybe` the letters still to learn.
+local function fly_keys(): (boolean, { string })
+	local maybe = {}
+	if type(input) ~= "table" or type(input.down) ~= "function" then
+		return false, maybe
+	end
+	-- Typing in the chat, the console or a page: the keys are not flying them.
+	if (type(input.overlay_busy) == "function" and input.overlay_busy()) or (type(IsNuiFocused) == "function" and IsNuiFocused()) then
+		return false, maybe
+	end
+	local counted = false
+	for _, key in FLY_KEYS do
+		counted = counted or held(key)
+	end
+	for _, key in MAYBE_KEYS do
+		if held(key) then
+			table.insert(maybe, key)
+			counted = counted or Noclip.learned[key] == true
+		end
+	end
+	return counted, maybe
+end
+
+-- Where they are, as a copy: the platform may hand the same table again, changed.
+local function spot()
+	local p = here()
+	return p and { x = p.x, y = p.y, z = p.z }
+end
+
+local function far_from(a, b, metres: number): boolean
+	local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
+	return dx * dx + dy * dy + dz * dz > metres * metres
+end
+
+-- Off: a second later, still falling means nothing holds them. Onto the ground there.
+local function land()
+	local from = spot()
+	if not from or type(teleport) ~= "table" or type(teleport.to) ~= "function" then
+		return
+	end
+	XEL.thread(function()
+		XEL.wait(1000)
+		local p = spot()
+		if p and not Noclip.on and from.z - p.z > 3 then
+			pcall(teleport.to, p.x, p.y, p.z, true, { direct = true })
+		end
+	end)
+end
+
+-- Off without being asked. `why` for the server's log: stuck, lost (FasterMP put it off), refused,
+-- none (no noclip in this FasterMP), unloaded (back to the characters).
+local function noclip_stopped(why: string, landing: boolean)
+	Noclip.on, Noclip.since, Noclip.anchor, Noclip.last = false, nil, nil, nil
+	if type(noclip) == "table" and type(noclip.set) == "function" then
+		pcall(noclip.set, false)
+	end
+	if landing then
+		land()
+	end
+	net.emit("xel:body:noclipStopped", why)
+end
+
+net.on("xel:body:noclip", function(on_, opts)
+	opts = type(opts) == "table" and opts or {}
+	if type(opts.words) == "table" then
+		Noclip.words = opts.words
+	end
+	if type(noclip) ~= "table" or type(noclip.set) ~= "function" or type(noclip.on) ~= "function" then
+		noclip_stopped("none", false)
+		return say_noclip("none", "warning")
+	end
+	if on_ ~= true then
+		Noclip.on, Noclip.since, Noclip.anchor, Noclip.last = false, nil, nil, nil
+		pcall(noclip.set, false)
+		land()
+		return say_noclip("off", "info")
+	end
+	-- The server's speeds, where this FasterMP can take them (after build 197). Rubbish changes nothing.
+	if type(noclip.set_speeds) == "function" and type(opts.speeds) == "table" then
+		local speeds = {}
+		for _, k in { "normal", "fast", "slow" } do
+			local v = tonumber(opts.speeds[k])
+			if v and v > 0 and v < math.huge then
+				speeds[k] = v
+			end
+		end
+		pcall(noclip.set_speeds, speeds)
+	end
+	if not pcall(noclip.set, true) or not flying() then
+		noclip_stopped("refused", false)
+		return say_noclip("refused", "warning")
+	end
+	Noclip.on, Noclip.since, Noclip.anchor, Noclip.last = true, nil, nil, spot()
+	say_noclip("on", "info")
+end)
+
+set_interval(500, function()
+	if not Noclip.on then
+		return
+	end
+	if not flying() then
+		noclip_stopped("lost", true)
+		return say_noclip("off", "info")
+	end
+	local p = spot()
+	if not p then
+		return
+	end
+	local counted, maybe = fly_keys()
+	-- A letter held while they moved is one that flies on this keyboard.
+	if Noclip.last and far_from(p, Noclip.last, 0.2) then
+		for _, key in maybe do
+			Noclip.learned[key] = true
+		end
+	end
+	Noclip.last = p
+	if not counted or (Noclip.anchor and far_from(p, Noclip.anchor, 0.5)) then
+		Noclip.since, Noclip.anchor = if counted then now() else nil, if counted then p else nil
+		return
+	end
+	if not Noclip.since then
+		Noclip.since, Noclip.anchor = now(), p
+	elseif now() - Noclip.since >= STUCK_SECONDS then
+		noclip_stopped("stuck", true)
+		say_noclip("stuck", "warning")
+	end
+end)
 
 -- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
 local function lie()
@@ -1008,6 +1171,10 @@ end)
 
 XEL.on("playerUnloaded", function()
 	Body.gen += 1 -- a spawn still under way stops
+	-- Back to the characters: no flying behind the list. The screen puts them where it wants them.
+	if Noclip.on then
+		noclip_stopped("unloaded", false)
+	end
 	Look.want(nil)
 	Preview.want(nil)
 	pointed = nil

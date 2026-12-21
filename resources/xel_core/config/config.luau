@@ -177,5 +177,9 @@ Config = {
 		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
 	},
 
+	-- How fast staff fly with /noclip, in metres a second: no key, Shift, Alt. Needs a FasterMP after build 197;
+	-- before it, its own (12, 36, 3). Higher is not always faster: it moves at most 1 m a frame.
+	noclip = { normal = 12, fast = 36, slow = 3 },
+
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }
