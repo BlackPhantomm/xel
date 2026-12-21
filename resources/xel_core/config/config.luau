@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of your server. Restart xel_core (`restart xel_core`) after a change.
 -- Everything here stays on the server; players only receive what they need.
 
@@ -115,7 +116,7 @@ Config = {
 		-- below it. least = 0: until they collapse. deadly = false: it only warns them.
 		deadly = true,
 		hurt = 5,
-		least = 30,
+		least = 0,
 		remind = 10, -- minutes between two reminders at zero. 0: they are told once
 	},
 

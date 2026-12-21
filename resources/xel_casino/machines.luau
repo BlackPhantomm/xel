@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The slot machine, one person at a time, and the wheel of fortune.
 
 local say = Casino.say

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The cage: chips for money and money for chips. The amount is typed or made of chips; the server checks it all again.
 'use strict';
 GAMES.cage = (() => {

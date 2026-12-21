@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Reports, from /report until someone of the staff closes them. Only in memory.
 
 local record = player -- the platform's player(id): elsewhere `player` is a character

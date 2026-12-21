@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The core, on a real server with real connections. `node tests/core.test.mjs [part of a name]`
 import { readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';

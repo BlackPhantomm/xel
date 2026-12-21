@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_mechanic: taking charge, trying parts, the quote, who is paid, and the ways round them.
 // `node tests/mechanic.test.mjs [part of a name]`
 import { test, finish, until, sleep, root } from './harness.mjs';

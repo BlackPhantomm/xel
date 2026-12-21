@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who may take whose bag is worked out here, from where everyone stands and looks. A player's game only says that the
 -- key was pressed.
 

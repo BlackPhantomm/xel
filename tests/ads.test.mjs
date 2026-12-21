@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Small ads: who hears them, who pays, and what an ad can't look like. `node tests/ads.test.mjs`
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play } from './cars.mjs';

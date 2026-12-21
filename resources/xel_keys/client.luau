@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Keeps the engine off while the server says so. Only the driver's own game can.
 --
 -- The platform has one hold on the engine for all resources: the last to ask has it, and

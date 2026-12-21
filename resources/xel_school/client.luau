@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shows the next check point, sits them in the test vehicle, and says when it takes a knock. The rest is
 -- decided by the server, from where it sees them.
 

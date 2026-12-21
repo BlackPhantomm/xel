@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What every table has: who stands at it, what they see, and bets that go from pockets to table. The
 -- games are in the files after this one, each a set of functions in `Games_[kind]`:
 --   open(t)   a new table        view(t, player)  what the page is told

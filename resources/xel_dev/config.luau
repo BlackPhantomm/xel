@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_dev. `restart xel_dev` after a change.
 --
 -- The dev menu is for who makes the server: /dev, or /admin, Dev mode. On a server full of players it costs nothing while

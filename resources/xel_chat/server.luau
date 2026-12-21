@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who hears what. Lines go out as `chat:add`, the platform's own event: whatever answers
 -- in the chat on this server (other resources, the platform's) is shown by it too.
 

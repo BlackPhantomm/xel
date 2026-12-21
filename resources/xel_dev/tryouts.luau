@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What can be tried on oneself: gestures, something in the hand, the bag on the back, and how messages and forms look.
 
 local say = Dev.say

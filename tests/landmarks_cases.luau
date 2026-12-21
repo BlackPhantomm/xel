@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 
 -- xel_landmarks in the game: which of the game's shops are on the map, for whom, and in which colour.
 local passed, failed = 0, 0

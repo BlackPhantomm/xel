@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Weapons are items. Using one puts it in the player's hand through the platform's
 -- own `weapons` resource (the only one players' games take a weapon from). One that
 -- leaves their pockets is taken back, where the platform can (after build 192). The

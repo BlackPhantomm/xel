@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 Config = {}
 
 -- The object each item is on the ground, by the name of the item: its model's number, 16 hex digits. Items that aren't

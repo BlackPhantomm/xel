@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_loading's page: the logo, the clip, the song and their controls. client.luau says when to open,
 // when the game is ready and when to stop; this page says when the player goes in, and what
 // they chose (volume, mute, keep watching) so that it is theirs next time.

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Roulette. One's own bets are laid here at once and sent as a whole; the server's word replaces them when it says otherwise.
 'use strict';
 GAMES.roulette = (() => {

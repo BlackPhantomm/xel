@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Taking a bag on the interaction layer (XEL.registerAction, everyone = true): the game's targeting, and the actions menu where
 // Config.interaction = "menus" leaves no prompt of its own. The prompt itself is in bag.test.mjs.
 // `node tests/bag_layer.test.mjs [part of a name]`

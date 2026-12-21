@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 
 -- xel_loading in the game: over everything while joining, the mouse while it shows, and gone
 -- for good once the player goes in.

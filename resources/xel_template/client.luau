@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The half that runs in each player's game. Keep it for what only the game can do:
 -- keys, sounds, drawing. Anyone can change what runs here, so it never decides
 -- anything: it asks, and the server answers.

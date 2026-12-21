@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shared accounts: a company's, a gang's, the city's. Made on first use; all of
 -- them are in memory from the start, so their calls never wait.
 

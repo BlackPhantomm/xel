@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_mechanic. `restart xel_mechanic` after a change. What there is to fit, and its price, is in lines.luau.
 
 Config = {

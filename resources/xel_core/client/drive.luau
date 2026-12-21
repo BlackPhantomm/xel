@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What the HUD shows at the wheel. The page draws it (ui/drive.js); here it is found out.
 --
 -- The platform gives a script no speed, no revs and no gear. The speed is the way the player has gone in the last

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Puts on what the server names. It is asked for again and again: that costs nothing while it
 -- is worn, and brings the clothes back after a death, a new body or a hiccup of the game.
 

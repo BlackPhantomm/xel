@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Preview in an ordinary browser: open index.html?demo. Not part of the game (leave it out of resource.toml).
 //   ?demo=inventory         one screen (the names are the keys of SCREENS)
 //   &style=game | glass     the skin
