@@ -295,13 +295,28 @@ await test('a FasterMP that gives without drawing: the wheel fills and the hand 
   } finally { clearInterval(watch); }
   if (hands.some(h => h !== BARE)) throw new Error('something came to the hand: ' + [...new Set(hands)]);
   if (cat.given.some(w => w.includes(BAT))) throw new Error('the bat was given: ' + cat.given);
-  if (cat.given.some(w => !w.startsWith('g'))) throw new Error('not the new way: ' + cat.given);
+  if (cat.given.some(w => !w.startsWith('g') && !w.startsWith('-'))) throw new Error('not the new way: ' + cat.given);
   // Used, then put away: bare hands by "select", and it stays in the wheel.
   let inv = await open(cat); cat.emit('xel:inv:use', slot(inv.player, 'rifle')); await until('the rifle', () => cat.holds === RIFLE);
   await sleep(600); cat.given.length = 0; inv = await open(cat); cat.emit('xel:inv:use', slot(inv.player, 'rifle'));
   await until('bare hands, the new way', () => cat.holds === BARE && cat.given.includes('s' + BARE));
   if (cat.given.some(w => w.startsWith('-')) || !cat.wheel.has(RIFLE)) throw new Error('it left the wheel: ' + cat.given);
   await cat.leave();
+});
+
+await test('another character: the weapons of the one before are taken off, also when the game hands them to the new body', async () => {
+  const RIFLE = '13a8dc79', PISTOL = '362c337e';
+  const cat = await arrive('kit', 'Kit', [9, 0, 10]); await s.run(`giveitem ${cat.id} rifle 1`, /./); await s.run(`giveitem ${cat.id} pistol 1`, /./);
+  await until('both in the wheel', () => cat.wheel.has(RIFLE) && cat.wheel.has(PISTOL) && cat.holds === BARE);
+  cat.say('/logout'); await until('the list', () => cat.characters && !cat.data); await sleep(1100);
+  await cat.create('Two', 'Moss');
+  // The game gives the new body what the old one carried, a moment after it is made.
+  await sleep(400); cat.wheel.add(RIFLE); cat.wheel.add(PISTOL);
+  await until('the rifle taken off the new character', () => !cat.wheel.has(RIFLE), 8000);
+  // The pistol can't be taken out of the wheel by the platform: picked there, it leaves the hand.
+  await sleep(1700); const from = cat.events.length; cat.holds = PISTOL; cat.order({ do: 'hold', weapon: PISTOL });
+  await until('out of the hand', () => cat.holds === BARE); await cat.told(/isn't in your pockets/, from);
+  if (cat.given.slice(-3).includes(RIFLE)) throw new Error('handed out to the new character');
 });
 
 await test('no script error in all of this', async () => {

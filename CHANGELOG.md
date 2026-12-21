@@ -11,6 +11,10 @@
   `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
   the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
   resources to take it.
+- `xel_banking`: `gameAtms` (off by default) opens the cash machine menu at the game's own cash machines, with no place
+  to put down. The player's game finds the one they stand at (FasterMP's `atm.near`, build 197 and later) and the
+  server checks they stand near it; it still only moves their own money, up to `atmLimit`. Switch the game's own
+  machines off with `block_atms`. Part 5 of the [native bridge](docs/dev/native-bridge.md).
 - Docs: a [roadmap](docs/roadmap.md): 1.1 soon, then 2.0 with exports and no SDK copy in each resource.
 - **F5 opens the actions menu, F6 the job menu.** The actions menu, titled "Actions", has what anyone can do whatever their
   job (`XEL.registerAction` with `everyone = true`: take the bag of `xel_bag`, the plant or station here of `xel_grow`);
@@ -19,6 +23,10 @@
   controller. An older `config.luau` that still says `jobmenu = "f5"` gets one menu with both on F5, as before: set
   `jobmenu = "f6"` to split them. With `Config.interaction = "menus"` each line goes to its menu the same way. English and
   French.
+- Five phone items besides `phone`: `phone_pro`, `phone_classic`, `phone_edge`, `phone_slim` and `phone_blue`, in English
+  and French, for sale next to the phone and shown on the ground as their own model. They are phones like the plain one;
+  a phone resource can make the one carried the phone that comes out of the pocket, and the one others see in the hand,
+  on a FasterMP with `phone.model`.
 - Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
   fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
   away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,
@@ -82,6 +90,8 @@
   as `Config.seatOrder` says, and their game seated them in one the car has no room for. Only seats the vehicle has are
   tried now, and in one of fewer than three passenger seats the seat next to the driver comes first. The server's
   console says which seat was used, of how many.
+- Fixed: the weapons of one character were still on the next one after a switch, a rejoin or a new look. The game hands a new body
+  what the one before carried, a moment after it is made: what the character coming in doesn't have is now taken off as it comes in.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
