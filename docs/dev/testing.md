@@ -44,6 +44,7 @@ players join it over the network and send what their games would.
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
+| `tests/ci-suites.test.mjs` | Which server suites a pull request runs: the table of `tools/ci-suites.mjs` | Nothing |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles. It also runs `tools/files.mjs --check`: no file under `resources/` above 1,000,000 bytes, since some hosting panels refuse a bigger upload, some without a word, and `xel_core/files.luau` up to date | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
 
@@ -104,6 +105,34 @@ earlier ones did, so a single one may not run alone: run the file to the end bef
 
 Each file prints one line per test, and ends with an error code if one failed. Nothing is left behind: the server
 runs in a temporary folder, on a free port, for this PC only.
+
+## What runs when
+
+The CI (`.github/workflows/test.yml`) has three jobs.
+
+- **scripts**, on Linux, always: every script compiles, the generated files are up to date, the client scripts, the
+  documentation, and `tests/ci-suites.test.mjs`. A minute or two.
+- **plan**, on Linux, always: `node tools/ci-suites.mjs` says which server suites to run, and why, file by file.
+- **server**, on Windows: the server suites of the plan, one after another, the first failure stopping it.
+
+On a **pull request**, the plan reads the files it changes (`git diff --name-only origin/<base>...HEAD`):
+
+| What changed | What runs |
+|---|---|
+| Only documentation, markdown or pictures (`docs/`, `*.md`, images, `package.json`), client cases `tests/*_cases.luau`, or `tools/check-docs.mjs` | No server suite: the `server` job is skipped, which counts as passed |
+| `resources/xel_<name>/` | The suites that start that resource, in the table `RESOURCES` of `tools/ci-suites.mjs`: `xel_dice` runs `dice` and `bug`, `xel_grow` runs `grow`, `lab` and `grow_use`, `xel_jobs` (handcuffs, `/putin`, the job menu) runs `core`, `attacks`, `seats`, `rope`, `jail`, `jobmenu`, `taxi` and the other suites of a job's actions |
+| `tests/<name>.test.mjs` | That suite |
+| `tests/cars.mjs` | The suites that use it |
+| `resources/xel_core/` (the SDK too), `tests/client/` (the test player), `tests/harness.mjs`, `tests/lib/`, `.github/`, `tools/ci-suites.mjs`, or a tool that writes files the resources load (`sdk`, `files`, `defaults`, `names`, `blips`, `emotes`, `parts`, `clothes`) | Everything, as for a release |
+| Anything else, or a resource missing from the table | `core` and `attacks`, to be safe |
+
+A new resource with suites of its own gets a line in `RESOURCES`. Suites that aren't in the full run (`farm`, `grow`,
+`lab`, `casino`, `mechanic`, `school`, `dealer`, `fleet`) run only on a pull request that touches what they test.
+
+**Everything** (`core`, `attacks`, `evening`, then each small resource, the list `FULL`) runs on a push to `main`, on a
+tag `v*`, on a published release, and by hand: Actions, *test*, *Run workflow*, on any branch, for instance on
+`dev-server` before a release. It takes 25 to 30 minutes on GitHub's Windows machines; a pull request of one small
+resource takes a few, mostly to start the machine.
 
 ## Writing one
 
