@@ -14,6 +14,8 @@ const s = new Server({
     'xel_robbery/config.luau': t => t + `
 Config.holdups = true
 Config.native.anywhere = false
+Config.native.money = true
+Config.native.perHour = 0
 Config.pause = 0.2
 Config.kinds.store.alarm = 0
 Config.kinds.store.steps.register.ms = 600
@@ -472,6 +474,41 @@ await test('the game\'s own robbery far from any place of ours: a store there, a
   from = rob.events.length;
   rob.emit('xel_robbery:site', ...NEXT);
   await rob.told(/nothing to take here yet/, from);
+  await go(rob, AWAY);
+});
+
+// Open in 1.1.0: a changed game that says "a shop is robbed here" in an empty field, step after step, was paid each time.
+await test('robberies made up in empty fields: no more than one character\'s hour, kept through a restart; nothing by default', async () => {
+  const file = s.dir + '/resources/xel_robbery/config.luau';
+  appendFileSync(file, '\nConfig.native.perHour = 2500\n');
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  const before = bills(rob) + dirty(rob);
+  const field = async i => {
+    const at = [3000 + i * 100, 3000, 10];
+    await go(rob, at); await sleep(2100);
+    const from = rob.events.length;
+    rob.emit('xel_robbery:site', ...at);
+    await rob.told(/Hold-up: Store/, from);
+    rob.emit('xel_robbery:took', 2000, ...at);
+    await sleep(900);
+    return from;
+  };
+  await field(0);
+  same(bills(rob) + dirty(rob) - before, 2000, 'the first');
+  await field(1);
+  same(bills(rob) + dirty(rob) - before, 2500, 'the second');
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  const from = await field(2);
+  await rob.told(/all you can use for now/, from);
+  same(bills(rob) + dirty(rob) - before, 2500, 'the third, after a restart');
+  // As it comes: what their game says it was given is worth nothing.
+  appendFileSync(file, '\nConfig.native.perHour = 0\nConfig.native.money = false\n');
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  await field(3);
+  same(bills(rob) + dirty(rob) - before, 2500, 'with native.money off');
   await go(rob, AWAY);
 });
 
