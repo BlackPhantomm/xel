@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
+  branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
+  it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
 - `xel_grow` makes coke, meth and pills. A chemistry bench or a camping stove cooks a recipe out of what a chemist
   (`lab_supplier`) sells, in steps that come due on the server's clock: the batch shows a sign, and the right line keeps it
   pure; a wrong one or a step let go costs purity. A mixer stirs an additive into any product (weed too): each additive
@@ -17,7 +20,7 @@
   prompt is on each object where FasterMP has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
   has **The plant or station here** for everyone. Each harvest or
   batch is marked before items move, with a receipt in the same step: a server killed in between neither gives twice nor
-  loses. The models of the stages have not been seen in the game yet: they are in the config.
+  loses. The models of the stages are in the config.
 - `call("xel_core", "interaction")` says `"native"` or `"menus"`, for a resource that puts the game's own prompt on its
   objects. Items with a `purity` show it in the inventory.
 - Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
