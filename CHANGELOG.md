@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Fixed: on the list of characters, the game's own camera could stay behind the player's default character, waiting
+  out of the picture, instead of showing the character pointed at; seen on FasterMP builds 201 and 202 when the scene was
+  far from where the player joined. The move there was refused at first (right after joining the game takes none),
+  and XEL took a move that ended high above the place as there; and the still camera XEL set could be taken back by
+  the game as the move ended, while FasterMP still said it was held. Now a move counts only once they stand at the
+  place (not above it), refused moves are asked again less and less often, the scene's camera is checked where the
+  player sees through it and set again when it is elsewhere (another resource's camera, the creator's, is left
+  alone), and the server's log says "scene ready ... the camera on them" only once it is. The player's own character
+  is also hidden on their own screen while the characters are shown as people, where FasterMP has `ped.hide`, and
+  seen again as they press Play. After Play they go where the character was saved, as before: what looked like
+  landing "beside" was the move from where they waited, a few metres away. The lines the game sends to the server's
+  log at the same moment go as one line, so none is dropped. The test in `tests/client_cases.luau` covers a refused
+  move, one given up in the sky and a camera taken back. Not tried in the game yet.
+
 - `xel_landmarks`: no pink icons at the edge of the small map by default. Before, the nearest of each kind stayed there however
   far away, and every petrol station and car customs shop stayed pinned. Now `always` is `0` and no kind sets its own: icons
   show only when close, and on the big map as before. A player can still pick **Always** for a kind in `/ui`, and a server can
