@@ -103,6 +103,22 @@ await test('the next FasterMP: every gun goes to the wheel, with the list its ga
   await ann.leave(); ann = await join(s, 'ann', true); if (!ann.data) await ann.select(0); await until('empty hands', () => ann.given.includes(K17) && ann.holds === BARE);
   await use(ann, 'pistol_k17'); await until('two, not thirty', () => ann.holds === K17 && ann.rounds() === 2);
 });
+await test('throwables: one item is one throw, as many in the hand as in the pockets, and each throw takes one', async () => {
+  const FRAG = 'c24e18bf';
+  await s.run(`giveitem ${ann.id} grenade 3`, /./);
+  await use(ann, 'grenade');
+  await until('three in the hand', () => ann.holds === FRAG && ann.rounds() === 3);
+  if (count(await open(ann), 'grenade') !== 3) throw new Error('taken from the pockets on drawing');
+  await sleep(1300); ann.shoot(1); // past the half second the server leaves between two counts
+  await until('two left', async () => count(await open(ann), 'grenade') === 2);
+  await s.run(`giveitem ${ann.id} grenade 2`, /./);
+  await until('four in the hand', () => ann.rounds() === 4);
+  await sleep(1300); ann.shoot(4);
+  await until('none left', async () => count(await open(ann), 'grenade') === 0);
+  await s.run(`giveitem ${ann.id} grenade 1`, /./); await sleep(1300);
+  ann.emit('xel:rounds:left', FRAG, 9000); await sleep(700);
+  if (count(await open(ann), 'grenade') !== 1) throw new Error('a game that says it has more changed something');
+});
 await test('the shop asks for the sort first, and one step back leads to it again', async () => {
   let ui = await arms(s, ann); if (ui.def.items.length !== 12) throw new Error(ui.def.items.map(i => i.label + ' ' + i.right).join(', '));
   await ann.choose('^Revolvers$'); ui = await until('them', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Revolvers' && ann.ui); if (ui.def.items.length !== 5 || !ui.def.items.some(i => i.label === 'Mustang .357 revolver')) throw new Error(JSON.stringify(ui.def.items)); await ann.shut();

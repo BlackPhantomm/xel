@@ -18,6 +18,38 @@ local function known(c, kind: string): number?
 	return type(all) == "table" and tonumber(all[kind]) or nil
 end
 
+-- Throwables: one item is one throw. The game holds as many as the pockets do, and each one thrown takes an item away.
+local function thrown(weapon: any): boolean
+	local w = weapon and Config.weaponHashes[weapon]
+	return w ~= nil and w.thrown == true
+end
+
+-- The item that is this throwable.
+local function item_of(weapon: string): string?
+	for name, use in Core.registry.uses do
+		if use.weapon == weapon then
+			return name
+		end
+	end
+	return nil
+end
+
+-- In the hand: their game is told how many there are each time the pockets hold another number (more picked up, some
+-- given away, none left). FasterMP p11.201 can only raise it; the one after it sets it exactly.
+local function throwable(source: number, s, weapon: string)
+	local item = item_of(weapon)
+	if not item then
+		return
+	end
+	local have = Core.inventory.count(s.character.inventory, item)
+	s.throws = s.throws or {}
+	if s.throws[weapon] == have then
+		return
+	end
+	s.throws[weapon] = have
+	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, have)
+end
+
 local function note(c, kind: string, n: number)
 	local all = c.metadata.rounds
 	all = type(all) == "table" and table.clone(all) or {}
@@ -29,13 +61,16 @@ end
 function Rounds.again(source: number)
 	local s = Core.sessions[source]
 	if s then
-		s.rounds = nil
+		s.rounds, s.throws = nil, nil
 		net.emit(source, "xel:rounds:forget")
 	end
 end
 
 -- A gun of theirs is in the hand. The first time, its rounds are put back; from then on their game says how many are left.
 function Rounds.inHand(source: number, s, weapon: string)
+	if thrown(weapon) then
+		return throwable(source, s, weapon)
+	end
 	local kind = kind_of(weapon)
 	local seen = s.rounds
 	if not kind or (seen and seen[weapon]) then
@@ -60,6 +95,23 @@ net.on("xel:rounds:left", function(source, hash, n)
 		return
 	end
 	local weapon = Core.weapons.named(hash)
+	if thrown(weapon) then
+		-- Fewer than their game was told: so many were thrown, and as many items leave the pockets.
+		local told = s.throws and s.throws[weapon]
+		if not told or n >= told then
+			return
+		end
+		local item = item_of(weapon)
+		local gone = if item then math.min(told - n, Core.inventory.count(c.inventory, item)) else 0
+		-- What was thrown still counts as theirs a while: it may hit after it left the pockets.
+		s.thrown = s.thrown or {}
+		s.thrown[weapon] = now() + 120
+		s.throws[weapon] = n
+		if gone > 0 then
+			Core.inventory.remove(c.inventory, item, gone)
+		end
+		return
+	end
 	local kind = kind_of(weapon)
 	if not kind or not s.rounds or not s.rounds["kind " .. kind] then
 		return

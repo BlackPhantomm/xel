@@ -18,7 +18,7 @@ Config.weaponHashes = {
 |---|---|---|
 | `hash` | string | The weapon's hash, 8 hex digits |
 | `lethal` | boolean | `true`: [`weapons.enforce`](main.md#weapons) watches it |
-| `thrown` | boolean | `true`: it leaves the pockets when used, and still counts for two minutes |
+| `thrown` | boolean | `true`: one item is one throw. Used, it comes to the hand and stays in the pockets; the game holds as many as the pockets do, and each one thrown leaves them. What was thrown still counts for two minutes. With FasterMP p11.201 the game's count can only go up: the exact one needs a FasterMP after it |
 | `small` | boolean | `true`: carried out of sight, such as a pistol or a knife. FasterMP can take one out of the hand, but not out of the game's weapon wheel |
 | `melee` | boolean | `true`: held in the hands, such as a bat or a crowbar. In this game one falls to the ground, where anyone can take it, as soon as another weapon comes to the hand. With [`weapons.wheel`](main.md#weapons) it is not put in the wheel: it comes to the hand when its item is used, and goes back to the pockets (out of the hand) when it is used again or before another weapon comes. Until it goes back, XEL counts it as in the hand, whatever the game says: used again it is put away, and a second one is never given. The fishing rod is one too |
 

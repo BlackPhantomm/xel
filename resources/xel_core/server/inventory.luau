@@ -1249,7 +1249,9 @@ net.on("xel:inv:use", function(source, slot)
 				return refuse(source, why)
 			end
 		end
-		if not use.keep then
+		-- A throwable stays in the pockets until it is thrown: server/rounds.luau takes each one away then.
+		local throws = use.weapon ~= nil and Config.weaponHashes[use.weapon] ~= nil and Config.weaponHashes[use.weapon].thrown == true
+		if not use.keep and not throws then
 			local ok, why = Inventory.remove(c.inventory, item.name, 1, slot)
 			if not ok then
 				return refuse(source, why)

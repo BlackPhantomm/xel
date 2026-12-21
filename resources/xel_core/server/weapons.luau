@@ -578,7 +578,8 @@ local function strays()
 	for source, s in Core.sessions do
 		local c = s.character
 		local name = c and not filling[source] and able(source, c) and Weapons.inHand(source)
-		if name and owns(c, name) then
+		-- A throwable in the hand is counted with none left in the pockets too: their game is then told it has none.
+		if name and (owns(c, name) or Config.weaponHashes[name].thrown) then
 			Core.rounds.inHand(source, s, name)
 		end
 	end
