@@ -6,6 +6,7 @@
   to put down. The player's game finds the one they stand at (FasterMP's `atm.near`, build 197 and later) and the
   server checks they stand near it; it still only moves their own money, up to `atmLimit`. Switch the game's own
   machines off with `block_atms`. Part 5 of the [native bridge](docs/dev/native-bridge.md).
+- Docs: a [roadmap](docs/roadmap.md): 1.1 soon, then 2.0 with exports and no SDK copy in each resource.
 - **F5 opens the actions menu, F6 the job menu.** The actions menu, titled "Actions", has what anyone can do whatever their
   job (`XEL.registerAction` with `everyone = true`: take the bag of `xel_bag`, the plant or station here of `xel_grow`);
   the job menu has only the lines of one's job, on duty, as before. Nobody gets a job menu titled "Unemployed" any more.

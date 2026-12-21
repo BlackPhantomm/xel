@@ -128,6 +128,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Coming from ESX or QBCore', link: '/from-fivem' },
       { text: 'Platform limits', link: '/limits' },
+      { text: 'Roadmap', link: '/roadmap' },
     ],
   },
   {
