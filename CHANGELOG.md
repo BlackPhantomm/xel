@@ -6,6 +6,14 @@
   `tests/ci-suites.test.mjs`), none for documentation or pictures alone, everything when the core, the SDK, the test
   player or the workflow change. Every suite runs on `main`, on tags and releases, and by hand (*Run workflow*).
   [What runs when](docs/dev/testing.md#what-runs-when).
+- `xel_grow`: players can take what they make. Weed, coke, meth and pills are used from the inventory: a short bar, then
+  health and armour at once, health back for a while, the screen's colour, stamina and walking pace; meth ends with a
+  crash. Each dose leaves toxicity that goes down with time; another product soon after counts more, and too much is an
+  overdose (they go down as from any death). A dose goes with the stack's purity (stronger, longer, less toxic when
+  pure) and with its mixed effects: glowing or dreamy give their own colour, sharp tires less, heavy walks slower, and so
+  on (`Config.felt`). New settings `Config.use`, `Config.doses`, `Config.felt`, gestures `smoke` and `swallow`; English
+  and French. Use & effects from #46 by BlackPhantomm. Not tried in the game yet.
+
 - `xel_landmarks`: no pink icons at the edge of the small map by default. Before, the nearest of each kind stayed there however
   far away, and every petrol station and car customs shop stayed pinned. Now `always` is `0` and no kind sets its own: icons
   show only when close, and on the big map as before. A player can still pick **Always** for a kind in `/ui`, and a server can
