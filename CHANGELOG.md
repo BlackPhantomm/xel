@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `xel_robbery`: every hold-up that doesn't begin says why. A knife or a bat ("That won't scare anyone"), a gun whose
+  item isn't in the pockets ("That gun isn't yours"), a place that can't be held up, a player in a car or cuffed, the
+  database not ready, someone from afar joining a robbery under way: before, all of these said nothing, or only "You
+  need a gun in your hand". The police refusal says how many are on duty and needed, the cooldown how many minutes are
+  left, the gun refusals which guns do it. On build 196 and older, where aiming at the clerk can't be heard, the
+  prompt **Hold up** shows for any weapon in hand and within `start` metres (8), not only for a pistol or rifle at 3
+  metres. A player's game that missed the settings (the resource restarted while they played) asks for them again, so
+  the prompt no longer stays away until they reconnect. A "Why nothing happens" list in the
+  [documentation](docs/addons/xel_robbery.md#why-nothing-happens). English and French.
 - The SDK asks the core straight through FasterMP's calls between resources (`provide`/`call`, build 196 and later)
   instead of an event and a reply event. A call the core can answer at once (most of them, for a connected player)
   returns on the same line, without sleeping; one that waits for the database or a player's game answers by event as
