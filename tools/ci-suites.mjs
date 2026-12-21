@@ -20,7 +20,7 @@ export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
-  'robbery', 'dispatch', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet'];
+  'robbery', 'dispatch', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet', 'trunk'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -52,7 +52,7 @@ export const RESOURCES = {
   xel_jobcenter: ['jobcenter'],
   // Jobs, handcuffs, /putin, the job menu: every suite of a job's actions.
   xel_jobs: ['core', 'attacks', 'seats', 'rope', 'jail', 'jobmenu', 'taxi', 'radio', 'robbery', 'fleet', 'jobcenter', 'dispatch'],
-  xel_keys: ['keys', 'fuel', 'fleet'],
+  xel_keys: ['keys', 'fuel', 'fleet', 'trunk'],
   xel_landmarks: ['core'],
   xel_loading: ['core'],
   xel_mechanic: ['mechanic'],
@@ -66,13 +66,14 @@ export const RESOURCES = {
   xel_society: ['core', 'farm'],
   xel_taxi: ['taxi', 'jobmenu'],
   xel_template: ['core'],
+  xel_trunk: ['trunk'],
   xel_vitals: ['core'],
 };
 
 // Files under tests/ that aren't suites, and the suites that use them.
 export const TEST_FILES = {
   'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'fuel', 'garage', 'grow', 'jobmenu', 'keys', 'lab',
-    'mechanic', 'repair', 'rope', 'school', 'taxi'],
+    'mechanic', 'repair', 'rope', 'school', 'taxi', 'trunk'],
   'tests/casino_odds.luau': ['casino'],
 };
 
