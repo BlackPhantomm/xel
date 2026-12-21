@@ -257,6 +257,11 @@ end
 ---------------------------------------------------------------------------
 
 local active = {} -- place id -> robbery
+-- Robbers of the game's own shops we said no to, by "source:place": when their site was last heard. The game's robbery
+-- goes on without us, so it stays refused while it lasts (the site is heard again within REFUSED seconds), and nothing
+-- taken there is paid, even if the reason goes away meanwhile (police come on duty).
+local refused = {}
+local REFUSED = 30
 local recent = {} -- place id -> a robbery over less than `native.grace` seconds ago: the game's money may come late
 local alerts = {} -- {id, x, y, z, label, till}
 
@@ -393,23 +398,36 @@ local function join(r, p)
 	tell_crew(r)
 end
 
--- Waits. `quiet`: from aiming, said again every few seconds; refusals then aren't repeated.
+-- Waits. `quiet`: from aiming, said again every few seconds; refusals then aren't repeated. `site`: one of the game's
+-- own robberies, which goes on in the game whatever we say: a refusal is said once, with that it will bring nothing.
 -- Every refusal says why: a player who presses the key and sees nothing thinks it is broken.
-local function start(p, id: number, quiet: boolean?)
+local function start(p, id: number, quiet: boolean?, site: boolean?)
 	if not XEL.cooldown(p.source, "robbery_start", 1) then
 		return
 	end
+	local mark = `{p.source}:{id}`
+	if site and refused[mark] and now() - refused[mark] < REFUSED then
+		refused[mark] = now()
+		return
+	end
+	local function no(key: string, values)
+		if not site then
+			return refuse(p, key, values, quiet)
+		end
+		refused[mark] = now()
+		p:notify(say(key, values) .. " " .. say("worthless"), "error", 10000)
+	end
 	if not loaded then
-		return refuse(p, "notReady", nil, quiet)
+		return no("notReady", nil)
 	end
 	refresh()
 	local t = targets[id]
 	if XEL.getPlayer(p.source) ~= p then
 		return
 	elseif not t then
-		return refuse(p, "notHere", nil, quiet)
+		return no("notHere", nil)
 	elseif not able(p) then
-		return refuse(p, "notAble", nil, quiet)
+		return no("notAble", nil)
 	end
 	local r = active[id]
 	if r then
@@ -417,30 +435,30 @@ local function start(p, id: number, quiet: boolean?)
 		if r.crew[p.source] then
 			return
 		elseif is_police(p) and not Config.lawCanRob then
-			return refuse(p, "isPolice", nil, quiet)
+			return no("isPolice", nil)
 		elseif not in_zone(p, r) then
-			return refuse(p, "tooFar", nil, quiet)
+			return no("tooFar", nil)
 		end
 		return join(r, p)
 	end
 	local def = Config.kinds[t.kind]
 	if is_police(p) and not Config.lawCanRob then
-		return refuse(p, "isPolice", nil, quiet)
+		return no("isPolice", nil)
 	end
 	local near = p:isNear(t.place, Config.start) or p:isNear(clerk_of(t.place) or t.place, Config.start)
 	if not near then
-		return refuse(p, "tooFar", nil, quiet)
+		return no("tooFar", nil)
 	end
 	local ok, why = armed(p)
 	if not ok then
-		return refuse(p, why :: string, { guns = guns() }, quiet)
+		return no(why :: string, { guns = guns() })
 	end
 	if (cooldowns[id] or 0) > os.time() then
-		return refuse(p, "cooldown", { minutes = math.ceil((cooldowns[id] - os.time()) / 60) }, quiet)
+		return no("cooldown", { minutes = math.ceil((cooldowns[id] - os.time()) / 60) })
 	end
 	local police = police_count()
 	if police < def.police then
-		return refuse(p, "noPolice", { count = def.police, have = police }, quiet)
+		return no("noPolice", { count = def.police, have = police })
 	end
 	local crew = {}
 	local n = 0
@@ -452,7 +470,7 @@ local function start(p, id: number, quiet: boolean?)
 	end
 	crew[p.source] = true
 	if n < def.crew then
-		return refuse(p, "noCrew", { count = def.crew }, quiet)
+		return no("noCrew", { count = def.crew })
 	end
 	-- Nothing has waited since the checks: the place is theirs now.
 	r = {
@@ -644,6 +662,11 @@ set_interval(1000, function()
 				recent[id] = nil
 			end
 		end
+		for mark, at in refused do
+			if now() - at > REFUSED + Config.native.grace then
+				refused[mark] = nil
+			end
+		end
 		for i = #alerts, 1, -1 do
 			if alerts[i].till <= now() then
 				table.remove(alerts, i)
@@ -814,7 +837,10 @@ local function native(source: number, kind: string, site, amount: any)
 	end
 	if kind == "start" then
 		best = best or site_target(site)
-		return best and start(p, best, true)
+		return best and start(p, best, true, true)
+	end
+	if best and refused[`{source}:{best}`] then
+		return -- a robbery we refused: what the game gave there is worth nothing
 	end
 	local r = best and (active[best] or recent[best])
 	local n = XEL.int(amount, 1)

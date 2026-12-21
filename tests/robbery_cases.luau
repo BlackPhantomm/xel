@@ -138,6 +138,17 @@ case("the game's cash taken in their robbery: told, and taken back where FasterM
 	eq(sent("xel_robbery:took"), before + 1, "someone else's robbery")
 end)
 
+-- A robbery the server refused goes on in the game: the cash it gives is still taken back (the server pays nothing).
+case("a refused robbery: the game's cash is still taken back", function()
+	local before, back = sent("xel_robbery:took"), #taken_back
+	HOST.server("sixm:robbery", "site", 7, 400, 1, 10, {}, 5, {})
+	emit("money_changed", { cash = 520, bank = 0, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before + 1, "told, for the server to refuse")
+	if ACTS then
+		eq(#taken_back, back + 1, "taken back") eq(taken_back[#taken_back][2], -120)
+	end
+end)
+
 case("the owner turned the money off: nothing told", function()
 	HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = true, money = false, takeBack = true, grace = 20 })
 	local before = sent("xel_robbery:took")

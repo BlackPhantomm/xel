@@ -42,8 +42,8 @@ cash stays the game's, hidden.
    robber's game tells the server where. The server makes it a robbery of XEL's: at the nearest `robbery` place or shop
    of [`xel_shops`](xel_shops.md) within `native.reach` metres, of that place's kind. With none there, at the shop
    itself, of kind `native.kind` (`native.anywhere`). Every check of a hold-up applies: a gun of theirs in hand, police
-   on duty (`police` of the kind), the crew, the cooldown. A refusal is said to the robber ("Too quiet: 0 of 1"), and the
-   game's robbery goes on without XEL: no alarm, no bills.
+   on duty (`police` of the kind), the crew, the cooldown. See [a refused robbery](#a-refused-robbery) for what happens
+   when one fails.
 2. **The police are told**, `alarm` seconds after it began (the kind's), in a message, in the chat and on their map, for
    `alertSeconds`. Those who come on duty later get the mark within 15 seconds. The robbers read that the alarm went off.
 3. **The money.** Each time the game gives the robber cash there (`money_changed`), their game tells the server how
@@ -59,6 +59,16 @@ A player's game can lie about the cash. It still needs a robbery of XEL's under 
 in 10 seconds are heard from one player. (The same point was made by GuttaPaidInFull in
 [#45](https://github.com/xel-framework/xel/pull/45), whose server-side `shop_robbery` would make the start more robust
 once FasterMP has it.)
+
+## A refused robbery
+
+XEL can't stop the game's robbery: when the server says no (too few police, the cooldown, a gun that isn't theirs, the
+crew...), the game's robbery goes on. The robber is told once, at the start, why and that it brings nothing: "Too quiet:
+not enough police on duty (0 of 1 needed). Nothing you take here will be worth anything." It stays refused while that
+robbery of the game's lasts (its site heard again within 30 seconds), even if police come on duty meanwhile. The police
+aren't told. The cash the game gives there is never paid in bills or dirty money, and the robber's game takes it back
+(`wallet.add`, after p11.202). On p11.202 the game's cash isn't taken back: it stays the game's, hidden by `hide_cash`,
+and XEL pays nothing for it either way.
 
 ## Marked bills
 
@@ -247,8 +257,8 @@ else is ignored.
   cash; only a rise of the cash is counted.
 - With `block_shops = false`, the game's counters sell for the game's own cash, which players can't see (`hide_cash`).
   Robbery cash is taken back, so they have little of it.
-- A robbery the server refuses (too few police, someone else's gun) goes on in the game: XEL can't stop it, it only
-  pays nothing and tells nobody.
+- A robbery the server refuses goes on in the game: XEL can't stop it, it only pays nothing and tells the police nothing.
+  A "suspicious activity" call to the police for those could come later; there is none.
 - The cooldown is of a place or a shop, not of a player. A shop with no place of ours is known by where it is, in
   squares of 20 metres.
 - XEL's own hold-ups: aiming at XEL's clerk, the clerk's raised hands and the game's targeting need FasterMP after

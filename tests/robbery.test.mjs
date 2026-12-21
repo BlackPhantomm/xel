@@ -400,7 +400,39 @@ await test('the cash the game gave in its own robbery: marked bills, only for th
   await rob.told(/over for you/, from, 4000);
 });
 
-// A server that keeps the game's shops and has no place of ours at each: any shop of the game's is a store of ours,
+// Refused (here: no police on duty), the game's robbery still goes on: the robber is told why, once, and that it brings
+// nothing; police who come on duty meanwhile change nothing for it, and what their game claims it gave isn't paid.
+await test('the game\'s own robbery refused: said once, worth nothing, and nothing paid while it lasts', async () => {
+  const SHOP6 = [0, 1500, 10];
+  await go(ann, SHOP6);
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner6 Late shop');
+  await ann.told(/^place \d+:/, mark);
+  await go(ann, [0, -900, 10]);
+  cop.say('/duty');
+  await until('off duty', () => !cop.data.job.onDuty);
+  await go(rob, SHOP6);
+  await sleep(2100);
+  const before = bills(rob), dirtyBefore = dirty(rob), copFrom = cop.events.length;
+  const from = rob.events.length;
+  rob.emit('xel_robbery:site', SHOP6[0] + 1, SHOP6[1], SHOP6[2]);
+  await rob.told(/^Too quiet: not enough police on duty \(0 of 1 needed\)\. Nothing you take here will be worth anything\.$/, from);
+  await sleep(10200); // /duty once in 10 s; the game's robbery is heard again meanwhile
+  rob.emit('xel_robbery:site', SHOP6[0] + 1, SHOP6[1], SHOP6[2]);
+  cop.say('/duty');
+  await until('on duty', () => cop.data.job.onDuty);
+  await sleep(2100);
+  rob.emit('xel_robbery:site', SHOP6[0] + 1, SHOP6[1], SHOP6[2]); // the same robbery of the game's, heard again
+  rob.emit('xel_robbery:took', 300, SHOP6[0] + 1, SHOP6[1], SHOP6[2]);
+  await sleep(1200);
+  same(rob.notices(from).filter(t => /worth anything|Hold-up/.test(t)).length, 1, 'things said');
+  same(bills(rob), before, 'bills');
+  same(dirty(rob), dirtyBefore, 'dirty money');
+  if (cop.notices(copFrom).some(t => /Alarm/.test(t))) throw new Error('the police were told');
+  await go(rob, AWAY);
+});
+
+// A server that keeps the game's shops and has no place of ours at each (and another shop after a refused one): any shop of the game's is a store of ours,
 // with the police told and a cooldown kept through restarts.
 await test('the game\'s own robbery far from any place of ours: a store there, alarm, bills and cooldown', async () => {
   appendFileSync(s.dir + '/resources/xel_robbery/config.luau', '\nConfig.native.anywhere = true\n');

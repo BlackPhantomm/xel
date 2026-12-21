@@ -10,7 +10,10 @@
   is taken back. The money needs FasterMP after p11.202 (`money_changed`, `wallet.add`); on p11.202 the police are told
   and nothing is paid. `nativeRobbery`'s `"loot"` pays marked bills too (`native.pay = "dirty"` for dirty money).
   XEL's own scripted hold-ups (the prompt, aiming at XEL's clerk, spots) are off by default: `holdups = true` brings
-  them back. Server needs `ambient = true` and `block_shops = false`. English and French. With thanks to
+  them back. A robbery of the game's that XEL refuses (too few police, the cooldown, a gun not theirs...) goes on in the
+  game: the robber is told once why, and that nothing taken there will be worth anything; it stays refused while it
+  lasts, the police aren't told, and its cash is never paid and is taken back. Server needs `ambient = true` and
+  `block_shops = false`. English and French. With thanks to
   GuttaPaidInFull, whose #45 showed the way. Not tried in the game yet.
 
 - Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
