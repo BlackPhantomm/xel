@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `xel_grow`: the camping stove, seen in the game. Its prompt said "Use the bench": it says "Use the stove" now (each lab
+  station has its own `prompt` text). The game's prompt on its small model showed only with the camera close, and its key
+  did nothing: the stove has XEL's prompt and key instead (`gamePrompt = false`, for any station). English and French.
 - `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
   branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
   it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.

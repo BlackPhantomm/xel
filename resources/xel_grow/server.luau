@@ -215,6 +215,12 @@ local function native(): boolean
 	return prompts and not menus
 end
 
+-- Whether this one carries the game's prompt: not a station set to XEL's (`gamePrompt = false`, a model too small).
+local function native_on(t): boolean
+	local def = station_def(t)
+	return native() and not (def and def.gamePrompt == false)
+end
+
 local function hide(t)
 	if t.prop then
 		by_prop[t.prop] = nil
@@ -229,7 +235,7 @@ local function show(t)
 		return
 	end
 	local model = model_of(t)
-	local words = native() and words_of(t) or false
+	local words = native_on(t) and words_of(t) or false
 	if t.prop and t.model == model then
 		if t.words ~= words then
 			local ok = pcall(prop.set, t.prop, { interact = words })
@@ -1074,7 +1080,7 @@ set_interval(400, function()
 		local source = p.source
 		local t = source and nearest(source, Config.reach)
 		-- With the game's own prompt on it, XEL's would be a second one.
-		local words = t and not (native() and t.words) and words_of(t) or false
+		local words = t and not (native_on(t) and t.words) and words_of(t) or false
 		if (offered[source] or false) ~= words then
 			offered[source] = words or nil
 			net.emit(source, "xel_grow:offer", words)
