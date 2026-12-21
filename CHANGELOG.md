@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
+  fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
+  away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,
+  then the bat comes back.
 - Fixed: with `weapons.wheel`, a bat in the hand didn't come back after a pistol was given (`giveitem`), and the player was
   told "That isn't in your pockets any more." The spare weapon XEL hands over for a moment to empty the hand was still in it,
   as their game is slow to take it away: XEL now waits for bare hands before the bat comes back (still never over another

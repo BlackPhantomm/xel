@@ -338,6 +338,18 @@ local function empty_hand(source: number, c)
 		if not owns(c, weapon) and not is_melee(weapon) then
 			hand_over(source, c, weapon)
 			take_back(source, { [weapon] = true }, true)
+			-- Taken back, the spare left the wheel but stayed in the hand until `strays` put it away (build 196, run H: 5 s).
+			-- So it is put away here too, at once and again each second, until their game says the hand holds it no more.
+			local n = number_of(weapon)
+			for i = 1, 40 do
+				if in_hand(source) ~= n or not able(source, c) then
+					break
+				end
+				if i % 10 == 1 then
+					net.emit(source, "xel:body:putaway", Config.weaponHashes[weapon].hash)
+				end
+				XEL.wait(100)
+			end
 			return
 		end
 	end
