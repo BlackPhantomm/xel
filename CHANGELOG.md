@@ -7,6 +7,15 @@
   (Space or Ctrl held 6 s for nothing), it goes off by itself, tells them and writes a line in the staff log, instead of
   leaving them held in the air. Each on and off is in the staff log. English and French. FasterMP's noclip reads the
   letters W A S D, so on an AZERTY keyboard forward is the key marked W (in the limits).
+- `xel_robbery`: every hold-up that doesn't begin says why. A knife or a bat ("That won't scare anyone"), a gun whose
+  item isn't in the pockets ("That gun isn't yours"), a place that can't be held up, a player in a car or cuffed, the
+  database not ready, someone from afar joining a robbery under way: before, all of these said nothing, or only "You
+  need a gun in your hand". The police refusal says how many are on duty and needed, the cooldown how many minutes are
+  left, the gun refusals which guns do it. On build 196 and older, where aiming at the clerk can't be heard, the
+  prompt **Hold up** shows for any weapon in hand and within `start` metres (8), not only for a pistol or rifle at 3
+  metres. A player's game that missed the settings (the resource restarted while they played) asks for them again, so
+  the prompt no longer stays away until they reconnect. A "Why nothing happens" list in the
+  [documentation](docs/addons/xel_robbery.md#why-nothing-happens). English and French.
 - Every source file under `resources/`, `tools/` and `tests/` now carries a one-line header with XEL's origin and licence
   (LGPL-3.0-or-later), the generators write it into the files they make, and a new `NOTICE` explains in plain words what
   the licence asks when XEL is shared or sold. `node tools/check-docs.mjs` fails on a source file without the header. The README and the docs home page say that XEL is free and where to
