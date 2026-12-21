@@ -48,9 +48,16 @@ Config = {
 				{ name = "flashlight", grade = 0, max = 1 },
 				{ name = "evidencebag", grade = 0, max = 20, count = 5 },
 				{ name = "bandage", grade = 0, max = 5 },
+				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what FasterMP can't put in a hand yet isn't shown
 				{ name = "pistol", grade = 1, max = 1 },
+				{ name = "ammo_pistol", grade = 1, max = 120, count = 30 },
 				{ name = "flashbang", grade = 2, max = 2 },
+				{ name = "shotgun_moreland", grade = 2, max = 1 },
+				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10 },
+				{ name = "rifle_556", grade = 3, max = 1 },
+				{ name = "ammo_rifle", grade = 3, max = 180, count = 60 },
 				{ name = "rifle", grade = 3, max = 1 },
+				{ name = "ammo_sniper", grade = 3, max = 40, count = 10 },
 			},
 		},
 		ambulance = {

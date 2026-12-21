@@ -36,6 +36,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Gangs', link: '/xel_core/configuration/gangs' },
           { text: 'Items', link: '/xel_core/configuration/items' },
           { text: 'Weapons', link: '/xel_core/configuration/weapons' },
+          { text: 'Guns and rounds', link: '/xel_core/configuration/guns' },
           { text: 'Looks', link: '/xel_core/configuration/looks' },
           { text: 'Vehicle names', link: '/xel_core/configuration/vehicles' },
           { text: 'People and animals', link: '/xel_core/configuration/peds' },

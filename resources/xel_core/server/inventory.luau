@@ -1279,6 +1279,18 @@ net.on("xel:inv:use", function(source, slot)
 	end
 	local use = Core.registry.uses[item.name]
 	if use then
+		if use.ammo then
+			XEL.thread(function()
+				local used = { name = item.name, slot = slot, count = item.count, metadata = item.metadata }
+				local n, why = Core.rounds.load(source, c, slot)
+				if not n then
+					return refuse(source, why)
+				end
+				Core.tell(source, "rounds.loaded", { count = n }, "success")
+				emit("xel:itemUsed", source, used)
+			end)
+			return
+		end
 		if use.weapon then
 			if Core.weapons.held(c, use.weapon) then
 				Core.weapons.putAway(source, use.weapon)
@@ -1289,7 +1301,9 @@ net.on("xel:inv:use", function(source, slot)
 				return refuse(source, why)
 			end
 		end
-		if not use.keep then
+		-- A throwable stays in the pockets until it is thrown: server/rounds.luau takes each one away then.
+		local throws = use.weapon ~= nil and Config.weaponHashes[use.weapon] ~= nil and Config.weaponHashes[use.weapon].thrown == true
+		if not use.keep and not throws then
 			local ok, why = Inventory.remove(c.inventory, item.name, 1, slot)
 			if not ok then
 				return refuse(source, why)
