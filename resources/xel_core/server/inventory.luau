@@ -482,8 +482,9 @@ local function take(inv, slot: number, count: number)
 	end
 end
 
--- Out of `inv`, or nil and why not. Nobody is told and nothing saved yet.
-local function pull(inv, name, count, slot)
+-- Out of `inv`, or nil and why not. Nobody is told and nothing saved yet. `metadata`, with a slot: what is in it must
+-- be exactly that one, not another of the same name put there meanwhile.
+local function pull(inv, name, count, slot, metadata)
 	local n = good_count(count)
 	if not n then
 		return nil, "invalid_amount"
@@ -491,6 +492,9 @@ local function pull(inv, name, count, slot)
 	if slot then
 		local item = inv.items[slot]
 		if not item or item.name ~= name or item.count < n then
+			return nil, "not_enough_items"
+		end
+		if metadata ~= nil and not Core.same(item.metadata or {}, metadata) then
 			return nil, "not_enough_items"
 		end
 		take(inv, slot, n)
@@ -528,11 +532,11 @@ function Inventory.remove(inv, name, count, slot)
 end
 
 -- Some things out and others in, all or nothing: what leaves makes room for what comes.
--- takes = {{name, count, slot?}}, gives = {{name, count, metadata?}}.
+-- takes = {{name, count, slot?, metadata?}}, gives = {{name, count, metadata?}}.
 function Inventory.exchange(inv, takes, gives)
 	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), owner = inv.owner, inBag = inv.inBag }
 	for _, entry in takes do
-		local ok, why = pull(trial, entry.name, entry.count, entry.slot)
+		local ok, why = pull(trial, entry.name, entry.count, entry.slot, entry.metadata)
 		if not ok then
 			return nil, why
 		end
