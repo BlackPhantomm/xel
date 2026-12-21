@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- CI: a pull request runs only the server suites of the resources it touches (`tools/ci-suites.mjs`, tested by
-  `tests/ci-suites.test.mjs`), none for documentation or pictures alone, everything when the core, the SDK, the test
-  player or the workflow change. Every suite runs on `main`, on tags and releases, and by hand (*Run workflow*).
+- CI: a pull request runs only the fast `scripts` job and the `plan`, which lists the server suites of what it touches
+  (`tools/ci-suites.mjs`, tested by `tests/ci-suites.test.mjs`); the author runs them locally before merging with
+  `node tools/ci-suites.mjs --run --base origin/dev-server` (`--run --full` for all). The Windows `server` job runs every
+  suite on `main`, on tags and releases, and by hand (*Run workflow*), and the full list now includes `farm`, `grow`,
+  `lab`, `grow_use`, `casino`, `mechanic`, `school`, `dealer` and `fleet`.
   [What runs when](docs/dev/testing.md#what-runs-when).
 - `xel_grow`: players can take what they make. Weed, coke, meth and pills are used from the inventory: a short bar, then
   health and armour at once, health back for a while, the screen's colour, stamina and walking pace; meth ends with a
