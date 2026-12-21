@@ -16,6 +16,34 @@
   log at the same moment go as one line, so none is dropped. The test in `tests/client_cases.luau` covers a refused
   move, one given up in the sky and a camera taken back. Not tried in the game yet.
 
+- `xel_robbery`: robberies are the game's own. A robbery in one of the game's shops is one of XEL's, at the nearest
+  place or, with none near (`native.anywhere`), at that shop as a `store`: the police on duty get the alarm and a mark,
+  the shop a cooldown kept through restarts. The cash the game gives the robber there is paid in **marked bills**, a new
+  item (`markedbills`, one for each dollar, bought by a fence for dirty money), checked on the server (a robbery under
+  way there with them in it, near, up to `native.max`, at most `native.reports` claims in 10 s), and the game's own cash
+  is taken back. The money needs FasterMP after p11.202 (`money_changed`, `wallet.add`); on p11.202 the police are told
+  and nothing is paid. `nativeRobbery`'s `"loot"` pays marked bills too (`native.pay = "dirty"` for dirty money).
+  XEL's own scripted hold-ups (the prompt, aiming at XEL's clerk, spots) are off by default: `holdups = true` brings
+  them back. A robbery of the game's that XEL refuses (too few police, the cooldown, a gun not theirs...) goes on in the
+  game: the robber is told once why, and that nothing taken there will be worth anything; it stays refused while it
+  lasts, the police aren't told, and its cash is never paid and is taken back. Server needs `ambient = true` and
+  `block_shops = false`. English and French. With thanks to
+  GuttaPaidInFull, whose #45 showed the way. Not tried in the game yet.
+
+- CI: a pull request runs only the fast `scripts` job and the `plan`, which lists the server suites of what it touches
+  (`tools/ci-suites.mjs`, tested by `tests/ci-suites.test.mjs`); the author runs them locally before merging with
+  `node tools/ci-suites.mjs --run --base origin/dev-server` (`--run --full` for all). The Windows `server` job runs every
+  suite on `main`, on tags and releases, and by hand (*Run workflow*), and the full list now includes `farm`, `grow`,
+  `lab`, `grow_use`, `casino`, `mechanic`, `school`, `dealer` and `fleet`.
+  [What runs when](docs/dev/testing.md#what-runs-when).
+- `xel_grow`: players can take what they make. Weed, coke, meth and pills are used from the inventory: a short bar, then
+  health and armour at once, health back for a while, the screen's colour, stamina and walking pace; meth ends with a
+  crash. Each dose leaves toxicity that goes down with time; another product soon after counts more, and too much is an
+  overdose (they go down as from any death). A dose goes with the stack's purity (stronger, longer, less toxic when
+  pure) and with its mixed effects: glowing or dreamy give their own colour, sharp tires less, heavy walks slower, and so
+  on (`Config.felt`). New settings `Config.use`, `Config.doses`, `Config.felt`, gestures `smoke` and `swallow`; English
+  and French. Use & effects from #46 by BlackPhantomm. Not tried in the game yet.
+
 - `xel_landmarks`: no pink icons at the edge of the small map by default. Before, the nearest of each kind stayed there however
   far away, and every petrol station and car customs shop stayed pinned. Now `always` is `0` and no kind sets its own: icons
   show only when close, and on the big map as before. A player can still pick **Always** for a kind in `/ui`, and a server can
@@ -235,6 +263,8 @@
 - Fixed: hunger or thirst at zero never hurt anyone, and made an error each minute in their game. It does now, with `xel_vitals`, and more
   gently: `needs.hurt` is 5 percent each minute instead of 10, never below `needs.least` (30), and they are reminded every `needs.remind` minutes
   (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**
+- Docs: [Port a FiveM script with exports](docs/port-fivem.md). How a FiveM script that runs on FasterMP reads XEL's
+  players, money, items and jobs through `exports.xel_core`, a table from ESX and QBCore, and what has no export yet.
 
 ## 1.0.1 - 2026-12-20
 
