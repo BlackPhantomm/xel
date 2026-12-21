@@ -285,6 +285,48 @@ await test("a pistol given over a bat, as in the game: no warning for the spare,
   await p.leave();
 });
 
+await test('a bat thrown with the game\'s own throw is never had twice: its item goes to the ground, the game\'s one is taken off', async () => {
+  // As seen on p11.202: the bat in the hand, the game lets them aim and throw it. It lies on the ground as the game's own
+  // pickup, and their game says the hand is bare. Before, the item still said "Out": put away and used again, a second bat.
+  const p = await arrive('hal', 'Hal', [500, 0, 10]); const came = Date.now(); await sleep(1500);
+  await s.run(`giveitem ${p.id} bat 1`, /./); await sleep(1500);
+  const has = (inv) => list(inv.player).filter(i => i.name === 'bat').length;
+  let inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  let from = p.events.length; p.given.length = 0;
+  p.holds = BARE; p.order({ do: 'hold', weapon: BARE }); // thrown
+  await p.told(/left your hands: it is on the ground/, from);
+  inv = await open(p); if (has(inv)) throw new Error('the bat is still in the pockets');
+  const pile = await until('the bat at their feet', () => p.events.findLast(e => e.name === 'xel:client:drops' && e.args[0][0])?.args[0][0]);
+  if (!/Baseball bat/.test(pile.prompt)) throw new Error('not the bat on the ground: ' + pile.prompt);
+  if (p.given.includes(BAT)) throw new Error('a bat was given: ' + p.given);
+  // The game's own bat picked up without the item: out of the hand again.
+  await sleep(Math.max(0, came + 16000 - Date.now())); // after the sweeps of a new character, which would take it silently
+  from = p.events.length; p.holds = BAT; p.order({ do: 'hold', weapon: BAT });
+  await until('the game\'s bat taken off', () => p.holds === BARE); await p.told(/isn't in your pockets/, from);
+  // The XEL one picked up: one bat in the pockets, not out; used, one bat in the hand.
+  p.emit('xel:drop:take', pile.id); await until('the bat back', async () => has(await open(p)) === 1, 8000);
+  inv = await open(p); if (list(inv.player).find(i => i.name === 'bat')?.drawn) throw new Error('marked as out');
+  await sleep(1700); p.given.length = 0;
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  // Thrown, and put away at once, before the server looked: it doesn't come back, and no second bat comes.
+  from = p.events.length; p.given.length = 0;
+  p.holds = BARE; p.order({ do: 'hold', weapon: BARE }); await sleep(150);
+  inv = p.inventory; p.emit('xel:inv:use', slot(inv.player, 'bat'));
+  await p.told(/left your hands/, from); await sleep(400);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await sleep(1500);
+  if (p.given.includes(BAT)) throw new Error('a second bat was given: ' + p.given);
+  if (has(await open(p))) throw new Error('the bat is still in the pockets');
+  // A bat put away the XEL way is no throw: it stays in the pockets.
+  const again = await until('the bat on the ground', () => p.events.findLast(e => e.name === 'xel:client:drops' && e.args[0][0])?.args[0][0]);
+  p.emit('xel:drop:take', again.id); await until('the bat back', async () => has(await open(p)) === 1, 8000); await sleep(1700);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  from = p.events.length;
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE); await sleep(1700);
+  if (has(await open(p)) !== 1) throw new Error('the bat left the pockets though put away');
+  if (p.events.slice(from).some(e => /left your hands/.test(JSON.stringify(e.args)))) throw new Error('told it left their hands');
+  await p.leave();
+});
+
 await test('a FasterMP that gives without drawing: the wheel fills and the hand stays as it was', async () => {
   const cat = wire(await s.join('cat', [200, 0, 10])); cat.emit('xel:hello:player', false, true);
   await until("cat's characters", () => cat.characters || cat.data); await cat.create('Cat', 'Moss'); await sleep(1500); cat.given.length = 0;

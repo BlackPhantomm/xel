@@ -129,6 +129,9 @@ function Weapons.equip(source: number, weapon: string)
 	end
 	-- Remembered, so that it is taken back when its item leaves the pockets or the character leaves.
 	local s = Core.sessions[source]
+	if s and s.seenMelee then
+		s.seenMelee[weapon] = nil -- a new one: it has to be seen in the hand before it can be found gone from it
+	end
 	if s and s.character and not w.thrown then
 		local drawn = s.character.metadata.weapons
 		drawn = type(drawn) == "table" and table.clone(drawn) or {}
@@ -180,6 +183,9 @@ local function take_back(source: number, list, spare: boolean?)
 			if s and not w.thrown then
 				s.left = s.left or {}
 				s.left[weapon] = now() -- it may still be in the wheel: see `strays`
+			end
+			if s and s.seenMelee then
+				s.seenMelee[weapon] = nil -- XEL took it: it didn't leave the hand by itself
 			end
 			if s and spare then
 				s.spare = s.spare or {}
@@ -248,6 +254,22 @@ end
 function Weapons.named(hash: string): string?
 	local n = tonumber(hash, 16)
 	return n and by_number[n]
+end
+
+-- The melee weapons whose hash their games keep aiming from while one is in the hand: aiming is how the game throws
+-- one (its arc, then attack), and a thrown one lies on the ground for anyone. `weapons.throwMelee` true: none. Lethal
+-- ones only: the fishing rod is not thrown.
+function Weapons.noThrow(): { string }
+	local list = {}
+	if Config.weapons.throwMelee ~= true then
+		for _, w in Config.weaponHashes do
+			if w.melee and w.lethal then
+				table.insert(list, w.hash)
+			end
+		end
+		table.sort(list)
+	end
+	return list
 end
 
 -- Whether it is in their pockets.
@@ -572,9 +594,97 @@ local function foreign(source: number, s, held: number)
 	end
 end
 
+---------------------------------------------------------------------------
+-- A melee weapon that left the hand by itself
+---------------------------------------------------------------------------
+
+-- With the wheel, XEL's own mark says a melee weapon is out (`held`), whatever their game says. But the game lets a player
+-- throw one (aim, then attack), and drops one when another weapon comes to the hand from its wheel: it then lies on the
+-- ground as the game's own pickup, while the mark still says it is in the hand. Put away and used again, a second one
+-- came: the same bat twice. So one seen in the hand, then not in it while XEL didn't take it, is gone from the pockets:
+-- its item goes to the ground where they stand (an XEL pile, picked up the XEL way), and the game's pickup, picked up
+-- without the item, leaves the hand again (`strays`).
+local AWAY = 1 -- seconds their game must say another thing is in the hand: one report could come between two
+
+-- Their game says something else is in the hand than this melee one, which it said was there.
+local function left_hand(source: number, s, weapon: string): boolean
+	local seen = s.seenMelee and s.seenMelee[weapon]
+	local held = in_hand(source)
+	return seen ~= nil and held ~= nil and held ~= 0 and held ~= number_of(weapon)
+end
+
+-- It left the hand without XEL: out of the pockets too.
+local function lost(source: number, s, c, weapon: string)
+	if s.seenMelee then
+		s.seenMelee[weapon] = nil
+	end
+	mark(c, weapon, false)
+	take_back(source, { [weapon] = true })
+	local slot = nil
+	for n, item in c.inventory.items do
+		local def = Core.shared.items[item.name]
+		if def and def.weapon == weapon then
+			slot = n
+			break
+		end
+	end
+	local said = "weapon.lost"
+	if slot then
+		local name = c.inventory.items[slot].name
+		if Core.drops.put(source, c, slot, 1) then
+			said = "weapon.dropped"
+		else
+			Core.inventory.remove(c.inventory, name, 1, slot) -- no pile here (drops off, a place, too many): gone
+		end
+	end
+	Core.inventory.refresh(c.inventory)
+	Core.tell(source, said, nil, "warning")
+	print(`weapons: {c.citizenid}'s {weapon} left the hand by itself (thrown or dropped in their game): {said == "weapon.dropped" and "its item is on the ground" or "its item is gone"}`)
+end
+
+-- Each turn of `strays`: what their game says of each melee weapon XEL has out.
+local function watch_melee(source: number, s, c)
+	local drawn = c.metadata.weapons
+	if type(drawn) ~= "table" then
+		s.seenMelee = nil
+		return
+	end
+	local seen = s.seenMelee or {}
+	s.seenMelee = seen
+	for weapon in seen do
+		if drawn[weapon] ~= true then
+			seen[weapon] = nil
+		end
+	end
+	local held = in_hand(source)
+	for weapon, on in drawn do
+		if on == true and is_melee(weapon) then
+			if held == number_of(weapon) then
+				seen[weapon] = true
+			elseif seen[weapon] == true and left_hand(source, s, weapon) then
+				seen[weapon] = now() -- from now on
+			elseif type(seen[weapon]) == "number" then
+				if not left_hand(source, s, weapon) then
+					seen[weapon] = true
+				elseif now() - seen[weapon] >= AWAY then
+					lost(source, s, c, weapon)
+				end
+			end
+		end
+	end
+end
+
 -- A weapon that left their pockets may still be in their wheel (a small one always is). Picked there, it is out of the hand
 -- again at once. So is one that was never in their pockets: picked up in the world, handed by the game.
 local function strays()
+	for source, s in Core.sessions do
+		local c = s.character
+		if c and wheel() and not filling[source] and able(source, c) then
+			watch_melee(source, s, c)
+		elseif s.seenMelee then
+			s.seenMelee = nil -- in a car, down, cuffed, being handed weapons: to be seen in the hand again first
+		end
+	end
 	for source, s in Core.sessions do
 		local c = s.character
 		local name = c and not filling[source] and able(source, c) and Weapons.inHand(source)
@@ -731,6 +841,9 @@ function Weapons.putAway(source: number, weapon: string)
 	local c = s and s.character
 	if not c or not Weapons.drawn(c, weapon) then
 		return
+	elseif wheel() and is_melee(weapon) and not filling[source] and able(source, c) and left_hand(source, s, weapon) then
+		-- Thrown a moment ago, and put away before `strays` saw it: it doesn't come back to the pockets.
+		return lost(source, s, c, weapon)
 	elseif wheel() and not is_melee(weapon) then
 		return Weapons.emptyHand(source) -- it stays in the wheel
 	end

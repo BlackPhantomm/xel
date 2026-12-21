@@ -152,6 +152,9 @@ Config = {
 		-- The game's own interactions switched off in each player's game, on a FasterMP that can (`interaction.block`,
 		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
 		gameActions = { "pickup", "hand_over_weapon" },
+		-- false: while a bat, a club or another melee weapon is in the hand, the game's aim is kept from it, which is how
+		-- the game throws one. A melee weapon that leaves the hand anyway (thrown, dropped) is gone from the pockets.
+		throwMelee = false,
 	},
 
 	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting

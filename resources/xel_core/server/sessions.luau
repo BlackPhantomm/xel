@@ -143,6 +143,7 @@ local function send_init(source: number, s)
 		markers = Config.markers,
 		interaction = Core.interaction.native() and "native" or "menus",
 		gameActions = Config.weapons.gameActions,
+		meleeAim = Core.weapons.noThrow(),
 	})
 end
 
