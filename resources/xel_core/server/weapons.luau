@@ -599,12 +599,19 @@ end
 ---------------------------------------------------------------------------
 
 -- With the wheel, XEL's own mark says a melee weapon is out (`held`), whatever their game says. But the game lets a player
--- throw one (aim, then attack), and drops one when another weapon comes to the hand from its wheel: it then lies on the
--- ground as the game's own pickup, while the mark still says it is in the hand. Put away and used again, a second one
--- came: the same bat twice. So one seen in the hand, then not in it while XEL didn't take it, is gone from the pockets:
--- its item goes to the ground where they stand (an XEL pile, picked up the XEL way), and the game's pickup, picked up
--- without the item, leaves the hand again (`strays`).
+-- throw one (aim, then attack; blocking aim doesn't stop it, p11.202), and drops one when another weapon comes to the hand
+-- from its wheel: it then lies on the ground as the game's own pickup, while the mark still says it is in the hand. Put
+-- away and used again, a second one came: the same bat twice. So one seen in the hand, then not in it while XEL didn't take
+-- it, leaves the pockets, and its item is kept aside where it went (a "thrown" mark). Whoever picks the game's one up
+-- there gets the item with it (`claim`); if nobody does in time, the item lies there as an XEL pile (`expire`).
 local AWAY = 1 -- seconds their game must say another thing is in the hand: one report could come between two
+local NEAR = 15 -- metres from where it left the hand, for the game's one picked up to be that one
+
+local thrown_marks = {} -- {weapon, item = {name, metadata}, x, y, z, zone, at, by}
+
+local function thrown_life(): number
+	return math.max(1, (tonumber(Config.weapons.thrownMinutes) or 10) * 60)
+end
 
 -- Their game says something else is in the hand than this melee one, which it said was there.
 local function left_hand(source: number, s, weapon: string): boolean
@@ -613,7 +620,7 @@ local function left_hand(source: number, s, weapon: string): boolean
 	return seen ~= nil and held ~= nil and held ~= 0 and held ~= number_of(weapon)
 end
 
--- It left the hand without XEL: out of the pockets too.
+-- It left the hand without XEL: out of the pockets, and kept aside where it went.
 local function lost(source: number, s, c, weapon: string)
 	if s.seenMelee then
 		s.seenMelee[weapon] = nil
@@ -628,19 +635,76 @@ local function lost(source: number, s, c, weapon: string)
 			break
 		end
 	end
-	local said = "weapon.lost"
-	if slot then
-		local name = c.inventory.items[slot].name
-		if Core.drops.put(source, c, slot, 1) then
-			said = "weapon.dropped"
-		else
-			Core.inventory.remove(c.inventory, name, 1, slot) -- no pile here (drops off, a place, too many): gone
+	local item = slot and c.inventory.items[slot]
+	local p = player(source)
+	if item and Core.inventory.remove(c.inventory, item.name, 1, slot) then
+		if p and p.pos then
+			table.insert(thrown_marks, {
+				weapon = weapon, item = { name = item.name, metadata = item.metadata and table.clone(item.metadata) or nil },
+				x = p.pos.x, y = p.pos.y, z = p.pos.z, zone = p.zone, at = now(), by = c.citizenid,
+			})
 		end
 	end
 	Core.inventory.refresh(c.inventory)
-	Core.tell(source, said, nil, "warning")
-	print(`weapons: {c.citizenid}'s {weapon} left the hand by itself (thrown or dropped in their game): {said == "weapon.dropped" and "its item is on the ground" or "its item is gone"}`)
+	Core.tell(source, if item then "weapon.thrown" else "weapon.lost", nil, "warning")
+	print(`weapons: {c.citizenid}'s {weapon} left the hand by itself (thrown or dropped in their game): its item waits where it went`)
 end
+
+-- A melee weapon in their hand that XEL didn't give them: the game's own one, picked up. One thrown near here, not
+-- claimed yet, comes back with its item to whoever picked it up (the thrower, or anyone else: the item moves, it is never
+-- two). One claim each: the mark goes with it.
+local function claim(source: number, s, c)
+	local held = in_hand(source)
+	local weapon = held and by_number[held]
+	if not is_melee(weapon) or Weapons.drawn(c, weapon) then
+		return
+	end
+	local p = player(source)
+	if not p or not p.pos then
+		return
+	end
+	local best, least = nil, NEAR
+	for i, m in thrown_marks do
+		if m.weapon == weapon and m.zone == p.zone and now() - m.at <= thrown_life() then
+			local d = XEL.distance(m, p.pos)
+			if d <= least then
+				best, least = i, d
+			end
+		end
+	end
+	if not best then
+		return
+	end
+	local m = table.remove(thrown_marks, best)
+	if not Core.inventory.add(c.inventory, m.item.name, 1, m.item.metadata) then
+		-- No room: it lies at their feet, the XEL way, and the game's one leaves the hand as any other.
+		Core.drops.place(p.pos, p.zone, c.citizenid, m.item.name, m.item.metadata)
+		return Core.tell(source, "weapon.no_room", nil, "warning")
+	end
+	if s.left then
+		s.left[weapon] = nil
+	end
+	mark(c, weapon, true)
+	s.seenMelee = s.seenMelee or {}
+	s.seenMelee[weapon] = true
+	Core.inventory.refresh(c.inventory)
+	Core.tell(source, "weapon.picked", nil, "success")
+	print(`weapons: {c.citizenid} picked up the {weapon} {m.by} threw: its item is theirs`)
+end
+
+-- Once a second: a thrown one nobody picked up in time lies where it went, as an XEL pile.
+local function expire()
+	for i = #thrown_marks, 1, -1 do
+		local m = thrown_marks[i]
+		if now() - m.at > thrown_life() then
+			table.remove(thrown_marks, i)
+			if not Core.drops.place(m, m.zone, m.by, m.item.name, m.item.metadata) then
+				print(`weapons: the {m.weapon} {m.by} threw could not be put on the ground: its item is gone`)
+			end
+		end
+	end
+end
+set_interval(1000, expire)
 
 -- Each turn of `strays`: what their game says of each melee weapon XEL has out.
 local function watch_melee(source: number, s, c)
@@ -674,13 +738,104 @@ local function watch_melee(source: number, s, c)
 	end
 end
 
+-- `weapons.worldPickup`: what a weapon of the game picked up in the world (lying in the map, dropped by someone the game
+-- moves) becomes. "xel": nothing, it is taken off (`strays`), but for one a player threw (`claim`). "melee": a melee one
+-- becomes an item of the pockets, with a serial of its own. "all": guns too. Throwables never: one item is one throw.
+local function world_mode(): string
+	local m = Config.weapons.worldPickup
+	return if m == "melee" or m == "all" then m else "xel"
+end
+
+local picked_up = {} -- citizenid -> {times}: weapons of the world made items, for `weapons.worldPickupMax`
+
+-- The item a weapon is, if one is.
+local function item_for(weapon: string): string?
+	for name, use in Core.registry.uses do
+		if use.weapon == weapon and not use.ammo then
+			return name
+		end
+	end
+	return nil
+end
+
+local function found(source: number, s, c)
+	local mode = world_mode()
+	if mode == "xel" then
+		return
+	end
+	local held = in_hand(source)
+	local weapon = held and held ~= BARE and by_number[held]
+	local w = weapon and Config.weaponHashes[weapon]
+	if not w or w.thrown or (mode == "melee" and not w.melee) or kept(held) then
+		return
+	elseif owns(c, weapon) or Weapons.drawn(c, weapon) then
+		return
+	end
+	-- XEL's own, on its way out: the spare that empties a hand, one that left the pockets and stays in the wheel (given
+	-- away, put in a trunk: picked there, it would come back twice). A melee one leaves the game as it goes.
+	local since = s.left and s.left[weapon]
+	if (s.spare and s.spare[weapon]) or (since and since ~= 0 and not w.melee) then
+		return
+	end
+	local item = item_for(weapon)
+	if not item then
+		return
+	end
+	s.foundTried = s.foundTried or {}
+	if s.foundTried[weapon] and now() - s.foundTried[weapon] < 3 then
+		return -- refused a moment ago: on its way out of the hand
+	end
+	s.foundTried[weapon] = now()
+	local window = 600
+	local most = math.max(0, math.floor(tonumber(Config.weapons.worldPickupMax) or 5))
+	local times = picked_up[c.citizenid] or {}
+	for i = #times, 1, -1 do
+		if now() - times[i] > window then
+			table.remove(times, i)
+		end
+	end
+	picked_up[c.citizenid] = times
+	local said = nil
+	local serial = Core.randomCode(8)
+	if #times >= most then
+		said = "weapon.pickup_limit"
+	elseif not Core.inventory.add(c.inventory, item, 1, { serial = serial }) then
+		said = "weapon.pickup_full"
+	end
+	if said then
+		-- Taken off by `strays` as any weapon without an item, with this word instead of its own.
+		s.leftTold = now()
+		Core.tell(source, said, nil, "warning")
+		return
+	end
+	table.insert(times, now())
+	s.foundTried[weapon] = nil
+	if s.left then
+		s.left[weapon] = nil
+	end
+	mark(c, weapon, true)
+	if w.melee then
+		s.seenMelee = s.seenMelee or {}
+		s.seenMelee[weapon] = true
+	end
+	Core.inventory.refresh(c.inventory)
+	Core.tell(source, "weapon.picked", nil, "success")
+	Core.staffSaid("world", `#{source} {c.fullname} ({c.citizenid}) picked up a {weapon} in the world: now the item {item}, serial {serial}`)
+end
+
 -- A weapon that left their pockets may still be in their wheel (a small one always is). Picked there, it is out of the hand
 -- again at once. So is one that was never in their pockets: picked up in the world, handed by the game.
 local function strays()
 	for source, s in Core.sessions do
 		local c = s.character
-		if c and wheel() and not filling[source] and able(source, c) then
-			watch_melee(source, s, c)
+		if c and not filling[source] and able(source, c) then
+			if thrown_marks[1] then
+				claim(source, s, c)
+			end
+			found(source, s, c)
+			if wheel() then
+				watch_melee(source, s, c)
+			end
 		elseif s.seenMelee then
 			s.seenMelee = nil -- in a car, down, cuffed, being handed weapons: to be seen in the hand again first
 		end

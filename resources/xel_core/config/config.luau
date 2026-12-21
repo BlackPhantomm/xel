@@ -155,6 +155,13 @@ Config = {
 		-- false: while a bat, a club or another melee weapon is in the hand, the game's aim is kept from it, which is how
 		-- the game throws one. A melee weapon that leaves the hand anyway (thrown, dropped) is gone from the pockets.
 		throwMelee = false,
+		-- Minutes a thrown melee weapon's item waits for whoever picks the game's one up, then lies there as an XEL pile.
+		thrownMinutes = 10,
+		-- A weapon of the game picked up in the world (lying in the map, dropped by someone the game moves). "xel": taken off,
+		-- only weapons that are items count (but a weapon a player threw comes back with its item). "melee": a bat, a crowbar
+		-- and the like become an item in the pockets. "all": guns too. worldPickupMax: at most so many a character in 10 minutes.
+		worldPickup = "xel",
+		worldPickupMax = 5,
 	},
 
 	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
