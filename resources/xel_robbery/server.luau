@@ -1,7 +1,8 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Hold-ups: a clerk held at gunpoint, then registers, cases, safes and vaults worked one by one, the police told,
 -- dirty money and things for it. Everything is decided here. A player's game only says that they aim at a clerk (the
--- core checks where they stand and that their hand isn't empty), that they pressed the prompt, or picked an action:
+-- core checks where they stand and that their hand isn't empty), that they threatened the game's own clerk here, that
+-- they pressed the prompt, or picked an action:
 -- each is checked again against where the server sees them, what is in their hand and pockets, and the robbery's state.
 
 local record = player -- the platform's player(id): elsewhere `player` is a character
@@ -627,20 +628,21 @@ set_interval(1000, function()
 	end)
 end)
 
--- The places change in game, and police go on duty: both are told now and then.
+-- The places change in game: a new one reaches players' games within 5 seconds (only what changed is sent). Police go
+-- on duty: they are told of the alarms now and then.
+set_interval(5000, function()
+	XEL.thread(refresh)
+end)
 set_interval(15000, function()
-	XEL.thread(function()
-		refresh()
-		send_alerts()
-	end)
+	XEL.thread(send_alerts)
 end)
 
 ---------------------------------------------------------------------------
 -- How players get there
 ---------------------------------------------------------------------------
 
--- Admins put them down with /place. A "robbery" has someone standing there but no key: holding it up is aiming at
--- them, or our own prompt where the game can't tell (client.luau).
+-- Admins put them down with /place. A "robbery" has someone standing there but no key of the core: holding it up is
+-- our own prompt with a weapon in hand (client.luau), or aiming at them, or threatening the game's own clerk there.
 XEL.registerPlaceType("robbery", {
 	label = function() return say("robbery") end,
 	prompt = function() return say("holdUp") end,
@@ -762,6 +764,15 @@ provide("nativeRobbery", function(source, kind, x, y, z, amount)
 	end
 	XEL.thread(native, source, kind, { x = x, y = y, z = z }, amount)
 	return true
+end)
+
+-- A player's own game says they threatened the clerk of one of the game's shops, here (FasterMP's `sixm:robbery`, heard
+-- in their game: client.luau). As the hook's "start": only ever a start, with every check; never any loot.
+net.on("xel_robbery:site", function(source, x, y, z)
+	local p = XEL.getPlayer(source)
+	if p and type(x) == "number" and type(y) == "number" and type(z) == "number" and XEL.cooldown(source, "robbery_site", 2) then
+		XEL.thread(native, source, "start", { x = x, y = y, z = z })
+	end
 end)
 
 -- What their game needs to show anything: the settings, the places, the alarms. Also when it asks, because a game
