@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Public jobs are taken here. A job someone runs is applied for, and its boss answers from a menu.
 -- A menu can stay open for minutes: what it showed is asked again before anything changes.
 

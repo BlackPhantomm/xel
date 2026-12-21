@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Jobs ready to place, offered by /farm. They are data like any job made in the game: the same fields, the same checks.
 -- None has a point: nobody could give the coordinates for your map. /farm asks for them one by one while you walk. What has
 -- no point of its own is done at the start, and what says `map` goes to the banks, shops and garages you have already: so

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The duffel bag: its own room, on the ground, taken from others; and the weapon wheel that follows the pockets.
 // `node tests/bag.test.mjs [part of a name]`. The test player says which way it looks and what it holds
 // ({do: 'face'}, {do: 'hold'}).

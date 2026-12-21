@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What a job is. One description of its fields serves for everything that comes in: what the database gives back, what
 -- the forms of /farm send, the templates, and a text someone pasted. `Jobs.check` makes a clean copy or says what is wrong.
 

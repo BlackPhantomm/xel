@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- XEL SDK. Copy this file into your resource as `xel.luau` and list it FIRST in
 -- `server_scripts` and in `client_scripts`. It gives you one global: `XEL`.
 -- Don't edit it: `node tools/sdk.mjs` brings every copy up to date.

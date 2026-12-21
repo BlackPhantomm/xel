@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Every source file under `resources/`, `tools/` and `tests/` now carries a one-line header with XEL's origin and licence
+  (LGPL-3.0-or-later), the generators write it into the files they make, and a new `NOTICE` explains in plain words what
+  the licence asks when XEL is shared or sold. `node tools/check-docs.mjs` fails on a source file without the header. The README and the docs home page say that XEL is free and where to
+  get it.
 - The SDK asks the core straight through FasterMP's calls between resources (`provide`/`call`, build 196 and later)
   instead of an event and a reply event. A call the core can answer at once (most of them, for a connected player)
   returns on the same line, without sleeping; one that waits for the database or a player's game answers by event as

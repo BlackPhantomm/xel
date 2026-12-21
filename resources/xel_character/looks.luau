@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The choices of xel_character, for the two bodies it makes people from: parts of the game's own street people,
 -- by the hash of their name. A face is a head and what goes with it: eyes, teeth, and the skin of the body.
 -- Made by a script; `drop` what you don't want in config.luau rather than here.

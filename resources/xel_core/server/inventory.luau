@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Inventories: what is in a character's pockets, a stash, a trunk.
 -- Each is a set of numbered slots. Every change is worked out first and applied
 -- whole, so nothing is ever half added or left in two places.

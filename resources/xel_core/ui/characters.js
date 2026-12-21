@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Character selection and creation. One panel on the left: the middle of the screen stays free, so a
 // server can stand the character there.
 'use strict';

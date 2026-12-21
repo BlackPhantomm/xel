@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The native front end of the actions of jobs: on the game's own targeting (hold the target key, look at someone or
 -- something, pick in the game's list), where the platform has it (`target`, after build 196) and the server asks for
 -- it (Config.interaction = "native"). The actions this character's job may use are added, and taken away when the

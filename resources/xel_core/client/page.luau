@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The page's other half: what it should show is kept here, so it can be shown
 -- again if the browser unloads or restarts, and focus follows what is open.
 

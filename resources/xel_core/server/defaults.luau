@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The settings as they ship. An owner's config.luau is kept when XEL is updated, so it
 -- may lack what came since: whatever is missing there is taken from here.
 -- `node tools/defaults.mjs` writes this file from config/config.luau.

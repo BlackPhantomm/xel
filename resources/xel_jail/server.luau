@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Sentences. One is kept with the character: {left = seconds, reason, by, jail = place id}.
 -- The time goes down only while the server sees them inside, so a game that won't be brought
 -- back gains nothing by it.

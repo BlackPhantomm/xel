@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- For the dev menu (the resource xel_dev): what a character is at one moment, written down, and put back after a test.
 -- Nothing else may ask for it.
 

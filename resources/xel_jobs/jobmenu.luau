@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The actions of this resource: in the job menu (the key of xel_core's Config.keys.jobmenu), done to the nearest
 -- person, and on the game's own targeting where xel_core's Config.interaction allows it, done to the one looked at.
 -- Each runs what its command runs: every check stays in the command's function.

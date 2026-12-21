@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- A player's loading screen gave up waiting for xel_core (client.luau, `giveUp`): said in the
 -- server's console, so that the staff learn of it without asking the player for their F9 console.
 -- Nothing else is done with it: it comes from a player's game, which may say anything.

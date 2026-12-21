@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Saying hello, and keeping the HUD in step with the character.
 
 -- Asked every few seconds until there is a character or a list to choose from: the

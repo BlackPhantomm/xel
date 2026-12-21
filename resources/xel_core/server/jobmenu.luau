@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Actions of jobs, declared once (XEL.registerAction, or XEL.registerJobAction as before) and shown by two front
 -- ends: the menus here, and the game's own targeting (server/interaction.luau)
 -- where the platform has it and Config.interaction is "native". Either way the chosen action is handed back to its

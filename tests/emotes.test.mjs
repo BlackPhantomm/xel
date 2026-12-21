@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The list of gestures of xel_emotes: every row is well formed, there once, and has its words in both languages.
 // `node tests/emotes.test.mjs`
 import { readFileSync } from 'node:fs';

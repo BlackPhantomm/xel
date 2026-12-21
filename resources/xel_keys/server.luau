@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who has a key for which owned vehicle. Nobody can be kept out of a car here, so what a
 -- key does is start it: the game of a driver without one is told to keep the engine off.
 --

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Writes the tables of names in the documentation from the config: vehicles and people.
 //   node tools/names.mjs           writes them
 //   node tools/names.mjs --check   only says whether they are up to date

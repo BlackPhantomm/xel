@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Hunger and thirst at zero: how often they are told and hurt (the server), and how far it goes (xel_vitals in the game).
 local passed, failed = 0, 0
 local function case(name, fn)

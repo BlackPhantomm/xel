@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // /putin and /takeout of xel_jobs: who may, where from, and games that don't do as asked.
 // `node tests/seats.test.mjs [part of a name]`
 import { execFileSync } from 'node:child_process';

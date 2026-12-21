@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The SDK's way to the core: FasterMP's calls between resources where they exist, events where they don't, and
 // the same answers either way. `node tests/sdk.test.mjs [part of a name]`
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';

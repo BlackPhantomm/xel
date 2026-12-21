@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Names over points of the world, drawn by the page in the look of XEL's prompt rather than by the platform's
 -- nameplate painter. Another resource gives its list; here each frame puts them where the camera sees them.
 -- Without the page it answers false, and the resource draws its own (label.set).

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Chemistry and mixing. A bench or a stove cooks a recipe out of what the chemist sells, in steps that come due on the
 -- server's clock: the batch shows a sign, and the player who reads it right keeps it pure. A mixer stirs an additive into
 -- a product: each additive brings an effect, and turns some effects already there into others. A product's effects and

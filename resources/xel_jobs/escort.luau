@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Leading someone in handcuffs: the officer walks, they follow at their side. The server decides
 -- who leads whom and when it ends; it looks twice a second and lets go as soon as it no longer may.
 --

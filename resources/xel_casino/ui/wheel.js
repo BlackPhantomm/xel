@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The wheel of fortune: one free turn a day. Where it stops comes from the server; a part is as wide as it is likely.
 'use strict';
 GAMES.wheel = (() => {

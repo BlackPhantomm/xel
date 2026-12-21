@@ -1,9 +1,11 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Says what the documentation lacks or gets wrong:
 //   - a function of the SDK, an event, a reason, a command, a setting or a type of
 //     place that no page describes, or that a page describes and the code lacks
 //   - a relative link to a file or a heading that isn't there
 //   - a page missing from the site's menu
 //   - a ```lua block that doesn't compile (needs LUAU_COMPILE=path/to/luau-compile)
+//   - a source file (resources/, tools/, tests/) without the licence header, or a missing NOTICE
 //   - a file above 1,000,000 bytes, or an old resources/xel_core/files.luau (tools/files.mjs --check)
 //   node tools/check-docs.mjs
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -277,6 +279,22 @@ if (compiler) {
   }
   rmSync(dir, { recursive: true, force: true });
 } else console.log('LUAU_COMPILE is not set: the examples were not compiled.');
+
+// ---------------------------------------------------------------- the licence header
+
+// Every source file says where it comes from and under what licence, in its comment syntax; a new file must too.
+{
+  const WORD = 'LGPL-3.0-or-later';
+  for (const [folder, ends] of [['resources', ['.luau', '.lua', '.js', '.css', '.html']], ['tools', ['.mjs']], ['tests', ['.mjs', '.luau']]]) {
+    for (const end of ends) {
+      for (const file of walk(folder, end)) {
+        const top = read(file).split('\n').slice(0, 3).join('\n');
+        if (!top.includes('github.com/xel-framework/xel') || !top.includes(WORD)) problem(`${file}: no licence header in its first lines (see NOTICE)`);
+      }
+    }
+  }
+  if (!existsSync(join(root, 'NOTICE'))) problem('NOTICE is missing');
+}
 
 // ---------------------------------------------------------------- the files themselves
 

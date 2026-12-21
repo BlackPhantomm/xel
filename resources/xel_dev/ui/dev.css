@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 /* A quiet panel at the left, clear of the game's bars above it and its map below. It never takes the mouse.
    Same look as XEL's other overlays (the chat): Barlow Condensed, the dark surface, the pink accent, square corners. */
 :root {

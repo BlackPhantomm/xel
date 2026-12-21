@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The pictures of looks.luau: one sheet for each part, in the same order. Made by a script.
 
 Sheets = {
