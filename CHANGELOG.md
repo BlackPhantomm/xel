@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `xel_landmarks`: no pink icons at the edge of the small map by default. Before, the nearest of each kind stayed there however
+  far away, and every petrol station and car customs shop stayed pinned. Now `always` is `0` and no kind sets its own: icons
+  show only when close, and on the big map as before. A player can still pick **Always** for a kind in `/ui`, and a server can
+  set `always` again. The test `tests/landmarks_cases.luau` covers both.
+
 - Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
   game can say whom a player aims at (`peds.aimed`), so `xel_robbery` hid its own prompt near any place with a person and
   left it to aiming; but the clerk behind a shop's counter is often the game's own, not the one XEL put there, and
