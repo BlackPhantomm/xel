@@ -13,7 +13,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 
 | | |
 |---|---|
-| General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`stockOff`](#stockoff), [`saveSeconds`](#saveseconds) |
+| General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`stockOff`](#stockoff), [`saveSeconds`](#saveseconds), [`noclip`](#noclip) |
 | Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
@@ -63,6 +63,19 @@ Type: number. Default: `60`. Never less than 10.
 
 How often the place where players stand is saved. Money and items don't wait for it:
 [they are saved at once](../database.md#what-is-saved-and-when).
+
+### noclip
+
+How fast staff fly with [`/noclip`](../commands.md#noclip), in metres a second.
+
+| Key | Type | Default | What |
+|---|---|---|---|
+| `noclip.normal` | number | `12` | No key held |
+| `noclip.fast` | number | `36` | Shift held |
+| `noclip.slow` | number | `3` | Alt held |
+
+Needs a FasterMP after build 197; an older one flies at its own speeds, the same as these defaults. Each is kept
+between 0.1 and 200, but a step is at most 1 m a frame, so a high speed is reached only at high frame rates.
 
 ## Interface
 

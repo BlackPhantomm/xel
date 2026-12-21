@@ -102,6 +102,7 @@ local Defaults = {
 		"s_f_x_aa_gasstation_uniform_mixed_mid_00", "s_m_x_aa_carrentalstaff_00", "s_f_x_aa_carrentalstaff_00",
 		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
 	},
+	noclip = { normal = 12, fast = 36, slow = 3 },
 	saveSeconds = 60,
 }
 

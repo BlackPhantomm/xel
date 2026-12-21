@@ -12,6 +12,11 @@
   uncuff, put in or take out. The clips are in the new `Config.gestures`. They come from the public list of the game's
   clips and have not been seen with handcuffs in the game: the default pose is hands up, as no hands-behind-the-back pose
   is known. New settings `cuffs.freeze` and `cuffs.anims` (both `true`). Not tried in the game yet.
+- `/noclip` for staff (admin) is back: fly through everything, again to stop. Turned off in the air, they fall (a long
+  fall kills; `/revive` yourself). Its speeds are a setting (`noclip`). If the game stops moving them while it is on
+  (Space or Ctrl held 6 s for nothing), it goes off by itself, tells them and writes a line in the staff log, instead of
+  leaving them held in the air. Each on and off is in the staff log. English and French. FasterMP's noclip reads the
+  letters W A S D, so on an AZERTY keyboard forward is the key marked W (in the limits).
 - `xel_robbery`: every hold-up that doesn't begin says why. A knife or a bat ("That won't scare anyone"), a gun whose
   item isn't in the pockets ("That gun isn't yours"), a place that can't be held up, a player in a car or cuffed, the
   database not ready, someone from afar joining a robbery under way: before, all of these said nothing, or only "You
