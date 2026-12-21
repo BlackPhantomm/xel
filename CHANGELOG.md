@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed, `xel_grow`: "Sell everything" priced each stack as if it were sold alone, so 60 buds in 20 stacks brought 39 % more
+  than in one. And another stack put in the slot while the bar ran, at a drying table or a mixer, gave its batch the purity
+  and the effects of the first. Things that couldn't be saved as they were put down no longer count against their owner,
+  and the last save before a stop holds more than 64 of them.
+- `player:exchange` takes `metadata` beside a `slot` in `take`: exactly that stack, or `not_enough_items`.
 - Fixed, `xel_robbery`: a changed game could be paid up to $2,000 in marked bills, again and again, for robberies of shops
   that don't exist. Paying the cash of the game's own robberies (`native.money`) is now **off by default**: on FasterMP
   p11.202 it paid honest players nothing yet anyway. When it is on, `native.perHour` (4,000) bounds what one character is
