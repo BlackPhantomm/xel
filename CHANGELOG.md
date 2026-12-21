@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
+  holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
+  a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot
+  is dirty money and things a fence buys. Police on duty needed, a crew for banks, a cooldown per place kept through
+  restarts; leaving the zone ends it. The `general` shops of `xel_shops` can be held up as they are. A hook,
+  `nativeRobbery`, for a resource that passes on the game's own robberies. English and French.
+- Places: `XEL.placePose` has the person of a place raise their hands, cower or stand again, and the `placeAimed` event
+  says that a player points a gun at them (both need a FasterMP after build 196: `peds.act`, `peds.aimed`). A place type
+  can be `quiet`: someone stands there, without a key.
 - `xel_grow` makes coke, meth and pills. A chemistry bench or a camping stove cooks a recipe out of what a chemist
   (`lab_supplier`) sells, in steps that come due on the server's clock: the batch shows a sign, and the right line keeps it
   pure; a wrong one or a step let go costs purity. A mixer stirs an additive into any product (weed too): each additive
