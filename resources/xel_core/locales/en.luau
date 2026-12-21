@@ -16,7 +16,8 @@ Locales.en = {
 	-- In the game itself, when the page doesn't load (a file of ui/ missing or cut short on the server).
 	["ui.page_failed"] = "XEL's interface didn't open in your game: please tell the server's staff. Meanwhile, type /char in chat.",
 	["drop.take"] = "Pick up: {what}",
-	["drop.look"] = "Look through {count} things",
+	["drop.take_all"] = "Pick up {count} things",
+	["drop.in_bag"] = "Into your bag.",
 	["drop.bag_open"] = "Open it",
 	["drop.bag_take"] = "Take the bag",
 	["cash.gave"] = "You gave {amount} to {name}.",

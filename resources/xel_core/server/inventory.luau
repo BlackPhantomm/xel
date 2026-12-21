@@ -699,6 +699,58 @@ function Inventory.give(from, slot, to, count)
 	return Core.db.atomic(exactly, from, to, give, from, slot, to, count)
 end
 
+-- Everything in `from`, each thing whole into the first of `into` that takes it (a bag, then the pockets): all of it, or
+-- nothing and why. Tried on copies first, so later things fit beside earlier ones; then moved the usual way, two at a
+-- time. Nothing waits in between. The answer: true, and {[inventory] = number of things put there}.
+function Inventory.collect(from, into)
+	local copies = {}
+	for i, inv in into do
+		-- No id, as for addAll's trial: what is placed on a copy isn't written down as being anywhere.
+		copies[i] = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen, owner = inv.owner, inBag = inv.inBag }
+	end
+	local slots = {}
+	for slot in from.items do
+		table.insert(slots, slot)
+	end
+	table.sort(slots)
+	if #slots == 0 then
+		return nil, "not_enough_items"
+	end
+	local moves, why = {}, nil
+	for _, slot in slots do
+		local item = from.items[slot]
+		local where = nil
+		for i, copy in copies do
+			local steps
+			steps, why = plan(copy, item.name, item.count, item.metadata)
+			if steps then
+				place(copy, item.name, steps)
+				where = i
+				break
+			end
+		end
+		if not where then
+			return nil, why or "no_room"
+		end
+		table.insert(moves, { slot = slot, count = item.count, to = into[where] })
+	end
+	local put = {}
+	local ok, reason = Core.db.atomic(function()
+		for _, m in moves do
+			local done, no = exactly(from, m.to, give, from, m.slot, m.to, m.count)
+			if not done then
+				return nil, no
+			end
+			put[m.to] = (put[m.to] or 0) + 1
+		end
+		return true
+	end)
+	if not ok then
+		return nil, reason
+	end
+	return true, put
+end
+
 -- By name, from whichever slots have it, each with its own metadata.
 function Inventory.transfer(from, to, name: any, count: any)
 	local n = good_count(count)

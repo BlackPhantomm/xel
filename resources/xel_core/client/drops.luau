@@ -18,8 +18,9 @@ set_interval(250, function()
 	local p = self and player(self.id)
 	local best, least = nil, REACH
 	for _, pile in p and p.pos and list or {} do
-		local d = XEL.distance(pile, p.pos)
-		if d <= least then
+		-- `native`: the game's own prompt is on its object; XEL's would be a second one.
+		local d = not pile.native and XEL.distance(pile, p.pos)
+		if d and d <= least then
 			best, least = pile, d
 		end
 	end

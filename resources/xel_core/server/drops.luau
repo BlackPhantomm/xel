@@ -46,33 +46,52 @@ local function prompt_of(pile): string
 		one = item
 	end
 	if kinds ~= 1 then
-		return L("drop.look", { count = kinds })
+		return L("drop.take_all", { count = kinds })
 	end
 	local def = Core.shared.items[one.name]
 	local text = (def and def.label or one.name) .. (one.count > 1 and ` ×{one.count}` or "")
 	return L("drop.take", { what = text })
 end
 
--- The resource xel_ground puts an object there for each pile. Without it there is the prompt alone.
+-- At most 60 bytes, the platform's limit for the words of an object, cut between two letters.
+local function words(text: string): string
+	if #text <= 60 then
+		return text
+	end
+	local cut = 60
+	while cut > 0 and utf8.len(text:sub(1, cut)) == nil do
+		cut -= 1
+	end
+	return text:sub(1, cut)
+end
+
+-- The resource xel_ground puts an object there for each pile. With a FasterMP after p11.201 it is a real object with
+-- the game's own prompt on it, and xel_ground answers "prompts": XEL's prompt is then left out, and a press comes back
+-- through `dropTake`. Without xel_ground there is XEL's prompt alone. `prompt` only when the owner wants the game's own.
 local shown = ""
+Drops.prompted = false
 local function show(again: boolean?)
 	local list, key = {}, {}
+	local own = Core.interaction.native()
 	for _, pile in piles do
-		if not pile.zone or pile.zone == 0 then -- an object is there for everyone, whatever world they are in
-			local kinds, one = 0, nil
-			for _, item in pile.inv.items do
-				kinds += 1
-				one = item.name
-			end
-			local item = kinds == 1 and one or nil
-			table.insert(list, { id = pile.id, x = pile.x, y = pile.y, z = pile.z, item = item })
-			table.insert(key, `{pile.id}{item or ""}`)
+		local kinds, one = 0, nil
+		for _, item in pile.inv.items do
+			kinds += 1
+			one = item.name
 		end
+		local item = kinds == 1 and one or nil
+		local prompt = own and words(prompt_of(pile)) or nil
+		table.insert(list, { id = pile.id, x = pile.x, y = pile.y, z = pile.z, zone = pile.zone, item = item, prompt = prompt })
+		table.insert(key, `{pile.id}{item or ""}{prompt or ""}`)
 	end
 	table.sort(key)
 	local now_ = table.concat(key, "|")
-	if (now_ ~= shown or again) and call("xel_ground", "show", list) then
-		shown = now_
+	if now_ ~= shown or again then
+		local said = call("xel_ground", "show", list)
+		if said then
+			shown = now_
+			Drops.prompted = said == "prompts"
+		end
 	end
 end
 provide("dropsAgain", function()
@@ -174,8 +193,9 @@ function Drops.tell()
 			for i = 1, math.min(#near, MOST_SEEN) do
 				local pile = near[i].pile
 				local prompt = prompt_of(pile)
-				list[i] = { id = pile.id, x = pile.x, y = pile.y, z = pile.z, prompt = prompt }
-				key[i] = pile.id .. prompt
+				-- `native`: the game's own prompt is on its object, so their game shows none of XEL's there.
+				list[i] = { id = pile.id, x = pile.x, y = pile.y, z = pile.z, prompt = prompt, native = Drops.prompted or nil }
+				key[i] = pile.id .. prompt .. (if Drops.prompted then "!" else "")
 			end
 			table.sort(key)
 			local now_ = table.concat(key, "|")
@@ -294,8 +314,42 @@ local function at_bag(source: number, c, pile, bag)
 	end)
 end
 
--- The key was pressed at a pile: the only thing on it goes straight into their pockets, else they look through it.
-net.on("xel:drop:take", function(source, id)
+local function close_to(source: number, pile): boolean
+	local p = player(source)
+	return p ~= nil and p.pos ~= nil and p.zone == pile.zone and type(p.car) ~= "table" and XEL.distance(p.pos, pile) <= REACH + 1
+end
+
+-- Waits. Everything on the pile: into the bag they carry as far as it goes, the rest into their pockets. All of it, or
+-- they look through it and take what they want.
+local function pick_up(source: number, c, pile)
+	local into, bag = {}, Core.inventory.bag(c.inventory)
+	if bag then
+		local inside = Core.inventory.contents(bag)
+		-- After the wait: still them with their hands free, still that bag on them, the pile still there and close.
+		local s2, c2 = Core.inventory.hands(source)
+		if not s2 or c2 ~= c or piles[pile.id] ~= pile or not close_to(source, pile) then
+			return
+		end
+		local now_ = Core.inventory.bag(c.inventory)
+		if inside and now_ and now_.uid == bag.uid then
+			table.insert(into, inside)
+		end
+	end
+	table.insert(into, c.inventory)
+	local ok, put = Core.inventory.collect(pile.inv, into)
+	if ok then
+		if #into > 1 and put[into[1]] then
+			Core.anims.play(source, "bag_in")
+			Core.tell(source, "drop.in_bag", nil, "success")
+		end
+		return
+	end
+	Core.tell(source, "error." .. tostring(put), nil, "error")
+	Core.inventory.open(source, pile.inv, false, { at = { x = pile.x, y = pile.y, z = pile.z }, zone = pile.zone, reach = REACH + 1 })
+end
+
+-- The key was pressed at a pile: what lies there goes into their bag and pockets. A bag lying there is opened or taken.
+function Drops.take(source: number, id: any)
 	local s, c = Core.inventory.hands(source)
 	local pile = type(id) == "number" and piles[id]
 	if not s or not pile or not XEL.cooldown(source, "pickup", 0.4) then
@@ -307,17 +361,23 @@ net.on("xel:drop:take", function(source, id)
 	elseif type(p.car) == "table" then
 		return Core.tell(source, "error.not_in_car", nil, "error")
 	end
-	local slot = next(pile.inv.items)
 	local bag = bag_of(pile)
 	if bag then
 		return at_bag(source, c, pile, bag)
 	end
-	if slot and next(pile.inv.items, slot) == nil then
-		local ok, why = Core.inventory.give(pile.inv, slot, c.inventory)
-		if ok then
-			return
-		end
-		Core.tell(source, "error." .. why, nil, "error")
+	XEL.thread(pick_up, source, c, pile)
+end
+
+-- XEL's prompt, from their game.
+net.on("xel:drop:take", function(source, id)
+	Drops.take(source, id)
+end)
+
+-- The game's own prompt on the object, from xel_ground: the platform checked 4 m from where it put it; Drops.take
+-- checks our reach again.
+provide("dropTake", function(source, id)
+	if type(source) == "number" and type(id) == "number" then
+		Drops.take(source, id)
 	end
-	Core.inventory.open(source, pile.inv, false, { at = { x = pile.x, y = pile.y, z = pile.z }, zone = pile.zone, reach = REACH + 1 })
+	return true
 end)
