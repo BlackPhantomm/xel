@@ -407,7 +407,7 @@ end)
 -- Their game's account of the move to the scene and of a spawn, for whoever reads the log.
 net.on("xel:body:trace", function(source, text)
 	if type(text) == "string" and XEL.cooldown(source, "trace", 0.2) then
-		print(`[scene] #{source} {text:sub(1, 160)}`)
+		print(`[scene] #{source} {text:sub(1, 400)}`)
 	end
 end)
 

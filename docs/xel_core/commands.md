@@ -624,7 +624,7 @@ Players choosing a character stand where you stand, facing the way you face, wit
 ```
 
 While the character pointed at stands on the scene as a person of its own, the player choosing waits
-where you stand, out of the camera's picture. Kept in the database. `clear`: a couple of metres behind the
+where you stand, out of the camera's picture, and hidden on their own screen where FasterMP can. Kept in the database. `clear`: a couple of metres behind the
 camera again.
 
 **Who may:** admin
