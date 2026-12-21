@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The kinds of step. A kind says which fields it uses and what one action there brings: the engine (rounds.luau) does the
 -- rest, the same for all of them: where to go, the key, the bar, the gesture, the tool, the pay, the crew.
 --

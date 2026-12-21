@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Cuts a clip into parts for xel_loading, each a resource of its own: a resource sends players
 // 6 MiB at most, so a clip of good quality doesn't fit in one. The parts are cut at keyframes,
 // each as big as it may be, and play one after the other without a seam.
@@ -94,7 +95,7 @@ try {
     cpSync(join(template, 'client.luau'), join(dir, 'client.luau'));
     cpSync(join(template, 'ui'), join(dir, 'ui'), { recursive: true });
     cpSync(video, join(dir, 'media', 'part.webm'));
-    writeFileSync(join(dir, 'part.luau'), `-- Made by tools/loading-clip.mjs: which part of the clip this is.\nPART = ${i}\n`);
+    writeFileSync(join(dir, 'part.luau'), `-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.\n-- Made by tools/loading-clip.mjs: which part of the clip this is.\nPART = ${i}\n`);
     console.log(`${NAME}${i}: ${(bytes / 1e6).toFixed(2)} MB of clip, sends ${(sends / 1048576).toFixed(2)} MiB`);
   }
 } finally {

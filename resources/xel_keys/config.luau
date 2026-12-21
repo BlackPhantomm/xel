@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_keys. `restart xel_keys` after a change (lent keys are lost then).
 
 Config = {

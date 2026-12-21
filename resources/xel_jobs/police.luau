@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Police work. Each action: may they, the wait, may they still, then the one change.
 
 local say = Jobs.say

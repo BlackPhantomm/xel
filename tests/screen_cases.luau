@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The loading screen of docs/addons/xel_loading.md, "Your own loading screen", as it is written there,
 -- with the core's own side of it.
 local passed, failed = 0, 0

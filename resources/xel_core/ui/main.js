@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The page's core: strings, theme, the link to the Luau side, input routing, and the small things
 // that sit over the game (HUD, notifications, prompt, progress, death). The big screens have their
 // own files.

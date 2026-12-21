@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Sales by a car dealer (xel_shops): to the nearest person by a bill at a price he sets, or to himself at the
 // list price; and the ways round it. `node tests/dealer.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';

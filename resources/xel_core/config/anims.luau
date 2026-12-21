@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Gestures: what a character does while eating, drinking or lying on the ground.
 --
 -- dict, clip: the game's own names for it ({sex} becomes male or female).

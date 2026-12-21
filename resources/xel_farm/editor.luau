@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- /farm: staff make and change jobs where they stand. Every screen reads the job again, and every change goes through
 -- `change`: checked like anything that comes from outside, kept at once, and true for everyone from then on.
 

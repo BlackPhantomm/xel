@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Starting and stopping.
 
 -- The page's own words: every "ui." text of the language, over the English ones.

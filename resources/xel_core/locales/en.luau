@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- English. To add a language, copy this file, change the two letters below, add it
 -- to `server_scripts` in resource.toml and set Config.locale. A text you leave out
 -- falls back to English. {words in braces} are filled in: keep them.

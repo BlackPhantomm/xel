@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The loading screen: from the moment this game has the resource until the game is ready
 -- behind it (the character list in its scene, or the character where they play). A clip
 -- and a song, in a loop, with pause, mute and volume, until the player presses Enter (or, with

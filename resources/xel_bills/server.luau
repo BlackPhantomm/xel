@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Bills. Unpaid ones are in this resource's own database and all in memory; one that is
 -- paid or cancelled is gone from both, and the journals of the core keep the payment.
 --

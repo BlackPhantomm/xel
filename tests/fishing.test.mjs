@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_fishing: a rod, a wait, a catch, a market; and those who would rather not wait.
 // `node tests/fishing.test.mjs [part of a name]`
 import { appendFileSync } from 'node:fs';

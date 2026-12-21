@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_jobs: service vehicles. Taken at a "fleet" place on duty, nobody's, started with xel_keys, always brought back.
 // `node tests/fleet.test.mjs`
 import { test, finish, until, sleep } from './harness.mjs';

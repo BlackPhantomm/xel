@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- xel_dev in the game: the live panel, and XEL's menus drawn at the same place.
 local passed, failed = 0, 0
 local function case(name, fn)

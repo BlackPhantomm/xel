@@ -7,6 +7,10 @@
   (Space or Ctrl held 6 s for nothing), it goes off by itself, tells them and writes a line in the staff log, instead of
   leaving them held in the air. Each on and off is in the staff log. English and French. FasterMP's noclip reads the
   letters W A S D, so on an AZERTY keyboard forward is the key marked W (in the limits).
+- Every source file under `resources/`, `tools/` and `tests/` now carries a one-line header with XEL's origin and licence
+  (LGPL-3.0-or-later), the generators write it into the files they make, and a new `NOTICE` explains in plain words what
+  the licence asks when XEL is shared or sold. `node tools/check-docs.mjs` fails on a source file without the header. The README and the docs home page say that XEL is free and where to
+  get it.
 - Hunger and thirst can kill by default: `needs.least` is now `0` (it was 30), so at zero they lose health until they go
   down, like any other death. Set `least = 30` to keep the old limit. A config that already has `least` keeps its value.
 - The duffel bag holds more than the pockets: 40 slots and 50 kg (it was 20 and 25 kg, less than the pockets' 30 and

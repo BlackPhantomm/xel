@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Chips, and who owes what to whom. Chips are an item: they are in the pockets until they are bet.
 --
 -- The core saves things in the order they happened, so that its disk always holds some past moment

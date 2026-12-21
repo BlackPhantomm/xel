@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The styles a new character can choose from. `model` is the 64-bit hash of one of the
 -- game's wardrobe kits: a style of clothes that many different people wear (each of its
 -- looks, a preset, is a whole person). `id` is what is remembered in forms, `label` what

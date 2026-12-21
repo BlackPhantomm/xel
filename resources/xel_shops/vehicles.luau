@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What dealerships sell. Edit freely: add a line, change a price, remove a category.
 -- `model` is the vehicle's 64-bit hash in hexadecimal. `id` is what a dealership's
 -- `category` setting names, to sell that category only; its name for players is in

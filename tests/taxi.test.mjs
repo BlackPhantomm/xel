@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_taxi: calls, the meter, paying or not, fares of the game's own, and the ways round them.
 // `node tests/taxi.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';

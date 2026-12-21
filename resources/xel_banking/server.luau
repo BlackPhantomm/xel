@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Banks and cash machines. The amounts and the account number come from a player's
 -- game, so the core decides: every movement is one call that happens whole or not at all.
 

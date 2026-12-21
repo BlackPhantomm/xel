@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_fuel: tanks, pumps and jerrycans, also beside xel_keys. `node tests/fuel.test.mjs`
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, own, out, sit, getOut, useItem, bar, usePlace, held, engine } from './cars.mjs';

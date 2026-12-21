@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What xel_character sends its page: everything there is to choose, in messages the platform takes.
 LOAD()
 local passed, failed = 0, 0

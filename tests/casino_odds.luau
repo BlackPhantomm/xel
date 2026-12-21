@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Put after config.luau and games.luau by casino.test.mjs: plays the games and compares what comes back
 -- with what players are told.
 

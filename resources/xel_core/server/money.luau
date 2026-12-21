@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Money. Whole numbers only. Every movement is checked first, applied in memory in
 -- one go, and written with a line in the journal that says who, how much and why.
 

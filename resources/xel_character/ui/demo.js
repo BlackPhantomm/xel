@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Preview in an ordinary browser: index.html?demo (&cat=hair, &image=<address>). Made-up data; not part of the game.
 'use strict';
 (() => {

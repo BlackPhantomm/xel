@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 
 -- A part of xel_loading's clip in the game (resources/xel_loading/part): its page only when
 -- told, the clock times it says, and gone when xel_loading stops talking to it.

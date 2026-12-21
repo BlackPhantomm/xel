@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Fuel for vehicles, owned or taken in the street. The tank is emptied by the way the server sees the driver go;
 -- nothing a player's game says about fuel is asked for or believed.
 --

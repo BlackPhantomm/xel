@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shows what the server says: the work in hand on XEL's own HUD, the points on the map and on the ground, XEL's own prompt
 -- at the one where they stand, the gesture. What goes back is that the key was pressed, and nothing else that counts.
 

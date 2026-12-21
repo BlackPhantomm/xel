@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- One part of xel_loading's clip (made by tools/loading-clip.mjs: part.luau says which). A
 -- resource sends players 6 MiB at most, so a clip of better quality is cut in parts, each on
 -- a page of its own, under xel_loading's page. xel_loading says when each part loads, plays,

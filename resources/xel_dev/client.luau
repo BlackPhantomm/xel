@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The panel and the lines on screen, and the clips that are tried. The server says who gets them.
 
 local panel = false

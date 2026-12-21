@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // What is on the yellow sign beside a question, by its name in questions.luau. 100 by 100. Each entry is a list of
 // shapes: "kind: attributes", or a path alone. Class f is filled, y the colour of the sign, r red.
 'use strict';

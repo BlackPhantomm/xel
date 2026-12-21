@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 /* A tablet of the driving school. What it shows is made like the road: green direction signs, yellow
    warning signs, and a road along the bottom that the car follows, one dash for each question. */
 @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-600.woff2) format("woff2"); }

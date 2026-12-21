@@ -4,6 +4,8 @@ XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2
 scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
 object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 
+XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
+
 ![An inventory, with a stash beside it](images/inventory.jpg)
 
 ## Where to start

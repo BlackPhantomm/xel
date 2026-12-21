@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_keys: who can start an owned vehicle. `node tests/keys.test.mjs`
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, own, out, sit, getOut, useItem, bar, held, engine } from './cars.mjs';

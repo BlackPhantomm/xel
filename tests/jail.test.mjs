@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_jail: who may send whom, staying in, the time that counts, and getting out.
 // `node tests/jail.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
