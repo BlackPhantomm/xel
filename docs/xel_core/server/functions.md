@@ -3,7 +3,10 @@
 What `XEL` gives to a script that runs on the server. What concerns one player (their money, job, items)
 is on the [player object](player.md).
 
-**Waits** means that the call asks the core and sleeps until the answer comes. Make such a call inside
+**Waits** means that the call asks the core and may sleep until the answer comes. On FasterMP build 196 or later
+the SDK asks the core straight through the platform's calls between resources, and most answers are there at once,
+without sleeping; what the core can't answer at once (the database, a player's game) still comes later. Write as if
+each one slept: the rules are the same. Make such a call inside
 something XEL runs for you (an event of `XEL.on`, a command, a place, a usable item, a callback) or inside
 [`XEL.thread`](../shared/functions.md#thread). Elsewhere it stops with an error that says so. At the start of your
 resource, wait for the [`ready`](events.md#ready) event: the core may start after you.
@@ -734,6 +737,11 @@ XEL.call(method: string, ...: any): ...any
 
 Waits. Every call above that waits goes through this one. You only need it for the few methods that have no
 function of their own: see [stashes by script](../inventory.md#stashes-by-script).
+
+It asks the core through FasterMP's calls between resources where it can, and by event where it can't: an older
+FasterMP or core, more than 8 calls inside each other, an answer too big for a call. The answer is the same either
+way, and a method is never run twice. After a change to a player, `player.money` (and the rest of the player
+object) already has the new value when the call returns.
 
 The core has 10 seconds to answer. After that you get `nil` and `timeout`. **That is not a no**: the core may
 have done it. Don't repeat a payment, or give something back, on a `timeout` without looking first.

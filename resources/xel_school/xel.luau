@@ -346,10 +346,62 @@ end
 ---------------------------------------------------------------------------
 
 local pending = {}
+local online = {} -- player number -> Player
+local call_resource = call -- the platform's own, which asks another resource and doesn't wait
+
+-- The number of the last change the core made to each part of a player we keep: a change that comes by event after
+-- a newer one came with a direct call's answer doesn't take its place.
+local stamps = {} -- player number -> key -> number
+
+-- What a direct call changed, so that what a script reads after its call is up to date, as with the event.
+local function absorb(changes)
+	if type(changes) ~= "table" then
+		return
+	end
+	for _, c in changes do
+		local source, key, number = c[1], c[2], c[4]
+		local p = online[source]
+		if p and type(key) == "string" and type(number) == "number" then
+			local mine = stamps[source]
+			if not mine then
+				mine = {}
+				stamps[source] = mine
+			end
+			if not mine[key] or number > mine[key] then
+				mine[key] = number
+				p[key] = c[3]
+			end
+		end
+	end
+end
+
+-- Straight to the core with FasterMP's calls between resources where they exist (build 196 and later), else
+-- by event. The core itself keeps to its events.
+local direct = type(call_resource) == "function" and resource ~= CORE
 
 local function send(method: string, resolve, seconds: number?, args)
 	local id = next_id()
-	pending[id] = { resolve = resolve, till = now() + (seconds or 10) }
+	if direct then
+		local r = table.pack(pcall(call_resource, CORE, "rpc", resource, id, method, table.unpack(args, 1, args.n)))
+		local how = r[1] and r[2]
+		if how == "done" then
+			absorb(r[3])
+			if r[4] then
+				resolve(table.unpack(r, 5, r.n))
+			else
+				resolve(nil, table.unpack(r, 5, r.n))
+			end
+			return
+		end
+		pending[id] = { resolve = resolve, till = now() + (seconds or 10) }
+		-- "later": the answer comes by event. Nothing: the core didn't take the call (an older core, not running, too
+		-- many calls inside each other), or its answer couldn't come back this way, in which case it sends it again.
+		if how == "later" or select(2, pcall(call_resource, CORE, "rpc.resend", resource, id)) == true then
+			return
+		end
+	else
+		pending[id] = { resolve = resolve, till = now() + (seconds or 10) }
+	end
 	emit("xel:rpc", resource, id, method, table.unpack(args, 1, args.n))
 end
 
@@ -380,14 +432,11 @@ function XEL.call(method: string, ...)
 		send(method, resolve, nil, args)
 	end)
 end
-local call_resource = call -- the platform's own, which asks another resource and doesn't wait
 local call = XEL.call
 
 ---------------------------------------------------------------------------
 -- Server: players
 ---------------------------------------------------------------------------
-
-local online = {} -- player number -> Player
 
 local Player = {}
 Player.__index = Player
@@ -1448,6 +1497,7 @@ local function apply(source: number, data)
 	end
 	live = wrap(data)
 	online[source] = live
+	stamps[source] = nil
 	return live, true
 end
 
@@ -1473,6 +1523,7 @@ end)
 on("xel:ready", function()
 	XEL.isReady = false
 	table.clear(online)
+	table.clear(stamps)
 	emit("xel:hello", resource)
 end)
 
@@ -1487,10 +1538,17 @@ on("xel:playerLoaded", function(source, data)
 	end
 end)
 
-on("xel:playerUpdated", function(source, key, value)
+on("xel:playerUpdated", function(source, key, value, number)
 	local p = online[source]
 	if p then
-		p[key] = value
+		local mine = stamps[source]
+		local newer = mine and mine[key]
+		if not newer or type(number) ~= "number" or number >= newer then
+			p[key] = value
+			if newer then
+				mine[key] = nil
+			end
+		end
 		fire("playerUpdated", p, key, value)
 	end
 end)
@@ -1498,6 +1556,7 @@ end)
 on("xel:playerUnloaded", function(source, _, reason)
 	local p = online[source]
 	online[source] = nil
+	stamps[source] = nil
 	drop_questions(source)
 	if p then
 		p.source = nil
