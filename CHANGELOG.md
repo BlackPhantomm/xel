@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: with `weapons.wheel`, a bat in the hand didn't come back after a pistol was given (`giveitem`), and the player was
+  told "That isn't in your pockets any more." The spare weapon XEL hands over for a moment to empty the hand was still in it,
+  as their game is slow to take it away: XEL now waits for bare hands before the bat comes back (still never over another
+  weapon), and a spare it gave itself is no stray weapon, so it is put away again without that warning.
 - `xel_grow`: the camping stove, seen in the game. Its prompt said "Use the bench": it says "Use the stove" now (each lab
   station has its own `prompt` text). The game's prompt on its small model showed only with the camera close, and its key
   did nothing: the stove has XEL's prompt and key instead (`gamePrompt = false`, for any station). English and French.
