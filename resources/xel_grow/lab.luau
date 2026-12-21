@@ -74,6 +74,9 @@ local function metadata_for(purity: number, set)
 	return { purity = purity, mix = table.concat(keys, "+"), effects = table.concat(words, ", ") }
 end
 
+-- For use.luau, which comes after this file.
+Grow.effects_of, Grow.effect_label = effects_of, effect_label
+
 -- What the buyer multiplies a price by for these effects.
 Grow.value = function(name: string, metadata): number
 	local sum = 1

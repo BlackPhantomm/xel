@@ -9,6 +9,9 @@ Coke, meth and pills are made, not grown: cooked on a bench or a stove out of wh
 player has to get right. Then a mixer stirs everyday things into any product, weed too: each brings an effect, and
 turns some effects already there into others. Effects and purity make the price.
 
+Players can take what they made, from the inventory: weed, coke, meth and pills each act for a while, and a dose goes
+with the purity and the effects of the stack they use. Every dose leaves toxicity, and too much is an overdose.
+
 Other players can harvest someone else's ripe plant. The police seize plants and stations.
 
 ## Setting it up
@@ -92,6 +95,63 @@ The camping stove always has XEL's prompt ("Use the stove"), not the game's. See
 that the game's prompt showed only with the camera close, and its key did nothing. A station with `gamePrompt = false`
 gets the same.
 
+## Taking the products
+
+*The use and the effects come from [#46](https://github.com/xel-framework/xel/pull/46) by BlackPhantomm (`xel_drugs`),
+put on these products.*
+
+Weed, coke, meth and pills are used from the inventory, as any item. A short bar fills, with a gesture for some (weed
+and meth are smoked, pills swallowed); they can stop it, and it stops if they go down, are handcuffed or get in a car.
+Then the item is gone and the dose acts:
+
+| | What it does |
+|---|---|
+| At once | Health and armour (`heal`, `armour`). Armour only goes on armour they wear, and never above `use.maxArmour` |
+| While it lasts | Health back each second (`regen`), the screen's colour (`filter`), how fast they tire (`stamina`), their walking pace |
+| After | Meth has a crash: it takes health back for a minute |
+| Toxicity | Each dose leaves some. It goes down with time. Another product soon after counts half as much again. They are told when it gets high; higher, it takes health; at `lethal`, an overdose: they go down as from any death, and the core's going down, the ambulance and `/revive` work as usual. Down, it starts again from nothing |
+
+They read how it feels, its effects and its purity: "Wired. Dreamy, Giggly. (90% pure)".
+
+**Purity** makes a dose stronger: heal, armour and the health back go with it, so 60 % does 60 %. The time and the
+screen's colour go from half of the numbers at 0 % to all of them at 100 % (`use.lowest`). Less pure also leaves more
+toxicity: up to half as much again at 0 % (`use.dirty`). A product without a purity, from elsewhere or given by staff,
+counts as `use.purity` (60).
+
+**Effects** from the mixer change a dose, on top of the product's own (`Config.felt`):
+
+| Effect | What it adds |
+|---|---|
+| Glowing | A strong colour (`Drug_Mandy_Spangled`), a quarter longer |
+| Dreamy | A strong haze (`MKU_drugtrip_intro`), a quarter longer |
+| Floaty | A haze, a slower walk |
+| Giggly | A light haze |
+| Sharp, Icy, Jittery | They tire less. Sharp walks a little quicker; jittery leaves more toxicity |
+| Bright | A little quicker walk |
+| Heavy, Drowsy | A slower walk. Heavy tires them sooner; drowsy lasts a little longer |
+| Mellow, Warm | More health at once |
+| Numb | More armour |
+| Chatty, Peckish | A little longer, a little shorter |
+| Clear | Less toxicity |
+| Bitter | More toxicity |
+
+The strongest colour of the product and its effects is the one that shows. So mixing coke into glowing gives it the
+glowing colour instead of its own.
+
+What each product does at 100 % purity, with its own effect:
+
+| Product | Heal | Armour | Toxicity | Lasts | Colour | Stamina | Feels |
+|---|---|---|---|---|---|---|---|
+| Weed | 15 | 10 | 5 | 2 min | light haze | | Relaxed |
+| Coke | | | 18 | 90 s | `POSTFX_DRUG_cokeGOOD` | 0.4 | Wired |
+| Meth | | | 33 | 2 min, then a crash of 1 min | `Drug_Mandy_Spangled` | 0.24 | Tweaking |
+| Pills | 15 | | 8 | 1 min | light haze | | Loose |
+
+Health, armour and the health back need a FasterMP that reads them from the player's game (197 and later). Without it,
+they do nothing; the screen, the stamina, the pace, toxicity and overdoses work. The screen's colours are the three
+FasterMP takes; the pace needs `ped.set`. Each part is left out on a platform that doesn't have it.
+**Not tried in the game yet**: the gestures, the colours at these strengths, the pace and the stamina.
+
 ## The police
 
 Jobs of the types in `police.types` (the police), on duty, seize a plant or a table:
@@ -163,7 +223,7 @@ the new numbers from then on.
 | `Config.care`: `water`, `feed` | table | | The item, how much of the need it fills, and the bar's length |
 | `Config.stations` | table | `rack` | The drying table. See below |
 | `Config.ms` | table | | The length of each bar: `plant`, `harvest`, `pull`, `place`, `load`, `collect` |
-| `Config.gestures` | table | | The game's gestures meanwhile, `{dictionary, clip}`: `plant`, `water`, `harvest`, `station` |
+| `Config.gestures` | table | | The game's gestures meanwhile, `{dictionary, clip}`: `plant`, `water`, `harvest`, `station`; `smoke` and `swallow` for doses |
 | `Config.supplier`: `account`, `items` | table | `"cash"` | What the supplier sells, `{name, price}`, and how it is paid |
 | `Config.buyer`: `prices`, `floor` | table | `{weed = 30}`, `30` | What the buyer pays for one at 100 % purity. At 0 % it pays `floor` percent of it |
 | `Config.recipes` | table | | What benches and stoves cook. See below |
@@ -174,6 +234,21 @@ the new numbers from then on.
 | `Config.additives` | table | | What a mixer takes: what each `adds`, and what it `turns` into what |
 | `Config.mix` | table | | `most` effects on a product, `per` additives for each one mixed, the `floor` of the price, times the product's own |
 | `Config.chemist` | table | | What the chemist sells (`lab_supplier`), as the supplier |
+| `Config.use` | table | | Taking the products: the settings below |
+| `use.seconds` | number | `3` | The bar of a dose |
+| `use.pause` | number | `1` | Seconds between two doses |
+| `use.purity` | number | `60` | The purity of a product whose item has none. 0 to 100 |
+| `use.lowest` | number | `0.5` | The share of a dose's time and colour at 0 % purity; all of it at 100 % |
+| `use.dirty` | number | `0.5` | At 0 % purity, a dose leaves 1 + `dirty` times its toxicity; at 100 %, its own |
+| `use.maxArmour` | number | `50` | Doses never take armour above this, in the game's points |
+| `use.body` | boolean | `true` | `false`: no health, armour, screen, stamina or pace. Doses only leave toxicity, and an overdose still takes them down |
+| `use.toxicity.decay` | number | `2` | Toxicity lost each minute, also while they are away |
+| `use.toxicity.mixSeconds`, `use.toxicity.mix` | number | `300`, `1.5` | Another product this soon after the last counts `mix` times |
+| `use.toxicity.warn` | number | `60` | They are told once they reach it |
+| `use.toxicity.drain`, `use.toxicity.drainPerSecond` | number | `80`, `1` | From `drain`, they lose `drainPerSecond` health a second |
+| `use.toxicity.lethal` | number | `100` | An overdose: they go down |
+| `Config.doses` | table | | What a dose of each product does. See below |
+| `Config.felt` | table | | What each effect adds to a dose: `filter`, `strength`, `stamina`, `pace`, `longer`, `heal`, `armour`, `tox` |
 | `Config.items` | table | | The items this resource makes, with their weight in grams |
 | `Config.text` | table | | Every text, by language |
 
@@ -210,6 +285,22 @@ stove has it).
 `Config.recipes.coke`: what it `takes` (`{item, count}`), what it `gives` and its `count`, `minutes`, and its `steps`:
 `{at, needs}`, the share of the time when it comes due and the line of `Config.steps` it needs.
 
+### A dose
+
+`Config.doses.meth`. Take a product out, and it can't be taken. The numbers are at 100 % purity.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `heal`, `armour` | | Health and armour at once, in the game's points |
+| `tox` | `30` | Toxicity one dose leaves |
+| `seconds`, `regen` | `120`, `0.8` | How long it acts, and the health back each second meanwhile |
+| `crash` | `{60, 0.5}` | After it, how many seconds they lose how much health a second. Without it, none |
+| `filter`, `strength` | `"Drug_Mandy_Spangled"`, `0.5` | The screen's colour meanwhile, 0 to 1: `POSTFX_DRUG_cokeGOOD`, `MKU_drugtrip_intro` or `Drug_Mandy_Spangled`. Without it, none |
+| `stamina` | `0.3` | How fast they tire meanwhile: `0.5` is half as fast. Without it, as always |
+| `gesture` | `"smoke"` | A key of `Config.gestures`, played during the bar. Without it, none |
+
+How each one feels is `feelings` in `Config.text`.
+
 ### The models
 
 The models are numbers of the game: 16 hex digits. **None of those in the config has been seen in the game yet.** They
@@ -231,9 +322,11 @@ doesn't have shows nothing: change it in the config.
 |---|---|
 | `call("xel_grow", "things")` | Every plant and station now: `{id, kind, type, owner, x, y, z, zone, growth, water, feed, health, dead, ripe, batch, ready, model, words, prop, prompt, pending, claim}` |
 | `call("xel_grow", "mixPreview", product, effects, additive)` | What `additive` makes of `product` with `effects` (keys joined by `+`, or nil for its own): the new effects, and what they multiply its price by. Nothing is taken |
+| `call("xel_grow", "dosePreview", product, effects, purity)` | What a dose of `product` does with `effects` (as above) at `purity` (nil: `use.purity`): `{name, heal, armour, regen, tox, seconds, crash, filter, strength, stamina, pace, gesture}`. Nothing is taken |
 
 | Metadata | What it is |
 |---|---|
 | `xel_grow` | `{ops = {...}}`: receipts of the last exchanges. Read it, don't change it |
+| `xel_grow_use` | `{tox, at, last, lastAt}`: toxicity at `at` (in `os.time()`), going down by `use.toxicity.decay` a minute since, and the last product taken |
 | `purity` on items | A number, 0 to 100. Shown in the inventory |
 | `mix`, `effects` on items | The effects of a product: keys joined by `+`, and their names. `effects` is shown in the inventory |
