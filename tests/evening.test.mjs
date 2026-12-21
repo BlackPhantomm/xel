@@ -277,7 +277,9 @@ await test('/admin: a menu that does what the commands do, for those who may', a
   bob.say('/admin'); await bob.told(/not allowed/, mark);
   mark = ann.events.length;
   ann.say('/admin');
-  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Pockets'); await ann.choose('^Give an item'); await ann.choose('^Lockpick'); await ann.fill({ n: 2 });
+  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Pockets'); await ann.choose('^Give an item');
+  // More than 60 things: the rest is on the next page.
+  await ann.choose('^61-\\d+ / \\d+$'); await ann.choose('^Lockpick'); await ann.fill({ n: 2 });
   await until('two lockpicks', () => bob.data.items.lockpick === 2);
   const news = await bob.next('xel:client:items', l => l[0].some(i => i.name === 'lockpick' && i.by === 2 && i.label), 4000, 0);
   if (!news) throw new Error('not told');
