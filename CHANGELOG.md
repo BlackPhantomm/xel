@@ -244,6 +244,8 @@
 - Fixed: hunger or thirst at zero never hurt anyone, and made an error each minute in their game. It does now, with `xel_vitals`, and more
   gently: `needs.hurt` is 5 percent each minute instead of 10, never below `needs.least` (30), and they are reminded every `needs.remind` minutes
   (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**
+- Docs: [Port a FiveM script with exports](docs/port-fivem.md). How a FiveM script that runs on FasterMP reads XEL's
+  players, money, items and jobs through `exports.xel_core`, a table from ESX and QBCore, and what has no export yet.
 
 ## 1.0.1 - 2026-12-20
 
