@@ -77,7 +77,11 @@ function Weapons.equip(source: number, weapon: string)
 		end
 	end
 	local queue = Weapons.filling(source)
-	if queue then
+	local s0 = Core.sessions[source]
+	if wheel() and w.melee and s0 and s0.character and Weapons.drawn(s0.character, weapon) then
+		-- Already out, as XEL knows it: never a second one, even if the first fell to the ground.
+		return true
+	elseif queue then
 		queue.last = weapon -- their wheel is being filled, one weapon after the other: this one stays in the hand
 	elseif wheel() and Weapons.letGoMelee(source, weapon) then
 		-- A bat in the hand would fall to the ground as this one comes: it goes back to the pockets first.
@@ -110,7 +114,13 @@ function Weapons.drawn(c, weapon: any): boolean
 end
 
 -- Whether it is in their hand now, as their game says: used again, it is put away.
+-- With the wheel, a melee one is never in the wheel: given, it is in the hand until XEL takes it back. So XEL's own mark
+-- says it, not their game: a second use always puts it away, and never hands out another one (if the first fell to the
+-- ground, or their game is slow to say what the hand holds).
 function Weapons.held(c, weapon: any): boolean
+	if wheel() and is_melee(weapon) then
+		return Weapons.drawn(c, weapon)
+	end
 	local w = Config.weaponHashes[weapon]
 	local p = c and c.source and player(c.source)
 	return w ~= nil and Weapons.drawn(c, weapon) and p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(w.hash, 16)
@@ -234,11 +244,25 @@ local function is_small(weapon: any): boolean
 	return w ~= nil and w.small == true
 end
 
--- The melee weapon in their hand, if one is.
+-- The melee weapon in their hand, if one is: the one their game says, or else the one XEL gave and hasn't taken back
+-- (with the wheel one is never anywhere else). Their game's word may come late, or never: XEL's own mark is enough to
+-- take it back before anything else comes to the hand.
 local function melee_held(source: number): string?
 	local held = in_hand(source)
 	local name = held and by_number[held]
-	return is_melee(name) and name or nil
+	if is_melee(name) then
+		return name
+	end
+	local s = Core.sessions[source]
+	local drawn = s and s.character and s.character.metadata.weapons
+	if wheel() and type(drawn) == "table" then
+		for weapon, on in drawn do
+			if on == true and is_melee(weapon) then
+				return weapon
+			end
+		end
+	end
+	return nil
 end
 
 -- A melee weapon in the hand goes back to the pockets, the way it goes without the wheel: out of the hand, and not
@@ -343,7 +367,7 @@ function Weapons.fill(source: number)
 	local queue = {}
 	filling[source] = queue
 	XEL.thread(function()
-		local refused, before, gave, melee = {}, nil, false, nil
+		local refused, before, gave, melee, tries = {}, nil, false, nil, 0
 		local function still(): boolean
 			local now_ = Core.sessions[source]
 			return now_ ~= nil and now_.character == c
@@ -356,16 +380,21 @@ function Weapons.fill(source: number)
 			elseif not able(source, c) then
 				XEL.wait(2000) -- in a car, down or cuffed: later
 			elseif melee_held(source) then
-				-- A bat in the hand would fall to the ground as the next one comes: back to the pockets, and in the
-				-- hand again at the end.
+				-- A bat in the hand would fall to the ground as the next one comes: back to the pockets (where it vanishes
+				-- from the game, measured on build 196), and in the hand again at the end.
+				tries += 1
+				if tries > 3 then
+					break -- their game keeps saying it is in the hand: nothing goes over it
+				end
 				local m = melee_held(source)
 				melee = melee or m
 				Weapons.letGoMelee(source)
+				XEL.wait(800) -- the same wait as `equip`: their game takes it away before the next one comes
 				for _ = 1, 20 do
-					XEL.wait(100)
 					if melee_held(source) ~= m then
 						break
 					end
+					XEL.wait(100)
 				end
 				if melee_held(source) == m then
 					XEL.wait(2000)
@@ -388,15 +417,39 @@ function Weapons.fill(source: number)
 				end
 			end
 		end
-		if still() and able(source, c) then
-			local last = queue.last or melee or (gave and before and by_number[before]) or nil
-			if last and owns(c, last) and (Weapons.drawn(c, last) or is_melee(last)) then
-				if is_melee(last) then
-					mark(c, last, true)
+		local last = queue.last or melee or (gave and before and by_number[before]) or nil
+		local empty = gave
+		-- What they used while this went on comes last; it may itself come while a melee one is handed back.
+		for _ = 1, 3 do
+			if not still() or not able(source, c) then
+				break
+			end
+			queue.last = nil
+			if last and is_melee(last) then
+				-- Back in the hand, but never over another weapon: that one would fall. The hand is emptied first, and
+				-- the melee one comes only to hands that their game says are bare. Else it stays in the pockets.
+				mark(c, last, false)
+				local held = in_hand(source)
+				if held ~= nil and held ~= BARE then
+					empty_hand(source, c)
+				end
+				local back = owns(c, last) and still() and able(source, c) and in_hand(source) == BARE
+					and melee_held(source) == nil
+				mark(c, last, back)
+				if back then
+					hand_over(source, c, last)
+				end
+			elseif last and owns(c, last) and Weapons.drawn(c, last) then
+				if Weapons.letGoMelee(source) then
+					XEL.wait(800) -- a melee one in the hand goes to the pockets first, as in `equip`
 				end
 				hand_over(source, c, last)
-			elseif gave then
+			elseif empty then
 				empty_hand(source, c)
+			end
+			empty, last = false, queue.last
+			if not last then
+				break
 			end
 		end
 		filling[source] = nil
