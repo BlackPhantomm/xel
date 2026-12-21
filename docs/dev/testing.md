@@ -16,6 +16,7 @@ players join it over the network and send what their games would.
 | `tests/repair.test.mjs` | `xel_repair`: kits, prices, who is paid, and every way a repair can fall through | A server and the test player |
 | `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
+| `tests/garage.test.mjs` | `xel_garage`: the menu comes at once after a person's first look, with a database made slow on purpose, and it follows a vehicle taken out, brought back and given away | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
 | `tests/grow.test.mjs` | `xel_grow`: planting, care, stages, harvest, drying, the buyer, thieves, the police, limits, a crash in the middle of a harvest, and `interaction = "menus"`. With a FasterMP that has server props (and a test player built for it), the objects and the game's own prompt on them too | A server and the test player |

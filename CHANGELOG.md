@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Garages open at once. The list of a person's vehicles is read from the database once, then kept in memory and changed with
+  each vehicle: a read waits for every save asked before it, so on a busy server, or one far from its database, each
+  menu of `xel_garage` (and anything that asks `player:getVehicles`) used to wait for all of them.
 - New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
   holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
   a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot
