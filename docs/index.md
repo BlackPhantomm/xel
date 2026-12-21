@@ -4,6 +4,8 @@ XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2
 scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
 object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 
+XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
+
 ![An inventory, with a stash beside it](images/inventory.jpg)
 
 ## Where to start
@@ -17,6 +19,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | Write a script | [Writing a script](getting-started/scripting.md) |
 | Look up a function | [Server functions](xel_core/server/functions.md), [Player object](xel_core/server/player.md) |
 | Bring something over from FiveM | [Coming from ESX or QBCore](from-fivem.md) |
+| See what comes next | [Roadmap](roadmap.md) |
 
 ## What is in it
 
@@ -41,6 +44,8 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_robbery`](addons/xel_robbery.md) | The game's own shop robberies: the police told, the money paid in marked bills. XEL's own hold-ups of stores, pawn shops, jewellers and banks, off by default |
+| [`xel_grow`](addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
 | [`xel_bills`](addons/xel_bills.md) | Bills from a company to a person, paid now or later |
@@ -50,6 +55,9 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_taxi`](addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_bag`](addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_trunk`](addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
+| [`xel_dev`](addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_casino`](addons/xel_casino.md) | A casino: chips, roulette, blackjack, slot machines and a wheel of fortune, on screens of their own |
@@ -59,7 +67,7 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 
 ## Status
 
-Version 1.0.1, for build 196 of FasterMP (release p11.201) or newer. It is tested on the official p11.201 release with
+Version 1.1.0, for build 197 of FasterMP (release p11.202) or newer. It is tested on the official p11.202 release with
 scripted players, who join over the network, trade, work, get hurt and leave in the middle of it, and played in the game
 since 15 December 2026. It is new: the newest parts, such as gestures and getting up after a fall, may still need fixing,
 and controllers and servers with many real players are still to be tried. It is still experimental: tell us what to fix on

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Vehicles by name, so that nobody has to type a hash: `/givevehicle 12 thrax`, or
 -- player:giveVehicle("thrax"). Case, spaces and underscores don't matter. Add your own
 -- lines; a name you leave out can still be given by its 64-bit hash in hexadecimal.

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The page itself, in a browser without a window, on the made-up data of index.html?demo: keys and the mouse as a
 // player uses them. `CHROME=path/to/chrome node tests/page.test.mjs` (Chrome or Edge).
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
@@ -90,6 +91,69 @@ try {
       console.log(`FAIL ${name}: ${e.message}`);
     }
   }
+  // Change look: a button, and Space, only where xel_character runs; it plays the one chosen and asks for a new look.
+  // A new character makes their own face or takes a ready-made look: only what was chosen is offered, and an own face is
+  // sent without the outfit of a ready-made one.
+  try {
+    const models = `{ m: [{ id: 'face', label: 'Your own face', model: 'f1', made: true }, { id: 'm_casual', label: 'Casual', model: 'a1' },
+      { id: 'm_suit', label: 'Suit', model: 'a4' }], f: [{ id: 'fface', label: 'Your own face', model: 'f2', made: true }, { id: 'f_casual', label: 'Casual', model: 'b1' }] }`;
+    const list = async (canLook) => {
+      await open('characters');
+      await page(`window.postMessage({ action: 'characters', open: true, max: 4, canDelete: true, canLook: ${canLook}, list: window.demo.people, models: ${models} }, '*'), 0`);
+      await sleep(300);
+      return page(`[...document.querySelectorAll('#characters button')].some((b) => /Change look/.test(b.textContent))`);
+    };
+    const space = async () => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+      await sleep(100);
+    };
+    const asked = () => page(`window.demo.posts.filter(([route]) => route === 'characterSelect').map(([, body]) => body)`);
+    if (await list(false)) throw new Error('Change look without xel_character');
+    await space();
+    if ((await asked()).length) throw new Error(`Space played without xel_character: ${JSON.stringify(await asked())}`);
+    if (!(await list(true))) throw new Error('no Change look with xel_character');
+    const ids = await people();
+    await space();
+    const got = await asked();
+    if (JSON.stringify(got) !== JSON.stringify([{ citizenid: ids[0], look: true }])) throw new Error(`asked ${JSON.stringify(got)}`);
+
+    await list(true);
+    await page(`document.querySelector('#characters .row[data-index="3"]').click(), 0`);
+    await sleep(400);
+    const form = () => page(`(() => {
+      const label = (name) => [...document.querySelectorAll('#characters .field .label')].find((s) => s.textContent === name);
+      const shown = (el) => { for (let e = el; e && e.id !== 'characters'; e = e.parentElement) if (e.hidden) return false; return !!el; };
+      const style = label('Style');
+      return { own: [...document.querySelectorAll('#characters .segment')].find((s) => s.textContent === 'Make my own')?.getAttribute('aria-checked'),
+        hint: shown([...document.querySelectorAll('#characters p.aside')].find((p) => /right after/.test(p.textContent))),
+        styles: shown(style) ? [...style.parentElement.querySelectorAll('.segment')].map((s) => s.textContent) : [],
+        shows: window.demo.posts.filter(([route]) => route === 'characterLook').map(([, b]) => b.model).at(-1) };
+    })()`);
+    const choose = async (name) => { await page(`[...document.querySelectorAll('#characters .segment')].find((s) => s.textContent === ${JSON.stringify(name)}).click(), 0`); await sleep(300); };
+    const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
+    same(await form(), { own: 'true', hint: true, styles: [], shows: 'f1' }, 'a new character');
+    await choose('Ready-made');
+    same(await form(), { own: 'false', hint: false, styles: ['Casual', 'Suit'], shows: 'a1' }, 'ready-made');
+    await choose('Make my own');
+    same(await form(), { own: 'true', hint: true, styles: [], shows: 'f1' }, 'their own again');
+    await page(`(() => {
+      const fill = { 'First name': 'Lena', 'Last name': 'Park', Month: '5', Day: '12', Year: '1995', Nationality: 'Canadian' };
+      for (const input of document.querySelectorAll('#characters input')) {
+        const v = fill[input.getAttribute('aria-label')];
+        if (v !== undefined) { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
+      [...document.querySelectorAll('#characters button')].find((b) => /Create character/.test(b.textContent)).click();
+    })(), 0`);
+    await sleep(200);
+    const made = await page(`window.demo.posts.filter(([route]) => route === 'characterCreate').map(([, body]) => body)`);
+    same(made.map(({ model, preset, sex }) => ({ model, preset, sex })), [{ model: 'face', preset: undefined, sex: 'm' }], 'created');
+    console.log('ok   Change look only with xel_character, and a new character makes their own face or takes one ready');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL Change look and the new character's look: ${e.message}`);
+  }
+  cases.push([]);
   // Names over the world: in the prompt's own hand, where the Luau side says, and nothing where it says 0.
   try {
     await open('characters');
@@ -114,6 +178,30 @@ try {
     cases.push([]);
     console.log(`FAIL names over the world: ${e.message}`);
   }
+  // Its own files measured, as client/page.luau asks once a visit: one missing or shorter is told back, a bigger one
+  // (CRLF line ends) and names outside ui/ aren't.
+  try {
+    await open('characters');
+    const bad = await page(`(async () => {
+      const demoFetch = window.fetch;
+      const sizes = { '/ui/main.js': 500, '/ui/main.css': 900, '/ui/index.html': 2000 };
+      window.fetch = async (url, options) => {
+        if (options?.method === 'POST') return demoFetch(url, options);
+        if (!(url in sizes)) return { ok: false, arrayBuffer: async () => new ArrayBuffer(0) };
+        return { ok: true, arrayBuffer: async () => new ArrayBuffer(sizes[url]) };
+      };
+      window.postMessage({ action: 'files', files: { 'ui/main.js': 1000, 'ui/main.css': 900, 'ui/index.html': 1500, 'ui/gone.js': 10, '../x': 5 } }, '*');
+      for (let i = 0; i < 50 && !window.demo.posts.some(([route]) => route === 'files'); i++) await new Promise((done) => setTimeout(done, 20));
+      return window.demo.posts.find(([route]) => route === 'files')?.[1].bad;
+    })()`);
+    const want = [{ file: 'ui/main.js', size: 500 }, { file: 'ui/gone.js', size: -1 }];
+    if (JSON.stringify(bad) !== JSON.stringify(want)) throw new Error(`${JSON.stringify(bad)} instead of ${JSON.stringify(want)}`);
+    console.log('ok   its own files measured: the short and the missing told back, nothing else');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL its own files measured: ${e.message}`);
+  }
+  cases.push([]);
   // The Map tab of /ui: a press is told at once, the list stays where it was scrolled to, Cancel takes it all back.
   try {
     await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=edit&scene=map&clean` });

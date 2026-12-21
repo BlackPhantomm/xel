@@ -1,9 +1,13 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Items. weight in grams. stack = false: one per slot (for things with their own
 -- history). use: what the core does when a player uses it:
 --   hunger / thirst: added to the need      health = true: full health
 --   weapon: puts that weapon in hand (a name from config/weapons.luau)
+--   ammo: goes into the gun in the hand (a name from config/guns.luau)
 --   anim: the gesture meanwhile (a name from config/anims.luau)
 --   keep = true: not used up
+-- holds = { slots, maxWeight }: a bag. What is in it has its own room, opens beside the pockets, and goes where the bag
+-- goes. One for each person, and none inside another.
 -- For anything else, XEL.registerUsableItem("name", function(player, item) ... end).
 -- Another resource can add items with XEL.registerItem(name, {...}) in the same shape.
 
@@ -19,11 +23,19 @@ Config.items = {
 
 	-- Everyday
 	phone = { label = "Phone", weight = 190, description = "Cracked in one corner.", stack = false },
+	-- Phones that look different in the hand: a phone resource can make the one carried the one
+	-- that comes out (FasterMP's phone.model). Each works as a phone like the plain one.
+	phone_pro = { label = "Pro Phone", weight = 200, description = "Black and silver.", stack = false },
+	phone_classic = { label = "Classic Phone", weight = 180, description = "Black, with a home button.", stack = false },
+	phone_edge = { label = "Edge Phone", weight = 190, description = "All screen, a camera hole in the glass.", stack = false },
+	phone_slim = { label = "Slim Phone", weight = 170, description = "Long and thin.", stack = false },
+	phone_blue = { label = "Blue Phone", weight = 190, description = "Blue-grey.", stack = false },
 	idcard = { label = "ID card", weight = 10, description = "State identification.", stack = false },
 	lighter = { label = "Lighter", weight = 20 },
 	radio = { label = "Radio", weight = 400, description = "Short range.", stack = false },
 	lockpick = { label = "Lockpick", weight = 60 },
 	rope = { label = "Rope", weight = 900 },
+	duffelbag = { label = "Duffel bag", weight = 900, description = "Room for a lot more. Others can take it.", holds = { slots = 40, maxWeight = 50000 } },
 
 	-- Care
 	bandage = { label = "Bandage", weight = 80, description = "For someone trained to use it." },
@@ -42,9 +54,7 @@ Config.items = {
 	coke = { label = "Coke", weight = 5 },
 	goldwatch = { label = "Gold watch", weight = 150 },
 
-	-- Weapons and tools in hand. One per slot, each with a serial number.
-	pistol = { label = "Pistol", weight = 1000, stack = false, use = { weapon = "pistol", keep = true } },
-	rifle = { label = "Rifle", weight = 3800, stack = false, use = { weapon = "rifle", keep = true } },
+	-- Weapons and tools in hand. One per slot, each with a serial number. The guns and their rounds are in guns.luau.
 	bat = { label = "Baseball bat", weight = 900, stack = false, use = { weapon = "bat", keep = true } },
 	golfclub = { label = "Golf club", weight = 450, stack = false, use = { weapon = "golf-club", keep = true } },
 	sledgehammer = { label = "Sledgehammer", weight = 4500, stack = false, use = { weapon = "sledgehammer", keep = true } },

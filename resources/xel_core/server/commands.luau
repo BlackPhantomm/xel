@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The core's own commands. Staff ones need the permission "command.<name>".
 
 local PLAYER = { name = "player", type = "player" }
@@ -471,6 +472,34 @@ staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
 	end
 end)
 
+-- The server keeps whether it turned it on (`s.noclip`), so that a game can't log anything it didn't ask for,
+-- and the next /noclip after the game stopped it by itself turns it on again.
+staff("noclip", "Fly through everything; again to land", {}, function(ctx)
+	local s = not ctx.isConsole and Core.sessions[ctx.source]
+	if not s or not ctx.player then
+		return ctx.reply("Only in the game, as a character.")
+	end
+	s.noclip = if s.noclip then nil else true
+	log(ctx, L(if s.noclip then "done.noclip_on" else "done.noclip_off"))
+	local words = {}
+	for _, k in { "on", "off", "none", "refused", "stuck" } do
+		words[k] = L("noclip." .. k)
+	end
+	net.emit(ctx.source, "xel:body:noclip", s.noclip == true, { speeds = Config.noclip, words = words })
+end)
+
+-- Their game put noclip off by itself: stuck in the air, FasterMP took it back, none there, back to the characters.
+local NOCLIP_STOPS = { stuck = true, lost = true, refused = true, none = true, unloaded = true }
+net.on("xel:body:noclipStopped", function(source, why)
+	local s = Core.sessions[source]
+	if not s or not s.noclip or not NOCLIP_STOPS[why] then
+		return
+	end
+	s.noclip = nil
+	local p = XEL.getPlayer(source)
+	Core.staffSaid(`#{source} {p and p.fullname or "?"}`, L("done.noclip_stopped", { why = why }))
+end)
+
 staff("tphere", "Bring a player to you", { PLAYER }, function(ctx, a)
 	local at = not ctx.isConsole and ctx.player:position()
 	if at then
@@ -617,7 +646,40 @@ XEL.registerCommand("place", {
 		if not at then
 			return ctx.reply("Stand where you want it.")
 		end
-		local p, why = Core.places.add({ type = a.what, name = a.name, label = a.rest, x = at.x, y = at.y, z = at.z })
+		local name, heading, dealer, spot = a.name, nil, nil, 1
+		if a.what == "vehiclespawn" then
+			-- A spot keeps the way they face: vehicles appear pointing there.
+			local me = player(ctx.source)
+			heading = me and tonumber(me.heading)
+			-- "dealer": a spot of the nearest dealership, the first or the second of its two.
+			if name == "dealer" then
+				local least = 100
+				for _, d in Core.places.list("dealership") do
+					local far = XEL.distance(d, at)
+					if far <= least then
+						dealer, least = d.name, far
+					end
+				end
+				if not dealer then
+					return ctx.reply(L("error.no_dealer"))
+				end
+				local taken = {}
+				for _, s in Core.places.list("vehiclespawn") do
+					taken[s.name] = true
+				end
+				if not taken[dealer] then
+					name = dealer
+				elseif not taken[dealer .. "-2"] then
+					name, spot = dealer .. "-2", 2
+				else
+					return ctx.reply(L("error.spots_full", { name = dealer }))
+				end
+			end
+		end
+		local p, why = Core.places.add({ type = a.what, name = name, label = a.rest, x = at.x, y = at.y, z = at.z, heading = heading })
+		if p and dealer then
+			ctx.reply(L("done.dealer_spot", { spot = spot, name = dealer }))
+		end
 		if p then
 			local fields = Core.places.types[a.what].fields
 			if fields then
@@ -684,6 +746,9 @@ staff("ped", "Look like anyone in the game; with nothing, like yourself again", 
 		return ctx.reply(L("ped.unknown", { name = (a.name or ""):sub(1, 60) }))
 	end
 	net.emit(ctx.source, "xel:body:look", model, preset)
+	set_timeout(8000, function()
+		Core.weapons.again(ctx.source)
+	end)
 end)
 
 XEL.registerCommand("admin", {

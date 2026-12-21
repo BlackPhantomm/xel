@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Dealerships. player:buyVehicle takes the money and writes the papers in one step.
 --
 -- Anyone buys at the counter, at the price of vehicles.luau. A car dealer on duty sells too:
@@ -33,14 +34,18 @@ end
 local function hand_over(player, place, garage, bought, vehicle)
 	local here = false
 	if Config.dealership.handOver and player.source then
-		local spot
+		local spots = {}
 		for _, p in XEL.getPlaces("vehiclespawn") or {} do
-			if p.name == place.name then
-				spot = p
+			local second = p.name == place.name .. "-2"
+			if second or p.name == place.name then
+				table.insert(spots, second and #spots + 1 or 1, { at = p, heading = tonumber(p.data.heading) or p.heading })
 			end
 		end
-		-- No room, or another one of theirs in use: then it waits in the garage.
-		here = XEL.vehicles.takeOut(player, bought.id, spot and { at = spot, heading = tonumber(spot.data.heading) or spot.heading } or nil) ~= nil
+		-- Only on a spot put down for it: in front of the buyer is indoors at many dealerships, and a car made where
+		-- there is no room for it can land on its roof. No spot free, or another one of theirs in use: the garage.
+		if #spots > 0 then
+			here = XEL.vehicles.takeOut(player, bought.id, { spots = spots }) ~= nil
+		end
 	end
 	local called = garage.label == garage.name and garage.name or `{garage.label} ({garage.name})`
 	player:notify(say(here and "boughtHere" or "boughtVehicle", { label = vehicle.label, garage = called }), "success", 8000)
@@ -375,8 +380,8 @@ XEL.registerPlaceType("dealership", {
 	},
 }, open)
 
--- In the job menu (F5) of the car dealer: the catalogue of the dealership they stand at.
-XEL.registerJobAction("sell", {
+-- In the job menu (F6) of the car dealer: the catalogue of the dealership they stand at.
+XEL.registerAction("sell", {
 	label = function() return say("sell") end,
 	description = function() return say("sellHelp") end,
 	icon = "car",

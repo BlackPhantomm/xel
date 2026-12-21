@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The tables, and how an older database becomes a newer one. Never change a step
 -- that was released: add one at the end.
 

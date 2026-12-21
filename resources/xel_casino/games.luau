@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The rules of the games and nothing else: no player, no money, no platform. The tests play
 -- thousands of rounds with this very file.
 

@@ -16,7 +16,7 @@ everything.
 | | |
 |---|---|
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/blips`](#blips), [`/hudzone`](#hudzone), [`/char`](#char) |
-| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/noclip`](#noclip), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
@@ -36,7 +36,7 @@ everything.
 | Small ads, from `xel_ads` | [`/ad`](../addons/xel_ads.md#ad), [`/announce`](../addons/xel_ads.md#announce), [`/ads`](../addons/xel_ads.md#ads) |
 | Chance, from `xel_dice` | [`/roll`](../addons/xel_dice.md#roll), [`/coin`](../addons/xel_dice.md#coin) |
 | Ropes, from `xel_rope` | [`/untie`](../addons/xel_rope.md#untie), [`/struggle`](../addons/xel_rope.md#struggle) |
-| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/putin`](../addons/xel_jobs.md#putin), [`/takeout`](../addons/xel_jobs.md#takeout), [`/call911`](../addons/xel_jobs.md#call911) |
+| Work, from `xel_jobs` | [`/duty`](../addons/xel_jobs.md#duty), [`/cuff`](../addons/xel_jobs.md#cuff), [`/uncuff`](../addons/xel_jobs.md#uncuff), [`/search`](../addons/xel_jobs.md#search), [`/fine`](../addons/xel_jobs.md#fine), [`/licence`](../addons/xel_jobs.md#licence), [`/rescue`](../addons/xel_jobs.md#rescue), [`/treat`](../addons/xel_jobs.md#treat), [`/putin`](../addons/xel_jobs.md#putin), [`/takeout`](../addons/xel_jobs.md#takeout), [`/escort`](../addons/xel_jobs.md#escort), [`/call911`](../addons/xel_jobs.md#call911) |
 
 ## Everyone
 
@@ -254,6 +254,28 @@ Brings them to you.
 **Who may:** mod
 
 **Example:** `/tphere 12`
+
+### /noclip
+
+```text
+/noclip
+```
+
+Flies you, or the vehicle you drive, where the camera looks, through everything: the letters W, A, S and D, Space up,
+Ctrl down, Shift faster, Alt slower. Again to stop. How fast: [`noclip`](configuration/main.md#noclip).
+
+- Off in the air, you fall, and a long fall kills: nothing puts you on the ground. Fly down first, or
+  [`/revive`](#revive) yourself.
+- FasterMP reads the letters, not their places: on a French (AZERTY) keyboard forward is the key marked W, not Z
+  (see [limits](../limits.md)).
+- If the game stops moving you while noclip is on (Space or Ctrl held for 6 seconds and you don't move), it goes off by
+  itself and says so. The staff log has a line for it. Only Space and Ctrl count, being the same on every keyboard: a
+  letter held while nothing moves may just be the wrong letter. When that stop comes from a fault FasterMP caught, the
+  game refuses every move by script until it is restarted, teleports too: restart the game if you are stuck.
+- It goes off when you go back to the characters, leave the server or `xel_core` stops.
+- Needs a FasterMP with noclip; otherwise it says so.
+
+**Who may:** admin
 
 ### /freeze
 
@@ -564,6 +586,9 @@ form, and the list of those that exist, the nearest first, to go there, change, 
 
 **Example:** `/place add bank central Central bank`
 
+A `vehiclespawn` keeps the way you face. `/place add vehiclespawn dealer` makes it a spot of the nearest dealership
+within 100 metres, which can have two: bought vehicles appear on the first free one.
+
 ### /coords
 
 ```text
@@ -602,7 +627,7 @@ Players choosing a character stand where you stand, facing the way you face, wit
 ```
 
 While the character pointed at stands on the scene as a person of its own, the player choosing waits
-where you stand, out of the camera's picture. Kept in the database. `clear`: a couple of metres behind the
+where you stand, out of the camera's picture, and hidden on their own screen where FasterMP can. Kept in the database. `clear`: a couple of metres behind the
 camera again.
 
 **Who may:** admin

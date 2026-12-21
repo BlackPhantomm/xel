@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What lies on the ground next to the player: the prompt of places. The object itself is the business of xel_ground. The
 -- server says what is there; it looks again at who takes what.
 
@@ -18,8 +19,9 @@ set_interval(250, function()
 	local p = self and player(self.id)
 	local best, least = nil, REACH
 	for _, pile in p and p.pos and list or {} do
-		local d = XEL.distance(pile, p.pos)
-		if d <= least then
+		-- `native`: the game's own prompt is on its object; XEL's would be a second one.
+		local d = not pile.native and XEL.distance(pile, p.pos)
+		if d and d <= least then
 			best, least = pile, d
 		end
 	end

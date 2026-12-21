@@ -174,12 +174,16 @@ Body
 Registering
   XEL.registerItem(name, {label, weight, description?, stack?})      XEL.registerUsableItem(name, fn(player, item))
   XEL.registerPlaceType(type, {label, prompt, radius?, icon?, blip?, hidden?, mapOnly?, fields?}, fn(player, place))
+  XEL.placePose(id, act?)   -- the person of a place: "hands_up", "cower", "stand"
   XEL.registerCommand(name, {help, permission?, group?, playersOnly?, args?}, fn(ctx, args))
       args: {name, type, optional?, min?, max?}   type: player, int, number, string, text
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
   XEL.registerCallback(name, fn(player, ...))  -- answers XEL.callback of the client half
-  XEL.registerJobAction(name, {label, jobs?, types?, grade?, target?, reach?, icon?, order?}, fn(player, target?))
-      a line of the job menu (F5); target = the nearest player within reach. Check everything again in fn
+  XEL.registerAction(name, {label, jobs?, types?, grade?, target?, reach?, icon?, order?, zone?, model?, npc?, car?}, fn(player, target?))
+      an action of a job, on the game's targeting and in the job menu (F6); everyone = true: anyone's, in the actions
+      menu (F5). target: "player" (the one looked at, or
+      the nearest within reach), "self", "zone", "car", "npc", "model". Check everything again in fn
+  XEL.removeAction(name)   XEL.registerJobAction(name, def, fn)   -- the older form: target = true for "player"
 Tools
   XEL.cooldown(source, key, seconds)   XEL.money(n)   XEL.int(value, min?, max?)   XEL.distance(a, b)
   XEL.thread(fn)   XEL.wait(ms)   XEL.language()
@@ -187,7 +191,7 @@ Tools
 
 Events, all with `XEL.on(name, fn)`: `ready`, `playerLoaded(player)`, `playerUnloaded(player, reason)`,
 `playerUpdated(player, key, value)`, `moneyChanged`, `jobChanged(player, new, old)`, `gangChanged`, `itemUsed`,
-`placeUsed(player, place)`, `playerDown(player, death)`, `playerRevived(player)`,
+`placeUsed(player, place)`, `placeAimed(player, place)`, `playerDown(player, death)`, `playerRevived(player)`,
 `vehicleEntered(player, vehicle, isDriver)`, `vehicleLeft`, `vehicleStored`, `weaponBlocked`.
 [What each one gives](docs/xel_core/server/events.md). [Every reason](docs/xel_core/reasons.md).
 
@@ -199,7 +203,7 @@ Small on purpose: `XEL.player` (the same fields, read only), `XEL.callback(name,
 
 ### What can't be done yet
 
-Read [limits](docs/limits.md) before you promise something. The usual ones: no exports between resources, no choice of icon
+Read [limits](docs/limits.md) before you promise something. The usual ones: exports between resources answer at once and can't wait, no choice of icon
 on the map (give `icon` anyway: it shows once FasterMP allows it), no clothes by script, no plate text on cars, no locked doors, no ammunition, no people or objects made to
 appear, weapons can't be taken out of a hand.
 
@@ -237,6 +241,7 @@ node tools/defaults.mjs           after a change to config/config.luau
 node tools/names.mjs              after a change to config/vehicles.luau
 node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
 node tools/blips.mjs              after a change to docs/.vitepress/theme/blips.json
+node tools/files.mjs              after a change to a file of xel_core/ui: their sizes, for the page's check
 node tools/parts.mjs names.txt    only for new names of vehicle parts: writes xel_mechanic/parts.luau
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program

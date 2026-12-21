@@ -33,16 +33,38 @@ Which items exist, and what using one does, is in [items](configuration/items.md
 **Drop**, or a drag out of the window, puts things on the ground where the player stands. Whoever stands next to them gets the prompt to pick them up.
 
 With the resource `xel_ground` they lie there as real objects: a bottle of water is a bottle, and what has no object of its
-own, or a pile of different things, is a small box. Which object an item is stands in its `config.lua`. It needs six links
-in the `resources` folder, which the installer makes; its README says how to make them by hand.
+own, or a pile of different things, is a small box. Which object an item is stands in its `config.lua`. With a FasterMP
+after p11.201 the object carries **the game's own prompt**, as the game's own things do ("Pick up: Weed ×3"), in every
+world (zone), and XEL's prompt is left out there; with [`interaction = "menus"`](configuration/main.md) it is XEL's prompt
+again. On an older FasterMP, `xel_ground` needs six links in the `resources` folder, which the installer makes; its README
+says how to make them by hand.
 
-- Anyone can, with the key of places. One thing goes straight into their pockets; a pile of several opens
-  beside them, and two people can look through the same one.
+- Anyone can, with the key. **All of it** is taken at once: into the [bag](#bags) they carry as far as it goes, the rest
+  into their pockets, each thing whole. If it doesn't all fit, nothing is taken: the pile opens beside them, and they take
+  what they want. Two people can look through the same one.
+- A bag lying there is not taken that way: the key asks whether to open it or take it, below.
 - What is dropped within a metre and a half of a pile goes onto it.
 - It is **not saved**: after 15 minutes, or when `xel_core` or the server restarts, it is gone.
 - Not from a vehicle, not in handcuffs, and not on a place that people use: it would take the place's prompt away.
 - A character has 8 piles around at most. Both numbers are [settings](configuration/main.md#inventory), and so is whether
   there is any dropping at all.
+
+## Bags
+
+An item with [`holds`](configuration/items.md) is a bag: `duffelbag` is one. It has room of its own (the duffel bag: 40 slots and 50 kg, more than the pockets' 30 and 30 kg), and opens beside the pockets
+of who carries it.
+
+- What is in it goes where the bag goes: onto the ground, into a trunk, to somebody else.
+- One for each person, and none inside another.
+- On the ground, anyone can look into it or take it as it is. Unlike other things it is saved: it still lies there after a restart, for
+  three days.
+- What is in it isn't in the pockets: scripts that look for an item don't find it there, and a weapon in it can't be used.
+- It can't be destroyed with things in it.
+
+It isn't seen on the back of who carries it: FasterMP p11.201 has no way to hang it there. `xel_bag` does it as soon as it has one
+(`props.attach`).
+
+With [`xel_bag`](../addons/xel_bag.md), players can take one off somebody.
 
 ## Nothing twice
 
@@ -65,8 +87,8 @@ in the `resources` folder, which the installer makes; its README says how to mak
 | New items | [`XEL.registerItem`](server/functions.md#registeritem), [`XEL.registerUsableItem`](server/functions.md#registerusableitem) |
 | Containers | [`player:openStash`](server/player.md#openstash) |
 
-These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial` and
-`plate`. The others never leave the server: a mark you put on an item is yours alone to read.
+These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial`,
+`plate`, `purity` (a number, in percent) and `effects` (words). The others never leave the server: a mark you put on an item is yours alone to read.
 
 ## Stashes
 
@@ -87,6 +109,7 @@ end)
 - Made smaller, a stash keeps what was beyond its new size: those things can be taken out, and nothing put in their place.
 - Give ids a prefix of your own (`"evidence:"`), so that two scripts don't share one by accident.
 - The id `"player:<citizen id>"` is someone's pockets: that is how a search works.
+- [`xel_trunk`](../addons/xel_trunk.md) makes the trunks and gloveboxes of vehicles: `"trunk:<plate>"`, `"glovebox:<plate>"`.
 
 ### Stashes by script
 
@@ -121,5 +144,6 @@ takes it out again.
 
 The game hands out weapons by itself too. So the server looks at each hit:
 one made with a weapon that isn't in the attacker's pockets is cancelled
-([`weapons.enforce`](configuration/main.md#weapons)). A thrown weapon still counts for two minutes after it
-left the pockets. There is no ammunition. More in [limits](../limits.md).
+([`weapons.enforce`](configuration/main.md#weapons)). A grenade, a molotov or another throwable is one throw for each
+item: in the hand there are as many as in the pockets, and each one thrown leaves them. It still counts for two minutes
+after. [Guns and rounds](configuration/guns.md) has the guns and what they take. More in [limits](../limits.md).

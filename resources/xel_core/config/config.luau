@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of your server. Restart xel_core (`restart xel_core`) after a change.
 -- Everything here stays on the server; players only receive what they need.
 
@@ -5,6 +6,11 @@ Config = {
 	locale = "en", -- a file in locales/: "en", "fr"
 	currency = "$",
 	debug = false, -- true: more lines in the console
+	-- FasterMP's own save, car and peds fight with XEL (save puts a new player straight in the
+	-- world, without making a character), and chat with xel_chat. true: XEL stops those that run,
+	-- at each start of the server (chat only when xel_chat runs). A panel that never ran
+	-- preparer.cmd needs it. false: they run, and the console says so at each start.
+	stockOff = true,
 
 	-- The look of the interface. Take the two dashes off a line to change it.
 	theme = {
@@ -106,10 +112,12 @@ Config = {
 		enabled = true,
 		hungerMinutes = 100, -- minutes from full to empty
 		thirstMinutes = 70,
-		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, until they collapse.
-		-- false: it only warns them.
+		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, down to `least` percent and never
+		-- below it. least = 0: until they collapse. deadly = false: it only warns them.
 		deadly = true,
-		hurt = 10,
+		hurt = 5,
+		least = 0,
+		remind = 10, -- minutes between two reminders at zero. 0: they are told once
 	},
 
 	death = {
@@ -132,13 +140,38 @@ Config = {
 		-- pockets: the game itself gives weapons away.
 		enforce = true,
 		blockUnknown = false, -- also cancel weapons this server has no item for
+		-- true: every weapon in the pockets is in the game's weapon wheel, and none that isn't (a small one may still be seen
+		-- there, and can't be held: see config/weapons.luau). FasterMP can add one only by putting it in the hand for a moment:
+		-- players see each one as they join. false: a weapon enters the wheel when it is first used.
+		wheel = false,
+		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
+		-- player fought, handed by the game or by FasterMP's /weapon) is taken off at once, out of the wheel too where the
+		-- game lets it. keep: hashes (as `player(id).weapon` says them) of things the game holds like a weapon, never taken off.
+		strip = true,
+		keep = {},
+		-- The game's own interactions switched off in each player's game, on a FasterMP that can (`interaction.block`,
+		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
+		gameActions = { "pickup", "hand_over_weapon" },
+		-- Minutes a thrown melee weapon's item waits for whoever picks the game's one up, then lies there as an XEL pile.
+		thrownMinutes = 10,
+		-- A weapon of the game picked up in the world (lying in the map, dropped by someone the game moves). "xel": taken off,
+		-- only weapons that are items count (but a weapon a player threw comes back with its item). "melee": a bat, a crowbar
+		-- and the like become an item in the pockets. "all": guns too. worldPickupMax: at most so many a character in 10 minutes.
+		worldPickup = "xel",
+		worldPickupMax = 5,
 	},
 
-	-- jobmenu: the actions of one's job (cuff, treat, bill...), for those whose job has some. "" for none.
-	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
+	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
+	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of FasterMP that have it,
+	-- and the menus below as well; elsewhere the menus alone. "menus": the menus, places and commands only.
+	interaction = "native",
+
+	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
+	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
 	-- The same on a controller, or "" for none: a, b, x, y, up, down, left, right, lb, rb,
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
-	-- The job menu has none unless given one, such as jobmenu = "lb+left".
+	-- The two menus have none unless given one, such as actions = "lb+right", jobmenu = "lb+left".
 	pad = { inventory = "rb+down", interact = "right" },
 
 	-- Places marked on the map, the nearest first: `max` of them. FasterMP takes 100 marks from each resource
@@ -160,6 +193,10 @@ Config = {
 		"s_f_x_aa_gasstation_uniform_mixed_mid_00", "s_m_x_aa_carrentalstaff_00", "s_f_x_aa_carrentalstaff_00",
 		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
 	},
+
+	-- How fast staff fly with /noclip, in metres a second: no key, Shift, Alt. Needs a FasterMP after build 197;
+	-- before it, its own (12, 36, 3). Higher is not always faster: it moves at most 1 m a frame.
+	noclip = { normal = 12, fast = 36, slow = 3 },
 
 	saveSeconds = 60, -- positions and needs; money and items are saved at once
 }

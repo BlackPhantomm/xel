@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Where a job begins: what it is, who comes along, and off. And /work, which shows a round and ends it.
 
 -- Staff make and move these places with /farm. Their name is the job's id.

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_jobs. `restart xel_jobs` after a change.
 -- The commands go by the job's `type` in xel_core/config/jobs.luau, not its name:
 -- "law" for the police, "medical" for the ambulance. A second police force with
@@ -13,7 +14,11 @@ Config = {
 		pause = 10, -- seconds between two changes
 	},
 
-	cuffs = { grade = 0, item = "handcuffs", ms = 0 }, -- the item isn't used up; ms 0: at once, no bar
+	-- The item isn't used up; ms 0: at once, no bar. freeze: besides walking, attacks, grabbing,
+	-- the game's own actions on people and things, the weapon wheel and climbing into a car are
+	-- kept from someone in handcuffs (false: only what the core holds, as before). anims: the
+	-- gestures of Config.gestures below (false: none).
+	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true },
 	search = { grade = 0, ms = 4000 },
 	fine = {
 		grade = 0,
@@ -43,9 +48,16 @@ Config = {
 				{ name = "flashlight", grade = 0, max = 1 },
 				{ name = "evidencebag", grade = 0, max = 20, count = 5 },
 				{ name = "bandage", grade = 0, max = 5 },
+				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what FasterMP can't put in a hand yet isn't shown
 				{ name = "pistol", grade = 1, max = 1 },
+				{ name = "ammo_pistol", grade = 1, max = 120, count = 30 },
 				{ name = "flashbang", grade = 2, max = 2 },
+				{ name = "shotgun_moreland", grade = 2, max = 1 },
+				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10 },
+				{ name = "rifle_556", grade = 3, max = 1 },
+				{ name = "ammo_rifle", grade = 3, max = 180, count = 60 },
 				{ name = "rifle", grade = 3, max = 1 },
+				{ name = "ammo_sniper", grade = 3, max = 40, count = 10 },
 			},
 		},
 		ambulance = {
@@ -66,6 +78,10 @@ Config = {
 	-- /putin and /takeout. reach: metres from the vehicle, for both people. seconds: how
 	-- long the game may try to get them in or out.
 	seat = { grade = 0, ms = 2500, reach = 6, seconds = 12 },
+
+	-- /escort and the job menu's Escort: an officer leads someone in handcuffs, who follows at
+	-- their side. far: metres apart at which it ends by itself (the officer ran or drove off).
+	escort = { grade = 0, far = 10 },
 
 	-- Service vehicles: at a "fleet" place, people on duty take one of their job's. It is
 	-- nobody's: never in a garage, never sold, nothing to pay. `name`: one of
@@ -97,7 +113,36 @@ Config = {
 		pause = 20, -- seconds between two calls by the same player
 		length = 150, -- characters
 		ms = 12000, -- how long the notice stays; the line in the chat stays longer
+		-- Alerts other resources raise (a robbery's alarm): a zone on the map of those on duty that flashes, and a
+		-- question each one answers with a key. Yes sets their GPS route there and tells the others who goes.
+		alerts = {
+			ask = 20, -- seconds to answer; then the next alert waiting for them. 0: no question, only the map
+			queue = 5, -- alerts waiting for an answer, each officer; one more pushes out the oldest
+			keys = { yes = "y", no = "n" }, -- keyboard keys, as FasterMP names them
+			others = true, -- the others told who goes
+			radius = 60, -- metres of the zone drawn around the place, unless the alert says; 0: only the place
+			ring = 8, -- points that draw the zone's edge on the map (FasterMP has no filled circle yet)
+			flash = 60, -- seconds the alert flashes on the map, from when it is raised; 0: never
+			blink = 0.5, -- seconds on, then as long off, while it flashes
+			-- true on a FasterMP build whose map.marks take `flash` (FasterMP PR 1416): the game blinks the marks itself, and no list is
+			-- sent twice a second. Builds without it ignore `flash`: leave false there, or nothing would blink.
+			buildFlash = false,
+		},
 	},
+}
+
+-- What the bodies do, with `cuffs.anims`: dict and clip are the game's own names ({sex} becomes male or female), ms
+-- how long a gesture lasts. `cuffed` loops on whoever is in handcuffs, on foot (they are still led by /escort, the pose
+-- held). The others are the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. false
+-- for none. These names come from the public list of the game's clips XEL's gestures come from, not yet seen with
+-- handcuffs in the game: the game's own hands-behind-the-back pose isn't known. Other poses of that list:
+-- "gameplay@interaction_ped@surrender@idle" "idle" (hands up, the default), "ambient@scenarios@stand@police@guard@{sex}_a@average@base"
+-- "base", "ambient@scenarios@stand@wait@{sex}_a@average@base" "base".
+Config.gestures = {
+	cuffed = { dict = "gameplay@interaction_ped@surrender@idle", clip = "idle" },
+	cuff = { dict = "ambient@scenarios@stand@inspect@{sex}_a@average@base", clip = "base", ms = 2500 },
+	uncuff = { dict = "ambient@scenarios@stand@inspect@{sex}_a@average@base", clip = "base", ms = 2000 },
+	seat = { dict = "ambient@scenarios@stand@inspect@{sex}_a@average@base", clip = "base", ms = 2000 },
 }
 
 -- Where /putin puts someone: the first free one of these. 0 is next to the driver, 1 and 2
@@ -118,9 +163,10 @@ Config.text = {
 		helpTreat = "Treat someone's wounds (ambulance)",
 		helpPutIn = "Put someone into the vehicle next to you (police, ambulance)",
 		helpTakeOut = "Take someone out of a vehicle (police, ambulance)",
+		helpEscort = "Lead someone in handcuffs at your side; alone, let go",
 		helpCall = "Call the police and the ambulance",
 
-		-- The job menu (F5 unless xel_core's Config.keys.jobmenu says otherwise)
+		-- The job menu (F6 unless xel_core's Config.keys.jobmenu says otherwise)
 		menuCuff = "Handcuff",
 		menuUncuff = "Remove handcuffs",
 		menuSearch = "Search",
@@ -128,6 +174,8 @@ Config.text = {
 		menuLicence = "Licences",
 		menuPutIn = "Put into the vehicle",
 		menuTakeOut = "Take out of the vehicle",
+		menuEscort = "Escort",
+		menuUnescort = "Stop escorting",
 		menuRescue = "Revive",
 		menuTreat = "Treat wounds",
 		fineAmount = "Amount",
@@ -218,7 +266,12 @@ Config.text = {
 		treated = "{name} feels better.",
 
 		-- Into a vehicle, and out of it
-		noVehicle = "No vehicle here. Only one that somebody has sat in counts.",
+		noVehicle = "No vehicle next to you.",
+		noVehicleKnown = "No vehicle here that the server knows of: it learns where one is once somebody has sat in it.",
+		targetFar = "{name} is too far from you.",
+		nobodyCuffed = "Nobody in handcuffs or down next to you, on foot.",
+		nobodyToPutIn = "Nobody on foot next to you.",
+		nobodyInVehicle = "Nobody in a vehicle next to you.",
 		vehicleFar = "{name} is too far from the vehicle.",
 		vehicleMoves = "Stop the vehicle first.",
 		inVehicle = "{name} is in a vehicle already.",
@@ -237,8 +290,32 @@ Config.text = {
 		youTakenOut = "{name} took you out of the vehicle.",
 		seatFull = "No free seat for {name}.",
 		seatMissing = "{name}'s version of FasterMP can't do that yet.",
-		seatFailed = "That didn't work. Stand closer to the vehicle and try again.",
+		seatFailed = "{name} couldn't get in: no free seat, or the vehicle isn't close enough in their game. Try again beside it.",
+		leaveFailed = "{name} couldn't get out. Try again in a moment.",
 		gotAway = "{name} got out of the vehicle!",
+
+		-- Leading someone in handcuffs
+		escorting = "You lead {name}. Walk: they follow at your side.",
+		youEscorted = "{name} leads you.",
+		escortStopped = "You let go of {name}.",
+		escortLost = "You no longer lead {name}: {why}.",
+		youReleased = "{name} let go of you.",
+		escortNone = "You aren't leading anyone.",
+		escortAlready = "You are already leading {name}.",
+		escortIsDown = "{name} is down.",
+		escortOnFoot = "Both of you have to be on foot.",
+		escortMissing = "{name}'s version of FasterMP can't be led yet (build 196 needed).",
+		escortFailed = "{name} couldn't be led. Try again.",
+		nobodyToLead = "Nobody in handcuffs next to you, on foot.",
+		escortWhy = {
+			left = "one of you left",
+			unable = "you can't any more",
+			freed = "they are out of handcuffs",
+			down = "they are down",
+			vehicle = "one of you is in a vehicle",
+			far = "too far apart",
+			stopped = "you let go",
+		},
 
 		-- Dispatch. {where} is one of the two lines that follow
 		down = "Someone is down, {where}.",
@@ -248,6 +325,13 @@ Config.text = {
 		directions = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" },
 		callSent = "Your call went out.",
 		callNobody = "Nobody is on duty to take your call.",
+		alertTitle = "Dispatch",
+		alertAsk = "{text} Respond? [{yes}] yes / [{no}] no",
+		alertGo = "You respond: GPS set to {place}.",
+		alertNoRoute = "No GPS route on this build: follow the flashing zone on the map.",
+		alertNo = "Declined.",
+		alertGone = "That alert is over.",
+		alertOther = "{name} responds to {place}.",
 
 		-- Why the core said no
 		reasons = {
@@ -276,6 +360,7 @@ Config.text = {
 		helpTreat = "Soigner les blessures de quelqu'un (ambulance)",
 		helpPutIn = "Mettre quelqu'un dans le véhicule à côté de vous (police, ambulance)",
 		helpTakeOut = "Sortir quelqu'un d'un véhicule (police, ambulance)",
+		helpEscort = "Emmener à vos côtés quelqu'un de menotté ; sans personne, le lâcher",
 		helpCall = "Appeler la police et l'ambulance",
 
 		menuCuff = "Menotter",
@@ -285,6 +370,8 @@ Config.text = {
 		menuLicence = "Permis",
 		menuPutIn = "Mettre dans le véhicule",
 		menuTakeOut = "Sortir du véhicule",
+		menuEscort = "Escorter",
+		menuUnescort = "Arrêter d'escorter",
 		menuRescue = "Réanimer",
 		menuTreat = "Soigner",
 		fineAmount = "Montant",
@@ -368,7 +455,12 @@ Config.text = {
 		rescued = "{name} est de nouveau debout.",
 		treated = "{name} va mieux.",
 
-		noVehicle = "Pas de véhicule ici. Seul compte un véhicule où quelqu'un s'est assis.",
+		noVehicle = "Pas de véhicule à côté de vous.",
+		noVehicleKnown = "Pas de véhicule ici que le serveur connaisse : il apprend où il est quand quelqu'un s'y est assis.",
+		targetFar = "{name} est trop loin de vous.",
+		nobodyCuffed = "Personne de menotté ou à terre à côté de vous, à pied.",
+		nobodyToPutIn = "Personne à pied à côté de vous.",
+		nobodyInVehicle = "Personne dans un véhicule à côté de vous.",
 		vehicleFar = "{name} est trop loin du véhicule.",
 		vehicleMoves = "Arrêtez d'abord le véhicule.",
 		inVehicle = "{name} est déjà dans un véhicule.",
@@ -387,8 +479,31 @@ Config.text = {
 		youTakenOut = "{name} vous a sorti du véhicule.",
 		seatFull = "Pas de place libre pour {name}.",
 		seatMissing = "La version de FasterMP de {name} ne le permet pas encore.",
-		seatFailed = "Ça n'a pas marché. Rapprochez-vous du véhicule et réessayez.",
+		seatFailed = "{name} n'a pas pu monter : pas de place libre, ou le véhicule n'est pas assez près dans son jeu. Réessayez à côté.",
+		leaveFailed = "{name} n'a pas pu descendre. Réessayez dans un instant.",
 		gotAway = "{name} est sorti du véhicule !",
+
+		escorting = "Vous emmenez {name}. Marchez : la personne suit à vos côtés.",
+		youEscorted = "{name} vous emmène.",
+		escortStopped = "Vous lâchez {name}.",
+		escortLost = "Vous n'emmenez plus {name} : {why}.",
+		youReleased = "{name} vous a lâché.",
+		escortNone = "Vous n'emmenez personne.",
+		escortAlready = "Vous emmenez déjà {name}.",
+		escortIsDown = "{name} est à terre.",
+		escortOnFoot = "Il faut être à pied tous les deux.",
+		escortMissing = "La version de FasterMP de {name} ne permet pas encore de l'emmener (build 196 nécessaire).",
+		escortFailed = "Impossible d'emmener {name}. Réessayez.",
+		nobodyToLead = "Personne de menotté à côté de vous, à pied.",
+		escortWhy = {
+			left = "l'un de vous est parti",
+			unable = "vous ne pouvez plus",
+			freed = "la personne n'est plus menottée",
+			down = "la personne est à terre",
+			vehicle = "l'un de vous est dans un véhicule",
+			far = "trop loin l'un de l'autre",
+			stopped = "vous l'avez lâchée",
+		},
 
 		down = "Quelqu'un est à terre, {where}.",
 		call = "Appel de {name} (#{id}), {where} : {text}",
@@ -397,6 +512,13 @@ Config.text = {
 		directions = { "nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest" },
 		callSent = "Votre appel est parti.",
 		callNobody = "Personne n'est en service pour répondre.",
+		alertTitle = "Central",
+		alertAsk = "{text} Intervenir ? [{yes}] oui / [{no}] non",
+		alertGo = "Vous intervenez : GPS réglé sur {place}.",
+		alertNoRoute = "Pas d'itinéraire GPS sur cette version : suivez la zone qui clignote sur la carte.",
+		alertNo = "Refusé.",
+		alertGone = "Cette alerte est terminée.",
+		alertOther = "{name} intervient : {place}.",
 
 		reasons = {
 			not_enough_money = "Cette personne n'a pas de quoi payer.",

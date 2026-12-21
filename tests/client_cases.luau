@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 
 local passed, failed = 0, 0
 local function case(name, fn)
@@ -41,6 +42,8 @@ case("what comes before the page is ready is shown once it is", function()
 	eq(HOST.page[1].action, "init", "first message")
 	eq(HOST.shown("characters").open, true)
 	eq(HOST.focus, true, "focus")
+	-- And, once a visit, asked to measure its own files.
+	eq(HOST.shown("files").files["ui/main.js"] > 1000, true, "the page's files not measured")
 end)
 
 case("choosing a character: focus back to the game, HUD on, put in place", function()
@@ -419,6 +422,43 @@ case("the world: someone may stand beside the point, and the point keeps its mar
 	HOST.wait(3)
 end)
 
+case("the world: the person of a place raises their hands as asked, and the server hears who is aimed at", function()
+	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local function list(pose)
+		return {
+			{ id = 11, type = "shop", label = "Shop", prompt = "x", x = 104, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40" },
+			{ id = 12, type = "robbery", label = "Jeweller", prompt = false, x = 108, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40", pose = pose, marker = false },
+		}
+	end
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(3)
+	eq(#HOST.people, 2)
+	eq(HOST.acts[1], nil, "nobody asked") eq(HOST.acts[2], nil, "nobody asked")
+	HOST.server("xel:client:places", list("hands_up"))
+	HOST.wait(2)
+	eq(HOST.acts[2], "hands_up") eq(HOST.acts[1], nil, "the other one")
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(2)
+	eq(HOST.acts[2], "stand", "standing again")
+	-- Aiming at the second: the server is told its place, once, and again after a while.
+	local sent = HOST.count("xel:place:aimed")
+	HOST.aimed = 2
+	HOST.wait(1)
+	eq(HOST.count("xel:place:aimed"), sent + 1) eq(HOST.last("xel:place:aimed")[1], 12)
+	HOST.wait(3.5)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told again")
+	HOST.aimed = nil
+	HOST.wait(4)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told without an aim")
+	-- No key at a quiet place, however near.
+	HOST.pos = { x = 108.5, y = 51, z = 10 }
+	HOST.wait(1)
+	assert(not HOST.marker.place12, "a mark at a quiet place")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
+end)
+
 case("weapons that left the pockets are taken back, once out of the car", function()
 	HOST.in_car = true
 	HOST.server("xel:body:disarm", { "13a8dc79" })
@@ -428,6 +468,35 @@ case("weapons that left the pockets are taken back, once out of the car", functi
 	HOST.wait(4)
 	eq(HOST.removed[1], "13a8dc79") eq(#HOST.removed, 1)
 	HOST.server("xel:body:disarm", "nonsense")
+end)
+
+case("the game's own pickup and hand-over are switched off where FasterMP can, and given back when the server says so", function()
+	local held, calls = {}, 0
+	interaction = { block = function(name, on, opts)
+		calls += 1
+		assert(opts and opts.claim == "xel", "no claim of its own")
+		if name == "nonsense" then error("unknown interaction") end
+		held[name] = on or nil
+		return true
+	end }
+	local settings = table.clone(INIT)
+	settings.gameActions = { "pickup", "hand_over_weapon", "nonsense" }
+	HOST.server("xel:client:init", settings)
+	eq(held.pickup, true, "pickup") eq(held.hand_over_weapon, true, "hand over")
+	local before = calls
+	HOST.server("xel:client:init", settings)
+	eq(calls, before + 1, "asked again for what it already holds") -- only the one refused is tried again
+	settings.gameActions = { "pickup" }
+	HOST.server("xel:client:init", settings)
+	eq(held.hand_over_weapon, nil, "given back") eq(held.pickup, true, "pickup kept")
+	settings.gameActions = {}
+	HOST.server("xel:client:init", settings)
+	eq(next(held), nil, "everything given back")
+	-- Build 196: no `interaction` at all, and nothing breaks.
+	interaction = nil
+	settings.gameActions = { "pickup" }
+	HOST.server("xel:client:init", settings)
+	HOST.server("xel:client:init", INIT)
 end)
 
 case("/dv with a radius: the game's own cars go too, and the server hears how many", function()
@@ -464,6 +533,20 @@ case("handcuffs: held still as by /freeze, no fighting; on the ground too", func
 	assert(held(), "tied up: the same")
 	cuffed(false)
 	eq(next(HOST.blocked), nil)
+end)
+
+case("handcuffs in a vehicle: the hold takes nobody out of a seat, nor moves them", function()
+	local left, moved = 0, false
+	local was_seat, was_to = seat, teleport.to
+	seat = { put = function() return true end, leave = function() left += 1 return true end }
+	teleport.to = function() moved = true end
+	HOST.car = { model = "3d45e1e69ec09232" }
+	cuffed(true)
+	HOST.wait(5)
+	assert(held(), "cuffed in a car and free")
+	eq(left, 0, "taken out of the seat") eq(moved, false, "moved")
+	cuffed(false)
+	HOST.car, seat, teleport.to = nil, was_seat, was_to
 end)
 
 case("handcuffs and /freeze: neither lets go of the other", function()
@@ -503,6 +586,20 @@ case("menus: one at a time, the newest wins, no blink between two", function()
 	HOST.server("xel:ui:menu", "d", { title = "Late", hold = true, items = { { label = "x" } } })
 	HOST.server("xel:ui:close", "d")
 	eq(HOST.focus, false, "closed by the server")
+end)
+
+case("other resources can ask whether a menu or a page of XEL is on the screen (menuOpen)", function()
+	local open = HOST.provided.menuOpen
+	eq(open(), false, "nothing open")
+	HOST.server("xel:ui:menu", "m1", { title = "Free", items = { { label = "x" } } })
+	eq(open(), true, "a menu that leaves the player free")
+	HOST.route("menuClose", { id = "m1" })
+	HOST.wait(0.5)
+	eq(open(), false, "closed")
+	HOST.server("xel:ui:dialog", "m2", { title = "Amount", fields = { { name = "n", type = "number" } } })
+	eq(open(), true, "a form")
+	HOST.server("xel:ui:close", "m2")
+	eq(open(), false, "closed by the server")
 end)
 
 local FREE = { title = "Standing", back = true, items = { { label = "One" }, { label = "Two" } } }
@@ -1055,6 +1152,78 @@ case("a loading screen asks for quiet: the camera high above its place meanwhile
 	camera = nil
 end)
 
+case("the list's scene: a first move refused, the next given up in the sky, the camera taken back as the move ends: set again, their own player hidden", function()
+	-- The scene of the case before is left first.
+	HOST.server("xel:client:spawn", {})
+	HOST.wait(2)
+	local cam = { held = false, sets = 0, lost = false }
+	camera = {
+		set = function(at, look, fov) cam.at, cam.held, cam.lost = at, true, false cam.sets += 1 return true end,
+		clear = function() cam.held, cam.at = false, nil return true end,
+		held = function() return cam.held end,
+		-- What the player sees: our camera, unless the game took the view back (behind their player).
+		get = function()
+			if cam.held and not cam.lost then return cam.at end
+			return { x = HOST.pos.x, y = HOST.pos.y + 3, z = HOST.pos.z + 1 }
+		end,
+	}
+	local hidden = {}
+	ped = { hide = function(v) table.insert(hidden, v) end, face = function() return true end }
+	local to, busy, from = teleport.to, teleport.busy, HOST.pos
+	local asked, move, active = 0, nil, true
+	teleport.to = function(x, y, z)
+		asked += 1
+		if asked == 1 then
+			return -- refused: right after joining the game takes no move yet
+		end
+		-- Held high above the place while its ground loads. The first that goes ends up there,
+		-- given up; the next comes down, and FasterMP hands the game its own view back as it ends.
+		HOST.pos = { x = x, y = y, z = z + 600 }
+		move = { ground = { x = x, y = y, z = z }, down = asked >= 3 and now() + 3 or nil, ends = now() + (asked >= 3 and 6 or 2) }
+	end
+	teleport.busy = function() return move ~= nil end
+	on("tick", function()
+		if not active or not move then return end
+		if move.down and now() >= move.down then
+			HOST.pos, move.down = move.ground, nil
+		end
+		if now() >= move.ends then
+			move = nil
+			cam.lost = true
+		end
+	end)
+	local scene = { at = { x = 5000, y = 3000, z = 6 }, heading = 0, sky = true, camera = { distance = 4, side = 0, height = 0, fov = 40 } }
+	HOST.server("xel:client:characters", { open = true, max = 3, list = {}, models = {}, scene = scene })
+	HOST.wait(25)
+	eq(asked, 3, "moves asked") eq(HOST.pos.z, 6, "left in the sky")
+	eq(HOST.pos.y, 3006, "not waiting behind the camera")
+	eq(cam.held, true, "the scene's camera let go") eq(cam.lost, false, "the game's own view left on the screen")
+	eq(cam.at.y, 3004, "the camera not the scene's")
+	eq(hidden[#hidden], true, "their own player in sight while people are shown")
+	local lines = {}
+	for _, s in HOST.sent do
+		if s.name == "xel:body:trace" then table.insert(lines, s.args[1]) end
+	end
+	local all = table.concat(lines, "\n")
+	assert(all:find("scene ready: people shown, waiting out of the picture, the camera on them", 1, true), all)
+	assert(all:find("the camera was taken from it; set again", 1, true), all)
+	-- Another resource's camera (the creator's) is left to it.
+	local sets = cam.sets
+	cam.held, cam.lost = false, true
+	HOST.wait(3)
+	eq(cam.sets, sets, "another resource's camera taken")
+	cam.held, cam.lost = true, false
+	-- Play: seen again before anything else, and the camera back to the game.
+	active, move = false, nil
+	teleport.to, teleport.busy = to, busy
+	HOST.server("xel:client:spawn", { id = 1, position = { x = 5000, y = 3000, z = 6 } })
+	eq(hidden[#hidden], false, "still hidden when they play")
+	HOST.wait(6)
+	eq(cam.held, false, "the scene's camera kept")
+	HOST.server("xel:client:characters", { open = false })
+	HOST.pos, camera, ped = from, nil, nil
+end)
+
 case("the player's own screen: what the server kept reaches the page, the edit mode opens and saves", function()
 	local settings = table.clone(INIT)
 	settings.inventoryLayout, settings.customize, settings.ui = "belt", true, { layout = "sides" }
@@ -1123,6 +1292,35 @@ case("the job menu's key: only the press is sent, and not over a menu, the map, 
 	eq(HOST.count("xel:jobmenu"), n + 3, "no key set")
 end)
 
+case("the actions menu's key: its own press, and one press for both on the same key", function()
+	local init = table.clone(INIT)
+	init.keys = table.clone(INIT.keys) init.keys.actions = "f5" init.keys.jobmenu = "f6"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	local a, j = HOST.count("xel:actions"), HOST.count("xel:jobmenu")
+	HOST.press("f5")
+	eq(HOST.count("xel:actions"), a + 1, "F5")
+	eq(#HOST.last("xel:actions"), 0, "nothing but the press")
+	eq(HOST.count("xel:jobmenu"), j, "no job menu from F5")
+	HOST.press("f6")
+	eq(HOST.count("xel:jobmenu"), j + 1, "F6")
+	eq(HOST.count("xel:actions"), a + 1, "no actions menu from F6")
+	HOST.server("xel:ui:menu", "am", { title = "Actions", items = { { label = "Take the bag" } } }) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:actions"), a + 1, "over a menu")
+	HOST.server("xel:ui:close", "am") HOST.wait(0.5)
+	-- An older config: both on F5. One press, the job menu's, which then has both.
+	init.keys.jobmenu = "f5"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), j + 2, "one key: the job menu's press")
+	eq(HOST.count("xel:actions"), a + 1, "one key: not two menus")
+	init.keys.actions = "" init.keys.jobmenu = ""
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	HOST.press("f5") HOST.press("f6")
+	eq(HOST.count("xel:actions") + HOST.count("xel:jobmenu"), a + j + 3, "both off")
+	HOST.server("xel:client:init", INIT) HOST.wait(0.1)
+end)
+
 case("the view stays still while the inventory is open", function()
 	local cam = { sets = 0, clears = 0, held = false }
 	camera = {
@@ -1156,6 +1354,51 @@ case("the view stays still while the inventory is open", function()
 	HOST.server("xel:client:init", settings) HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.sets, sets, "held though switched off")
 	HOST.server("xel:client:inventory", { open = false }) HOST.server("xel:client:init", INIT)
 	camera = nil
+end)
+
+case("a page that never answers: said in F9 and once to the server, the player told in their language", function()
+	HOST.wait(21) -- the waits of the cases before are over
+	local notes = #HOST.notices
+	emit("nui_unloaded") -- as good as a page that never loaded: no "ready"
+	local settings = table.clone(INIT)
+	settings.locale = { page_failed = "L'interface XEL ne s'est pas ouverte." }
+	HOST.server("xel:client:init", settings)
+	Page.show("characters", { open = true }, true)
+	HOST.wait(19)
+	eq(HOST.count("xel:page:failed"), 0, "too soon")
+	HOST.wait(2)
+	eq(HOST.count("xel:page:failed"), 1, "the server not told")
+	local f9, told = nil, nil
+	for i = notes + 1, #HOST.notices do
+		local n = HOST.notices[i]
+		f9 = f9 or (string.find(n, "print: XEL's page did not load", 1, true) and string.find(n, "resources/xel_core/ui/", 1, true) and n)
+		told = told or (n == "L'interface XEL ne s'est pas ouverte." and n)
+	end
+	assert(f9, "nothing in the F9 console") assert(told, "the player not told, in French")
+	HOST.server("xel:client:init", settings)
+	HOST.wait(21)
+	eq(HOST.count("xel:page:failed"), 1, "told twice")
+	Page.hide("characters")
+	HOST.route("ready", {})
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(21)
+end)
+
+case("the page measures its files once, and the short ones are said in F9 and to the server", function()
+	table.clear(HOST.page)
+	HOST.route("ready", {})
+	eq(HOST.shown("files"), nil, "asked again")
+	local notes = #HOST.notices
+	HOST.route("files", { bad = { { file = "ui/blips.webp", size = 1000 }, { file = "../secret", size = 1 }, "rubbish", { file = "ui/main.js" } } })
+	local list = HOST.last("xel:page:files")[1]
+	eq(#list, 2, "rubbish passed on") eq(list[1].file, "ui/blips.webp") eq(list[1].size, 1000) eq(list[2].size, -1, "a missing one")
+	local f9 = false
+	for i = notes + 1, #HOST.notices do
+		f9 = f9 or string.find(HOST.notices[i], "resources/xel_core/ui/blips.webp reached this game with 1000 bytes", 1, true) ~= nil
+	end
+	assert(f9, "nothing in the F9 console")
+	HOST.route("files", { bad = { { file = "ui/main.css", size = 1 } } })
+	eq(HOST.count("xel:page:files"), 1, "said twice")
 end)
 
 case("walking with the inventory open: the page has the pointer, the game its keys, and a click is no blow", function()
@@ -1194,5 +1437,144 @@ case("walking with the inventory open: the page has the pointer, the game its ke
 	HOST.server("xel:client:init", INIT) held("switched off")
 	HOST.pos.x = x camera = nil
 end)
+
+case("starving: xel_vitals takes the health, and not from who is down", function()
+	local asked = {}
+	call = function(...) table.insert(asked, table.concat({ ... }, " ")) return true end
+	HOST.server("xel:body:hurt", 5, 30) eq(asked[1], "xel_vitals hurt 5 30")
+	Body.down = true HOST.server("xel:body:hurt", 5, 30) eq(#asked, 1) Body.down = false
+	call = nil HOST.server("xel:body:hurt", 5, 30)
+end)
+
+
+-- /noclip: FasterMP's noclip, as a stand-in. `NC.moves`: whether a held key moves them (false: the fault of a long
+-- flight, after which the game moves nothing and noclip still says on).
+local NC = { on = false, speeds = nil, moves = true }
+-- The still view of an open inventory (view.luau) lets go of its camera once they fly: a camera to let go of.
+camera = { held = function() return false end, clear = function() end, set = function() return true end, get = function() return nil end }
+local function fake_noclip(with_speeds)
+	noclip = {
+		set = function(v) NC.on = v == true end,
+		on = function() return NC.on end,
+		set_speeds = with_speeds and function(t) NC.speeds = t return t end or nil,
+	}
+end
+local NOCLIP_WORDS = { on = "Noclip on", off = "Noclip off", none = "No noclip here", refused = "Refused", stuck = "Noclip stopped moving you" }
+local function stops(from)
+	local list = {}
+	for i = from + 1, #HOST.sent do
+		if HOST.sent[i].name == "xel:body:noclipStopped" then table.insert(list, HOST.sent[i].args[1]) end
+	end
+	return table.concat(list, ",")
+end
+local function told(text)
+	for i = #HOST.page, 1, -1 do
+		local m = HOST.page[i]
+		if m.action == "notify" and tostring(m.text):find(text, 1, true) then return true end
+	end
+	for _, n in HOST.notices do
+		if tostring(n):find(text, 1, true) then return true end
+	end
+	return false
+end
+-- Held keys, and the body flying 2 m every frame along x while a fly key is held and the game moves it.
+local function fly(seconds, keys)
+	HOST.held_keys = keys
+	local till = now() + seconds
+	while now() < till and NC.on do
+		if NC.moves then HOST.pos = { x = HOST.pos.x + 0.1, y = HOST.pos.y, z = HOST.pos.z } end
+		HOST.wait(0.05)
+	end
+	HOST.held_keys = nil
+end
+
+case("/noclip with no noclip in this FasterMP: said, and the server told it is off", function()
+	noclip = nil
+	local from = #HOST.sent
+	HOST.server("xel:body:noclip", true, { speeds = { normal = 20 }, words = NOCLIP_WORDS })
+	eq(stops(from), "none") assert(told("No noclip here"), "not told")
+	assert(Body.onFoot(), "on foot")
+end)
+
+case("/noclip on: the server's speeds where FasterMP takes them, none asked where it can't; off again", function()
+	fake_noclip(true)
+	HOST.server("xel:body:noclip", true, { speeds = { normal = 20, fast = "fast", slow = -1, other = 5 }, words = NOCLIP_WORDS })
+	eq(NC.on, true) eq(NC.speeds.normal, 20) eq(NC.speeds.fast, nil, "rubbish passed on") eq(NC.speeds.slow, nil, "a negative passed on")
+	eq(NC.speeds.other, nil) assert(told("Noclip on"), "not told") eq(Body.onFoot(), false, "on foot while flying")
+	HOST.server("xel:body:noclip", false, { words = NOCLIP_WORDS })
+	eq(NC.on, false) assert(told("Noclip off"), "not told off")
+	-- A FasterMP without speeds (before build 197): it flies at its own.
+	fake_noclip(false) NC.speeds = nil
+	local from = #HOST.sent
+	HOST.server("xel:body:noclip", true, { speeds = { normal = 20 }, words = NOCLIP_WORDS })
+	eq(NC.on, true) eq(NC.speeds, nil) eq(stops(from), "")
+	HOST.server("xel:body:noclip", false, { words = NOCLIP_WORDS })
+end)
+
+case("/noclip: flying for a long while stays on; keys held with nothing moving puts it off, said and logged", function()
+	fake_noclip(true)
+	HOST.pos = { x = 0, y = 0, z = 50 }
+	local from = #HOST.sent
+	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
+	fly(20, { ctrl = true }) fly(2, nil) fly(10, { space = true })
+	eq(NC.on, true, "put off while it flew") eq(stops(from), "")
+	-- Held still by the platform while the world loads (up to 3 s): not stuck yet.
+	NC.moves = false fly(4, { space = true }) NC.moves = true fly(1, { space = true })
+	eq(NC.on, true, "put off during a wait for the world")
+	-- The fault: noclip says on and nothing moves any more.
+	NC.moves = false
+	fly(7, { ctrl = true })
+	eq(NC.on, false, "still on, stuck") eq(stops(from), "stuck") assert(told("Noclip stopped moving you"), "not told")
+	NC.moves = true
+end)
+
+case("/noclip: letters never count for being stuck, on any keyboard, even one that flew", function()
+	fake_noclip(true)
+	local from = #HOST.sent
+	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
+	-- Z on a French keyboard, where FasterMP's noclip flies with the letter W: nothing moves, and that is right.
+	NC.moves = false fly(10, { z = true }) NC.moves = true
+	eq(NC.on, true, "put off for Z")
+	-- W flew, then the letters are held for nothing: still not taken for stuck (a letter proves nothing).
+	fly(2, { w = true, s = true, d = true, a = true })
+	NC.moves = false fly(8, { w = true, s = true, d = true, a = true, q = true }) NC.moves = true
+	eq(NC.on, true, "put off for letters") eq(stops(from), "")
+	-- Space, the same key everywhere, held for nothing: stuck.
+	NC.moves = false fly(7, { space = true }) NC.moves = true
+	eq(NC.on, false, "Space held 7 s for nothing") eq(stops(from), "stuck")
+end)
+
+case("/noclip: typing in the chat or a page holds no key for it; off, in the air or not, nothing moves them", function()
+	fake_noclip(true)
+	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
+	HOST.busy = true NC.moves = false fly(10, { space = true }) HOST.busy = false NC.moves = true
+	eq(NC.on, true, "put off while typing")
+	-- Off high in the air: they fall, and XEL doesn't teleport them anywhere.
+	local asked = false
+	local to = teleport.to
+	teleport.to = function() asked = true end
+	HOST.pos = { x = 0, y = 0, z = 120 }
+	HOST.server("xel:body:noclip", false, { words = NOCLIP_WORDS })
+	HOST.pos = { x = 0, y = 0, z = 110 } HOST.wait(1.5)
+	teleport.to = to
+	eq(asked, false, "moved by XEL")
+end)
+
+case("/noclip put off by FasterMP, or back to the characters: the server is told", function()
+	fake_noclip(true)
+	local from = #HOST.sent
+	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
+	NC.on = false HOST.wait(0.6)
+	eq(stops(from), "lost")
+	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
+	HOST.server("xel:client:unload")
+	eq(NC.on, false, "flying at the list of characters") eq(stops(from), "lost,unloaded")
+	-- A FasterMP that refuses it.
+	noclip.set = function() error("not now") end
+	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
+	eq(stops(from), "lost,unloaded,refused")
+	noclip = nil
+end)
+camera = nil
 
 HOST.print(`\n{passed} passed, {failed} failed`)

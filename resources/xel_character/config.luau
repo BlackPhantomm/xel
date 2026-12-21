@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_character. `restart xel_character` after a change. Players never receive this file.
 
 Config = {
@@ -6,6 +7,10 @@ Config = {
 	-- A new character whose look is "Your own face" (xel_core/config/models.luau) starts here.
 	-- false: only staff open it, with /face.
 	onCreate = true,
+
+	-- true: everyone makes their own face. A new character can only choose "Your own face", and one that has another look comes
+	-- here the next time it plays, once. false: only who chooses it.
+	everyone = false,
 
 	drop = {}, -- pieces nobody may choose, by their hash: { ["c83bab95"] = true }
 }

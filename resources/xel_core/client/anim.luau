@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Gestures of the player's own character, by what they are for: "eat", "drink", "down".
 -- The server gives the list; one that isn't in it does nothing.
 
@@ -16,7 +17,7 @@ function Anim.play(kind: string)
 		return
 	end
 	local dict = a.dict:gsub("{sex}", XEL.player and XEL.player.sex == "f" and "female" or "male")
-	local ok, problem = pcall(anim.play, dict, a.clip, { mode = "loop", duration = a.ms, cancel_on_move = a.ms ~= nil, prop = a.prop })
+	local ok, problem = pcall(anim.play, dict, a.clip, { mode = if a.once then "once" else "loop", duration = a.ms, cancel_on_move = a.ms ~= nil, prop = a.prop })
 	if not ok then
 		print(`gesture {kind}: {problem}`)
 		known[kind] = nil

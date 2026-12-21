@@ -12,7 +12,7 @@ It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
   waves of the song around it, and moves to the bass; they rest while the song is paused or muted. Alone, without a clip or a song, it goes by itself a moment after
   the game is ready: there is nothing to stay for.
 - The clip, without its own sound, in a loop, and the song, in a loop.
-- Bottom left: **Ready** and **Enter →**, once the game is ready: the character list in its scene, or the character
+- Bottom left, with a clip or a song: **Ready** and **Enter →**, once the game is ready: the character list in its scene, or the character
   where they play. With `loadingLine = true`, a small **Loading** stands there until then.
 - Bottom right: pause and play (the clip and the song), mute, and the song's volume.
 - With a clip or a song, the screen stays until they press **Enter →**, so anyone can watch the whole clip.
@@ -27,6 +27,20 @@ It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
 
 It shows once a visit: not after a `/logout`, nor when the resource is started again in the middle of play. While it
 shows, it has the mouse; `xel_core` takes it back for the character list the moment it goes.
+
+It never holds anyone for good. If the game still isn't ready after `giveUp` seconds (90), something is broken on the
+server: the screen goes by itself, the mouse is theirs again, and the player reads **This server's XEL interface didn't
+start, so you can't choose a character. Please tell the server's staff.** Their F9 console has a line with the likely
+cause, and so has the server's console, with their name:
+
+```text
+xel_loading: #3 Ann waited 90 s on the loading screen without the game getting ready, so it went. xel_core's page never loaded for them: check that every file of resources/xel_core/ui is on the server, whole (a hosting panel may have cut one short).
+```
+
+The causes it tells apart: `xel_core` doesn't run in their game; it never heard from the server (did it start? its
+database?); its page never loaded (a file of `resources/xel_core/ui` missing or cut short; `xel_core` then names, in the
+same console, any file that reached the game short); or the list of characters never came. The same goes if the screen
+went before that, by **Enter** after `most` seconds or a page that broke: they are still told when `giveUp` comes.
 
 ## Your clip and song
 
@@ -122,7 +136,8 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | `alone` | number | `1.5` | Seconds the logo stays after the game is ready when there is no clip and no song, 0 to 60 |
 | `countdown` | number | `0` | With a clip or a song. `0`: the screen stays until they press Enter. More: it goes by itself that many seconds after the game is ready, unless they keep watching |
 | `most` | number | `120` | Seconds at most before **Enter** shows, even if the game hasn't said it is ready |
-| `Config.text` | table | | The words in the corner and the buttons' tooltips, by language |
+| `giveUp` | number | `90` | Seconds at most before the screen goes by itself while the game still isn't ready, and the player and the server's console are told why. `0`: never |
+| `Config.text` | table | | The words in the corner, the buttons' tooltips and `gaveUp`, what the player reads when the screen gives up, by language |
 
 ## Your own loading screen
 

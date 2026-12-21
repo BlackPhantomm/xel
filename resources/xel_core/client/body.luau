@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The character in the game: putting them where they were, as who they were, and
 -- what happens when they go down.
 
@@ -17,9 +18,19 @@ local function wait_for(check, seconds: number): boolean
 	return false
 end
 
--- What the move to the scene and the spawn did, in the server's window.
+-- What the move to the scene and the spawn did, in the server's window. The server keeps one
+-- line every fifth of a second from each player: what is said together goes as one line.
+local traced = {}
 local function trace(text: string)
-	net.emit("xel:body:trace", text)
+	table.insert(traced, text)
+	if #traced > 1 then
+		return -- on its way
+	end
+	set_timeout(250, function()
+		local line = table.concat(traced, "; ")
+		table.clear(traced)
+		net.emit("xel:body:trace", line)
+	end)
 end
 
 local function here()
@@ -126,14 +137,16 @@ local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?
 			return not teleport.busy() or (soon and near(at, here(), room) and view_on_them())
 		end, 60)
 		local p = here()
-		if p and math.abs(p.x - at.x) < room and math.abs(p.y - at.y) < room then
+		-- Above it is not there: a long move holds them high up (80 to 600 m) while the ground loads.
+		if p and math.abs(p.x - at.x) < room and math.abs(p.y - at.y) < room and math.abs(p.z - at.z) < 20 then
 			return true
 		end
 		if try == 1 or try == most then
 			trace(string.format("move %d to %.0f, %.0f did not get there (at %s)", try, at.x, at.y,
 				p and string.format("%.0f, %.0f, %.0f", p.x, p.y, p.z) or "?"))
 		end
-		XEL.wait(1000)
+		-- Right after joining the game refuses moves for a while: asked less and less often.
+		XEL.wait(math.min(500 + 500 * try, 3000))
 	end
 	return false
 end
@@ -257,11 +270,44 @@ local function scene_camera(sc)
 	return at, look, c.fov
 end
 
+-- Until when the scene's camera may still be on its way (an ease): not checked till then.
+local steady_at = 0
+
 local function place_camera(sc)
 	local at, look, fov = scene_camera(sc)
 	at.z += raised
 	look.z += raised
+	steady_at = now() + 1.5
 	return camera.set(at, look, fov)
+end
+
+-- Whether what the player sees is the scene's camera: FasterMP may say it is held and yet show
+-- another view, the game's own behind their player, after a move or a camera of its own (the
+-- sky's) handed the view back. True where the game can't tell.
+local function camera_there(sc): boolean
+	if type(camera) ~= "table" or type(camera.get) ~= "function" then
+		return true
+	end
+	local c = camera.get()
+	if not c then
+		return true
+	end
+	local at = scene_camera(sc)
+	return math.abs(c.x - at.x) < 1.5 and math.abs(c.y - at.y) < 1.5 and math.abs(c.z - (at.z + raised)) < 1.5
+end
+
+-- Their own player out of sight on their own screen while people are shown in their place
+-- (FasterMP's `ped.hide`, where it has it): the game's camera, should it ever show, finds nobody.
+local self_hidden = false
+local function hide_self(on_: boolean)
+	if on_ == self_hidden or type(ped) ~= "table" or type(ped.hide) ~= "function" then
+		return
+	end
+	self_hidden = on_
+	local ok, why = pcall(ped.hide, on_)
+	if not ok then
+		trace("hiding their own player: " .. tostring(why))
+	end
 end
 
 -- Whether the scene of the characters has the camera.
@@ -320,6 +366,7 @@ function Body.arrive(ms: number)
 		return
 	end
 	raised = 0
+	steady_at = now() + ms / 1000 + 1.5
 	local at, look, fov = scene_camera(scene_now)
 	local dx, dy = at.x - look.x, at.y - look.y
 	local d = math.max(math.sqrt(dx * dx + dy * dy), 0.1)
@@ -350,6 +397,7 @@ function Body.land()
 	arriving = false
 	if scene_on and scene_now then
 		local at, look, fov = scene_camera(scene_now)
+		steady_at = now() + 1.9
 		camera.set(at, look, fov, 400) -- from wherever it is by now
 		Page.loading(false)
 	end
@@ -549,7 +597,6 @@ function Body.scene(sc)
 		if gen ~= scene_gen then
 			return
 		end
-		trace(previewing and "scene: people shown, waiting out of the picture" or "scene: their own look shown")
 		if not previewing and type(ped) == "table" and type(ped.face) == "function" then
 			local ok, why = ped.face(tonumber(sc.heading) or 0)
 			if not ok then
@@ -562,21 +609,37 @@ function Body.scene(sc)
 				trace("camera: " .. tostring(why))
 			end
 		end
-		trace(there and "scene ready" or "scene: never got there, the game's camera stays")
 		scene_on, scene_now = there, there and sc or nil
+		hide_self(previewing and there)
 		if pointed and Preview.on() then
 			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.pieces)
 		elseif pointed then
 			Look.want(pointed.model, pointed.preset)
 		end
 		-- The screen opens on the scene itself: the camera there (the move's still view
-		-- hands it over a moment late), and the person shown standing in it.
-		if there and type(camera) == "table" and type(camera.get) == "function" then
-			local want = scene_camera(sc)
-			wait_for(function()
-				local c = camera.get()
-				return c ~= nil and math.abs(c.x - want.x) < 1 and math.abs(c.y - want.y) < 1
-			end, 3)
+		-- hands it over a moment late, and may take it back once more as the move ends:
+		-- then it is set again), and the person shown standing in it.
+		local seen = not there
+		if there then
+			local function on_scene(): boolean
+				return gen ~= scene_gen or camera_there(sc)
+			end
+			seen = wait_for(on_scene, 3)
+			if not seen and gen == scene_gen and type(camera.held) == "function" and camera.held() then
+				Body.recamera()
+				seen = wait_for(on_scene, 3)
+			end
+		end
+		if gen ~= scene_gen then
+			return
+		end
+		local who = previewing and "people shown, waiting out of the picture" or "their own look shown"
+		if not there then
+			trace(`scene: {who}; never got there, the game's camera stays`)
+		elseif seen then
+			trace(`scene ready: {who}, the camera on them`)
+		else
+			trace(`scene: {who}, but the camera isn't on them yet`)
 		end
 		if Preview.on() and pointed then
 			wait_for(Preview.ready, 4)
@@ -589,6 +652,28 @@ function Body.scene(sc)
 		end
 	end)
 end
+
+-- The scene's camera, kept: FasterMP can say it is held and yet show the game's own view
+-- (a move, or the sky's camera, handed the view back after it was set). Seen off its place
+-- twice in a row, past any ease, it is made again. Another resource's camera (held false) is
+-- left alone.
+local off_scene, told_scene = 0, -1
+set_interval(250, function()
+	if not scene_on or not scene_now or arriving or now() < steady_at or type(camera) ~= "table"
+		or type(camera.held) ~= "function" or not camera.held() or camera_there(scene_now) then
+		off_scene = 0
+		return
+	end
+	off_scene += 1
+	if off_scene >= 2 then
+		off_scene = 0
+		if told_scene ~= scene_gen then
+			told_scene = scene_gen -- said once a scene
+			trace("scene: the camera was taken from it; set again")
+		end
+		Body.recamera()
+	end
+end)
 
 -- They chose: black until they stand where they play. Asked back if the server says no.
 function Body.leaving()
@@ -627,6 +712,9 @@ net.on("xel:client:spawn", function(where)
 		previewing, preview_wanted, pointed = false, nil, nil
 		preview_placed, Preview.read = nil, nil
 	end
+	-- Seen again before anything else: a hidden player is held still, and their new look and
+	-- the move need them free.
+	hide_self(false)
 	if not sky then
 		leave_scene()
 	end
@@ -745,9 +833,140 @@ function Body.hands(why: string, on_: boolean)
 	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
 end
 
-function Body.onFoot(): boolean
-	return not in_car() and not (type(noclip) == "table" and type(noclip.on) == "function" and noclip.on() == true)
+-- Whether FasterMP flies them now (/noclip). Read from the platform, not from what we asked: it is the truth.
+local function flying(): boolean
+	if type(noclip) ~= "table" or type(noclip.on) ~= "function" then
+		return false
+	end
+	local ok, on_ = pcall(noclip.on)
+	return ok and on_ == true
 end
+
+function Body.onFoot(): boolean
+	return not in_car() and not flying()
+end
+
+-- Staff's /noclip: the server says on or off (it decides who may), and gives the words to show.
+-- FasterMP's guard can stop the game's moves for the rest of a run after a fault in a long flight:
+-- noclip then still says it is on, and holds them in the air where they are. So it is watched: a
+-- key that flies held for a while and nothing moved, and it is put off, they are told, and the
+-- server's log says so. Off in the air, they fall: nothing puts them on the ground (an admin can
+-- /revive himself).
+local Noclip = { on = false, words = {}, since = nil, anchor = nil }
+-- Only keys that are the same on every keyboard: Space up, Ctrl down. FasterMP's noclip reads the
+-- letters W A S D as letters, not by their place, so which letter flies depends on the keyboard
+-- (on a French one the key marked W, not Z): a letter held while nothing moves proves nothing.
+local FLY_KEYS = { "space", "ctrl" }
+-- FasterMP holds a step up to 3 s for the world ahead to load: longer than that, it is stuck.
+local STUCK_SECONDS = 6
+
+local function say_noclip(word: string, kind: string)
+	local text = Noclip.words[word]
+	if text then
+		Page.notify({ text = tostring(text), type = kind })
+	end
+end
+
+local function held(key: string): boolean
+	local ok, down = pcall(input.down, key)
+	return ok and down == true
+end
+
+-- Whether a key that flies them is held now.
+local function fly_keys(): boolean
+	if type(input) ~= "table" or type(input.down) ~= "function" then
+		return false
+	end
+	-- Typing in the chat, the console or a page: the keys are not flying them.
+	if (type(input.overlay_busy) == "function" and input.overlay_busy()) or (type(IsNuiFocused) == "function" and IsNuiFocused()) then
+		return false
+	end
+	for _, key in FLY_KEYS do
+		if held(key) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Where they are, as a copy: the platform may hand the same table again, changed.
+local function spot()
+	local p = here()
+	return p and { x = p.x, y = p.y, z = p.z }
+end
+
+local function far_from(a, b, metres: number): boolean
+	local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
+	return dx * dx + dy * dy + dz * dz > metres * metres
+end
+
+-- Off without being asked. `why` for the server's log: stuck, lost (FasterMP put it off), refused,
+-- none (no noclip in this FasterMP), unloaded (back to the characters).
+local function noclip_stopped(why: string)
+	Noclip.on, Noclip.since, Noclip.anchor = false, nil, nil
+	if type(noclip) == "table" and type(noclip.set) == "function" then
+		pcall(noclip.set, false)
+	end
+	net.emit("xel:body:noclipStopped", why)
+end
+
+net.on("xel:body:noclip", function(on_, opts)
+	opts = type(opts) == "table" and opts or {}
+	if type(opts.words) == "table" then
+		Noclip.words = opts.words
+	end
+	if type(noclip) ~= "table" or type(noclip.set) ~= "function" or type(noclip.on) ~= "function" then
+		noclip_stopped("none")
+		return say_noclip("none", "warning")
+	end
+	if on_ ~= true then
+		Noclip.on, Noclip.since, Noclip.anchor = false, nil, nil
+		pcall(noclip.set, false)
+		return say_noclip("off", "info")
+	end
+	-- The server's speeds, where this FasterMP can take them (after build 197). Rubbish changes nothing.
+	if type(noclip.set_speeds) == "function" and type(opts.speeds) == "table" then
+		local speeds = {}
+		for _, k in { "normal", "fast", "slow" } do
+			local v = tonumber(opts.speeds[k])
+			if v and v > 0 and v < math.huge then
+				speeds[k] = v
+			end
+		end
+		pcall(noclip.set_speeds, speeds)
+	end
+	if not pcall(noclip.set, true) or not flying() then
+		noclip_stopped("refused")
+		return say_noclip("refused", "warning")
+	end
+	Noclip.on, Noclip.since, Noclip.anchor = true, nil, nil
+	say_noclip("on", "info")
+end)
+
+set_interval(500, function()
+	if not Noclip.on then
+		return
+	end
+	if not flying() then
+		noclip_stopped("lost")
+		return say_noclip("off", "info")
+	end
+	local p = spot()
+	if not p then
+		return
+	end
+	local counted = fly_keys()
+	if not counted or (Noclip.anchor and far_from(p, Noclip.anchor, 0.5)) then
+		Noclip.since, Noclip.anchor = if counted then now() else nil, if counted then p else nil
+		return
+	end
+	if not Noclip.since then
+		Noclip.since, Noclip.anchor = now(), p
+	elseif now() - Noclip.since >= STUCK_SECONDS then
+		noclip_stopped("stuck")
+		say_noclip("stuck", "warning")
+	end
+end)
 
 -- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
 local function lie()
@@ -799,6 +1018,49 @@ net.on("xel:body:disarm", function(hashes)
 			end
 		end
 	end)
+end)
+
+-- The game's own interactions the server wants off (`weapons.gameActions`): picking a weapon up in the world, one handed
+-- over. Only a FasterMP after build 196 has `interaction.block`; elsewhere the server takes such a weapon off once it is in
+-- the hand. A name this FasterMP doesn't know raises: it is left out, said once in the F9 console.
+local game_blocked = {}
+net.on("xel:client:init", function(message)
+	local list = type(message) == "table" and message.gameActions
+	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(list) ~= "table" then
+		return
+	end
+	local want = {}
+	for _, name in list do
+		if type(name) == "string" then
+			want[name] = true
+		end
+	end
+	for name in table.clone(game_blocked) do
+		if not want[name] then
+			pcall(interaction.block, name, false, { claim = "xel" })
+			game_blocked[name] = nil
+		end
+	end
+	for name in want do
+		if not game_blocked[name] then
+			local ok, why = pcall(interaction.block, name, true, { claim = "xel" })
+			if ok then
+				game_blocked[name] = true
+			else
+				print(`XEL: the game's own "{name}" can't be switched off here: {why}`)
+			end
+		end
+	end
+end)
+
+-- Out of the hand, if it is the one in it.
+net.on("xel:body:putaway", function(hash)
+	if type(weapon) == "table" and type(weapon.remove) == "function" and type(weapon.current) == "function" and type(hash) == "string" then
+		local held = weapon.current()
+		if held and tonumber(held, 16) == tonumber(hash, 16) then
+			pcall(weapon.remove, hash)
+		end
+	end
 end)
 
 net.on("xel:body:clearStreet", function(at, radius, id)
@@ -961,19 +1223,12 @@ net.on("xel:body:heal", function()
 	end
 end)
 
--- Hunger or thirst at zero: `percent` of their most health, gone. At nothing left, they are down.
-net.on("xel:body:hurt", function(percent)
-	if not has_health or Body.down then
-		return
+-- Hunger or thirst at zero: `percent` of their most health, gone, and never below `least` percent. Only a resource of
+-- another kind can read how much they have: xel_vitals does it. Without that resource nothing hurts.
+net.on("xel:body:hurt", function(percent, least)
+	if not Body.down and type(call) == "function" then
+		call("xel_vitals", "hurt", tonumber(percent) or 5, tonumber(least) or 0)
 	end
-	local ped = PlayerPedId()
-	local most = GetPedMaxHealth(ped)
-	local now = GetEntityHealth(ped)
-	if most <= 0 or now <= 0 then
-		return
-	end
-	local left = math.floor(now - most * math.clamp(tonumber(percent) or 10, 1, 100) / 100)
-	health.set(math.max(0, left))
 end)
 
 net.on("xel:body:kill", function()
@@ -1005,6 +1260,10 @@ end)
 
 XEL.on("playerUnloaded", function()
 	Body.gen += 1 -- a spawn still under way stops
+	-- Back to the characters: no flying behind the list. The screen puts them where it wants them.
+	if Noclip.on then
+		noclip_stopped("unloaded")
+	end
 	Look.want(nil)
 	Preview.want(nil)
 	pointed = nil

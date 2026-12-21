@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The staff's menus: /admin, and /place with nothing after it. A line does what the
 -- command of its name does, and only those who may use that command see it.
 
@@ -82,18 +83,54 @@ local function allowed(p, name: string): boolean
 	return p.source ~= nil and p:can("admin." .. name)
 end
 
+-- The guns and their rounds of config/guns.luau are many: each sort is one line, which opens its own list.
+local function sort_of(name: string, def): string?
+	local use = Core.registry.uses[name]
+	if use and use.ammo then
+		return "rounds"
+	end
+	local w = def.weapon and Config.weaponHashes[def.weapon]
+	return w and (w.ammo or w.untested) and "guns" or nil
+end
+
 local function pick_item(p, title: string?, only)
-	local items = {}
+	local items, sorts = {}, { guns = {}, rounds = {} }
 	for name, def in Core.shared.items do
 		local count = only and only[name]
 		if not only or (count and count > 0) then
-			table.insert(items, { label = def.label, right = if count then `x{count}` else name, icon = name, value = name })
+			local line = { label = def.label, right = if count then `x{count}` else name, icon = name, value = name }
+			table.insert(sorts[sort_of(name, def)] or items, line)
 		end
 	end
-	table.sort(items, function(a, b)
+	local function by_label(a, b)
 		return a.label < b.label
-	end)
-	return pick(p, title or L("admin.giveitem"), items)
+	end
+	table.sort(items, by_label)
+	title = title or L("admin.giveitem")
+	-- A sort with a few things only stays in the list.
+	local first = {}
+	for _, sort in { "guns", "rounds" } do
+		local list = sorts[sort]
+		table.sort(list, by_label)
+		if #list > 3 then
+			table.insert(first, { label = L("admin." .. sort), right = tostring(#list), icon = if sort == "guns" then "pistol" else "ammo_pistol", value = ":" .. sort })
+		else
+			table.move(list, 1, #list, #items + 1, items)
+		end
+	end
+	table.sort(items, by_label)
+	table.move(items, 1, #items, #first + 1, first)
+	while true do
+		local name = pick(p, title, first)
+		local sort = type(name) == "string" and name:match("^:(%a+)$")
+		if not sort then
+			return name
+		end
+		local picked = pick(p, L("admin." .. sort), sorts[sort])
+		if picked then
+			return picked
+		end
+	end
 end
 
 -- A job or a gang, then a grade of it.
@@ -2020,7 +2057,7 @@ local function tool_list(p)
 	end
 	for _, c in commands() do
 		local typed = type(c.usage) == "string" and string.find(c.usage, "<", 1, true)
-		if c.resource ~= "xel_core" and type(c.name) == "string" and not typed and may_tool(p, c) then
+		if c.resource ~= "xel_core" and c.resource ~= "xel_dev" and type(c.name) == "string" and not typed and may_tool(p, c) then
 			table.insert(list, c)
 		end
 	end
@@ -2084,6 +2121,13 @@ function Admin.open(p)
 		part(any(p, SERVER) or allowed(p, "log"), "server", "gear", server)
 		local n = #tool_list(p)
 		part(n > 0, "tools", "tool", tools, tostring(n))
+		-- The resource xel_dev, where it runs: it says who may, and what is worth a number on the line.
+		local dev = call("xel_dev", "line", p.source)
+		part(type(dev) == "string", "dev", "toolbox", function()
+			said(p, "/dev")
+			net.emit(p.source, "xel:client:run", "dev")
+			return "close"
+		end, dev)
 		return lines
 	end, function()
 		local group = Core.shared.groups[p.group]

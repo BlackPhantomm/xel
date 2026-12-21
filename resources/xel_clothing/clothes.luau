@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What can be worn, by sex and by where it is worn: {type, then for each style its colours}.
 -- Written by tools/clothes.mjs: change that, not this. The names behind the hashes come from
 -- the community hash database of NotHGM (MIT licence), checked there against real saves.

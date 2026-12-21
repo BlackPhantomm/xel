@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Bills. Unpaid ones are in this resource's own database and all in memory; one that is
 -- paid or cancelled is gone from both, and the journals of the core keep the payment.
 --
@@ -403,21 +404,25 @@ XEL.registerCommand("bill", { help = function() return say("helpBill") end, play
 	write_bill(ctx.player, nil)
 end)
 
--- In the job menu of every job that writes bills, for the nearest person.
+-- In the job menu of every job that writes bills and doesn't say `menu = false`, for the nearest person.
 local billing = {}
-for job in Config.jobs do
-	table.insert(billing, job)
+for job, rule in Config.jobs do
+	if rule.menu ~= false then
+		table.insert(billing, job)
+	end
 end
 table.sort(billing)
-XEL.registerJobAction("bill", {
-	label = function() return say("menuBill") end,
-	description = function() return say("helpBill") end,
-	icon = "paper",
-	jobs = billing,
-	target = true,
-	reach = Config.reach,
-	order = 90,
-}, write_bill)
+if #billing > 0 then
+	XEL.registerAction("bill", {
+		label = function() return say("menuBill") end,
+		description = function() return say("helpBill") end,
+		icon = "paper",
+		jobs = billing,
+		target = "player",
+		reach = Config.reach,
+		order = 90,
+	}, write_bill)
+end
 
 set_interval(600000, function()
 	for pair, till in table.clone(refusals) do

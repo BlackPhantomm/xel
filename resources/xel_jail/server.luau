@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Sentences. One is kept with the character: {left = seconds, reason, by, jail = place id}.
 -- The time goes down only while the server sees them inside, so a game that won't be brought
 -- back gains nothing by it.
@@ -121,6 +122,9 @@ local function release(player, s): boolean
 		player:teleport({ x = exit.x, y = exit.y, z = exit.z })
 	end
 	print(`{player.fullname} {player.citizenid} is out of jail`)
+	if player.source then
+		call("xel_core", "fillWheel", player.source) -- what was taken out of their hands in there
+	end
 	return true
 end
 

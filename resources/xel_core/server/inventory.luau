@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Inventories: what is in a character's pockets, a stash, a trunk.
 -- Each is a set of numbered slots. Every change is worked out first and applied
 -- whole, so nothing is ever half added or left in two places.
@@ -27,6 +28,30 @@ local function settle(inv, item)
 	end
 end
 
+-- A bag holds things of its own (`holds` of an item). They are an inventory named after the bag's number, so they go
+-- wherever the bag goes: pockets, a trunk, the ground, somebody else.
+local IN_BAG = "bag:"
+local function holds(name: any)
+	local def = definition(name)
+	return def and def.holds or nil
+end
+
+-- Why a bag can't go into `inv`, or nil: not into another bag, and one on each back. `leaving`: what makes room for it.
+local function misfit(inv, name: string, leaving: any?): string?
+	if not holds(name) then
+		return nil
+	elseif inv.inBag then
+		return "bag_in_bag"
+	elseif inv.owner then
+		for _, item in inv.items do
+			if item ~= leaving and holds(item.name) then
+				return "one_bag"
+			end
+		end
+	end
+	return nil
+end
+
 -- Another inventory in memory that has it, or nil.
 local function holder_of(uid: string, but)
 	local other = whereabouts[uid]
@@ -48,6 +73,7 @@ local function new(id: string, options)
 		maxWeight = options.maxWeight or Config.inventory.maxWeight,
 		items = {}, -- slot number -> {name, count, metadata}
 		owner = options.owner, -- the character whose pockets these are
+		inBag = id:sub(1, #IN_BAG) == IN_BAG or nil,
 		viewers = {}, -- player number -> true
 		usedAt = now(),
 	}
@@ -137,7 +163,7 @@ function Inventory.public(inv)
 			weight = (def and def.weight or 0) * item.count,
 			description = def and def.description or nil,
 			usable = def ~= nil and def.usable,
-			drawn = def ~= nil and def.weapon ~= nil and Core.weapons.drawn(inv.owner, def.weapon) or nil,
+			drawn = def ~= nil and def.weapon ~= nil and Core.weapons.out(inv.owner, def.weapon) or nil,
 			metadata = item.metadata,
 		})
 	end
@@ -168,7 +194,7 @@ local function for_page(metadata)
 				shown_keys[name] = true
 			end
 		end
-		for _, name in { "name", "dob", "citizenid", "serial", "plate" } do
+		for _, name in { "name", "dob", "citizenid", "serial", "plate", "purity", "effects" } do
 			shown_keys[name] = true
 		end
 	end
@@ -279,6 +305,10 @@ local function plan(inv, name: string, count: number, metadata, slot: number?)
 	local def = definition(name)
 	if not def then
 		return nil, "unknown_item"
+	end
+	local why = misfit(inv, name) or (inv.owner and def.holds and count > 1 and "one_bag") or nil
+	if why then
+		return nil, why
 	end
 	if Inventory.weight(inv) + def.weight * count > inv.maxWeight then
 		return nil, "too_heavy"
@@ -404,7 +434,7 @@ end
 -- there stops it all (the money of a purchase).
 function Inventory.addAll(inv, list, before)
 	-- Tried on a copy: later items have to fit beside the earlier ones.
-	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen }
+	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen, owner = inv.owner, inBag = inv.inBag }
 	local all = {}
 	for _, entry in list do
 		local n = good_count(entry.count)
@@ -500,7 +530,7 @@ end
 -- Some things out and others in, all or nothing: what leaves makes room for what comes.
 -- takes = {{name, count, slot?}}, gives = {{name, count, metadata?}}.
 function Inventory.exchange(inv, takes, gives)
-	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items) }
+	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), owner = inv.owner, inBag = inv.inBag }
 	for _, entry in takes do
 		local ok, why = pull(trial, entry.name, entry.count, entry.slot)
 		if not ok then
@@ -526,6 +556,9 @@ function Inventory.exchange(inv, takes, gives)
 		place(trial, entry.name, steps)
 	end
 	inv.items = trial.items
+	for _, item in inv.items do
+		settle(inv, item)
+	end
 	changed(inv)
 	return true
 end
@@ -594,6 +627,12 @@ local function move(from, from_slot, to, to_slot, count)
 	if not def or (there and from ~= to and not definition(there.name)) then
 		return nil, "unknown_item"
 	end
+	if from ~= to then
+		local why = misfit(to, item.name, there) or (there and misfit(from, there.name, item)) or nil
+		if why then
+			return nil, why
+		end
+	end
 	local merge = there ~= nil and def.stack and there.name == item.name and Core.same(there.metadata, item.metadata)
 	if there and not merge then
 		if n ~= item.count then
@@ -659,6 +698,58 @@ end
 
 function Inventory.give(from, slot, to, count)
 	return Core.db.atomic(exactly, from, to, give, from, slot, to, count)
+end
+
+-- Everything in `from`, each thing whole into the first of `into` that takes it (a bag, then the pockets): all of it, or
+-- nothing and why. Tried on copies first, so later things fit beside earlier ones; then moved the usual way, two at a
+-- time. Nothing waits in between. The answer: true, and {[inventory] = number of things put there}.
+function Inventory.collect(from, into)
+	local copies = {}
+	for i, inv in into do
+		-- No id, as for addAll's trial: what is placed on a copy isn't written down as being anywhere.
+		copies[i] = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen, owner = inv.owner, inBag = inv.inBag }
+	end
+	local slots = {}
+	for slot in from.items do
+		table.insert(slots, slot)
+	end
+	table.sort(slots)
+	if #slots == 0 then
+		return nil, "not_enough_items"
+	end
+	local moves, why = {}, nil
+	for _, slot in slots do
+		local item = from.items[slot]
+		local where = nil
+		for i, copy in copies do
+			local steps
+			steps, why = plan(copy, item.name, item.count, item.metadata)
+			if steps then
+				place(copy, item.name, steps)
+				where = i
+				break
+			end
+		end
+		if not where then
+			return nil, why or "no_room"
+		end
+		table.insert(moves, { slot = slot, count = item.count, to = into[where] })
+	end
+	local put = {}
+	local ok, reason = Core.db.atomic(function()
+		for _, m in moves do
+			local done, no = exactly(from, m.to, give, from, m.slot, m.to, m.count)
+			if not done then
+				return nil, no
+			end
+			put[m.to] = (put[m.to] or 0) + 1
+		end
+		return true
+	end)
+	if not ok then
+		return nil, reason
+	end
+	return true, put
 end
 
 -- By name, from whichever slots have it, each with its own metadata.
@@ -761,6 +852,65 @@ function Inventory.drop(id: string)
 	open[id] = nil
 end
 
+-- A thing with its number, as it was written down. Nil when that number is somewhere already: it would be a copy.
+function Inventory.back(inv, item): boolean?
+	if type(item.uid) ~= "string" or holder_of(item.uid, inv) then
+		return nil
+	end
+	inv.items[1] = { name = item.name, count = 1, metadata = item.metadata, uid = item.uid }
+	settle(inv, inv.items[1])
+	return true
+end
+
+-- What is in it, as plain data with every thing's number: to be written down, and put back by `asItWas`.
+function Inventory.list(inv)
+	local list = {}
+	for slot, item in inv.items do
+		table.insert(list, { slot = slot, name = item.name, count = item.count, metadata = Core.copy(item.metadata), uid = item.uid })
+	end
+	return list
+end
+
+-- Exactly that again, and nothing else. What has a number is taken out of wherever it is now.
+function Inventory.asItWas(inv, list)
+	for _, entry in list do
+		local other = entry.uid and holder_of(entry.uid, inv)
+		if other then
+			for slot, item in other.items do
+				if item.uid == entry.uid then
+					other.items[slot] = nil
+				end
+			end
+			changed(other)
+		end
+	end
+	inv.items = {}
+	for _, entry in list do
+		inv.items[entry.slot] = { name = entry.name, count = entry.count, metadata = Core.copy(entry.metadata), uid = entry.uid }
+		settle(inv, inv.items[entry.slot])
+	end
+	changed(inv)
+end
+
+-- The bag in somebody's pockets, or nil.
+function Inventory.bag(inv)
+	for slot, item in inv.items do
+		if holds(item.name) then
+			return item, slot
+		end
+	end
+	return nil
+end
+
+-- Waits. What is in a bag, or nil and why.
+function Inventory.contents(item)
+	local h = item and holds(item.name)
+	if not h or not item.uid then
+		return nil, "not_found"
+	end
+	return Inventory.acquire(IN_BAG .. item.uid, { label = definition(item.name).label, slots = h.slots, maxWeight = h.maxWeight })
+end
+
 -- It is no more: whoever looked at it goes on with their own pockets.
 function Inventory.gone(inv)
 	for source in table.clone(inv.viewers) do
@@ -819,6 +969,13 @@ local function within(source: number, looking): boolean
 	if not me or not me.pos then
 		return false
 	end
+	if looking.carried then -- their own bag is wherever they are, as long as they have it
+		local s = Core.sessions[source]
+		local bag = s and s.character and Inventory.bag(s.character.inventory)
+		return bag ~= nil and bag.uid == looking.carried
+	elseif looking.still and not looking.still() then
+		return false -- a bag on the ground that somebody has taken
+	end
 	local owner = looking.other.owner
 	if owner then
 		-- Someone's pockets go where they go, and with them when they leave.
@@ -830,7 +987,7 @@ end
 
 local opened = 0
 -- `far`: for the staff, who may look from anywhere. They still have to go there to move something.
--- `spot`: {at, zone, reach}, where it is, when that isn't where they stand.
+-- `spot`: {at, zone, reach, still?}, where it is, when that isn't where they stand; or {carried}, the number of their bag.
 function Inventory.open(source: number, other, far: boolean?, spot)
 	local s = Core.sessions[source]
 	if not s or not s.character then
@@ -845,7 +1002,8 @@ function Inventory.open(source: number, other, far: boolean?, spot)
 		end
 		looking.at, looking.zone = me.pos, me.zone
 		if spot then
-			looking.at, looking.zone, looking.reach = spot.at, spot.zone, spot.reach
+			looking.at, looking.zone, looking.reach = spot.at or me.pos, spot.zone or me.zone, spot.reach
+			looking.still, looking.carried = spot.still, spot.carried
 		end
 		if not far and not within(source, looking) then
 			return nil, "too_far"
@@ -858,6 +1016,32 @@ function Inventory.open(source: number, other, far: boolean?, spot)
 		other.viewers[source] = true
 	end
 	Inventory.show(source)
+	return true
+end
+
+-- Their pockets, and their bag beside them if they have one.
+function Inventory.pockets(source: number)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	local bag = c and Inventory.bag(c.inventory)
+	if not bag then
+		return Inventory.open(source, nil)
+	end
+	local uid = bag.uid
+	XEL.thread(function()
+		local inside = Inventory.contents(bag)
+		-- After a wait: still them, with their hands, and with that bag?
+		local s2, c2 = Inventory.hands(source)
+		if not s2 or c2 ~= c then
+			return
+		end
+		local now_ = Inventory.bag(c.inventory)
+		if inside and now_ and now_.uid == uid then
+			Inventory.open(source, inside, false, { carried = uid })
+		else
+			Inventory.open(source, nil)
+		end
+	end)
 	return true
 end
 
@@ -915,8 +1099,23 @@ function Inventory.look()
 	for source, s in Core.sessions do
 		local looking = s.looking
 		if looking and s.character then
-			if not session(source) or (looking.other and not looking.far and not within(source, looking)) then
+			-- Another weapon in the hand, by the wheel: the mark on it moves along.
+			local p = player(source)
+			local hand = p and p.weapon or nil
+			if looking.hand ~= hand then
+				if looking.hand ~= nil then
+					Inventory.show(source)
+				end
+				looking.hand = hand
+			end
+			local here = not looking.other or looking.far or within(source, looking)
+			if not session(source) or (not here and not looking.carried) then
 				Inventory.close(source)
+			elseif not here then
+				-- Their bag is gone; their pockets stay open.
+				looking.other.viewers[source] = nil
+				looking.other, looking.carried = nil, nil
+				Inventory.show(source)
 			elseif looking.near then
 				local _, ids = near(source)
 				if ids ~= looking.near then
@@ -949,7 +1148,7 @@ end
 net.on("xel:inv:open", function(source)
 	local s = session(source)
 	if s and XEL.cooldown(source, "inventory", 0.3) then
-		Inventory.open(source, nil)
+		Inventory.pockets(source)
 	end
 end)
 
@@ -996,6 +1195,14 @@ net.on("xel:inv:move", function(source, from, from_slot, to, to_slot, count)
 		refuse(source, why)
 	elseif a ~= b then
 		Core.debug(`inventory: #{source} moved from {a.id} to {b.id}`)
+		if (a.inBag or b.inBag) and not s.busyHands then
+			-- The hand goes in and out once for all that is moved in a moment.
+			s.busyHands = true
+			set_timeout(1500, function()
+				s.busyHands = nil
+			end)
+			Core.anims.play(source, if b.inBag then "bag_in" else "bag_out")
+		end
 	end
 end)
 
@@ -1005,7 +1212,18 @@ net.on("xel:inv:destroy", function(source, slot, count)
 		return
 	end
 	local item = type(slot) == "number" and c.inventory.items[slot]
-	if item then
+	if item and holds(item.name) then
+		-- Never with things in it: they would be gone without a word.
+		XEL.thread(function()
+			local inside, why = Inventory.contents(item)
+			if not inside or next(inside.items) then
+				return refuse(source, why or "bag_not_empty")
+			end
+			if c.inventory.items[slot] == item then
+				Inventory.remove(c.inventory, item.name, 1, slot)
+			end
+		end)
+	elseif item then
 		local ok, why = Inventory.remove(c.inventory, item.name, count, slot)
 		if not ok then
 			refuse(source, why)
@@ -1061,6 +1279,18 @@ net.on("xel:inv:use", function(source, slot)
 	end
 	local use = Core.registry.uses[item.name]
 	if use then
+		if use.ammo then
+			XEL.thread(function()
+				local used = { name = item.name, slot = slot, count = item.count, metadata = item.metadata }
+				local n, why = Core.rounds.load(source, c, slot)
+				if not n then
+					return refuse(source, why)
+				end
+				Core.tell(source, "rounds.loaded", { count = n }, "success")
+				emit("xel:itemUsed", source, used)
+			end)
+			return
+		end
 		if use.weapon then
 			if Core.weapons.held(c, use.weapon) then
 				Core.weapons.putAway(source, use.weapon)
@@ -1071,7 +1301,9 @@ net.on("xel:inv:use", function(source, slot)
 				return refuse(source, why)
 			end
 		end
-		if not use.keep then
+		-- A throwable stays in the pockets until it is thrown: server/rounds.luau takes each one away then.
+		local throws = use.weapon ~= nil and Config.weaponHashes[use.weapon] ~= nil and Config.weaponHashes[use.weapon].thrown == true
+		if not use.keep and not throws then
 			local ok, why = Inventory.remove(c.inventory, item.name, 1, slot)
 			if not ok then
 				return refuse(source, why)

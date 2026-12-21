@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The page's other half: what it should show is kept here, so it can be shown
 -- again if the browser unloads or restarts, and focus follows what is open.
 
@@ -136,12 +137,32 @@ function Page.isOpen(): boolean
 	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen()
 end
 
+-- For other resources' own pages: whether a menu, a form or a page of XEL is on the player's screen now, so as not to
+-- draw over it (xel_dev's live panel hides meanwhile). `call("xel_core", "menuOpen")`.
+if type(provide) == "function" then
+	provide("menuOpen", function()
+		return Page.isOpen()
+	end)
+end
+
 function Page.notify(n)
 	if Page.works then
-		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000 })
+		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000, tag = n.tag })
 	else
 		ui.notify(n.text, n.ms)
 	end
+end
+
+-- Takes a notice off the screen before its time: the one sent with this `tag` (a string), if still there.
+function Page.closeNotice(tag)
+	if Page.works and type(tag) == "string" then
+		send({ action = "notify_close", tag = tag })
+	end
+end
+if type(provide) == "function" then
+	provide("closeNotice", function(tag)
+		Page.closeNotice(tag)
+	end)
 end
 
 -- What came into the pockets and what left them: {{name, label, by}}.
@@ -446,6 +467,8 @@ end)
 -- What the page sends back
 ---------------------------------------------------------------------------
 
+local files_asked, files_told = false, false
+
 local function route(name: string, fn)
 	RegisterNUICallback(name, function(data, cb)
 		cb({ ok = true })
@@ -457,10 +480,34 @@ if has_page then
 	route("ready", function()
 		Page.works, Page.given_up = true, false
 		everything()
+		-- Once a visit: the page measures its own files against this version's sizes (files.luau).
+		if not files_asked and type(UiFiles) == "table" then
+			files_asked = true
+			SendNUIMessage({ action = "files", files = UiFiles })
+		end
+	end)
+	-- Those that came missing or short: said in their F9 console, and once to the server.
+	route("files", function(d)
+		if files_told or type(d.bad) ~= "table" or #d.bad == 0 then
+			return
+		end
+		files_told = true
+		local list = {}
+		for i, f in d.bad do
+			if i > 32 or type(f) ~= "table" or type(f.file) ~= "string" or not (type(UiFiles) == "table" and UiFiles[f.file]) then
+				continue
+			end
+			local size = tonumber(f.size) or -1
+			print(`XEL's page: resources/xel_core/{f.file} reached this game {if size < 0 then "missing" else `with {size} bytes instead of {UiFiles[f.file]}`}. Check that file on the server.`)
+			table.insert(list, { file = f.file, size = size })
+		end
+		if #list > 0 then
+			net.emit("xel:page:files", list)
+		end
 	end)
 	route("characterSelect", function(d)
 		Body.leaving()
-		net.emit("xel:char:select", d.citizenid)
+		net.emit("xel:char:select", d.citizenid, d.look == true or nil)
 	end)
 	route("characterCreate", function(d)
 		Body.leaving()
@@ -646,6 +693,27 @@ function Page.pressed(name: string): boolean
 	return false
 end
 
+-- A text of the locales' "ui." ones, in the server's language, or the English one given.
+function Page.word(key: string, english: string): string
+	local locale = Page.settings and Page.settings.locale
+	local text = type(locale) == "table" and locale[key]
+	return if type(text) == "string" then text else english
+end
+
+-- The page has that long to say it is there (ui/main.js, "ready") once it is loaded. One that
+-- doesn't is missing a file, or has one cut short: said in their F9 console and, once, to the
+-- server, whose console says it with their name.
+local PAGE_WAIT = 20
+local page_told = false
+local function page_failed()
+	if not has_page or page_told then
+		return
+	end
+	page_told = true
+	print(`XEL's page did not load: no word from it in {PAGE_WAIT} s. Check that the files of resources/xel_core/ui/ are all there on the server, whole (index.html, main.js and the rest of resource.toml's files). Menus go through the chat meanwhile.`)
+	net.emit("xel:page:failed")
+end
+
 net.on("xel:client:init", function(message)
 	Page.settings = message
 	Page.driveSettings(message.drive)
@@ -653,11 +721,12 @@ net.on("xel:client:init", function(message)
 	if has_page then
 		SetNuiPersistent(true) -- loads it now and keeps it
 	end
-	set_timeout(20000, function()
+	set_timeout(PAGE_WAIT * 1000, function()
 		if not Page.works then
 			Page.given_up = true
+			page_failed()
 			if state.characters then
-				ui.notify("The interface can't open here. Type /char in chat.", 15000)
+				ui.notify(Page.word("page_failed", "XEL's interface didn't open in your game: please tell the server's staff. Meanwhile, type /char in chat."), 15000)
 			end
 		end
 	end)
@@ -675,6 +744,20 @@ net.on("xel:client:characters", function(message)
 					end
 				end
 				message.models[sex] = left
+			end
+			message.canLook = nil
+		elseif message.onlyMade then
+			-- Every new character makes their own face: the other looks aren't offered.
+			for sex, list in message.models do
+				local made = {}
+				for _, m in list do
+					if m.made then
+						table.insert(made, m)
+					end
+				end
+				if #made > 0 then
+					message.models[sex] = made
+				end
 			end
 		end
 		Page.hud({ visible = false })
@@ -766,6 +849,9 @@ if type(provide) == "function" then
 			joined = Page.joined == true or XEL.player ~= nil,
 			language = m and m.language or nil,
 			accent = m and m.theme and m.theme.accent or nil,
+			-- Why it may never be ready, for a screen that gives up: no word from the server yet, or no page.
+			settings = m ~= nil,
+			page = Page.works,
 		}
 	end)
 end

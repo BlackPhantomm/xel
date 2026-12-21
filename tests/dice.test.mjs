@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Dice: what is rolled, and who reads it. `node tests/dice.test.mjs`
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play } from './cars.mjs';

@@ -19,10 +19,15 @@ start of a name.
 | `/rescue [player]` | `medical` | Brings back someone who is down (the closest one if you name nobody). Needs a defibrillator, or uses up a first aid kit |
 | `/treat <player>` | `medical` | Full health for someone who isn't down. Uses up a bandage or a first aid kit. `me` works |
 | `/putin <player>`, `/takeout <player>` | `law`, `medical` | Into the vehicle next to you, and out of one. The police: only someone in handcuffs or down. The ambulance asks the others |
+| `/escort [player]` | `law` | Leads someone in handcuffs at your side; alone, lets go. Ends by itself when you part, either is down or in a vehicle, or the handcuffs come off |
 | `/call911 <text>` | Everyone, also when down | Reaches the police and ambulance on duty, with the distance and direction |
 
 When someone goes down, the ambulance on duty is told by itself. Using a defibrillator from the
 inventory does the same as `/rescue`.
+
+Alerts from other resources (a robbery's alarm, `call("xel_jobs", "alert", ...)`): a zone that flashes on the map of
+those on duty, and *Respond? [Y] yes / [N] no*. Y sets the GPS route there and tells the others who goes. See
+`docs/addons/xel_jobs.md`, "Alerts: the dispatch".
 
 ## Places
 
@@ -41,7 +46,9 @@ on and come off at once (`cuffs.ms = 0`; more shows a bar). The core then holds 
 (no walking, running, jumping, getting into a vehicle or fighting; they can look around), keeps them out of
 their pockets (no using, giving or moving items), out of every place (banks, shops, garages) and from handing
 over cash; here they can't use the police and ambulance commands. `/putin` and `/takeout` still move them.
-Someone handcuffed at the wheel can still drive. Other scripts can read it and act on it:
+With `cuffs.freeze`, more of the game's controls are kept from them (its punches, grabbing, its actions on people and
+things, the weapon wheel), their hits hurt nobody and their hand is emptied; with `cuffs.anims` they take a pose and the
+officer a gesture (`Config.gestures`, not seen in the game yet). Someone handcuffed at the wheel can still drive. Other scripts can read it and act on it:
 
 ```lua
 if player:getMeta("cuffed") then return player:notify("Your hands are tied.", "error") end

@@ -4,7 +4,9 @@ How the pieces of XEL talk to each other. Script authors don't need this page: t
 [SDK](../xel_core/server/functions.md). It is for people changing the core, the page or the SDK itself.
 
 Platform: [FasterMP](https://github.com/traidy2222/FasterMP) build 192 or later. A resource is one sandboxed
-Luau VM per side. There are no exports between resources, so everything below is events.
+Luau VM per side. Most of what is below is events. On build 196 and later, resources of one side can also call
+functions another provides (`provide` and `call`): synchronous, JSON copies, no waiting inside, at most 8 calls
+inside each other. The SDK uses them for its calls to the core (section 1).
 
 - Server `emit(name, ...)` reaches every server resource, in order, after the running handler. Players can't send these.
 - Server `net.emit(id, name, ...)` reaches every client resource of that player.
@@ -18,6 +20,16 @@ Luau VM per side. There are no exports between resources, so everything below is
 | `xel:rpc` | `resource, id, method, ...` | Call a core method. |
 | `xel:rpc:<resource>` | `id, ok, ...` | The answer. `ok` false: the next value is the reason (a short code). |
 | `xel:hello` | `resource` | A resource started and wants the current state. |
+
+With FasterMP's calls between resources, the SDK asks first `call("xel_core", "rpc", resource, id, method, ...)`:
+
+| Answer | Meaning |
+|---|---|
+| `"done", changes, ok, ...` | The method ended without waiting. `ok, ...` is what `xel:rpc:<resource>` would carry. `changes` is the list `{source, key, value, number}` of what it changed in the players' mirrors; the same changes still come as `xel:playerUpdated`. |
+| `"later"` | The method waits (the database, a player's game). The answer comes as `xel:rpc:<resource>`. |
+| `nil, why` | The call didn't go through: no such name (an older core), the core isn't running, 8 calls inside each other, a value that can't be passed, or an answer too big to come back. The SDK then calls `call("xel_core", "rpc.resend", resource, id)`: `true` when the core had answered that id and sends the answer again as `xel:rpc:<resource>`; else it sends `xel:rpc`. A method never runs twice. |
+
+The core itself keeps to the events for its own copy of the SDK.
 | `xel:sync:<resource>` | `version, players, shared` | The answer: every loaded player, and the shared data. |
 | `xel:ready` | `version` | The core (re)started. Resources send `xel:hello` and their registrations again. |
 
@@ -29,13 +41,13 @@ Luau VM per side. There are no exports between resources, so everything below is
 |---|---|
 | `xel:playerLoaded` | `src, data` |
 | `xel:playerUnloaded` | `src, data, reason` (`left`, `logout`) |
-| `xel:playerUpdated` | `src, key, value` (one key of the mirror, whole value) |
+| `xel:playerUpdated` | `src, key, value, number` (one key of the mirror, whole value; `number` grows with each change, so that a mirror that has a newer value from a direct call keeps it) |
 | `xel:sharedUpdated` | `key, value` |
 | `xel:moneyChanged` | `src, account, balance, delta, reason` |
 | `xel:jobChanged` / `xel:gangChanged` | `src, new, old` |
 | `xel:itemUsed` | `src, {name, slot, count, metadata}` |
 | `xel:placeUsed` | `src, place` |
-| `xel:jobAction` | `src, resource, name, target?`: a line of the job menu was chosen; only `resource`'s SDK runs it |
+| `xel:jobAction` | `src, resource, name, target?`: an action was chosen, in the job menu or on the game's targeting; only `resource`'s SDK runs it. `target`: a player's number, or `{kind, car?, npc?, model?, x, y, z}` |
 | `xel:playerDown` / `xel:playerRevived` | `src, {killer?, weapon}` / `src` |
 | `xel:vehicleEntered` / `xel:vehicleLeft` | `src, vehicle, isDriver` / `src, vehicle` |
 | `xel:vehicleStored` | `src, vehicle`: put away once everyone was out |
@@ -62,6 +74,12 @@ resource chosen in `/admin`. Only a name of letters, digits, `-` and `_` is run.
 
 `xel:jobmenu` (client to server, no arguments) says that the key of the job menu went down. The server finds the
 lines, shows them and picks the nearest player itself: anything else the game sends with it is ignored.
+
+`xel:client:actions` (server to client, only with `Config.interaction = "native"`) lists the actions that aren't done
+to nobody: `{id, label, icon, kind, jobs, types, grade, reach, model?, zone?, npc?, car?}`, never the function. Sent
+with the character, and again a moment after an action is registered or removed. `client/interaction.luau` puts on
+the platform's `target` those of the player's job, grade and duty, if the platform has it. `xel:target` (client to
+server) with `id, what` says one was picked; `server/interaction.luau` checks it all again before `xel:jobAction`.
 
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
 
@@ -128,7 +146,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `task` | `open, title, text?, note?, done?, count?, seconds?`: the work in hand of another resource, under the money |
 | `worldLabels` | `list` (texts): the names over points of the world, in this order. Sent again when it changes |
 | `worldLabelsAt` | `at`: three numbers for each of `list`, up to thirty times a second and only when they change: from the middle of the screen in half-heights, right and up, then how solid from 0 to 1 (0: not shown) |
-| `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
+| `characters` | `open, max, canDelete, canLook?, onlyMade?, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label,made?}], f:[{id,label,made?}]}`. `canLook`: `xel_character` runs, a look can be changed from the list. `onlyMade`: only the looks with `made` are offered |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}], drop` (true: things can be dropped on the ground), `free` (true: the player walks meanwhile, so the page has the pointer and no keys). Sent again on each change. |
 | `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
@@ -176,7 +194,8 @@ cleans what it gets (`clean` in `edit.js`): a new choice goes in both.
 | Route | Body |
 |---|---|
 | `ready` | `{}` once the listeners are in place |
-| `characterSelect`, `characterDelete` | `{citizenid}` |
+| `characterSelect` | `{citizenid, look?}`. `look = true`: **Change look**, the character screen opens once they stand in the city |
+| `characterDelete` | `{citizenid}` |
 | `characterCreate` | `{firstname, lastname, dob: "YYYY-MM-DD", sex: "m"|"f", nationality, model}` |
 | `inventoryMove` | `{from: "player"|"other", fromSlot, to: "player"|"other", toSlot, count}`. `toSlot` 0, to the other side: wherever it fits |
 | `inventoryUse` | `{slot}` |

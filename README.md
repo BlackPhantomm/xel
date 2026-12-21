@@ -1,5 +1,7 @@
 <div align="center">
 
+XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/xel-dark.svg">
   <img src="docs/images/xel-light.svg" alt="XEL" width="320">
@@ -132,6 +134,7 @@ coming from FiveM get wrong.
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_grow`](docs/addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](docs/addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
 | [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |
@@ -141,20 +144,23 @@ coming from FiveM get wrong.
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_bag`](docs/addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_trunk`](docs/addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
+| [`xel_dev`](docs/addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
 
-Version 1.0.1, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
+Version 1.1.0, for **build 197** of FasterMP (release p11.202) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
 [Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). Illegal
 activities (drugs, robberies, gangs) are the next big part.
 
-- Tested on the official FasterMP release p11.201, on a real server, with scripted players who join over the network,
+- Tested on the official FasterMP release p11.202, on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it
   shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
@@ -174,6 +180,10 @@ Known limits:
 ## Licence and credits
 
 XEL is under the [LGPL-3.0-or-later](LICENSE). Scripts built on it may have any licence.
+
+Every source file carries a header with this licence. If you share or sell XEL, or a version of it that you changed, keep
+the notices and the licence, give the source of XEL with your changes, and say what you changed. You may not present it
+as your own work. What that means in plain words is in [NOTICE](NOTICE).
 
 - Built for [FasterMP](https://github.com/traidy2222/FasterMP) by traidy2222 and contributors (GPL-3.0-or-later). XEL contains
   none of its code. Only the test player in `tests/client` links its network library, and is GPL-3.0-or-later for that

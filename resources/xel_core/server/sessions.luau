@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- From connecting to playing: the player, their characters, choosing one, leaving.
 --
 -- A session goes: joined -> choosing -> loading -> playing (and back to choosing).
@@ -140,6 +141,8 @@ local function send_init(source: number, s)
 		death = Config.death.enabled,
 		blips = Config.blips,
 		markers = Config.markers,
+		interaction = Core.interaction.native() and "native" or "menus",
+		gameActions = Config.weapons.gameActions,
 	})
 end
 
@@ -194,6 +197,8 @@ local function show_characters(source: number, s)
 		canDelete = Config.characters.canDelete,
 		list = list,
 		models = models,
+		onlyMade = call("xel_character", "everyone") == true or nil, -- everyone makes their own face
+		canLook = call("xel_character", "everyone") ~= nil or nil, -- xel_character runs: a look can be changed from the list
 		minAge = Config.characters.minAge,
 		maxAge = Config.characters.maxAge,
 	})
@@ -269,7 +274,7 @@ end
 local play
 
 -- Their game has our client scripts running. Also after a restart of xel_core.
-net.on("xel:hello:player", function(source, story)
+net.on("xel:hello:player", function(source, story, ways)
 	local s = Core.sessions[source]
 	if not Core.ready then
 		return -- the game asks again every few seconds
@@ -282,6 +287,7 @@ net.on("xel:hello:player", function(source, story)
 		Sessions.join(p)
 		s = Core.sessions[source]
 	end
+	s.ways = ways == true -- see Core.weapons.ways
 	if s.stage ~= "joined" or not XEL.cooldown(source, "hello", 2) then
 		return
 	end
@@ -365,6 +371,7 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 		end)
 	end
 	Core.places.sendTo(source)
+	Core.interaction.sendTo(source)
 	net.emit(source, "xel:client:spawn", {
 		id = s.spawnId,
 		-- After a restart of the core they are already standing there.
@@ -402,7 +409,7 @@ end)
 -- Their game's account of the move to the scene and of a spawn, for whoever reads the log.
 net.on("xel:body:trace", function(source, text)
 	if type(text) == "string" and XEL.cooldown(source, "trace", 0.2) then
-		print(`[scene] #{source} {text:sub(1, 160)}`)
+		print(`[scene] #{source} {text:sub(1, 400)}`)
 	end
 end)
 
@@ -415,7 +422,8 @@ local function mine(s, citizenid: any): boolean
 	return false
 end
 
-local function choose(source: number, citizenid: any)
+-- `look`: and a new look for them. xel_character opens its screen once they stand in the city (`lookAgain`).
+local function choose(source: number, citizenid: any, look: any)
 	local s = Core.sessions[source]
 	if not s or s.stage ~= "choosing" or not mine(s, citizenid) then
 		return
@@ -423,7 +431,14 @@ local function choose(source: number, citizenid: any)
 	if wait_left(s) > 0 then
 		return refuse(source, "error.switch_wait", { seconds = wait_left(s) })
 	end
-	XEL.thread(play, source, s, citizenid)
+	local again = look == true and call("xel_character", "everyone") ~= nil
+	XEL.thread(function()
+		play(source, s, citizenid)
+		local c = s.character
+		if again and Core.sessions[source] == s and c and c.citizenid == citizenid then
+			Core.characters.setMeta(c, "lookAgain", true)
+		end
+	end)
 end
 
 -- "1994-02-30" is no date.

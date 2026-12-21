@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Vehicles people own. The platform knows shared cars by a number that lasts as
 -- long as the car does; this keeps the papers: who owns it, its plate, where it is.
 -- The game shows no plate text of ours, so plates live in menus and scripts.
@@ -19,6 +20,10 @@ local alive = setmetatable({}, { __mode = "v" })
 local seats = {} -- player number -> shared car number they were last seen in
 local last_id = 0
 local taking = {} -- plates being given out right now
+-- What each person owns, once it has been read: citizenid -> {[vehicle id] = vehicle}. Every change goes through
+-- save() or create(), which keep it right, so a garage menu doesn't wait for the database. Read once per person.
+local owned = {}
+local owner_of = {} -- vehicle id -> the citizenid whose list above has it
 
 local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note, looks, odometer"
 
@@ -39,7 +44,22 @@ local function public(v)
 	}
 end
 
+-- The lists of owners follow a vehicle that changed: gone from its old owner's, in its new one's while it exists.
+local function note(v)
+	local was = owner_of[v.id]
+	if was and (was ~= v.citizenid or v.deleted) and owned[was] then
+		owned[was][v.id] = nil
+		owner_of[v.id] = nil
+	end
+	local list = owned[v.citizenid]
+	if list and not v.deleted then
+		list[v.id] = v
+		owner_of[v.id] = v.citizenid
+	end
+end
+
 local function save(v)
+	note(v)
 	Core.db.touch("vehicle:" .. v.id, function()
 		if v.deleted then
 			return "DELETE FROM xel_vehicles WHERE id = ?", { v.id }
@@ -117,17 +137,44 @@ function Vehicles.byPlate(plate: any)
 	return public(v)
 end
 
+-- Waits the first time for each person; after that it is in memory.
 function Vehicles.list(citizenid: string)
-	local rows, why = Core.db.all(`SELECT {COLUMNS} FROM xel_vehicles WHERE citizenid = ? ORDER BY label, id LIMIT 200`, { citizenid })
-	if not rows then
-		return nil, why
-	end
-	local list = {}
-	for _, row in rows do
-		local v = alive[row.id] or Core.db.plain(row)
-		if v.citizenid == citizenid and not v.deleted then
-			table.insert(list, public(v))
+	local mine = owned[citizenid]
+	if not mine then
+		local rows, why = Core.db.all(`SELECT {COLUMNS} FROM xel_vehicles WHERE citizenid = ? ORDER BY label, id LIMIT 200`, { citizenid })
+		if not rows then
+			return nil, why
 		end
+		-- Another read for the same person may have come back during the wait: the first one counts.
+		mine = owned[citizenid]
+		if not mine then
+			mine = {}
+			for _, row in rows do
+				-- The same table as anyone else's who holds it: what changed in memory meanwhile is in it.
+				local v = keep(row)
+				if v.citizenid == citizenid and not v.deleted then
+					mine[v.id] = v
+					owner_of[v.id] = citizenid
+				end
+			end
+			owned[citizenid] = mine
+		end
+	end
+	local sorted = {}
+	for _, v in mine do
+		if v.citizenid == citizenid and not v.deleted then
+			table.insert(sorted, v)
+		end
+	end
+	table.sort(sorted, function(a, b)
+		if a.label ~= b.label then
+			return a.label < b.label
+		end
+		return a.id < b.id
+	end)
+	local list = {}
+	for i = 1, math.min(#sorted, 200) do
+		list[i] = public(sorted[i])
 	end
 	return list
 end
@@ -246,6 +293,7 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 	end
 	last_id = v.id
 	alive[v.id] = v
+	note(v)
 	return public(v)
 end
 
@@ -350,6 +398,29 @@ local function empty(object): boolean
 end
 
 -- Waits. Brings a stored vehicle out near a player.
+-- Cars without papers that staff asked for (/car): object -> {source, position}.
+local loose = {}
+
+-- Nobody stands there and no vehicle the core knows of was left there. `gone`: one about to be taken away.
+local function free(at, gone): boolean
+	for object, v in out do
+		if object ~= gone and v.position and XEL.distance(v.position, at) < 4 then
+			return false
+		end
+	end
+	for _, l in loose do
+		if l.position and XEL.distance(l.position, at) < 4 then
+			return false
+		end
+	end
+	for _, p in players() do
+		if p.pos and XEL.distance(p.pos, at) < 3 then
+			return false
+		end
+	end
+	return true
+end
+
 function Vehicles.takeOut(source: number, id: any, options: any)
 	local s = Core.sessions[source]
 	local v, why = find(id)
@@ -376,7 +447,20 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 		end
 	end
 	options = type(options) == "table" and options or {}
-	local at = options.at and Core.point(options.at)
+	local at, heading = options.at and Core.point(options.at), options.heading
+	if type(options.spots) == "table" then
+		at = nil
+		for _, spot in options.spots do
+			local point = Core.point(spot.at)
+			if point and free(point, before and before.object) then
+				at, heading = point, spot.heading
+				break
+			end
+		end
+		if not at then
+			return nil, "no_space"
+		end
+	end
 	if before then
 		remember_looks(before) -- the platform takes it away with the next line
 	end
@@ -385,7 +469,7 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 		object = spawn_car(source, v.model, {
 			handoff = true,
 			at = { at.x, at.y, at.z },
-			heading = tonumber(options.heading) or 0,
+			heading = tonumber(heading) or 0,
 		})
 	else
 		object = spawn_car(source, v.model, { handoff = true })
@@ -412,8 +496,17 @@ function Vehicles.of(source: number)
 	return p and type(p.car) == "table" and out[p.car.object] or nil
 end
 
--- Cars without papers that staff asked for (/car): object -> {source, position}.
-local loose = {}
+-- Where the server last knew a shared car to be, and the zone of who sits in it: someone inside says it best, else
+-- where it was taken out or last left. Nil: a car the server knows nothing of, such as the game's own traffic.
+function Vehicles.where(object: number)
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object == object and p.pos then
+			return p.pos, p.zone
+		end
+	end
+	local known = out[object] or loose[object]
+	return known and known.position or nil, nil
+end
 
 -- Waits. Any vehicle of the game, for someone of the staff: no papers, gone when they
 -- leave or /dv. Staff may have as many as they ask for, beside their own vehicle: a plain

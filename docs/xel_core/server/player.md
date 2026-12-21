@@ -512,7 +512,8 @@ Anything you want to keep with a character: a number, a text, `true` or `false`,
 saved, and is there at the next visit. ESX and QBCore call it metadata, and so do we.
 
 XEL uses the keys `hunger`, `thirst`, `isDead`, `cuffed` and `licences`. Start yours with your resource's
-name if another script could use the same word.
+name if another script could use the same word. Setting `cuffed` (to anything but `false` or `nil`) does more than keep
+it: the core empties the hand and cancels that player's hits on others, but a car's, for as long as it stays.
 
 The player's own game receives all of it. Don't keep secrets there.
 

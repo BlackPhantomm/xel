@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Starting and stopping.
 
 -- The page's own words: every "ui." text of the language, over the English ones.
@@ -34,6 +35,7 @@ local function start()
 		return
 	end
 	Core.money.prune()
+	Core.drops.load()
 	Core.spawnPoint = Core.getSetting("spawn")
 	Core.startSpot = Core.getSetting("startspot")
 	Core.startWait = Core.getSetting("startwait")

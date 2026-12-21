@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The job center: public jobs, applications, and a public job that gets an owner. `node tests/jobcenter.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 

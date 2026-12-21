@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What other resources can ask of the core. The SDK wraps each of these; their
 -- names and arguments stay as they are once released.
 --
@@ -362,6 +363,43 @@ Methods["vehicle.delete"] = function(_, id)
 end
 
 -- Body
+-- For the dev menu alone.
+local function for_dev(fn)
+	local with = with_character(fn)
+	return function(from, ...)
+		if from ~= "xel_dev" then
+			return nil, "not_allowed"
+		end
+		return with(from, ...)
+	end
+end
+Methods["dev.state"] = for_dev(function(_, c)
+	return Core.dev.state(c) or false
+end)
+Methods["dev.remember"] = for_dev(function(_, c)
+	return Core.dev.remember(c)
+end)
+Methods["dev.restore"] = for_dev(function(_, c)
+	return Core.dev.restore(c)
+end)
+Methods["dev.forget"] = for_dev(function(_, c)
+	return Core.dev.forget(c)
+end)
+Methods["dev.down"] = for_dev(function(_, c)
+	if not c.source then
+		return nil, "offline"
+	end
+	net.emit(c.source, "xel:body:kill")
+	return true
+end)
+Methods["dev.hand"] = for_dev(function(_, c)
+	if not c.source then
+		return nil, "offline"
+	end
+	Core.weapons.emptyHand(c.source)
+	return true
+end)
+
 Methods["body.revive"] = function(_, source, position)
 	return Core.life.revive(source, position)
 end
@@ -388,8 +426,15 @@ end
 Methods["place.type"] = function(from, type_, def)
 	return Core.places.register(type_, def, from)
 end
+-- jobmenu.action: XEL.registerJobAction of a copy of the SDK from before XEL.registerAction.
 Methods["jobmenu.action"] = function(from, name, def)
 	return Core.jobmenu.register(from, name, def)
+end
+Methods["action.register"] = function(from, name, def)
+	return Core.jobmenu.register(from, name, def)
+end
+Methods["action.remove"] = function(from, name)
+	return Core.jobmenu.remove(from, name)
 end
 Methods["place.add"] = function(_, def)
 	return Core.places.add(def)
@@ -400,31 +445,87 @@ end
 Methods["place.list"] = function(_, type_)
 	return Core.places.list(type_)
 end
+Methods["place.pose"] = function(_, id, act)
+	return Core.places.pose(id, act)
+end
 
 ---------------------------------------------------------------------------
 
-on("xel:rpc", function(from, id, method, ...)
-	local reply = "xel:rpc:" .. tostring(from)
+-- Runs a method in a thread of its own, and gives `deliver` the answer as the event carries it: ok, then the
+-- results; or false and a short reason.
+local function start(from: any, method: any, args, deliver)
 	if not Core.ready then
-		return emit(reply, id, false, "not_ready")
+		return deliver({ n = 2, false, "not_ready" })
 	end
-	local fn = Methods[method]
+	local fn = type(method) == "string" and Methods[method]
 	if not fn then
-		print(`{from} asked for "{method}", which this version of the core doesn't have`)
-		return emit(reply, id, false, "unknown_method")
+		print(`{from} asked for "{tostring(method)}", which this version of the core doesn't have`)
+		return deliver({ n = 2, false, "unknown_method" })
 	end
-	XEL.thread(function(...)
-		local r = table.pack(pcall(fn, from, ...))
+	XEL.thread(function()
+		local r = table.pack(pcall(fn, from, table.unpack(args, 1, args.n)))
 		if not r[1] then
 			print(`error in {method}, asked by {from}: {r[2]}`)
-			emit(reply, id, false, "failed")
+			deliver({ n = 2, false, "failed" })
 		elseif r[2] == nil and r.n > 2 and r[3] ~= nil then
-			emit(reply, id, false, r[3])
+			deliver({ n = 2, false, r[3] })
 		else
-			emit(reply, id, true, table.unpack(r, 2, r.n))
+			deliver(table.pack(true, table.unpack(r, 2, r.n)))
 		end
-	end, ...)
+	end)
+end
+
+on("xel:rpc", function(from, id, method, ...)
+	local reply = "xel:rpc:" .. tostring(from)
+	start(from, method, table.pack(...), function(answer)
+		emit(reply, id, table.unpack(answer, 1, answer.n))
+	end)
 end)
+
+-- The same through FasterMP's calls between resources (build 196 and later), what the SDK uses when it can: no
+-- event to wait for. `call("xel_core", "rpc", resource, id, method, ...)` gives
+--   "done", changes, ok, ...   the method ended without waiting. `changes` are the mirror's changes it made,
+--                              {source, key, value, number}, which the events bring again later;
+--   "later"                    it waits (the database, a player's game): the answer comes as the event does.
+-- A call can't wait, so a method that does goes on in its thread here. If an answer can't go back through the call
+-- (too many values), "rpc.resend" sends it as the event instead: the method is never run twice.
+if type(provide) == "function" then
+	local last = nil -- the last answer given at once: {from, id, answer}
+
+	provide("rpc", function(from, id, method, ...)
+		if type(from) ~= "string" or type(id) ~= "string" or #id > 40 then
+			return nil
+		end
+		local changes = {}
+		local outer = Core.characters.capture
+		local now_, answer = true, nil
+		Core.characters.capture = changes
+		start(from, method, table.pack(...), function(a)
+			if now_ then
+				answer = a
+			else
+				emit("xel:rpc:" .. from, id, table.unpack(a, 1, a.n))
+			end
+		end)
+		now_ = false
+		Core.characters.capture = outer
+		if not answer then
+			return "later"
+		end
+		last = { from = from, id = id, answer = answer }
+		return "done", changes, table.unpack(answer, 1, answer.n)
+	end)
+
+	provide("rpc.resend", function(from, id)
+		local l = last
+		if not l or l.from ~= from or l.id ~= id then
+			return false
+		end
+		last = nil
+		emit("xel:rpc:" .. from, id, table.unpack(l.answer, 1, l.answer.n))
+		return true
+	end)
+end
 
 on("xel:hello", function(from)
 	if not Core.ready then

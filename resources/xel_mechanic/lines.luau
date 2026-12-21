@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The job sheet: its categories, and what is in each.
 --
 -- slot: the spot of a vehicle, by the game's name. price: what one costs. view: where the camera goes, see VIEWS in client.luau.

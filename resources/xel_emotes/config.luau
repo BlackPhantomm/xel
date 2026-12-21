@@ -1,8 +1,9 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Gestures: /emotes opens the menu, /e <name> plays one. Players never receive this file.
 
 Config = {
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
-	menuKey = "", -- a key that opens the menu, such as "f5"; "": only the command
+	menuKey = "", -- a key that opens the menu, such as "f7"; "": only the command (f5 and f6 are the core's menus)
 	stopKey = "x", -- ends the gesture. Walking ends it too
 	recent = 6, -- how many of their last ones are at the top of the menu; 0: none
 	hidden = {}, -- groups, parts or names left out, such as { "hurt", "smoke/smoke", "lie_passedout" }

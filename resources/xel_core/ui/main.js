@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The page's core: strings, theme, the link to the Luau side, input routing, and the small things
 // that sit over the game (HUD, notifications, prompt, progress, death). The big screens have their
 // own files.
@@ -55,6 +56,7 @@ const DEFAULT_STRINGS = {
   "characters_look": "Getting your character ready",
   "characters_look_wait": "Getting your character ready: {seconds} s",
   "characters_delete": "Delete",
+  "characters_look_change": "Change look",
   "characters_delete_title": "Delete {name}?",
   "characters_delete_text": "Money, items and job go too. This can't be undone.",
   "characters_delete_confirm": "Delete",
@@ -70,6 +72,10 @@ const DEFAULT_STRINGS = {
   "character_sex": "Sex",
   "character_nationality": "Nationality",
   "character_look": "Style",
+  "character_way": "Look",
+  "look_own": "Make my own",
+  "look_ready": "Ready-made",
+  "look_own_hint": "Face, hair, body and clothes: you choose them right after.",
   "character_outfit": "Person",
   "outfit_n": "Person {n}",
   "outfit_picking": "Finding someone…",
@@ -132,6 +138,8 @@ const DEFAULT_STRINGS = {
   "meta_citizenid": "Citizen ID",
   "meta_serial": "Serial number",
   "meta_plate": "Plate",
+  "meta_purity": "Purity (%)",
+  "meta_effects": "Effects",
   "inventory_close": "Close",
   "inventory_no_room": "There is no free slot in {label}.",
 
@@ -415,6 +423,24 @@ const UI = (() => {
 
   const handlers = {};
   const onInit = [];
+
+  // The page's own files against their sizes in this version of XEL (files.luau), once a visit: one missing or
+  // shorter, as a hosting panel that stops uploads at a size leaves it, is told back to be named in the
+  // server's console. A copy with CRLF line ends is only bigger, so it isn't one.
+  handlers.files = async ({ files }) => {
+    if (!files || typeof files !== 'object') return;
+    const bad = [];
+    for (const [file, size] of Object.entries(files)) {
+      if (!/^ui\/[\w./-]+$/.test(file) || file.includes('..')) continue;
+      let got = -1;
+      try {
+        const response = await fetch(`/${file}`);
+        if (response.ok) got = (await response.arrayBuffer()).byteLength;
+      } catch {}
+      if (got < size) bad.push({ file, size: got });
+    }
+    if (bad.length) post('files', { bad });
+  };
 
   // ---------------------------------------------------------------- layers and input
 
@@ -903,9 +929,10 @@ const UI = (() => {
       title: text(message.title),
       type: Object.hasOwn(NOTE_ICONS, message.type) ? message.type : 'info',
       ms: Math.max(1000, number(message.ms, 5000)),
+      tag: typeof message.tag === 'string' ? message.tag : '',
       times: 1,
     };
-    const same = [...onScreen, ...waiting].find((n) => n.text === note.text && n.title === note.title && n.type === note.type);
+    const same = [...onScreen, ...waiting].find((n) => n.tag === note.tag && n.text === note.text && n.title === note.title && n.type === note.type);
     if (same) {
       same.times += 1;
       if (same.el) { same.again.textContent = `×${same.times}`; expire(same); }
@@ -940,6 +967,14 @@ const UI = (() => {
   }
 
   handlers.notify = notify;
+
+  // A notice taken off before its time (its `tag`): the one waiting is dropped, the one on screen leaves.
+  handlers.notify_close = (message) => {
+    const tag = text(message.tag);
+    if (!tag) return;
+    for (let i = waiting.length - 1; i >= 0; i--) if (waiting[i].tag === tag) waiting.splice(i, 1);
+    for (const note of onScreen.filter((n) => n.tag === tag)) { note.ms = 0; expire(note); }
+  };
 
   // What came into the pockets and what left them: a tile each, for a moment. The same thing again
   // within that moment counts on the tile that is there.

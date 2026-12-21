@@ -1,0 +1,519 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
+// xel_robbery: a clerk held up, registers, cases, a vault, the police told, cooldowns through restarts, a fence; and
+// the ways round them. `node tests/robbery.test.mjs [part of a name]`. The test player says what it holds ({do: 'hold'}).
+import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { Server, Player, test, finish, until, sleep } from './harness.mjs';
+
+const PISTOL = '362c337e', BARE = '5595784f';
+const s = new Server({
+  ours: ['xel_core', 'xel_jobs', 'xel_shops', 'xel_robbery'],
+  config: 'Config.debug = true\nConfig.start.money = { cash = 0, bank = 0, dirty = 0 }',
+  files: {
+    // Short bars, the alarm at once, a vault door of two seconds, one police officer is enough everywhere.
+    // XEL's own hold-ups on (off by default), and the game's robberies only at places, until a test turns that on.
+    'xel_robbery/config.luau': t => t + `
+Config.holdups = true
+Config.native.anywhere = false
+Config.pause = 0.2
+Config.kinds.store.alarm = 0
+Config.kinds.store.steps.register.ms = 600
+Config.kinds.store.steps.register.dirty = { 100, 200 }
+Config.kinds.jewellery.police = 1
+Config.kinds.jewellery.steps.case.ms = 600
+Config.kinds.bank.police = 1
+Config.kinds.bank.alarm = 0
+Config.kinds.bank.steps.register = nil
+Config.kinds.bank.steps.vault = { ms = 600, opens = 2 }
+Config.kinds.bank.steps.cash = { ms = 600, after = "vault", dirty = { 1000, 1000 } }
+`,
+  },
+});
+// A bridge of the game's own robberies, as another resource would be one: it passes on what its player's game says.
+mkdirSync(s.dir + '/resources/zz_bridge');
+writeFileSync(s.dir + '/resources/zz_bridge/resource.toml', 'server_scripts = ["bridge.luau"]\n');
+writeFileSync(s.dir + '/resources/zz_bridge/bridge.luau', 'net.on("t_native", function(source, ...) print("bridge", call("xel_robbery", "nativeRobbery", source, ...)) end)\n');
+await s.start();
+const SHOP = [0, 0, 10], SHOP2 = [0, 300, 10], JEWEL = [100, 0, 10], CASE1 = [102, 0, 10], CASE2 = [104, 0, 10];
+const BANK = [200, 0, 10], VAULT = [203, 0, 10], CASH = [206, 0, 10], FENCE = [300, 0, 10], AWAY = [0, 60, 10];
+
+const go = async (p, at) => { p.move(at); await sleep(150); };
+const hold = async (p, w) => { p.order({ do: 'hold', weapon: w }); await sleep(150); };
+const same = (a, b, what) => { if (a !== b) throw new Error(`${what}: ${a} instead of ${b}`); };
+const dirty = p => p.data.money.dirty;
+const bills = p => p.data.items.markedbills ?? 0;
+const count = (p, item) => p.data.items[item] ?? 0;
+const play = async (name, at) => {
+  const p = await s.join(name, at);
+  await p.hello();
+  return p.create(name[0].toUpperCase() + name.slice(1), 'Dale');
+};
+// A place where ann stands; its number.
+const put = async (at, line, settings = {}) => {
+  await go(ann, at);
+  let from = ann.events.length;
+  ann.say('/place add ' + line);
+  const told = await ann.told(/^place \d+:/, from);
+  const id = Number(told.match(/^place (\d+):/)[1]);
+  for (const [k, v] of Object.entries(settings)) {
+    from = ann.events.length;
+    ann.say(`/place set ${id} ${k} ${v}`);
+    await ann.told(new RegExp(k), from);
+  }
+  return id;
+};
+// One try a second for each player: the rest is dropped.
+const start = async (p, id) => { await sleep(1050); p.emit('xel_robbery:start', id); };
+// Works a spot: the bar, held to its end (or answered after `ms`).
+const work = async (p, id, ms = 650) => {
+  await sleep(250); // one thing at a time: what comes sooner is dropped
+  const from = p.events.length;
+  p.emit('xel_robbery:act', id);
+  const bar = await p.next('xel:ui:progress', () => true, 3000, from);
+  await sleep(ms);
+  p.emit('xel:ui:result', bar.args[0], true);
+  return from;
+};
+const state = p => { const e = [...p.events].reverse().find(e => e.name === 'xel_robbery:state'); return e && e.args[0]; };
+
+await s.line(/XEL .* ready/);
+// A failure says what they were told instead.
+const told0 = Player.prototype.told;
+Player.prototype.told = async function (p, from = 0, ms = 8000) { try { return await told0.call(this, p, from, ms); } catch (e) { throw new Error(e.message + " GOT: " + JSON.stringify(this.notices(from))); } };
+const ann = await play('ann', SHOP), rob = await play('rob', AWAY), cop = await play('cop', [0, -500, 10]), bob = await play('bob', AWAY);
+await s.run(`setgroup ${ann.id} admin`, /group admin/);
+const shop = await put(SHOP, 'shop corner', { stock: 'general' });
+const shop2 = await put(SHOP2, 'shop pier', { stock: 'general' });
+const jewel = await put(JEWEL, 'robbery jewels', { kind: 'jewellery' });
+const case1 = await put(CASE1, 'robbery_spot c1', { robbery: 'jewels', what: 'case' });
+const case2 = await put(CASE2, 'robbery_spot c2', { robbery: 'jewels', what: 'case' });
+const bank = await put(BANK, 'robbery central', { kind: 'bank' });
+const vault = await put(VAULT, 'robbery_spot v1', { robbery: 'central', what: 'vault' });
+const cash = await put(CASH, 'robbery_spot m1', { robbery: 'central', what: 'cash' });
+const fence = await put(FENCE, 'fence docks');
+await go(ann, [0, -900, 10]);
+
+await test('the counter of a robbery: someone stands there, no key, no mark', async () => {
+  const p = await until('the place on the map of the game', () => rob.places?.find(x => x.id === jewel));
+  same(p.prompt, false, 'prompt');
+  same(p.marker, false, 'marker');
+  if (!p.ped) throw new Error('nobody stands there');
+  const from = rob.events.length;
+  await go(rob, JEWEL);
+  rob.emit('xel:place:use', jewel);
+  await sleep(500);
+  if (rob.events.slice(from).some(e => e.name === 'xel:ui:dialog' || e.name === 'xel:ui:menu')) throw new Error('the key did something');
+  same(rob.shared.config.interaction, 'native', 'the owner\'s choice, for resources');
+});
+
+await test('their game asks again for what it needs to show a prompt: it gets it', async () => {
+  const from = rob.events.length;
+  rob.emit('xel_robbery:hello');
+  const c = await rob.next('xel_robbery:config', () => true, 3000, from);
+  same(c.args[0].holdUp, 'Hold up', 'the prompt');
+  await rob.next('xel_robbery:places', a => Object.values(a[0] ?? {}).some(x => x.id === shop), 3000, from);
+});
+
+await test('no gun in hand: they are told which guns do it', async () => {
+  await go(rob, SHOP);
+  await hold(rob, BARE);
+  const from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/gun in your hand: ES9 pistol or Laird 350 sniper rifle/, from);
+});
+
+await test('a knife in hand: not a gun, and they are told so', async () => {
+  await hold(rob, '6b992eee');
+  const from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/won't scare anyone/, from);
+});
+
+await test('a gun in hand that isn\'t in the pockets doesn\'t count, and they are told it isn\'t theirs', async () => {
+  await hold(rob, PISTOL);
+  const from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/That gun isn't yours/, from);
+});
+
+await test('somewhere that can\'t be held up: they are told', async () => {
+  const from = rob.events.length;
+  await start(rob, fence);
+  await rob.told(/nothing to hold up here/, from);
+});
+
+await test('no police on duty: too quiet, with how many are needed', async () => {
+  await s.run(`giveitem ${rob.id} pistol 1`, /pistol/i);
+  await until('the pistol', () => count(rob, 'pistol') === 1);
+  const from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/not enough police on duty \(0 of 1 needed\)/, from);
+});
+
+await test('a shop held up: the crew is told, the clerk raises their hands, the police get the dispatch\'s alarm, zone and question', async () => {
+  await s.run(`setjob ${cop.id} police 0`, /police/i);
+  cop.say('/duty');
+  await until('on duty', () => cop.data.job.onDuty);
+  const from = rob.events.length, copFrom = cop.events.length;
+  await start(rob, shop);
+  await rob.told(/Hold-up: /, from);
+  const st = await rob.next('xel_robbery:state', a => a[0] && a[0].id === shop, 3000, from);
+  same(st.args[0].spots.length, 1, 'spots');
+  same(st.args[0].spots[0].id, shop, 'the counter is the register');
+  await cop.told(/Alarm: hold-up at Shop\. Respond\? \[Y\] yes \/ \[N\] no/, copFrom);
+  const zone = await cop.next('xel_jobs:alerts', a => Object.values(a[0] ?? {}).length === 1, 3000, copFrom);
+  const a = Object.values(zone.args[0])[0];
+  same(`${a.x},${a.y} ${a.icon} ${a.colour} ${a.radius}`, `${SHOP[0]},${SHOP[1]} blip_cash_robbery red 60`, 'the zone');
+  const offer = await cop.next('xel_jobs:offer', x => x[0] && x[0].id === a.id, 3000, copFrom);
+  cop.emit('xel_jobs:answer', offer.args[0].id, true);
+  const route = await cop.next('xel_jobs:route', () => true, 3000, copFrom);
+  same(route.args[0].x, SHOP[0], 'the GPS route');
+  if (cop.events.slice(copFrom).some(e => e.name === 'xel_robbery:alerts' && Object.values(e.args[0] ?? {}).length)) throw new Error('our own mark too');
+  await until('the clerk\'s hands up in the games', () => rob.places?.find(x => x.id === shop)?.pose === 'hands_up');
+});
+
+await test('a robbery under way: someone from afar can\'t join it, and is told', async () => {
+  const from = bob.events.length;
+  await start(bob, shop);
+  await bob.told(/Too far/, from);
+});
+
+await test('the register: a bar, then dirty money; the same register twice gives nothing', async () => {
+  const before = dirty(rob);
+  const from = await work(rob, shop);
+  await rob.told(/Done\. You got/, from);
+  await until('dirty money', () => dirty(rob) >= before + 100 && dirty(rob) <= before + 200);
+  const now = dirty(rob), mark = rob.events.length;
+  rob.emit('xel_robbery:act', shop);
+  await sleep(600);
+  if (rob.events.slice(mark).some(e => e.name === 'xel:ui:progress')) throw new Error('a second bar');
+  same(dirty(rob), now, 'dirty money');
+});
+
+await test('leaving the zone ends it: the clerk stands again', async () => {
+  const from = rob.events.length;
+  await go(rob, AWAY);
+  await rob.told(/hold-up is over for you/, from, 4000);
+  await rob.next('xel_robbery:state', a => a[0] === false, 3000, from);
+  await until('the clerk standing', () => rob.places?.find(x => x.id === shop) && !rob.places.find(x => x.id === shop).pose);
+});
+
+await test('the same shop again: nothing to take yet, also after a restart of the resource', async () => {
+  await go(rob, SHOP);
+  let from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/nothing to take here yet\. Come back in \d+ min/, from);
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/nothing to take here yet/, from);
+});
+
+await test('the police on duty can\'t hold up a place', async () => {
+  await s.run(`giveitem ${cop.id} pistol 1`, /pistol/i);
+  await go(cop, SHOP2);
+  await hold(cop, PISTOL);
+  const from = cop.events.length;
+  await start(cop, shop2);
+  await cop.told(/Not while on duty/, from);
+  await go(cop, [0, -500, 10]);
+});
+
+await test('aiming at the clerk holds the shop up, as the game says it (and not with bare hands)', async () => {
+  await go(rob, SHOP2);
+  await hold(rob, BARE);
+  let from = rob.events.length;
+  rob.emit('xel:place:aimed', shop2);
+  await sleep(800);
+  if (rob.notices(from).some(t => /Hold-up/.test(t))) throw new Error('held up with bare hands');
+  await hold(rob, PISTOL);
+  from = rob.events.length;
+  rob.emit('xel:place:aimed', shop2);
+  await rob.told(/Hold-up: /, from);
+  // From across the street the game's claim isn't believed.
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+});
+
+await test('cases: one after the other, never one from afar, jewels for each', async () => {
+  await go(rob, JEWEL);
+  let from = rob.events.length;
+  await start(rob, jewel);
+  await rob.told(/Hold-up: /, from);
+  const st = await rob.next('xel_robbery:state', a => a[0] && a[0].id === jewel, 3000, from);
+  same(st.args[0].spots.map(x => x.what).join(), 'case,case', 'spots');
+  from = rob.events.length;
+  rob.emit('xel_robbery:act', case2);
+  await rob.told(/Too far/, from);
+  await go(rob, CASE1);
+  await work(rob, case1);
+  await until('jewels', () => count(rob, 'robbery_jewels') >= 2);
+  const had = count(rob, 'robbery_jewels');
+  await go(rob, CASE2);
+  from = await work(rob, case2);
+  await rob.told(/nothing left/, from);
+  await until('more jewels', () => count(rob, 'robbery_jewels') > had);
+});
+
+await test('a bar full too early, and walking away with the bar running, give nothing', async () => {
+  // A new robbery: the bank. Alone, it can't be done.
+  await go(rob, BANK);
+  let from = rob.events.length;
+  await start(rob, bank);
+  await rob.told(/You need 2 people/, from);
+  await go(bob, [201, 0, 10]);
+  from = rob.events.length;
+  await start(rob, bank);
+  await rob.told(/Hold-up: /, from);
+  await go(rob, VAULT);
+  // Too early.
+  from = await work(rob, vault, 100);
+  await sleep(300);
+  same(state(rob).spots.find(x => x.id === vault).state, 'ready', 'the vault after a bar answered too early');
+  // Walking away with the bar running.
+  await sleep(250);
+  from = rob.events.length;
+  rob.emit('xel_robbery:act', vault);
+  const bar = await rob.next('xel:ui:progress', () => true, 3000, from);
+  await go(rob, [195, 0, 10]);
+  await sleep(500);
+  rob.emit('xel:ui:result', bar.args[0], true);
+  await sleep(300);
+  same(state(rob).spots.find(x => x.id === vault).state, 'ready', 'the vault after walking away');
+});
+
+await test('the vault first, then its door, then the cash', async () => {
+  await go(rob, CASH);
+  let from = rob.events.length;
+  rob.emit('xel_robbery:act', cash);
+  await rob.told(/Not yet: the vault first/, from);
+  await go(rob, VAULT);
+  from = await work(rob, vault);
+  await rob.told(/vault door will open in 2 s/, from);
+  await go(rob, CASH);
+  from = rob.events.length;
+  rob.emit('xel_robbery:act', cash);
+  await rob.told(/The door opens in/, from);
+  await rob.told(/vault door is open/, from, 4000);
+  const before = dirty(rob);
+  // Two at once: one bar.
+  from = rob.events.length;
+  rob.emit('xel_robbery:act', cash);
+  await sleep(250);
+  rob.emit('xel_robbery:act', cash);
+  const bar = await rob.next('xel:ui:progress', () => true, 3000, from);
+  await sleep(650);
+  rob.emit('xel:ui:result', bar.args[0], true);
+  await until('the cash', () => dirty(rob) === before + 1000);
+  await sleep(500);
+  same(rob.events.slice(from).filter(e => e.name === 'xel:ui:progress').length, 1, 'bars');
+  same(dirty(rob), before + 1000, 'dirty money');
+});
+
+await test('the game\'s own robbery, passed on by another resource: one of ours, its loot paid in marked bills up to the most', async () => {
+  await s.run('restart xel_robbery', /xel_robbery/); // its cooldowns are kept: shop2's is still running
+  await sleep(2500);
+  const SHOP3 = [0, 600, 10];
+  await go(ann, SHOP3);
+  let from = ann.events.length;
+  ann.say('/place add shop harbour');
+  const shop3 = Number((await ann.told(/^place \d+:/, from)).match(/^place (\d+):/)[1]);
+  await go(ann, [0, -900, 10]);
+  await go(rob, SHOP3);
+  await sleep(1100);
+  // Loot before any robbery: nothing.
+  const before = bills(rob);
+  rob.emit('t_native', 'loot', SHOP3[0] + 2, SHOP3[1], SHOP3[2], 500);
+  await sleep(600);
+  same(bills(rob), before, 'bills before the robbery');
+  from = rob.events.length;
+  rob.emit('t_native', 'start', SHOP3[0] + 2, SHOP3[1], SHOP3[2]);
+  await rob.told(/Hold-up: /, from);
+  rob.emit('t_native', 'loot', SHOP3[0] + 2, SHOP3[1], SHOP3[2], 1500);
+  await until('paid', () => bills(rob) === before + 1500);
+  rob.emit('t_native', 'loot', SHOP3[0] + 2, SHOP3[1], SHOP3[2], 1500);
+  await until('paid up to the most', () => bills(rob) === before + 2000);
+  rob.emit('t_native', 'loot', SHOP3[0] + 2, SHOP3[1], SHOP3[2], 1500);
+  await sleep(600);
+  same(bills(rob), before + 2000, 'bills after the most');
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+});
+
+await test('a robbery place put down while they play: their game has it within seconds, and the game\'s own robbery there holds it up', async () => {
+  const SHOP4 = [0, 900, 10];
+  await go(ann, SHOP4);
+  let from = rob.events.length;
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner4 Corner store');
+  const id = Number((await ann.told(/^place \d+:/, mark)).match(/^place (\d+):/)[1]);
+  await go(ann, [0, -900, 10]);
+  // Nobody asked (no hello): the server sends it by itself.
+  await rob.next('xel_robbery:places', a => Object.values(a[0] ?? {}).some(x => x.id === id), 8000, from);
+  await go(rob, SHOP4);
+  await hold(rob, PISTOL);
+  await sleep(1100);
+  // Their game heard of the game's own robbery far from any place: nothing.
+  from = rob.events.length;
+  rob.emit('xel_robbery:site', SHOP4[0] + 40, SHOP4[1], SHOP4[2]);
+  await sleep(800);
+  if (rob.notices(from).length) throw new Error('told something: ' + rob.notices(from).join(', '));
+  await sleep(1300);
+  rob.emit('xel_robbery:site', SHOP4[0] + 1, SHOP4[1], SHOP4[2]);
+  await rob.told(/Hold-up: Corner store/, from);
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+});
+
+// What the game gives in its own robbery, as the robber's game says it (FasterMP's money_changed): only for one of the
+// crew, near the site, during the robbery, up to the most. Each claim below is one a changed game could make.
+await test('the cash the game gave in its own robbery: marked bills, only for the robber, near, up to the most', async () => {
+  const SHOP5 = [0, 1200, 10];
+  await go(ann, SHOP5);
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner5 Night shop');
+  await ann.told(/^place \d+:/, mark);
+  await go(ann, [0, -900, 10]);
+  await go(rob, SHOP5);
+  await hold(rob, PISTOL);
+  await sleep(2100);
+  const before = bills(rob), dirtyBefore = dirty(rob);
+  const took = (p, amount, at = SHOP5) => p.emit('xel_robbery:took', amount, at[0] + 1, at[1], at[2]);
+  took(rob, 300); // no robbery yet
+  await sleep(700);
+  same(bills(rob), before, 'bills before the robbery');
+  let from = rob.events.length;
+  const copFrom = cop.events.length;
+  rob.emit('xel_robbery:site', SHOP5[0] + 1, SHOP5[1], SHOP5[2]);
+  await rob.told(/Hold-up: Night shop/, from);
+  await cop.told(/Alarm: hold-up at Night shop/, copFrom);
+  took(rob, 300);
+  await until('paid in bills', () => bills(rob) === before + 300);
+  await rob.told(/in marked bills/, from);
+  took(rob, 500, [SHOP5[0], SHOP5[1] + 200, SHOP5[2]]); // a site across town
+  for (const bad of [-50, 0, 2.5, 'lots', null]) took(rob, bad);
+  await go(bob, [SHOP5[0] + 2, SHOP5[1], SHOP5[2]]);
+  took(bob, 400); // walked in after it began, never in the crew
+  await sleep(900);
+  same(bills(rob), before + 300, 'bills after the claims that don\'t hold');
+  same(bills(bob), 0, 'bob\'s bills');
+  await go(bob, AWAY);
+  took(rob, 5000);
+  await until('paid up to the most', () => bills(rob) === before + 2000, 12000);
+  await sleep(600);
+  same(bills(rob), before + 2000, 'bills after the most');
+  same(dirty(rob), dirtyBefore, 'dirty money');
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+});
+
+// Refused (here: no police on duty), the game's robbery still goes on: the robber is told why, once, and that it brings
+// nothing; police who come on duty meanwhile change nothing for it, and what their game claims it gave isn't paid.
+await test('the game\'s own robbery refused: said once, worth nothing, and nothing paid while it lasts', async () => {
+  const SHOP6 = [0, 1500, 10];
+  await go(ann, SHOP6);
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner6 Late shop');
+  await ann.told(/^place \d+:/, mark);
+  await go(ann, [0, -900, 10]);
+  cop.say('/duty');
+  await until('off duty', () => !cop.data.job.onDuty);
+  await go(rob, SHOP6);
+  await sleep(2100);
+  const before = bills(rob), dirtyBefore = dirty(rob), copFrom = cop.events.length;
+  const from = rob.events.length;
+  rob.emit('xel_robbery:site', SHOP6[0] + 1, SHOP6[1], SHOP6[2]);
+  await rob.told(/^Too quiet: not enough police on duty \(0 of 1 needed\)\. Nothing you take here will be worth anything\.$/, from);
+  await sleep(10200); // /duty once in 10 s; the game's robbery is heard again meanwhile
+  rob.emit('xel_robbery:site', SHOP6[0] + 1, SHOP6[1], SHOP6[2]);
+  cop.say('/duty');
+  await until('on duty', () => cop.data.job.onDuty);
+  await sleep(2100);
+  rob.emit('xel_robbery:site', SHOP6[0] + 1, SHOP6[1], SHOP6[2]); // the same robbery of the game's, heard again
+  rob.emit('xel_robbery:took', 300, SHOP6[0] + 1, SHOP6[1], SHOP6[2]);
+  await sleep(1200);
+  same(rob.notices(from).filter(t => /worth anything|Hold-up/.test(t)).length, 1, 'things said');
+  same(bills(rob), before, 'bills');
+  same(dirty(rob), dirtyBefore, 'dirty money');
+  if (cop.notices(copFrom).some(t => /Alarm/.test(t))) throw new Error('the police were told');
+  await go(rob, AWAY);
+});
+
+// A server that keeps the game's shops and has no place of ours at each (and another shop after a refused one): any shop of the game's is a store of ours,
+// with the police told and a cooldown kept through restarts.
+await test('the game\'s own robbery far from any place of ours: a store there, alarm, bills and cooldown', async () => {
+  appendFileSync(s.dir + '/resources/xel_robbery/config.luau', '\nConfig.native.anywhere = true\n');
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  const SITE = [619, 1519, 10], NEXT = [625, 1525, 10]; // 8 m apart, in two squares of 20 m
+  await go(rob, SITE);
+  await sleep(2100);
+  const before = bills(rob);
+  let from = rob.events.length;
+  const copFrom = cop.events.length;
+  rob.emit('xel_robbery:site', ...SITE);
+  await rob.told(/Hold-up: Store/, from);
+  await cop.told(/Alarm: hold-up at Store/, copFrom);
+  rob.emit('xel_robbery:took', 450, ...SITE);
+  await until('paid in bills', () => bills(rob) === before + 450);
+  const st = await rob.next('xel_robbery:state', a => a[0] && a[0].label === 'Store', 3000, from);
+  same(Object.values(st.args[0].spots ?? {}).length, 0, 'spots of ours'); // an empty list comes as an empty table
+  const asked = rob.events.length;
+  rob.emit('xel_robbery:hello');
+  const sent = await rob.next('xel_robbery:places', () => true, 3000, asked);
+  if (Object.values(sent.args[0] ?? {}).some(p => p.id < 0)) throw new Error('the game\'s shop sent as a place of ours');
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+  // Again, a step away, after a restart: still cooling.
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  await go(rob, NEXT);
+  await sleep(2100);
+  from = rob.events.length;
+  rob.emit('xel_robbery:site', ...NEXT);
+  await rob.told(/nothing to take here yet/, from);
+  await go(rob, AWAY);
+});
+
+await test('without xel_jobs running: the alarm and our own mark on the police\'s map, as before', async () => {
+  const SHOP7 = [0, 2100, 10];
+  await go(ann, SHOP7);
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner7 Back shop');
+  const id = Number((await ann.told(/^place \d+:/, mark)).match(/^place (\d+):/)[1]);
+  await go(ann, [0, -900, 10]);
+  await s.run('stop xel_jobs', /xel_jobs/);
+  await sleep(500);
+  try {
+    await go(rob, SHOP7);
+    await hold(rob, PISTOL);
+    const from = rob.events.length, copFrom = cop.events.length;
+    await start(rob, id);
+    await rob.told(/Hold-up: Back shop/, from);
+    await cop.told(/^Alarm: hold-up at Back shop\.$/, copFrom);
+    await cop.next('xel_robbery:alerts', a => Object.values(a[0] ?? {}).some(x => x.label === 'Hold-up'), 3000, copFrom);
+    await go(rob, AWAY);
+    await rob.told(/over for you/, from, 4000);
+  } finally {
+    await s.run('start xel_jobs', /xel_jobs/);
+  }
+});
+
+await test('a fence buys the jewels and the marked bills for dirty money', async () => {
+  await go(rob, FENCE);
+  const jewels = count(rob, 'robbery_jewels'), notes = bills(rob), before = dirty(rob);
+  rob.ui = {};
+  rob.emit('xel:place:use', fence);
+  await rob.fill({});
+  await until('sold', () => count(rob, 'robbery_jewels') === 0);
+  await until('sold the bills', () => bills(rob) === 0);
+  await until('paid', () => dirty(rob) === before + jewels * 180 + notes);
+});
+
+await test('nothing went wrong on the server', async () => {
+  const bad = s.errors();
+  if (bad.length) throw new Error(bad.join('\n'));
+});
+
+await s.remove();
+finish();

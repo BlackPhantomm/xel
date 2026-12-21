@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The slot machine. Where the reels stop comes from the server with the turn; the reels only take the time to get there.
 'use strict';
 GAMES.slots = (() => {

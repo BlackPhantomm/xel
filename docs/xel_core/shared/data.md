@@ -50,12 +50,13 @@ Staff groups by name: `{name, label, level, permissions}`. `level` counts from 1
 | `accounts` | `{"cash", "bank", "dirty"}` |
 | `keys` | `{inventory, interact, hud, cancel}`: the keys in use |
 | `theme` | The owner's [theme](../configuration/main.md#theme), for a page of yours to follow |
+| `interaction` | `"native"` or `"menus"`: [what shows the actions](../interaction.md), the owner's `Config.interaction` |
 | `markers` | The owner's marks on the ground at places, `{enabled, distance, kind, colour, scale}`, for marks of yours to look the same |
 
 ## Other fields of XEL
 
 | Field | What it is |
 |---|---|
-| `XEL.version` | The version of the SDK, `"1.0.1"` |
+| `XEL.version` | The version of the SDK, `"1.1.0"` |
 | `XEL.resource` | The name of your resource |
 | `XEL.isReady` | Server: `true` once the core has answered. Game: `true` once a character has been loaded |
