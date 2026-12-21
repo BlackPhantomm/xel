@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed, `xel_robbery`: a changed game could be paid up to $2,000 in marked bills, again and again, for robberies of shops
+  that don't exist. Paying the cash of the game's own robberies (`native.money`) is now **off by default**: on FasterMP
+  p11.202 it paid honest players nothing yet anyway. When it is on, `native.perHour` (4,000) bounds what one character is
+  paid in an hour, kept through restarts. The police are still told of the game's robberies as before. **If you changed
+  `xel_robbery/config.luau`, set `native.money = false` in your copy.**
+
 ## 1.1.0 - 2026-12-21
 - Fixed: a vehicle bought at a dealership without a `vehiclespawn` place was made in front of the buyer, often indoors,
   where it could land on its roof. It now waits in the garage. Put a `vehiclespawn` place with the dealership's name
