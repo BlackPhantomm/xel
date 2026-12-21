@@ -1043,7 +1043,7 @@ on("prop_interact", function(source, id, data)
 	end)
 end)
 
--- The same through the job menu, for everyone: with interaction = "menus", or a game without prompts on objects.
+-- The same through the actions menu (F5), for everyone: with interaction = "menus", or a game without prompts on objects.
 XEL.registerAction("use", {
 	label = function() return say("useAction") end,
 	everyone = true,

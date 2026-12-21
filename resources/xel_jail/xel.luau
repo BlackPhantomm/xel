@@ -1146,8 +1146,9 @@ function XEL.placePose(id: number, act: string?, cb)
 end
 
 -- An action of a job, declared once and shown by both front ends (Config.interaction): the game's own targeting
--- where FasterMP has it, and the job menu (Config.keys.jobmenu, F5 unless changed). For the jobs it names or the
--- job types, on duty, from `grade` (or everyone = true: every character, whatever the job, grade or duty):
+-- where FasterMP has it, and the job menu (Config.keys.jobmenu, F6 unless changed). For the jobs it names or the
+-- job types, on duty, from `grade` (or everyone = true: every character, whatever the job, grade or duty, and the
+-- line is in the actions menu, Config.keys.actions, F5, instead of the job menu):
 -- XEL.registerAction("cuff", {label="Handcuff", types={"law"}, target="player", reach=3}, function(player, target) ... end)
 -- target: "player" (`target` is that player: the one looked at, or in the job menu the nearest within `reach`),
 -- "self" (nothing, the default; job menu only), "zone" (zone={x, y, z, radius}), "car" (car=id, or every car),

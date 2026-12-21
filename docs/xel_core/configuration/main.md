@@ -145,10 +145,10 @@ How players reach the [actions of their job](../interaction.md).
 
 | Value | |
 |---|---|
-| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of FasterMP that have it, and the [job menu](../jobmenu.md) as well. On a build without it, the job menu alone |
-| `"menus"` | The job menu, places and commands only |
+| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of FasterMP that have it, and the [job and actions menus](../jobmenu.md) as well. On a build without it, the menus alone |
+| `"menus"` | The job and actions menus, places and commands only |
 
-With `"native"`, `keys.jobmenu = ""` leaves the game's targeting alone; actions done to nobody are then reached by
+With `"native"`, `keys.jobmenu = ""` and `keys.actions = ""` leave the game's targeting alone; actions done to nobody are then reached by
 their commands.
 
 ### keys
@@ -159,9 +159,11 @@ their commands.
 | `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
 | `keys.hud` | string | `"u"` | While held: shows money, job, hunger and thirst |
 | `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |
-| `keys.jobmenu` | string | `"f5"` | Opens the [job menu](../jobmenu.md), for those whose job has lines and who are on duty. `""` for none |
+| `keys.actions` | string | `"f5"` | Opens the [actions menu](../jobmenu.md#the-actions-menu): what anyone can do, whatever their job (take a bag, the plant here). `""` for none |
+| `keys.jobmenu` | string | `"f6"` | Opens the [job menu](../jobmenu.md), for those whose job has lines and who are on duty. `""` for none. The same key as `keys.actions`: one menu with both, as before |
 | `pad.inventory` | string | `"rb+down"` | The same on a controller: opens the pockets. `""` for none |
 | `pad.interact` | string | `"right"` | The same on a controller: uses a place. The game keeps its own use of the button |
+| `pad.actions` | string | none | The same on a controller: opens the actions menu. Not in the file: add it, such as `actions = "lb+right"` |
 | `pad.jobmenu` | string | none | The same on a controller: opens the job menu. Not in the file: add it, such as `jobmenu = "lb+left"` |
 
 Keyboard keys: a letter, a digit, `f1` to `f12`, `tab`, `space`, `insert`, `home` and so on. The

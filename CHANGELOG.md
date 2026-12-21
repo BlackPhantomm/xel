@@ -11,6 +11,13 @@
   `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
   the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
   resources to take it.
+- **F5 opens the actions menu, F6 the job menu.** The actions menu, titled "Actions", has what anyone can do whatever their
+  job (`XEL.registerAction` with `everyone = true`: take the bag of `xel_bag`, the plant or station here of `xel_grow`);
+  the job menu has only the lines of one's job, on duty, as before. Nobody gets a job menu titled "Unemployed" any more.
+  New setting `keys.actions` (`"f5"`), and `keys.jobmenu` is `"f6"`; `""` turns either off, `pad.actions` is there for a
+  controller. An older `config.luau` that still says `jobmenu = "f5"` gets one menu with both on F5, as before: set
+  `jobmenu = "f6"` to split them. With `Config.interaction = "menus"` each line goes to its menu the same way. English and
+  French.
 - Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
   fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
   away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,

@@ -180,7 +180,8 @@ Registering
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
   XEL.registerCallback(name, fn(player, ...))  -- answers XEL.callback of the client half
   XEL.registerAction(name, {label, jobs?, types?, grade?, target?, reach?, icon?, order?, zone?, model?, npc?, car?}, fn(player, target?))
-      an action of a job, on the game's targeting and in the job menu (F5). target: "player" (the one looked at, or
+      an action of a job, on the game's targeting and in the job menu (F6); everyone = true: anyone's, in the actions
+      menu (F5). target: "player" (the one looked at, or
       the nearest within reach), "self", "zone", "car", "npc", "model". Check everything again in fn
   XEL.removeAction(name)   XEL.registerJobAction(name, def, fn)   -- the older form: target = true for "player"
 Tools

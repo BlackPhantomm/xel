@@ -431,6 +431,7 @@ Locales.en = {
 	["error.cuffed"] = "Not with your hands cuffed.",
 	["jobmenu.off_duty"] = "Go on duty first.",
 	["jobmenu.nobody"] = "Nobody is close enough.",
+	["actions.title"] = "Actions",
 	["interaction.far"] = "Too far away.",
 	["error.occupied"] = "Somebody is in it.",
 	["error.no_car"] = "No car here.",
