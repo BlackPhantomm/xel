@@ -134,7 +134,9 @@ function Weapons.out(c, weapon: any): boolean
 	return Weapons.drawn(c, weapon)
 end
 
-local function take_back(source: number, list)
+-- `spare`: XEL gave it itself, only to empty the hand (see `empty_hand`). It is no stray: if their game is slow to take
+-- it away, `strays` puts it away again without a word.
+local function take_back(source: number, list, spare: boolean?)
 	local hashes = {}
 	local s = Core.sessions[source]
 	for weapon in list do
@@ -144,6 +146,10 @@ local function take_back(source: number, list)
 			if s and not w.thrown then
 				s.left = s.left or {}
 				s.left[weapon] = now() -- it may still be in the wheel: see `strays`
+			end
+			if s and spare then
+				s.spare = s.spare or {}
+				s.spare[weapon] = true
 			end
 		end
 	end
@@ -331,7 +337,7 @@ local function empty_hand(source: number, c)
 	for _, weapon in SPARE do
 		if not owns(c, weapon) and not is_melee(weapon) then
 			hand_over(source, c, weapon)
-			take_back(source, { [weapon] = true })
+			take_back(source, { [weapon] = true }, true)
 			return
 		end
 	end
@@ -432,6 +438,14 @@ function Weapons.fill(source: number)
 				local held = in_hand(source)
 				if held ~= nil and held ~= BARE then
 					empty_hand(source, c)
+					-- Their game takes a while to empty the hand, the spare most of all (a second on build 196): wait
+					-- for bare hands, so that the melee one does come back.
+					for _ = 1, 40 do
+						if in_hand(source) == BARE or not still() or not able(source, c) then
+							break
+						end
+						XEL.wait(100)
+					end
 				end
 				local back = owns(c, last) and still() and able(source, c) and in_hand(source) == BARE
 					and melee_held(source) == nil
@@ -470,11 +484,21 @@ local function strays()
 		local held = c and left and not filling[source] and able(source, c) and in_hand(source)
 		local name = held and by_number[held]
 		local since = name and left[name]
+		-- A spare XEL gave to empty the hand is no stray: put away again if still there, without a word. Once their game
+		-- says the hand holds something else, it is forgotten.
+		local spare = s.spare and name and s.spare[name] == true
+		if s.spare and held then
+			for weapon in s.spare do
+				if weapon ~= name then
+					s.spare[weapon] = nil
+				end
+			end
+		end
 		-- One just taken is still on its way out of the hand.
 		if since and now() - since > 1.5 and not owns(c, name) then
 			left[name] = now()
 			net.emit(source, "xel:body:putaway", Config.weaponHashes[name].hash)
-			if not s.leftTold or now() - s.leftTold > 5 then
+			if not spare and (not s.leftTold or now() - s.leftTold > 5) then
 				s.leftTold = now()
 				Core.tell(source, "weapon.gone", nil, "warning")
 			end

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: with `weapons.wheel`, a bat in the hand didn't come back after a pistol was given (`giveitem`), and the player was
+  told "That isn't in your pockets any more." The spare weapon XEL hands over for a moment to empty the hand was still in it,
+  as their game is slow to take it away: XEL now waits for bare hands before the bat comes back (still never over another
+  weapon), and a spare it gave itself is no stray weapon, so it is put away again without that warning.
 - Fixed: with `weapons.wheel`, a bat (or another `melee` weapon) in the hand could still fall to the ground when another weapon
   came, such as one given with `giveitem`, and using it again then gave a second one while the first lay there. XEL now goes by
   its own mark, not only by what the player's game says is in the hand: a melee weapon it gave is put back in the pockets
