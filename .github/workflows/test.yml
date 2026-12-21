@@ -1,6 +1,7 @@
 name: test
-# Pull requests run the server suites of what they touch (tools/ci-suites.mjs); main, a release's tag, a published
-# release and the "Run workflow" button run every one. See docs/dev/testing.md, "What runs when".
+# A pull request runs only the fast scripts job and the plan, which says which server suites to run locally before
+# merging (tools/ci-suites.mjs --run). The Windows server job runs every suite on main, a release's tag, a published
+# release and the "Run workflow" button. See docs/dev/testing.md, "What runs when".
 on:
   push:
     branches: [main]
@@ -59,7 +60,7 @@ jobs:
       - name: Documentation site
         run: npm ci && npm run docs:build
 
-  # Which server suites to run: on a pull request those of the files it changes, else all of them.
+  # Which server suites a change needs: on a pull request those of the files it changes (printed, to run locally), else all of them.
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -79,11 +80,11 @@ jobs:
           if [ "$EVENT" = pull_request ]; then node tools/ci-suites.mjs --base "origin/$BASE"
           else node tools/ci-suites.mjs --full; fi
 
-  # The core on a real sixm server, built from the commit the test player uses. Skipped (which counts as passed) when
-  # the plan has no suite: a pull request of documentation or pictures only.
+  # The core on a real sixm server, built from the commit the test player uses. Never on a pull request: too slow for
+  # the pace of fixes; the author runs the suites of the plan locally.
   server:
     needs: plan
-    if: needs.plan.outputs.suites != ''
+    if: github.event_name != 'pull_request' && needs.plan.outputs.suites != ''
     runs-on: windows-latest
     timeout-minutes: 45
     steps:

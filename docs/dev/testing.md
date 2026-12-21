@@ -112,27 +112,36 @@ The CI (`.github/workflows/test.yml`) has three jobs.
 
 - **scripts**, on Linux, always: every script compiles, the generated files are up to date, the client scripts, the
   documentation, and `tests/ci-suites.test.mjs`. A minute or two.
-- **plan**, on Linux, always: `node tools/ci-suites.mjs` says which server suites to run, and why, file by file.
-- **server**, on Windows: the server suites of the plan, one after another, the first failure stopping it.
+- **plan**, on Linux, always: `node tools/ci-suites.mjs` says which server suites a change needs, and why, file by file.
+- **server**, on Windows, never on a pull request: every server suite (the list `FULL`), one after another, the first
+  failure stopping it.
 
-On a **pull request**, the plan reads the files it changes (`git diff --name-only origin/<base>...HEAD`):
+A **pull request** runs `scripts` and `plan` only. The server suites are too slow for the pace of fixes, so the author
+runs those of the change **locally, before merging**, with the environment of [Running the tests](#running):
 
-| What changed | What runs |
+```
+node tools/ci-suites.mjs --run --base origin/dev-server
+```
+
+It runs the suites the plan picks, all of them even after a failure, and ends with a summary (suite, result, seconds)
+and a non-zero exit if one failed. `node tools/ci-suites.mjs --base origin/dev-server` alone only lists them, and
+`--run --full` runs every suite. The plan reads the files the change touches (`git diff --name-only <base>...HEAD`):
+
+| What changed | Suites picked |
 |---|---|
-| Only documentation, markdown or pictures (`docs/`, `*.md`, images, `package.json`), client cases `tests/*_cases.luau`, or `tools/check-docs.mjs` | No server suite: the `server` job is skipped, which counts as passed |
+| Only documentation, markdown or pictures (`docs/`, `*.md`, images, `package.json`), client cases `tests/*_cases.luau`, or `tools/check-docs.mjs` | None |
 | `resources/xel_<name>/` | The suites that start that resource, in the table `RESOURCES` of `tools/ci-suites.mjs`: `xel_dice` runs `dice` and `bug`, `xel_grow` runs `grow`, `lab` and `grow_use`, `xel_jobs` (handcuffs, `/putin`, the job menu) runs `core`, `attacks`, `seats`, `rope`, `jail`, `jobmenu`, `taxi` and the other suites of a job's actions |
 | `tests/<name>.test.mjs` | That suite |
 | `tests/cars.mjs` | The suites that use it |
-| `resources/xel_core/` (the SDK too), `tests/client/` (the test player), `tests/harness.mjs`, `tests/lib/`, `.github/`, `tools/ci-suites.mjs`, or a tool that writes files the resources load (`sdk`, `files`, `defaults`, `names`, `blips`, `emotes`, `parts`, `clothes`) | Everything, as for a release |
+| `resources/xel_core/` (the SDK too), `tests/client/` (the test player), `tests/harness.mjs`, `tests/lib/`, `.github/`, `tools/ci-suites.mjs`, or a tool that writes files the resources load (`sdk`, `files`, `defaults`, `names`, `blips`, `emotes`, `parts`, `clothes`) | Everything |
 | Anything else, or a resource missing from the table | `core` and `attacks`, to be safe |
 
-A new resource with suites of its own gets a line in `RESOURCES`. Suites that aren't in the full run (`farm`, `grow`,
-`lab`, `casino`, `mechanic`, `school`, `dealer`, `fleet`) run only on a pull request that touches what they test.
+A new resource with suites of its own gets a line in `RESOURCES`, and its suites go in `FULL`: a test checks that every
+server suite is in it.
 
 **Everything** (`core`, `attacks`, `evening`, then each small resource, the list `FULL`) runs on a push to `main`, on a
 tag `v*`, on a published release, and by hand: Actions, *test*, *Run workflow*, on any branch, for instance on
-`dev-server` before a release. It takes 25 to 30 minutes on GitHub's Windows machines; a pull request of one small
-resource takes a few, mostly to start the machine.
+`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 45 minutes).
 
 ## Writing one
 
