@@ -25,5 +25,8 @@ Config.weaponHashes = {
 A small weapon that was dropped, stolen or put in a bag can so still be seen in the wheel until its player joins again. It is of no use
 there: picked, it leaves the hand at once, and a hit with it does nothing.
 
+A weapon that isn't on this list at all, such as the gun of a police officer the player fought, is taken off as soon as
+it comes to the hand, with [`weapons.strip`](main.md#weapons). So is one on the list that the player has no item for.
+
 The list is the platform's. A hash that isn't in the platform's `weapons` resource is refused by players' games,
 so there is little reason to add one. To take a weapon away from your server, remove its **item**.

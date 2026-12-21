@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
+  fought went into the weapon wheel, not the pockets, and fired. XEL took off only weapons it had given, and only those of
+  its own list. Now any weapon in the hand that no item in the pockets backs is taken off at once, out of the wheel too
+  where the game lets it, again each time it is picked, and the player reads "Only weapons in your pockets can be used
+  here" (English and French). With the wheel on or off. XEL's own stay: what is in the pockets, a thrown one, the spare it
+  hands over to empty a hand. New settings: `weapons.strip` (on), `weapons.keep` for something of the game's that should
+  stay, and `weapons.gameActions`, the game's own pickup and hand-over switched off at the source on a FasterMP after
+  build 196 (`interaction.block`). [The docs](docs/xel_core/interaction.md#the-games-and-fastermps-own-interactions-with-players)
+  say which prompts on other players are FasterMP's or the game's, and what turns them off.
+
 - Handcuffs hold fully, and have gestures. In the game a cuffed player could still punch and grab. Now `xel_jobs` keeps
   more of the game's controls from them: its light and heavy punches and block, its actions on the person they look at,
   picking up, the use button, the next weapon, cover and sprint, under 16 blocks on build 196. After p11.201 it also

@@ -375,6 +375,7 @@ Locales.fr = {
 	["death.fee"] = "L'hôpital vous a facturé {amount}.",
 	["weapon.gone"] = "Ce n'est plus dans vos poches.",
 	["weapon.blocked"] = "Cette arme n'est pas dans vos poches : elle ne fait rien ici.",
+	["weapon.foreign"] = "Seules les armes de vos poches servent ici : celle-ci a disparu.",
 
 	["char.not_now"] = "Impossible de changer de personnage maintenant. Faites d'abord /logout.",
 	["logout.progress"] = "Déconnexion. Ne bougez pas.",
