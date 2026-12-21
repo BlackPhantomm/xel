@@ -16,6 +16,10 @@ Config = {
 	police = { "law" },
 	lawCanRob = false, -- true: police on duty may rob too
 	alertSeconds = 300, -- how long the robbery stays on the police's map after the alarm
+	-- true: the alarm goes through xel_jobs' dispatch, a zone that flashes on the police's map and a question each
+	-- officer answers with a key (yes sets their GPS route there). false, or without xel_jobs: a mark on their map only.
+	dispatch = true,
+	alertRadius = nil, -- metres of the zone drawn on their map; nil: xel_jobs' Config.dispatch.alerts.radius
 
 	-- What one holds up a place with: the item, and the weapon the game says is in their hand (as in xel_core's
 	-- config/weapons.luau). They must have the item in their pockets, and that weapon in hand.

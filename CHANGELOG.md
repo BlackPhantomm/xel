@@ -4,6 +4,16 @@
 - CI: the Windows `server` job may run 90 minutes (it was 45): the full list grew by about 18 minutes (`farm` alone about 9).
 
 
+- Police alerts like a dispatch. `xel_jobs` raises alerts for the jobs on duty, for any resource
+  (`call("xel_jobs", "alert", {...})`), and the robberies' alarm now goes through it. Each officer on duty sees a zone on
+  the map and the minimap, its icon and a ring of points around it, that flashes for the first minute, and is asked
+  *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no* (English and French). Y sets their GPS route there
+  (`map.waypoint`) and tells the others on duty who responds; N or no answer in 20 s puts it away. One question at a
+  time each, the others wait their turn; the keys do nothing while typing or in a menu. All of it works on FasterMP
+  p11.202: the flashing is XEL's own (marks put on and off). FasterMP draws no filled circle yet, so the ring stands in;
+  `dispatch.alerts.buildFlash` is for a FasterMP whose map marks blink by themselves. Without `xel_jobs`, or with
+  `dispatch = false` in `xel_robbery`, the robbery's mark as before. Not tried in the game yet.
+
 - `xel_robbery`: robberies are the game's own. A robbery in one of the game's shops is one of XEL's, at the nearest
   place or, with none near (`native.anywhere`), at that shop as a `store`: the police on duty get the alarm and a mark,
   the shop a cooldown kept through restarts. The cash the game gives the robber there is paid in **marked bills**, a new
