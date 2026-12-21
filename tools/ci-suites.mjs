@@ -1,12 +1,14 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// Which server suites the CI runs. On a pull request, only those of what it touches; everything on main, on a release
-// and by hand. The table below says it; `tests/ci-suites.test.mjs` tests it.
+// Which server suites a change needs. The CI runs none of them on a pull request (only the fast `scripts` job): the author
+// runs those of what the change touches, locally, before merging. The server job runs all of them (FULL) on main, on a
+// release and by hand. The table below says it; `tests/ci-suites.test.mjs` tests it.
 //   node tools/ci-suites.mjs --full                 every suite, as for a release
 //   node tools/ci-suites.mjs --base origin/dev-server  the suites of what changed since that branch
 //   node tools/ci-suites.mjs <file> <file>...       the suites of those files
+//   add --run to run them here (needs SIXM_SERVER, SIXM_RESOURCES, LUAU and TESTCLIENT in the environment) and get a summary
 // It prints the suites and why. In GitHub Actions it also writes `suites=<names>` to $GITHUB_OUTPUT: empty when the
 // pull request changes nothing a server suite covers (documentation, pictures), and the server job is then skipped.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,12 +20,11 @@ export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
-  'robbery'];
+  'robbery', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
 // Each resource and the server suites that start it. A resource missing here counts as unknown (core and attacks).
-// Suites that aren't in FULL (farm, grow, lab, casino...) run only when what they test changes.
 export const RESOURCES = {
   xel_ads: ['ads'],
   xel_bag: ['bag', 'bag_layer', 'dev'],
@@ -128,15 +129,51 @@ export function plan(files, { exists = name => existsSync(join(root, 'tests', `$
   return { full: false, suites, why };
 }
 
+// The arguments: --run to run the suites, then --full, or --base <branch>, or files.
+export function parseArgs(args) {
+  const rest = [...args];
+  const run = rest.includes('--run');
+  const list = rest.filter(a => a !== '--run');
+  if (list[0] === '--full') return { run, mode: 'full' };
+  if (list[0] === '--base') {
+    if (!list[1] || list[1].startsWith('--')) throw new Error('--base needs a branch, such as origin/dev-server');
+    return { run, mode: 'base', base: list[1] };
+  }
+  const bad = list.find(a => a.startsWith('--'));
+  if (bad) throw new Error(`unknown option ${bad}`);
+  return { run, mode: 'files', files: list };
+}
+
+// Runs the suites one after another, all of them even after a failure; returns [{ name, ok, seconds }].
+function runSuites(names) {
+  const missing = ['SIXM_SERVER', 'SIXM_RESOURCES', 'LUAU', 'TESTCLIENT'].filter(k => !process.env[k]);
+  if (missing.length) console.log(`warning: ${missing.join(', ')} not set in the environment`);
+  const results = [];
+  for (const name of names) {
+    console.log(`\n----------------------------------------------------------------- tests/${name}.test.mjs`);
+    const t = Date.now();
+    const r = spawnSync(process.execPath, [join(root, 'tests', `${name}.test.mjs`)], { cwd: root, stdio: 'inherit' });
+    results.push({ name, ok: r.status === 0, seconds: Math.round((Date.now() - t) / 1000) });
+  }
+  console.log('\nSummary');
+  for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name} ${r.seconds}s`);
+  const failed = results.filter(r => !r.ok);
+  console.log(failed.length ? `\n${failed.length} failed: ${failed.map(r => r.name).join(' ')}` : `\nall ${results.length} passed`);
+  return results;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const args = process.argv.slice(2);
+  let opts;
+  try { opts = parseArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(2); }
   let result;
-  if (args[0] === '--full') result = { full: true, suites: [...FULL], why: ['a full run: main, a release, or by hand'] };
-  else if (args[0] === '--base') {
-    const out = execFileSync('git', ['diff', '--name-only', `${args[1]}...HEAD`], { cwd: root, encoding: 'utf8' });
+  if (opts.mode === 'full') result = { full: true, suites: [...FULL], why: ['a full run: main, a release, or by hand'] };
+  else if (opts.mode === 'base') {
+    const out = execFileSync('git', ['diff', '--name-only', `${opts.base}...HEAD`], { cwd: root, encoding: 'utf8' });
     result = plan(out.split('\n'));
-  } else result = plan(args);
+  } else result = plan(opts.files);
   console.log(result.why.join('\n'));
   console.log(result.suites.length ? `\nSuites to run${result.full ? ' (all of them)' : ''}: ${result.suites.join(' ')}` : '\nNo server suite to run.');
+  if (opts.mode === 'base' && result.suites.length && !opts.run) console.log(`Run them before merging: node tools/ci-suites.mjs --run --base ${opts.base}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `suites=${result.suites.join(' ')}\n`);
+  if (opts.run && result.suites.length && runSuites(result.suites).some(r => !r.ok)) process.exit(1);
 }

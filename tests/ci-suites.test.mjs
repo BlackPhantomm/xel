@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE, FULL, NOT_SERVER, RESOURCES, SAFE, TEST_FILES, plan } from '../tools/ci-suites.mjs';
+import { BASE, FULL, NOT_SERVER, RESOURCES, SAFE, TEST_FILES, parseArgs, plan } from '../tools/ci-suites.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const suites = readdirSync(join(root, 'tests')).filter(f => f.endsWith('.test.mjs')).map(f => f.slice(0, -'.test.mjs'.length));
@@ -27,7 +27,7 @@ test('a small resource runs its own suites, not the base', () => {
 });
 
 test('a resource with several suites runs each, those not written yet left out', () => {
-  assert.deepEqual(plan(['resources/xel_grow/server.luau'], { exists: all }).suites, ['grow', 'grow_use', 'lab']);
+  assert.deepEqual(plan(['resources/xel_grow/server.luau'], { exists: all }).suites, ['grow', 'lab', 'grow_use']);
   const r = plan(['resources/xel_grow/server.luau'], { exists: s => s !== 'grow_use' });
   assert.deepEqual(r.suites, ['grow', 'lab']);
   assert.ok(r.why.some(l => l.includes('grow_use')));
@@ -65,10 +65,9 @@ test('the base keeps its order, then the full run\'s, then the rest by name; Win
   assert.deepEqual(r.suites, ['core', 'radio', 'report', 'ads', 'dice', 'bug', 'jobcenter', 'farm']);
 });
 
-test('the table names only suites that exist (grow_use aside) and leaves out the scripts job\'s', () => {
+test('the table names only suites that exist and leaves out the scripts job\'s', () => {
   const named = new Set([...FULL, ...SAFE, ...BASE, ...Object.values(RESOURCES).flat(), ...Object.values(TEST_FILES).flat()]);
   for (const s of named) {
-    if (s === 'grow_use') continue;
     assert.ok(suites.includes(s), `tests/${s}.test.mjs`);
     assert.ok(!NOT_SERVER.includes(s), s);
   }
@@ -77,6 +76,24 @@ test('the table names only suites that exist (grow_use aside) and leaves out the
 test('every server suite is reached by something', () => {
   const named = new Set([...FULL, ...Object.values(RESOURCES).flat(), ...Object.values(TEST_FILES).flat()]);
   for (const s of suites) if (!NOT_SERVER.includes(s) && s !== 'sdk') assert.ok(named.has(s), `tests/${s}.test.mjs is run by nothing`);
+});
+
+test('the full run holds every server suite, the nine that used to run only on pull requests included', () => {
+  for (const s of ['farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet']) assert.ok(FULL.includes(s), s);
+  assert.equal(new Set(FULL).size, FULL.length, 'no suite twice');
+  for (const s of suites) if (!NOT_SERVER.includes(s) && s !== 'sdk') assert.ok(FULL.includes(s), `${s} is not in FULL`);
+});
+
+test('arguments: --full, --base, files, --run in any place, and the mistakes', () => {
+  assert.deepEqual(parseArgs(['--full']), { run: false, mode: 'full' });
+  assert.deepEqual(parseArgs(['--run', '--full']), { run: true, mode: 'full' });
+  assert.deepEqual(parseArgs(['--base', 'origin/dev-server', '--run']), { run: true, mode: 'base', base: 'origin/dev-server' });
+  assert.deepEqual(parseArgs(['--run', '--base', 'origin/main']), { run: true, mode: 'base', base: 'origin/main' });
+  assert.deepEqual(parseArgs(['a.luau', 'b.luau']), { run: false, mode: 'files', files: ['a.luau', 'b.luau'] });
+  assert.deepEqual(parseArgs(['--run', 'tests/taxi.test.mjs']), { run: true, mode: 'files', files: ['tests/taxi.test.mjs'] });
+  assert.throws(() => parseArgs(['--base']), /needs a branch/);
+  assert.throws(() => parseArgs(['--base', '--run']), /needs a branch/);
+  assert.throws(() => parseArgs(['--ful']), /unknown option/);
 });
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
