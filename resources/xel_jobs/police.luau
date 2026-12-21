@@ -63,6 +63,55 @@ local function set_cuffs(officer, target, on: boolean)
 end
 Jobs.setCuffs = set_cuffs
 
+-- Staff take handcuffs (or a rope) off anyone, from anywhere: for someone stuck in them.
+local function staff_uncuff(staff, target)
+	if not target.metadata.cuffed then
+		return staff:notify(say("notCuffed", { name = target.fullname }), "warning")
+	end
+	local ok, reason = target:setMeta("cuffed", false)
+	if not ok then
+		return staff:notify(Jobs.why(reason), "error")
+	end
+	print(`staff: {staff.fullname} ({staff.citizenid}) took the handcuffs off {target.fullname} ({target.citizenid})`)
+	staff:notify(say("uncuffed", { name = target.fullname }), "success")
+	target:notify(say("youUncuffed", { name = staff.fullname }), "info")
+end
+
+-- Left in handcuffs with no police around: the officer went off duty, crashed or walked away for good.
+local alone_since = {} -- citizen id -> now()
+set_interval(5000, function()
+	local rule = Config.cuffs.alone or { minutes = 10, metres = 60 }
+	local after = (tonumber(rule.minutes) or 0) * 60
+	local kept = {}
+	if after > 0 then
+		local all = XEL.getPlayers()
+		for _, p in all do
+			if p.metadata.cuffed ~= true then
+				continue
+			end
+			local watched = false
+			for _, other in all do
+				if other ~= p and other.job.type == LAW and other.job.onDuty and other:isNear(p, tonumber(rule.metres) or 60) then
+					watched = true
+					break
+				end
+			end
+			if not watched then
+				kept[p.citizenid] = alone_since[p.citizenid] or now()
+				if now() - kept[p.citizenid] >= after then
+					kept[p.citizenid] = nil
+					XEL.thread(function()
+						if p:setMeta("cuffed", false) then
+							p:notify(say("cuffsLoose"), "info")
+						end
+					end)
+				end
+			end
+		end
+	end
+	alone_since = kept
+end)
+
 -- Their game asks when this resource starts there, and is told again with each character: a restart of either side
 -- finds the other ready. The answer is the same for everyone.
 net.on("xel_jobs:cuffsAsk", function(source)
@@ -85,7 +134,12 @@ XEL.registerCommand("uncuff", {
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)
-	set_cuffs(ctx.player, args.player, false)
+	local by = ctx.player
+	-- Police on duty do it as police do; staff who aren't, as staff.
+	if by:can("command.uncuff") and not (by.job.type == LAW and by.job.onDuty) then
+		return staff_uncuff(by, args.player)
+	end
+	set_cuffs(by, args.player, false)
 end)
 
 ---------------------------------------------------------------------------

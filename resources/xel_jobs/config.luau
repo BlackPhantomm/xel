@@ -18,7 +18,9 @@ Config = {
 	-- the game's own actions on people and things, the weapon wheel and climbing into a car are
 	-- kept from someone in handcuffs (false: only what the core holds, as before). anims: the
 	-- gestures of Config.gestures below (false: none).
-	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true },
+	-- alone: someone left in handcuffs with no police on duty within `metres` for `minutes` gets out of them, so that
+	-- nobody is stuck when an officer leaves the game. 0 minutes: never.
+	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, alone = { minutes = 10, metres = 60 } },
 	search = { grade = 0, ms = 4000 },
 	fine = {
 		grade = 0,
@@ -211,6 +213,7 @@ Config.text = {
 		youCuffed = "{name} put you in handcuffs.",
 		uncuffed = "{name} is free.",
 		youUncuffed = "{name} took your handcuffs off.",
+		cuffsLoose = "Nobody is watching you any more: you work your hands out of the handcuffs.",
 		youUntied = "{name} untied you.",
 		alreadyCuffed = "{name} is already in handcuffs.",
 		notCuffed = "{name} isn't in handcuffs.",
@@ -404,6 +407,7 @@ Config.text = {
 		youCuffed = "{name} vous a menotté.",
 		uncuffed = "{name} est libre.",
 		youUncuffed = "{name} vous a enlevé les menottes.",
+		cuffsLoose = "Plus personne ne vous surveille : vous sortez vos mains des menottes.",
 		youUntied = "{name} vous a détaché.",
 		alreadyCuffed = "{name} est déjà menotté.",
 		notCuffed = "{name} n'est pas menotté.",

@@ -52,7 +52,8 @@ Puts someone next to you in handcuffs, at once. You need handcuffs; they aren't 
 
 Takes them off, at once.
 
-**Who may:** `law`, from grade `cuffs.grade`
+**Who may:** `law`, from grade `cuffs.grade`. Staff with the permission `command.uncuff` (from Moderator) too, for anyone
+and from anywhere, also in the server's log: for someone stuck in them.
 
 ### /search
 
@@ -259,6 +260,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `duty.never` | table | `{ unemployed = true }` | Jobs without duty here. Better: [`duty = false`](../xel_core/configuration/jobs.md#settings) in the job, which keeps them always on duty for every resource |
 | `duty.pause` | number | `10` | Seconds between two changes |
 | `cuffs.grade`, `cuffs.item`, `cuffs.ms` | | `0`, `"handcuffs"`, `0` | Who may handcuff, what it takes, how long. `0`: at once, without a bar; more shows a bar to the officer for `/cuff` and `/uncuff` |
+| `cuffs.alone` | `{minutes, metres}` | `10`, `60` | Someone in handcuffs with no police on duty within `metres` for `minutes` gets out of them. `minutes = 0`: never |
 | `cuffs.freeze` | boolean | `true` | Keeps more of the game's controls from someone in handcuffs: fists, grabbing, the game's own actions on people and things, the weapon wheel ([below](#handcuffs)). `false`: only what the core holds |
 | `cuffs.anims` | boolean | `true` | The gestures of `Config.gestures`: a pose while in handcuffs, the officer's gesture. `false`: none |
 | `Config.gestures` | table | see below | `cuffed`: the pose, looped while in handcuffs on foot. `cuff`, `uncuff`, `seat`: the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. Each `{ dict, clip, ms? }`, the game's own names (`{sex}` becomes `male` or `female`), or `false` for none |
@@ -354,7 +356,9 @@ in the console.
 
 ## Handcuffs
 
-`cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it.
+`cuffed` is a mark on the character. It is saved, so leaving and coming back doesn't remove it. In handcuffs `/logout` is
+refused, and saying one is in story mode changes nothing until they are off. Left alone for `cuffs.alone.minutes`, with no
+police on duty around, they get out by themselves.
 
 Someone tied up with a rope by [`xel_rope`](xel_rope.md) has the same mark, with `"rope"` in it instead of `true`. The table
 below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on them in place of the rope.

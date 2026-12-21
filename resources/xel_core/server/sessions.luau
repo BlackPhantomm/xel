@@ -649,6 +649,22 @@ function Sessions.fightLeft(s): number
 	return s.foughtAt and math.max(0, math.ceil(s.foughtAt + wait - now())) or 0
 end
 
+-- Why someone may not leave where they are at will (the list of characters, story mode): "down", "cuffed", "fight" for a
+-- while after a hit. nil: they may.
+function Sessions.held(s): string?
+	local c = s and s.character
+	if not c then
+		return nil
+	elseif c.metadata.isDead then
+		return "down"
+	elseif c.metadata.cuffed then
+		return "cuffed"
+	elseif Sessions.fightLeft(s) > 0 then
+		return "fight"
+	end
+	return nil
+end
+
 on("player_joined", function(p)
 	-- The same key connecting again before its old connection has timed out takes
 	-- over its number, and nobody is told that the first one left.

@@ -106,12 +106,14 @@ XEL.registerCommand("logout", { help = "Back to your characters", playersOnly = 
 		return
 	end
 	local function why_not(): string?
-		local p = player(source)
-		if me.metadata.isDead then
+		local p, held = player(source), Core.sessionsApi.held(s)
+		if held == "down" then
 			return L("error.is_down")
+		elseif held == "cuffed" then
+			return L("error.cuffed")
 		elseif p and type(p.car) == "table" then
 			return L("error.not_in_car")
-		elseif Core.sessionsApi.fightLeft(s) > 0 then
+		elseif held == "fight" then
 			return L("logout.fight", { seconds = Core.sessionsApi.fightLeft(s) })
 		end
 		return nil
