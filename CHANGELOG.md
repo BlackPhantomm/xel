@@ -311,6 +311,9 @@
   another player: the item moves). Nobody within `weapons.thrownMinutes` (10): it lies there as an XEL pile. New
   `weapons.throwMelee` (`false`): aiming is kept from the game while a lethal melee weapon is in the hand (on p11.202 this
   does not stop the throw).
+- New `weapons.worldPickup` (`"xel"`): what a weapon of the game picked up in the world becomes. `"xel"` keeps today's rule
+  (taken off, but for a weapon a player threw); `"melee"` makes a melee one an item of the pockets, with a serial; `"all"`
+  guns too. `weapons.worldPickupMax` (5) a character in 10 minutes; each one goes in the staff log.
 
 ## 1.0.1 - 2026-12-20
 

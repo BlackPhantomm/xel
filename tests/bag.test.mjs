@@ -2,6 +2,7 @@
 // The duffel bag: its own room, on the ground, taken from others; and the weapon wheel that follows the pockets.
 // `node tests/bag.test.mjs [part of a name]`. The test player says which way it looks and what it holds
 // ({do: 'face'}, {do: 'hold'}).
+import { appendFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const s = await new Server({
@@ -46,7 +47,7 @@ const open = async (p, label) => { p.emit('xel:inv:close'); p.inventory = null; 
 const restart = async () => {
   const at = s.lines.length; // the line of this start, not of the one before
   await s.run('restart xel_core'); await s.line(/XEL .* ready/, 10000, at);
-  for (const p of [ann, bob]) { p.data = null; p.characters = null; p.ui = {}; await p.hello(); if (!p.data) await p.select(0); }
+  for (const p of [ann, bob].filter(Boolean)) { p.data = null; p.characters = null; p.ui = {}; await p.hello(); if (!p.data) await p.select(0); }
   await sleep(300);
 };
 const stand = (p, x, y, heading) => { p.move([x, y, 10]); p.order({ do: 'face', heading }); };
@@ -385,6 +386,45 @@ await test("with the wheel, a weapon picked up in the world leaves the hand and 
   from = p.events.length; p.holds = PISTOL; p.order({ do: 'hold', weapon: PISTOL }); await sleep(1500);
   if (p.holds !== PISTOL || !p.wheel.has(PISTOL)) throw new Error('his own pistol was taken: ' + p.given);
   if (p.events.slice(from).some(e => /pockets/.test(JSON.stringify(e.args)))) throw new Error('told about his own pistol');
+  await p.leave();
+});
+
+await test('weapons.worldPickup: "xel" takes a bat of the world off; "melee" makes it an item, up to the limit; "all" a gun too', async () => {
+  const CROWBAR = 'd39bacd9', CLUB = '0208ac5f', GRENADE = 'c24e18bf';
+  const pick = (who, w) => { who.holds = w; who.order({ do: 'hold', weapon: w }); };
+  const mine = async (who, name) => list((await open(who)).player).filter(i => i.name === name);
+  const setting = async (text) => { appendFileSync(s.dir + '/resources/xel_core/config/config.luau', '\n' + text + '\n'); await restart(); };
+  // "xel", the default: a bat lying in the map, nobody threw it: off the hand, no item.
+  let p = await arrive('joe', 'Joe', [700, 0, 10]); await sleep(1500);
+  let from = p.events.length; pick(p, BAT);
+  await until('the bat taken off', () => p.holds === BARE); await p.told(/pockets/, from);
+  if ((await mine(p, 'bat')).length) throw new Error('a bat item with "xel"');
+  await p.leave();
+  // "melee": a bat picked up is an item with a serial, out and in the hand, and in the staff log. A pistol is not.
+  await setting('Config.weapons.worldPickup = "melee"\nConfig.weapons.worldPickupMax = 2');
+  p = await arrive('kim', 'Kim', [700, 0, 10]); await sleep(1500);
+  const at = s.lines.length; from = p.events.length; pick(p, BAT);
+  await p.told(/Picked up/, from); await s.line(/\[staff\] world: .*picked up a bat in the world/, 5000, at);
+  let bats = await mine(p, 'bat'); if (bats.length !== 1 || !bats[0].drawn || !bats[0].metadata?.serial) throw new Error('not one bat, out, with a serial: ' + JSON.stringify(bats));
+  await sleep(1700); if (p.holds !== BAT) throw new Error('taken off the hand');
+  let inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE); await sleep(700);
+  from = p.events.length; pick(p, PISTOL); await until('the pistol taken off', () => p.holds === BARE); await sleep(500);
+  if ((await mine(p, 'pistol')).length) throw new Error('a pistol item with "melee"');
+  pick(p, CROWBAR); await until('the crowbar an item', async () => (await mine(p, 'crowbar')).length === 1);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'crowbar')); await until('put away', () => p.holds === BARE); await sleep(700);
+  // Over `worldPickupMax`: off the hand, told why.
+  from = p.events.length; pick(p, CLUB);
+  await p.told(/picked up enough weapons/, from); await until('the club taken off', () => p.holds === BARE);
+  if ((await mine(p, 'golfclub')).length) throw new Error('a third one with a limit of 2');
+  await p.leave();
+  // "all": a pistol too. A throwable never.
+  await setting('Config.weapons.worldPickup = "all"');
+  p = await arrive('lou', 'Lou', [700, 0, 10]); await sleep(1500);
+  from = p.events.length; pick(p, PISTOL);
+  await p.told(/Picked up/, from); await sleep(1700);
+  if ((await mine(p, 'pistol')).length !== 1 || p.holds !== PISTOL) throw new Error('not the pistol as an item, in the hand');
+  pick(p, GRENADE); await until('the grenade taken off', () => p.holds === BARE); await sleep(500);
+  if ((await mine(p, 'grenade')).length) throw new Error('a throwable made an item');
   await p.leave();
 });
 

@@ -388,6 +388,8 @@ Locales.fr = {
 	["weapon.foreign"] = "Seules les armes de vos poches servent ici : celle-ci a disparu.",
 	["weapon.thrown"] = "Cette arme a quitté vos mains. Ramassez-la pour la remettre dans vos poches.",
 	["weapon.picked"] = "Ramassée : l'arme est dans vos poches.",
+	["weapon.pickup_limit"] = "Vous avez ramassé assez d'armes pour le moment : celle-ci a disparu.",
+	["weapon.pickup_full"] = "Pas de place dans vos poches pour cette arme : elle a disparu.",
 	["weapon.no_room"] = "Plus de place dans vos poches : l'arme est par terre, à vos pieds.",
 	["weapon.lost"] = "Cette arme a quitté vos mains : elle n'est plus dans vos poches.",
 
