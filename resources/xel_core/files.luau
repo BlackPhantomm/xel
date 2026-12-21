@@ -6,7 +6,7 @@
 UiFiles = {
 	["ui/index.html"] = 1907,
 	["ui/main.css"] = 78783,
-	["ui/icons.js"] = 28233,
+	["ui/icons.js"] = 33759,
 	["ui/main.js"] = 56119,
 	["ui/drive.js"] = 9122,
 	["ui/characters.js"] = 25306,
