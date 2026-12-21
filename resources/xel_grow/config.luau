@@ -209,6 +209,9 @@ Config.gestures = {
 	water = { "ambient@scenarios@stand@hose@driveway@male_a@average@base", "base" },
 	harvest = { "ambient@scenarios@kneel@hammer@ground@male_a@average@base", "base" },
 	station = { "ambient@scenarios@stand@clean@table@male_a@average@base", "base" },
+	-- While a product is taken (Config.doses). From xel_emotes' list; not seen with a dose in the game yet.
+	smoke = { "ambient@scenarios@stand@cheer@smoke@male_b@average@base", "base" },
+	swallow = { "ambient@scenarios@stand@cheer@drink@male_b@average@base", "base" },
 }
 
 -- What the supplier sells (place type grow_supplier), and the account it takes.
@@ -251,6 +254,68 @@ Config.chemist = {
 Config.buyer = {
 	floor = 30,
 	prices = { weed = 30, coke = 90, meth = 70, ecstasy = 50 },
+}
+
+-- Taking the products, from the inventory. The use and the effects come from #46 by BlackPhantomm (xel_drugs).
+-- A dose fills a bar, then the item is gone and it acts for a while: health and armour at once, health back each
+-- second, the screen's colour, stamina and walking pace; some end with a crash. Every dose leaves toxicity, which goes
+-- down with time; too much at once is an overdose, and they go down as from any death. Going down clears it.
+-- Purity: heal, armour and regen go with it (60 % does 60 %); the time and the screen go from `lowest` of the numbers
+-- at 0 % to all of them at 100 %; and less pure leaves more toxicity, up to 1 + `dirty` times as much at 0 %.
+Config.use = {
+	seconds = 3, -- the bar. They can stop it
+	pause = 1, -- seconds between two doses
+	purity = 60, -- a product without a purity (from elsewhere, or given by staff) counts as this
+	lowest = 0.5,
+	dirty = 0.5,
+	maxArmour = 50, -- doses never take armour above this, in the game's points
+	body = true, -- false: no health, armour, screen, stamina or pace; doses only leave toxicity
+	-- Each dose adds its `tox`; another product within `mixSeconds` of the last adds `mix` times as much. It goes down
+	-- by `decay` a minute, also while they are away. At `warn` they are told; from `drain` they lose `drainPerSecond`
+	-- health a second; at `lethal`, an overdose.
+	toxicity = { decay = 2, mixSeconds = 300, mix = 1.5, warn = 60, drain = 80, drainPerSecond = 1, lethal = 100 },
+}
+
+-- What a dose of each product does, at 100 % purity. Take one out and it can't be taken.
+--   heal, armour  health and armour at once, in the game's points
+--   tox           toxicity one dose leaves
+--   seconds       how long it acts; regen: health back each second meanwhile
+--   crash         {seconds, drain}: after it, how long they lose `drain` health a second. nil: none
+--   filter        the screen's colour meanwhile: POSTFX_DRUG_cokeGOOD, MKU_drugtrip_intro or Drug_Mandy_Spangled (the
+--                 ones the platform takes), at `strength`, 0 to 1. nil: none
+--   stamina       how fast they tire meanwhile: 0.5 is half as fast. nil: as always
+--   gesture       a key of Config.gestures, played during the bar. nil: none
+-- The feeling each one gives is `feelings` in Config.text.
+Config.doses = {
+	weed = { heal = 10, armour = 10, tox = 5, seconds = 120, regen = 0.2, filter = "MKU_drugtrip_intro", strength = 0.3, gesture = "smoke" },
+	coke = { tox = 18, seconds = 90, regen = 0.5, filter = "POSTFX_DRUG_cokeGOOD", strength = 0.5, stamina = 0.5 },
+	meth = { tox = 30, seconds = 120, regen = 0.8, crash = { 60, 0.5 }, filter = "Drug_Mandy_Spangled", strength = 0.5, stamina = 0.3, gesture = "smoke" },
+	ecstasy = { heal = 15, tox = 8, seconds = 60, regen = 0.1, gesture = "swallow" },
+}
+
+-- What each effect of a product (Config.effects) adds to a dose, on top of the product's own. All optional:
+--   filter, strength  the screen's colour: the strongest of the product's and its effects' shows
+--   stamina, pace     multiply how fast they tire, and their walking pace (kept between 0.5 and 1.15)
+--   longer            a share more time: 0.25 is a quarter longer
+--   heal, armour, tox added to the product's
+Config.felt = {
+	mellow = { heal = 5 },
+	bright = { pace = 1.05 },
+	chatty = { longer = 0.1 },
+	giggly = { filter = "MKU_drugtrip_intro", strength = 0.35 },
+	warm = { heal = 5 },
+	icy = { stamina = 0.85 },
+	sharp = { stamina = 0.8, pace = 1.05 },
+	numb = { armour = 10 },
+	clear = { tox = -3 },
+	dreamy = { filter = "MKU_drugtrip_intro", strength = 0.6, longer = 0.25 },
+	glowing = { filter = "Drug_Mandy_Spangled", strength = 0.8, longer = 0.25 },
+	floaty = { filter = "MKU_drugtrip_intro", strength = 0.5, pace = 0.9 },
+	peckish = { longer = -0.1 },
+	heavy = { pace = 0.9, stamina = 1.2 },
+	drowsy = { pace = 0.85, longer = 0.15 },
+	jittery = { stamina = 0.8, tox = 3 },
+	bitter = { tox = 3 },
 }
 
 -- The items this resource makes, with their weight in grams. Their names are in Config.text.
@@ -427,6 +492,13 @@ Config.text = {
 			sharp = "Sharp", numb = "Numb", clear = "Clear-headed", dreamy = "Dreamy", glowing = "Glowing", floaty = "Floaty",
 			peckish = "Peckish", heavy = "Heavy", drowsy = "Drowsy", jittery = "Jittery", bitter = "Bitter",
 		},
+		-- Taking a product
+		taking = "Taking {item}",
+		putAway = "You put it away.",
+		feel = "{feeling}. {effects}({purity}% pure)",
+		warn = "You don't feel well. Slow down.",
+		overdose = "Your heart is racing out of control...",
+		feelings = { weed = "Relaxed", coke = "Wired", meth = "Tweaking", ecstasy = "Loose" },
 		-- The police
 		seizeAction = "Seize a plant or a table",
 		useAction = "The plant or station here",
@@ -596,6 +668,12 @@ Config.text = {
 			sharp = "Affûté", numb = "Engourdi", clear = "Lucide", dreamy = "Rêveur", glowing = "Rayonnant", floaty = "Planant",
 			peckish = "Creux", heavy = "Lourd", drowsy = "Somnolent", jittery = "Nerveux", bitter = "Amer",
 		},
+		taking = "Vous prenez : {item}",
+		putAway = "Vous le rangez.",
+		feel = "{feeling}. {effects}(pur à {purity} %)",
+		warn = "Vous ne vous sentez pas bien. Ralentissez.",
+		overdose = "Votre cœur s'emballe...",
+		feelings = { weed = "Détendu", coke = "Survolté", meth = "Speedé", ecstasy = "Léger" },
 		seizeAction = "Saisir un plant ou une table",
 		useAction = "Le plant ou le poste ici",
 		nothingHere = "Pas de plant ni de poste ici.",
