@@ -232,7 +232,7 @@ local function armed(p): (boolean, string?)
 	return false, gun and "notOwnGun" or "wrongWeapon"
 end
 
--- The guns that do it, in words: "Pistol or Rifle".
+-- The guns that do it, in words: "ES9 pistol or Laird 350 sniper rifle".
 local function guns(): string
 	local names = {}
 	for item in Config.weapons do

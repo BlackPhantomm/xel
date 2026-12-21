@@ -28,6 +28,20 @@
   log at the same moment go as one line, so none is dropped. The test in `tests/client_cases.luau` covers a refused
   move, one given up in the sky and a camera taken back. Not tried in the game yet.
 
+- Guns: the game's 55, by their maker's name, are items (`config/guns.luau`), in the gun shop by sort and in the police armoury. FasterMP p11.201 can put
+  two of them in a hand; the others wait for its next version and show by themselves then.
+  There, every way a gun is handed over, the wheel too, sends the list of those guns that its game asks for.
+- Rounds are items, twelve kinds. Used, they go into the gun in the hand. What is left in it is kept with the character.
+- Throwables (molotov, sticky bomb, frag and flash grenades) are one throw for each item. Used, one comes to the hand and
+  the item stays: the game holds as many as the pockets do, kept so when more are picked up or some given away, and each
+  one thrown leaves the pockets. Before, using one took the item at once, the game gave as many as it liked, and one put
+  away without being thrown was lost.
+- More pictures in the inventory: the duffel bag has its own (no longer the evidence bag's), and so do revolvers,
+  submachine guns, shotguns, sniper rifles, launchers, the stun gun, shotgun shells, rockets, the gold bar (no longer
+  ore), jewels, the casino chip, chemicals, seeds, plant pots and fertiliser. `icons.js` picks them by the item's name.
+- CI: a pull request runs only the server suites of the resources it touches (`tools/ci-suites.mjs`, tested by
+  `tests/ci-suites.test.mjs`), none for documentation or pictures alone, everything when the core, the SDK, the test
+  player or the workflow change. Every suite runs on `main`, on tags and releases, and by hand (*Run workflow*).
 - `xel_robbery`: robberies are the game's own. A robbery in one of the game's shops is one of XEL's, at the nearest
   place or, with none near (`native.anywhere`), at that shop as a `store`: the police on duty get the alarm and a mark,
   the shop a cooldown kept through restarts. The cash the game gives the robber there is paid in **marked bills**, a new

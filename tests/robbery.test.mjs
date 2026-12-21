@@ -118,7 +118,7 @@ await test('no gun in hand: they are told which guns do it', async () => {
   await hold(rob, BARE);
   const from = rob.events.length;
   await start(rob, shop);
-  await rob.told(/gun in your hand: Pistol or Rifle/, from);
+  await rob.told(/gun in your hand: ES9 pistol or Laird 350 sniper rifle/, from);
 });
 
 await test('a knife in hand: not a gun, and they are told so', async () => {

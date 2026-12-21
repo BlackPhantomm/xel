@@ -59,6 +59,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// The rounds of a gun, with a small stand-in of their own.
+{
+  const file = join(dir, 'rounds.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function ROUNDS()\n${text('resources/xel_core/client/rounds.luau')}\nend\n${text('tests/rounds_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // What a resource sends players: 6 MiB at most, and the platform counts a picture as base64, a third more than
 // its file. Over it the server doesn't start the resource.
 for (const name of readdirSync(join(root, 'resources'))) {
