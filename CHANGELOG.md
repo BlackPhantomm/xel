@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `xel_robbery`: robberies are the game's own. A robbery in one of the game's shops is one of XEL's, at the nearest
+  place or, with none near (`native.anywhere`), at that shop as a `store`: the police on duty get the alarm and a mark,
+  the shop a cooldown kept through restarts. The cash the game gives the robber there is paid in **marked bills**, a new
+  item (`markedbills`, one for each dollar, bought by a fence for dirty money), checked on the server (a robbery under
+  way there with them in it, near, up to `native.max`, at most `native.reports` claims in 10 s), and the game's own cash
+  is taken back. The money needs FasterMP after p11.202 (`money_changed`, `wallet.add`); on p11.202 the police are told
+  and nothing is paid. `nativeRobbery`'s `"loot"` pays marked bills too (`native.pay = "dirty"` for dirty money).
+  XEL's own scripted hold-ups (the prompt, aiming at XEL's clerk, spots) are off by default: `holdups = true` brings
+  them back. Server needs `ambient = true` and `block_shops = false`. English and French. With thanks to
+  GuttaPaidInFull, whose #45 showed the way. Not tried in the game yet.
+
 - Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
   game can say whom a player aims at (`peds.aimed`), so `xel_robbery` hid its own prompt near any place with a person and
   left it to aiming; but the clerk behind a shop's counter is often the game's own, not the one XEL put there, and
