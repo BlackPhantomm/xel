@@ -20,6 +20,10 @@ local alive = setmetatable({}, { __mode = "v" })
 local seats = {} -- player number -> shared car number they were last seen in
 local last_id = 0
 local taking = {} -- plates being given out right now
+-- What each person owns, once it has been read: citizenid -> {[vehicle id] = vehicle}. Every change goes through
+-- save() or create(), which keep it right, so a garage menu doesn't wait for the database. Read once per person.
+local owned = {}
+local owner_of = {} -- vehicle id -> the citizenid whose list above has it
 
 local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note, looks, odometer"
 
@@ -40,7 +44,22 @@ local function public(v)
 	}
 end
 
+-- The lists of owners follow a vehicle that changed: gone from its old owner's, in its new one's while it exists.
+local function note(v)
+	local was = owner_of[v.id]
+	if was and (was ~= v.citizenid or v.deleted) and owned[was] then
+		owned[was][v.id] = nil
+		owner_of[v.id] = nil
+	end
+	local list = owned[v.citizenid]
+	if list and not v.deleted then
+		list[v.id] = v
+		owner_of[v.id] = v.citizenid
+	end
+end
+
 local function save(v)
+	note(v)
 	Core.db.touch("vehicle:" .. v.id, function()
 		if v.deleted then
 			return "DELETE FROM xel_vehicles WHERE id = ?", { v.id }
@@ -118,17 +137,44 @@ function Vehicles.byPlate(plate: any)
 	return public(v)
 end
 
+-- Waits the first time for each person; after that it is in memory.
 function Vehicles.list(citizenid: string)
-	local rows, why = Core.db.all(`SELECT {COLUMNS} FROM xel_vehicles WHERE citizenid = ? ORDER BY label, id LIMIT 200`, { citizenid })
-	if not rows then
-		return nil, why
-	end
-	local list = {}
-	for _, row in rows do
-		local v = alive[row.id] or Core.db.plain(row)
-		if v.citizenid == citizenid and not v.deleted then
-			table.insert(list, public(v))
+	local mine = owned[citizenid]
+	if not mine then
+		local rows, why = Core.db.all(`SELECT {COLUMNS} FROM xel_vehicles WHERE citizenid = ? ORDER BY label, id LIMIT 200`, { citizenid })
+		if not rows then
+			return nil, why
 		end
+		-- Another read for the same person may have come back during the wait: the first one counts.
+		mine = owned[citizenid]
+		if not mine then
+			mine = {}
+			for _, row in rows do
+				-- The same table as anyone else's who holds it: what changed in memory meanwhile is in it.
+				local v = keep(row)
+				if v.citizenid == citizenid and not v.deleted then
+					mine[v.id] = v
+					owner_of[v.id] = citizenid
+				end
+			end
+			owned[citizenid] = mine
+		end
+	end
+	local sorted = {}
+	for _, v in mine do
+		if v.citizenid == citizenid and not v.deleted then
+			table.insert(sorted, v)
+		end
+	end
+	table.sort(sorted, function(a, b)
+		if a.label ~= b.label then
+			return a.label < b.label
+		end
+		return a.id < b.id
+	end)
+	local list = {}
+	for i = 1, math.min(#sorted, 200) do
+		list[i] = public(sorted[i])
 	end
 	return list
 end
@@ -247,6 +293,7 @@ function Vehicles.create(c, model: any, options: any, price: number?, account: a
 	end
 	last_id = v.id
 	alive[v.id] = v
+	note(v)
 	return public(v)
 end
 

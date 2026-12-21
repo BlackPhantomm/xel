@@ -240,15 +240,14 @@ await test('dropping: on the ground, onto the same pile, picked up by whoever st
   await until('one of them has both', () => (bob.data.items.rope === 2 || ann.data.items.rope === 3) && !piles(ann).length && !piles(bob).length);
   await sleep(500);
   if (all('rope') !== 3) throw new Error('ropes: ' + all('rope'));
-  // Several: looked through.
+  // Several: all of it at once, into the pockets (no bag), and nothing to look through.
   ann.emit('xel:inv:drop', slot(ann, 'rope'), 1);
   ann.emit('xel:inv:drop', slot(ann, 'scrap'), 1);
-  await until('two things', () => /2 things/.test(piles(bob)[0]?.prompt));
+  await until('two things', () => /Pick up 2 things/.test(piles(bob)[0]?.prompt));
+  const ropes = bob.data.items.rope ?? 0;
   bob.emit('xel:drop:take', piles(bob)[0].id);
-  await until('the pile', () => slot(bob, 'scrap', 'other'));
-  bob.emit('xel:inv:move', 'other', slot(bob, 'scrap', 'other'), 'player', 0, 1);
-  bob.emit('xel:inv:move', 'other', slot(bob, 'rope', 'other'), 'player', 0, 1);
-  await until('nothing left', () => !bob.inventory.other && !piles(bob).length && bob.data.items.scrap === 1);
+  await until('nothing left', () => !piles(bob).length && bob.data.items.scrap === 1 && bob.data.items.rope === ropes + 1);
+  if (bob.inventory?.other) throw new Error('the pile was opened');
   // Nothing that isn't there.
   for (const bad of [[77, 1], [slot(ann, 'phone'), 5], [slot(ann, 'phone'), -1], ['x', 1], [null, null]]) ann.emit('xel:inv:drop', ...bad);
   for (const bad of [999, -1, 'x', null, id]) bob.emit('xel:drop:take', bad);
@@ -636,10 +635,9 @@ await test('what is dropped has an object on the ground: itself, a box for sever
     await until('the bottle', () => { const [one, two] = lies(); return !two && one?.model === of('water'); });
     eve.emit('xel:inv:drop', slot('phone'), 1);
     await until('a box for the two', () => { const [one, two] = lies(); return one && !two && boxes.includes(one.model); });
+    // The key takes both back at once.
     eve.emit('xel:drop:take', eve.events.findLast(e => e.name === 'xel:client:drops').args[0][0].id);
-    await until('the pile', () => eve.inventory?.other?.items.length === 2);
-    for (const { slot: n, count } of eve.inventory.other.items) eve.emit('xel:inv:move', 'other', n, 'player', 0, count);
-    await until('nothing there', () => lies().length === 0);
+    await until('nothing there', () => lies().length === 0 && slot('water') && slot('phone'));
   } finally { await g.remove(); }
 });
 

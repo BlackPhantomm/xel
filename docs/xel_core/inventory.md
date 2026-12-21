@@ -33,11 +33,16 @@ Which items exist, and what using one does, is in [items](configuration/items.md
 **Drop**, or a drag out of the window, puts things on the ground where the player stands. Whoever stands next to them gets the prompt to pick them up.
 
 With the resource `xel_ground` they lie there as real objects: a bottle of water is a bottle, and what has no object of its
-own, or a pile of different things, is a small box. Which object an item is stands in its `config.lua`. It needs six links
-in the `resources` folder, which the installer makes; its README says how to make them by hand.
+own, or a pile of different things, is a small box. Which object an item is stands in its `config.lua`. With a FasterMP
+after p11.201 the object carries **the game's own prompt**, as the game's own things do ("Pick up: Weed ×3"), in every
+world (zone), and XEL's prompt is left out there; with [`interaction = "menus"`](configuration/main.md) it is XEL's prompt
+again. On an older FasterMP, `xel_ground` needs six links in the `resources` folder, which the installer makes; its README
+says how to make them by hand.
 
-- Anyone can, with the key of places. One thing goes straight into their pockets; a pile of several opens
-  beside them, and two people can look through the same one.
+- Anyone can, with the key. **All of it** is taken at once: into the [bag](#bags) they carry as far as it goes, the rest
+  into their pockets, each thing whole. If it doesn't all fit, nothing is taken: the pile opens beside them, and they take
+  what they want. Two people can look through the same one.
+- A bag lying there is not taken that way: the key asks whether to open it or take it, below.
 - What is dropped within a metre and a half of a pile goes onto it.
 - It is **not saved**: after 15 minutes, or when `xel_core` or the server restarts, it is gone.
 - Not from a vehicle, not in handcuffs, and not on a place that people use: it would take the place's prompt away.

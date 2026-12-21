@@ -16,6 +16,25 @@
   `block_shops = false`. English and French. With thanks to
   GuttaPaidInFull, whose #45 showed the way. Not tried in the game yet.
 
+- CI: a pull request runs only the fast `scripts` job and the `plan`, which lists the server suites of what it touches
+  (`tools/ci-suites.mjs`, tested by `tests/ci-suites.test.mjs`); the author runs them locally before merging with
+  `node tools/ci-suites.mjs --run --base origin/dev-server` (`--run --full` for all). The Windows `server` job runs every
+  suite on `main`, on tags and releases, and by hand (*Run workflow*), and the full list now includes `farm`, `grow`,
+  `lab`, `grow_use`, `casino`, `mechanic`, `school`, `dealer` and `fleet`.
+  [What runs when](docs/dev/testing.md#what-runs-when).
+- `xel_grow`: players can take what they make. Weed, coke, meth and pills are used from the inventory: a short bar, then
+  health and armour at once, health back for a while, the screen's colour, stamina and walking pace; meth ends with a
+  crash. Each dose leaves toxicity that goes down with time; another product soon after counts more, and too much is an
+  overdose (they go down as from any death). A dose goes with the stack's purity (stronger, longer, less toxic when
+  pure) and with its mixed effects: glowing or dreamy give their own colour, sharp tires less, heavy walks slower, and so
+  on (`Config.felt`). New settings `Config.use`, `Config.doses`, `Config.felt`, gestures `smoke` and `swallow`; English
+  and French. Use & effects from #46 by BlackPhantomm. Not tried in the game yet.
+
+- `xel_landmarks`: no pink icons at the edge of the small map by default. Before, the nearest of each kind stayed there however
+  far away, and every petrol station and car customs shop stayed pinned. Now `always` is `0` and no kind sets its own: icons
+  show only when close, and on the big map as before. A player can still pick **Always** for a kind in `/ui`, and a server can
+  set `always` again. The test `tests/landmarks_cases.luau` covers both.
+
 - Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
   game can say whom a player aims at (`peds.aimed`), so `xel_robbery` hid its own prompt near any place with a person and
   left it to aiming; but the clerk behind a shop's counter is often the game's own, not the one XEL put there, and
@@ -105,6 +124,9 @@
 - `xel_grow`: the camping stove, seen in the game. Its prompt said "Use the bench": it says "Use the stove" now (each lab
   station has its own `prompt` text). The game's prompt on its small model showed only with the camera close, and its key
   did nothing: the stove has XEL's prompt and key instead (`gamePrompt = false`, for any station). English and French.
+- Garages open at once. The list of a person's vehicles is read from the database once, then kept in memory and changed with
+  each vehicle: a read waits for every save asked before it, so on a busy server, or one far from its database, each
+  menu of `xel_garage` (and anything that asks `player:getVehicles`) used to wait for all of them.
 - Fixed: with `weapons.wheel`, a bat (or another `melee` weapon) in the hand could still fall to the ground when another weapon
   came, such as one given with `giveitem`, and using it again then gave a second one while the first lay there. XEL now goes by
   its own mark, not only by what the player's game says is in the hand: a melee weapon it gave is put back in the pockets
@@ -113,6 +135,12 @@
 - `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
   branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
   it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
+- What lies on the ground is picked up with the game's own prompt on its object, as the game's own things are: with a
+  FasterMP after p11.201, `xel_ground` makes each pile a real object (`prop.place`) in its own world, with the words of
+  the key on it, and XEL's prompt is left out there (back with `interaction = "menus"`, or on an older FasterMP, where
+  `xel_ground` keeps its map files). The key now takes **all** of a pile at once, into the bag the player carries as far
+  as it goes, the rest into the pockets; if it doesn't all fit, nothing is taken and the pile opens as before. A bag lying
+  there still asks whether to open it or take it. `Look through 3 things` is now `Pick up 3 things`.
 - New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
   holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
   a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot
@@ -221,6 +249,8 @@
 - Fixed: hunger or thirst at zero never hurt anyone, and made an error each minute in their game. It does now, with `xel_vitals`, and more
   gently: `needs.hurt` is 5 percent each minute instead of 10, never below `needs.least` (30), and they are reminded every `needs.remind` minutes
   (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**
+- Docs: [Port a FiveM script with exports](docs/port-fivem.md). How a FiveM script that runs on FasterMP reads XEL's
+  players, money, items and jobs through `exports.xel_core`, a table from ESX and QBCore, and what has no export yet.
 
 ## 1.0.1 - 2026-12-20
 
