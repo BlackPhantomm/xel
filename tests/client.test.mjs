@@ -31,6 +31,8 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
   ['', 'landmarks_cases.luau', 'xel_landmarks'], ['NEWER = true', 'landmarks_cases.luau', 'xel_landmarks'],
+  ['PINNED = true', 'landmarks_cases.luau', 'xel_landmarks', undefined, 'Config.always, Config.kinds.fuel.always, Config.kinds.customs.always = 1, "all", "all"'],
+  ['PINNED = true NEWER = true', 'landmarks_cases.luau', 'xel_landmarks', undefined, 'Config.always, Config.kinds.fuel.always, Config.kinds.customs.always = 1, "all", "all"'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],
   ['', 'robbery_cases.luau', 'xel_robbery'], ['MENUS = true', 'robbery_cases.luau', 'xel_robbery'],

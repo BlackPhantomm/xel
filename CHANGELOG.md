@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `xel_landmarks`: no pink icons at the edge of the small map by default. Before, the nearest of each kind stayed there however
+  far away, and every petrol station and car customs shop stayed pinned. Now `always` is `0` and no kind sets its own: icons
+  show only when close, and on the big map as before. A player can still pick **Always** for a kind in `/ui`, and a server can
+  set `always` again. The test `tests/landmarks_cases.luau` covers both.
+
 - Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
   fought went into the weapon wheel, not the pockets, and fired. XEL took off only weapons it had given, and only those of
   its own list. Now any weapon in the hand that no item in the pockets backs is taken off at once, out of the wheel too
