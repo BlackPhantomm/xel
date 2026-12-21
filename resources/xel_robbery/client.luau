@@ -1,15 +1,14 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shows what the server says: XEL's own prompt at a register or a case while a robbery lasts (and the game's targeting
 -- on it where FasterMP has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
--- map. Holding a place up is aiming at its clerk (the core tells the server); where the game can't say that, or the
--- owner chose menus, a prompt appears near the clerk while a weapon is in hand. Any weapon: the server says why one
--- won't do, rather than nothing showing. What goes back is only "this one, now".
-
+-- map. Holding a place up: XEL's prompt near the clerk while a weapon is in hand, always, so that it works whatever the
+-- build can or can't say; aiming at XEL's clerk (the core tells the server), and threatening the game's own clerk where
+-- FasterMP shares the game's shop robberies (`sixm:robbery`), start it too. Any weapon: the server says why one won't
+-- do, rather than nothing showing. What goes back is only "this one, now".
 local can_prompt = type(call) == "function"
 local can_map = type(map) == "table" and type(map.marks) == "function"
 local can_mark = type(marker) == "table" and type(marker.set) == "function" and type(marker.clear) == "function"
 local can_target = type(target) == "table" and type(target.add) == "function" and type(target.remove) == "function"
-local can_aim = type(peds) == "table" and type(peds.aimed) == "function" and type(peds.act) == "function"
 
 local settings = nil -- {start, reach, holdUp}
 local places = {} -- what can be held up: {id, x, y, z, at?, person, label}
@@ -70,7 +69,8 @@ local function nearest_spot(at)
 	return best
 end
 
--- A place to hold up with our prompt: where aiming at the clerk can't do it.
+-- A place to hold up with our prompt. It shows even where aiming at the clerk can do it (FasterMP after build 196): the
+-- clerk players aim at is often the game's own, not XEL's, and the aim isn't seen in every game. Never nothing.
 local function nearest_place(at)
 	if state or not holding() then
 		return nil
@@ -78,11 +78,9 @@ local function nearest_place(at)
 	-- As far as the server lets a place be held up from: across the shop, not only at the counter.
 	local best, least = nil, math.clamp(tonumber(settings.start) or 3, 1, 15)
 	for _, p in places do
-		if menus() or not can_aim or not p.person then
-			local d = math.min(XEL.distance(p, at), p.at and XEL.distance(p.at, at) or math.huge)
-			if d <= least then
-				best, least = p, d
-			end
+		local d = math.min(XEL.distance(p, at), p.at and XEL.distance(p.at, at) or math.huge)
+		if d <= least then
+			best, least = p, d
 		end
 	end
 	return best
@@ -105,6 +103,30 @@ set_interval(100, function()
 		net.emit(asked.kind == "spot" and "xel_robbery:act" or "xel_robbery:start", asked.id)
 	end
 	asked = spot and { kind = "spot", id = spot.id } or place and { kind = "place", id = place.id } or nil
+end)
+
+---------------------------------------------------------------------------
+-- The game's own shop robberies (FasterMP after build 196)
+---------------------------------------------------------------------------
+
+-- The server sends the games near a robbery of the game's own `"site", robber, x, y, z, ...` every second while it
+-- lasts. Ours threatened the clerk there: the server is asked to make it one of XEL's (the nearest place, with every
+-- check, and a refusal says why). Once for a site, and again every 15 s while it lasts: police may have come on duty.
+local site_told, site_at = nil, -100
+net.on("sixm:robbery", function(kind, robber, x, y, z)
+	local self = me()
+	if kind ~= "site" or not self or robber ~= self.id or state or not settings then
+		return
+	end
+	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
+		return
+	end
+	local key = `{math.floor(x)},{math.floor(y)}`
+	if key == site_told and now() - site_at < 15 then
+		return
+	end
+	site_told, site_at = key, now()
+	net.emit("xel_robbery:site", x, y, z)
 end)
 
 ---------------------------------------------------------------------------
