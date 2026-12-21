@@ -12,7 +12,9 @@ end
 
 -- A menu of XEL's open, as the core says (`menuOpen`).
 local menu_open = false
-function call(to, name)
+local closed = {} -- the tags of the notices taken off the screen (`closeNotice`)
+function call(to, name, arg)
+	if to == "xel_core" and name == "closeNotice" then table.insert(closed, arg) return true end
 	if to == "xel_core" and name == "menuOpen" then return menu_open end
 	return nil
 end
@@ -171,6 +173,32 @@ case("a build without map.waypoint: the FiveM call, else they are told to follow
 	local before = #HOST.notices
 	HOST.server("xel_jobs:route", { x = 1, y = 2, z = 3, fail = "No GPS" })
 	eq(HOST.notices[before + 1], "No GPS", "told")
+end)
+
+case("the question's notice is taken off the screen when it is over, however it ends", function()
+	local function ended(how, f)
+		local before = #closed
+		HOST.server("xel_jobs:offer", { id = 40, seconds = 3, yes = "y", no = "n" })
+		eq(#closed, before, "still on screen")
+		f()
+		eq(#closed, before + 1, how)
+		eq(closed[#closed], "xel_jobs:ask", how .. ": which notice")
+	end
+	ended("Y", function() HOST.press("y") end)
+	ended("N", function() HOST.press("n") end)
+	ended("withdrawn by the server", function() HOST.server("xel_jobs:offer", false) end)
+	ended("timed out", function() HOST.wait(3.3) end)
+	-- Nothing was asked: nothing to take off.
+	local before = #closed
+	HOST.server("xel_jobs:offer", false)
+	eq(#closed, before, "no question, no close")
+	-- Typing: the key is not an answer, the notice stays.
+	HOST.server("xel_jobs:offer", { id = 41, seconds = 20, yes = "y", no = "n" })
+	HOST.busy = true
+	HOST.press("y")
+	HOST.busy = false
+	eq(#closed, before, "kept while typing")
+	HOST.server("xel_jobs:offer", false)
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

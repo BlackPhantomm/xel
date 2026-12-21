@@ -147,10 +147,22 @@ end
 
 function Page.notify(n)
 	if Page.works then
-		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000 })
+		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000, tag = n.tag })
 	else
 		ui.notify(n.text, n.ms)
 	end
+end
+
+-- Takes a notice off the screen before its time: the one sent with this `tag` (a string), if still there.
+function Page.closeNotice(tag)
+	if Page.works and type(tag) == "string" then
+		send({ action = "notify_close", tag = tag })
+	end
+end
+if type(provide) == "function" then
+	provide("closeNotice", function(tag)
+		Page.closeNotice(tag)
+	end)
 end
 
 -- What came into the pockets and what left them: {{name, label, by}}.

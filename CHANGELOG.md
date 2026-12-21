@@ -291,6 +291,9 @@
   (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**
 - Docs: [Port a FiveM script with exports](docs/port-fivem.md). How a FiveM script that runs on FasterMP reads XEL's
   players, money, items and jobs through `exports.xel_core`, a table from ESX and QBCore, and what has no export yet.
+- Fix: the dispatch's question (*Alarm: ... Respond? [Y] yes / [N] no*) no longer stays on screen for its 20 s once the
+  officer answers, it is taken back, it times out or they go off duty. New for any resource: a notice sent with a `tag`
+  can be closed early, `call("xel_core", "closeNotice", tag)` on the player's own game.
 
 ## 1.0.1 - 2026-12-20
 

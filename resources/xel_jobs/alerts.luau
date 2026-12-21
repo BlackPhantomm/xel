@@ -93,6 +93,7 @@ function ask_next(p)
 				type = "warning",
 				title = say("alertTitle"),
 				ms = rule.ask * 1000,
+				tag = "xel_jobs:ask", -- the officer's own client takes it off when the question is over
 			})
 			net.emit(p.source, "xel_jobs:offer", { id = a.id, seconds = rule.ask, yes = rule.keys.yes, no = rule.keys.no })
 			set_timeout(rule.ask * 1000, function()
