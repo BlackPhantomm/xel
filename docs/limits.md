@@ -42,7 +42,9 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 - Phones are items without a use. Scripts can give them one.
 - There is no housing, no phone, no crafting and no drug trade.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
-  move them itself.
+  move them itself. What their game lets through anyway hurts nobody: the core cancels every hit of someone with the
+  `cuffed` mark but a car's, and empties their hand when the mark comes. There is no pose of hands behind the back yet:
+  [`Config.gestures`](addons/xel_jobs.md#gestures) uses names from the public list, not seen with handcuffs in the game.
 - [`/escort`](addons/xel_jobs.md#escort) on build 196: there is no way to hang one player on another, so the led person's
   own game moves them a step from the officer ten times a second. Others see them slide along, a little behind, without
   walking; on stairs and slopes they may drop a little each step. After build 196, FasterMP's `attach_player` does it for

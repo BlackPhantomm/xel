@@ -484,6 +484,10 @@ function Characters.setMeta(c, key: any, value: any)
 	c.metadata[key] = value
 	save(c)
 	Characters.update(c, "metadata")
+	-- Handcuffs or a rope, by whichever script: nothing stays in their hand.
+	if key == "cuffed" and value and c.source then
+		Core.weapons.cuffed(c.source)
+	end
 	return true
 end
 
