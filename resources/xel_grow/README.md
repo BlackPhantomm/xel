@@ -1,7 +1,8 @@
 # xel_grow
 
 Cannabis that players plant, water, feed and harvest, as real objects in the world that grow on the server's clock;
-drying tables that turn the harvest into something to sell; a supplier and a buyer. Needs `xel_core`.
+drying tables that turn the harvest into something to sell; a supplier and a buyer; and doses, to take what was made
+(use & effects from #46 by BlackPhantomm). Needs `xel_core`.
 
 `/place add grow_supplier garden`, then `/place add grow_buyer docks`. Players use a seed to plant it.
 

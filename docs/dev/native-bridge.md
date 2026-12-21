@@ -46,6 +46,10 @@ So parts 1, 5 and 6 can be written now; 2, 3 and 4 wait for FasterMP (or take th
 
 **Done: part 5.** `xel_banking`'s `gameAtms` (off by default): see [xel_banking](../addons/xel_banking.md#the-games-own-cash-machines).
 
+**Done: part 6**, and part 2 for robbery cash. `xel_robbery` makes the game's own shop robbery one of XEL's from
+`sixm:robbery` in the robber's game (police, alarm, cooldown), and pays the cash `money_changed` shows there in marked
+bills, taking it back with `wallet.add` (both after p11.202): see [xel_robbery](../addons/xel_robbery.md).
+
 ## Parts (take one, say so in the PR)
 
 1. **Which of the game's systems can be on.** Find out, with FasterMP's server settings and code, whether shops and

@@ -20,6 +20,7 @@ players join it over the network and send what their games would.
 | `tests/garage.test.mjs` | `xel_garage`: the menu comes at once after a person's first look, with a database made slow on purpose, and it follows a vehicle taken out, brought back and given away | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
+| `tests/grow_use.test.mjs` | Taking `xel_grow`'s products: the bar, the item, the effect, toxicity; purity and mixed effects that change a dose; mixing products, the warning, the overdose; going down. Ported from #46 by BlackPhantomm | A server and the test player |
 | `tests/grow.test.mjs` | `xel_grow`: planting, care, stages, harvest, drying, the buyer, thieves, the police, limits, a crash in the middle of a harvest, and `interaction = "menus"`. With a FasterMP that has server props (and a test player built for it), the objects and the game's own prompt on them too | A server and the test player |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
 | `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
@@ -43,6 +44,7 @@ players join it over the network and send what their games would.
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game; among others the dispatch's alerts in an officer's game (`alerts_cases.luau`: the flashing zone, the Y and N keys, the GPS route, older builds) | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
+| `tests/ci-suites.test.mjs` | Which server suites a pull request runs: the table of `tools/ci-suites.mjs` | Nothing |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles. It also runs `tools/files.mjs --check`: no file under `resources/` above 1,000,000 bytes, since some hosting panels refuse a bigger upload, some without a word, and `xel_core/files.luau` up to date | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
 
@@ -103,6 +105,43 @@ earlier ones did, so a single one may not run alone: run the file to the end bef
 
 Each file prints one line per test, and ends with an error code if one failed. Nothing is left behind: the server
 runs in a temporary folder, on a free port, for this PC only.
+
+## What runs when
+
+The CI (`.github/workflows/test.yml`) has three jobs.
+
+- **scripts**, on Linux, always: every script compiles, the generated files are up to date, the client scripts, the
+  documentation, and `tests/ci-suites.test.mjs`. A minute or two.
+- **plan**, on Linux, always: `node tools/ci-suites.mjs` says which server suites a change needs, and why, file by file.
+- **server**, on Windows, never on a pull request: every server suite (the list `FULL`), one after another, the first
+  failure stopping it.
+
+A **pull request** runs `scripts` and `plan` only. The server suites are too slow for the pace of fixes, so the author
+runs those of the change **locally, before merging**, with the environment of [Running the tests](#running):
+
+```
+node tools/ci-suites.mjs --run --base origin/dev-server
+```
+
+It runs the suites the plan picks, all of them even after a failure, and ends with a summary (suite, result, seconds)
+and a non-zero exit if one failed. `node tools/ci-suites.mjs --base origin/dev-server` alone only lists them, and
+`--run --full` runs every suite. The plan reads the files the change touches (`git diff --name-only <base>...HEAD`):
+
+| What changed | Suites picked |
+|---|---|
+| Only documentation, markdown or pictures (`docs/`, `*.md`, images, `package.json`), client cases `tests/*_cases.luau`, or `tools/check-docs.mjs` | None |
+| `resources/xel_<name>/` | The suites that start that resource, in the table `RESOURCES` of `tools/ci-suites.mjs`: `xel_dice` runs `dice` and `bug`, `xel_grow` runs `grow`, `lab` and `grow_use`, `xel_jobs` (handcuffs, `/putin`, the job menu) runs `core`, `attacks`, `seats`, `rope`, `jail`, `jobmenu`, `taxi` and the other suites of a job's actions |
+| `tests/<name>.test.mjs` | That suite |
+| `tests/cars.mjs` | The suites that use it |
+| `resources/xel_core/` (the SDK too), `tests/client/` (the test player), `tests/harness.mjs`, `tests/lib/`, `.github/`, `tools/ci-suites.mjs`, or a tool that writes files the resources load (`sdk`, `files`, `defaults`, `names`, `blips`, `emotes`, `parts`, `clothes`) | Everything |
+| Anything else, or a resource missing from the table | `core` and `attacks`, to be safe |
+
+A new resource with suites of its own gets a line in `RESOURCES`, and its suites go in `FULL`: a test checks that every
+server suite is in it.
+
+**Everything** (`core`, `attacks`, `evening`, then each small resource, the list `FULL`) runs on a push to `main`, on a
+tag `v*`, on a published release, and by hand: Actions, *test*, *Run workflow*, on any branch, for instance on
+`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 45 minutes).
 
 ## Writing one
 

@@ -1303,5 +1303,5 @@ end)
 
 -- For lab.luau, which comes after this file.
 Grow.say, Grow.label_of, Grow.item_text, Grow.texts, Grow.title_of = say, label_of, item_text, texts, title_of
-Grow.near, Grow.tell_owner = near, tell_owner
+Grow.near, Grow.tell_owner, Grow.gesture = near, tell_owner, gesture
 Grow.commit, Grow.work, Grow.owns, Grow.why_not, Grow.save, Grow.show = commit, work, owns, why_not, save, show
