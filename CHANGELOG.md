@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Five phone items besides `phone`: `phone_pro`, `phone_classic`, `phone_edge`, `phone_slim` and `phone_blue`, in English
+  and French, for sale next to the phone and shown on the ground as their own model. They are phones like the plain one;
+  a phone resource can make the one carried the phone that comes out of the pocket, and the one others see in the hand,
+  on a FasterMP with `phone.model`.
 - Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
   fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
   away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,
