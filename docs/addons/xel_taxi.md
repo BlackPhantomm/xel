@@ -10,7 +10,7 @@ Work for the job `taxi`: calls from players, a meter in the vehicle, and fares o
 4. When one of them gets out, the ride is over. The customer pays what the meter says, in cash or by bank. The driver gets it, less
    the part of the company.
 
-In the [job menu](../xel_core/jobmenu.md) (F5), drivers on duty have **Calls and fares**, which is `/fares`.
+In the [job menu](../xel_core/jobmenu.md) (F6), drivers on duty have **Calls and fares**, which is `/fares`.
 
 Any vehicle will do that other players can see: one from a garage, not one of the game's own traffic.
 

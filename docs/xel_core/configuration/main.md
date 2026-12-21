@@ -145,10 +145,10 @@ How players reach the [actions of their job](../interaction.md).
 
 | Value | |
 |---|---|
-| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of FasterMP that have it, and the [job menu](../jobmenu.md) as well. On a build without it, the job menu alone |
-| `"menus"` | The job menu, places and commands only |
+| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of FasterMP that have it, and the [job and actions menus](../jobmenu.md) as well. On a build without it, the menus alone |
+| `"menus"` | The job and actions menus, places and commands only |
 
-With `"native"`, `keys.jobmenu = ""` leaves the game's targeting alone; actions done to nobody are then reached by
+With `"native"`, `keys.jobmenu = ""` and `keys.actions = ""` leave the game's targeting alone; actions done to nobody are then reached by
 their commands.
 
 ### keys
@@ -159,9 +159,11 @@ their commands.
 | `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
 | `keys.hud` | string | `"u"` | While held: shows money, job, hunger and thirst |
 | `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |
-| `keys.jobmenu` | string | `"f5"` | Opens the [job menu](../jobmenu.md), for those whose job has lines and who are on duty. `""` for none |
+| `keys.actions` | string | `"f5"` | Opens the [actions menu](../jobmenu.md#the-actions-menu): what anyone can do, whatever their job (take a bag, the plant here). `""` for none |
+| `keys.jobmenu` | string | `"f6"` | Opens the [job menu](../jobmenu.md), for those whose job has lines and who are on duty. `""` for none. The same key as `keys.actions`: one menu with both, as before |
 | `pad.inventory` | string | `"rb+down"` | The same on a controller: opens the pockets. `""` for none |
 | `pad.interact` | string | `"right"` | The same on a controller: uses a place. The game keeps its own use of the button |
+| `pad.actions` | string | none | The same on a controller: opens the actions menu. Not in the file: add it, such as `actions = "lb+right"` |
 | `pad.jobmenu` | string | none | The same on a controller: opens the job menu. Not in the file: add it, such as `jobmenu = "lb+left"` |
 
 Keyboard keys: a letter, a digit, `f1` to `f12`, `tab`, `space`, `insert`, `home` and so on. The
@@ -356,4 +358,4 @@ Each person can have one vehicle out at a time. That is the platform's rule, not
 |---|---|---|---|
 | `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and a changed game could do the same: this is what makes weapon items worth something |
 | `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |
-| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. FasterMP can add one only by putting it in the hand for a moment. `false`: a weapon enters the wheel when it is first used |
+| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. FasterMP p11.201 can add one only by putting it in the hand for a moment; a later FasterMP (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. A spare weapon that XEL hands over only to empty the hand is put away again at once, and is not told to the player as a weapon that left their pockets. `false`: a weapon enters the wheel when it is first used |

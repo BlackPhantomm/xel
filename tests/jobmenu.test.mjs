@@ -1,4 +1,5 @@
-// The job menu (Config.keys.jobmenu): who gets it, which lines, who an action is done to, and the ways round it.
+// The job menu (Config.keys.jobmenu) and the actions menu (Config.keys.actions): who gets them, which lines, who an action
+// is done to, and the ways round it.
 // `node tests/jobmenu.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, own, out, sit, getOut } from './cars.mjs';
@@ -24,19 +25,29 @@ XEL.registerAction("t_atm", { label = "Check the machine", jobs = { "mechanic" }
 	print("t_atm: " .. p.fullname .. " at " .. t.model .. " " .. t.x)
 end)
 go("t_unatm", function() XEL.removeAction("t_atm") return "gone" end)
+-- An action of everyone, put there and taken away by the test: the key does nothing for a job without lines otherwise.
+go("t_all_on", function()
+	XEL.registerAction("t_all", { label = "Wave to all", everyone = true, target = "player", reach = 5 }, function(p, t)
+		print("t_all: " .. p.fullname .. " to " .. t.fullname)
+	end)
+	return "on"
+end)
+go("t_all_off", function() XEL.removeAction("t_all") return "off" end)
 `,
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
 // The key, as the game sends it: nothing but its name.
-const press = p => { p.ui = {}; p.emit('xel:jobmenu'); };
+const press = (p, key = 'xel:jobmenu') => { p.ui = {}; p.emit(key); };
 // Pressed again after a while: the server takes one press in half a second.
-const menu = async (p, title) => {
+const menu = async (p, title, key = 'xel:jobmenu') => {
   let at = 0;
-  return (await until(`${p.name}'s job menu`, () => {
+  return (await until(`${p.name}'s ${key}`, () => {
     if (p.ui.kind === 'menu' && p.ui.def.title === title) return p.ui;
-    if (!p.ui.kind && Date.now() - at > 700) { at = Date.now(); press(p); }
+    if (!p.ui.kind && Date.now() - at > 700) { at = Date.now(); press(p, key); }
   })).def;
 };
+// The actions menu, everyone's: F5 unless the server changes it.
+const actions = p => menu(p, 'Actions', 'xel:actions');
 const labels = def => def.items.map(i => i.label);
 const nothing = async (p, from) => {
   await sleep(700);
@@ -60,6 +71,13 @@ const doc = await play(s, 'doc', [100, 0, 10]), mia = await play(s, 'mia', [200,
 await test('no job with lines: the key does nothing', async () => {
   const from = bob.events.length;
   press(bob);
+  await nothing(bob, from);
+  same(bob.notices(from), [], 'notices');
+});
+
+await test('no action of everyone: the actions key does nothing, whatever the job', async () => {
+  const from = bob.events.length;
+  press(bob, 'xel:actions');
   await nothing(bob, from);
   same(bob.notices(from), [], 'notices');
 });
@@ -235,9 +253,60 @@ await test('taxi: the calls, from the menu', async () => {
   await tom.shut();
 });
 
+// A pick of the game's targeting, as a newer game would send it.
+const aim = (p, id, what) => { p.emit('xel:target', id, what); return sleep(300); };
+await test('everyone: in the actions menu for every character, on duty or not, and never in the job menu', async () => {
+  await s.run('t_all_on', /on/);
+  // Bob has no job: the actions menu, titled Actions (no job's name), with the one line. The nearest player, within 5 m, is Mia.
+  let def = await actions(bob);
+  same(def.title, 'Actions', 'title');
+  same(def.subtitle ?? null, null, 'subtitle');
+  same(labels(def), ['Wave to all'], 'lines of a character without a job');
+  await bob.choose('Wave to all');
+  await s.line(/t_all: Bob Dale to Mia Dale/);
+  // His job menu stays shut: an action of everyone is not a job's.
+  let from = bob.events.length;
+  press(bob);
+  await nothing(bob, from);
+  // Ann has a job and is off duty: the actions menu has the line of everyone; her job menu tells her to go on duty.
+  await s.run(`setjob ${ann.id} police 0`, /police/i);
+  await until('ann a cop', () => ann.data.job.name === 'police');
+  same(ann.data.job.onDuty, false, 'ann on duty');
+  same(labels(await actions(ann)), ['Wave to all'], 'lines off duty');
+  await ann.shut();
+  from = ann.events.length;
+  press(ann);
+  await ann.told(/Go on duty first/, from);
+  await nothing(ann, from);
+  // On duty, a job's lines are in the job menu only, and everyone's in the actions menu only.
+  def = await menu(mia, 'Mechanic');
+  if (!labels(def).includes('Wave')) throw new Error('no line of the job: ' + labels(def));
+  if (labels(def).includes('Wave to all')) throw new Error('a line of everyone in the job menu');
+  await mia.shut();
+  same(labels(await actions(mia)), ['Wave to all'], 'the actions menu of a mechanic');
+  await mia.shut();
+  // The game's targeting: the list says it is everyone's, and a pick is done off duty; the police's own is still refused.
+  const sent = ann.events.filter(e => e.name === 'xel:client:actions').at(-1);
+  same(sent?.args[0].find(a => a.id === 'zz_probe/t_all')?.everyone, true, 'sent as everyone');
+  const ran = s.lines.filter(l => /t_all: Ann/.test(l)).length;
+  await aim(ann, 'zz_probe/t_all', { kind: 'player', player: bob.id, x: 200, y: 1, z: 10 });
+  await s.line(/t_all: Ann Dale to Bob Dale/);
+  same(s.lines.filter(l => /t_all: Ann/.test(l)).length, ran + 1, 'ran once');
+  from = ann.events.length;
+  await aim(ann, 'xel_jobs/cuff', { kind: 'player', player: bob.id, x: 200, y: 1, z: 10 });
+  await nothing(ann, from);
+  same(cuffed(bob), false, 'cuffed by an officer off duty');
+  // Taken away: the actions key does nothing again.
+  await s.run('t_all_off', /off/);
+  await s.run(`setjob ${ann.id} unemployed`, /unemployed/i);
+  await until('ann without a job', () => ann.data.job.name === 'unemployed');
+  const gone = bob.events.length;
+  press(bob, 'xel:actions');
+  await nothing(bob, gone);
+});
+
 // The game's targeting (Config.interaction = "native", the default): their game says which action on what; the server
 // asks everything again. Build 196 has no targeting, so the picks are sent as a newer game would send them.
-const aim = (p, id, what) => { p.emit('xel:target', id, what); return sleep(300); };
 await test('native: their game is given the actions, the self ones left out', async () => {
   const sent = cop.events.filter(e => e.name === 'xel:client:actions').at(-1);
   if (!sent) throw new Error('no list of actions');
@@ -343,7 +412,7 @@ const obey = p => {
   };
 };
 
-await test('F5 into the vehicle: the nearest in handcuffs, not the nearest; from beside it and from the wheel', async () => {
+await test('F6 into the vehicle: the nearest in handcuffs, not the nearest; from beside it and from the wheel', async () => {
   cop.move([0, 0, 10]); bob.move([1.5, 0, 10]); ann.move([40, 0, 10]); doc.move([100, 0, 10]); await sleep(200);
   obey(bob);
   let from = await pick(cop, 'Police', 'Put into the vehicle');
@@ -392,7 +461,7 @@ await test('F5 into the vehicle: the nearest in handcuffs, not the nearest; from
   await until('bob free', () => !cuffed(bob));
 });
 
-await test('F5 escort: the one in handcuffs follows; it ends when let go, apart, out of handcuffs; an old game', async () => {
+await test('F6 escort: the one in handcuffs follows; it ends when let go, apart, out of handcuffs; an old game', async () => {
   cop.move([0, 0, 10]); bob.move([1.5, 0, 10]); ann.move([0.8, 0, 10]); await sleep(300);
   let from = await pick(cop, 'Police', 'Escort');
   await cop.told(/Nobody in handcuffs next to you/, from);
@@ -524,4 +593,29 @@ await test('no script error', async () => {
 });
 
 await s.remove();
+
+// An older config.luau that still says jobmenu = "f5": the defaults give actions = "f5" too. One key, one menu with both,
+// as before: the job's name when a line of the job is in it, else Actions.
+const old = await boot({
+  ours: ['xel_core'],
+  config: 'Config.keys.jobmenu = "f5"\n',
+  probe: `
+XEL.registerJobAction("t_wave", { label = "Wave", jobs = { "mechanic" }, target = true, reach = 5, order = 1 }, function() end)
+XEL.registerAction("t_all", { label = "Wave to all", everyone = true, target = "self" }, function(p) print("t_all: " .. p.fullname) end)
+`,
+});
+const kim = await play(old, 'kim', [0, 0, 10]), lea = await play(old, 'lea', [1, 0, 10]);
+await test('one key for both menus (an older config): the job menu has everyone\'s lines too', async () => {
+  await old.run(`setjob ${kim.id} mechanic 0`, /mechanic/i); await old.run(`t_duty ${kim.id}`, /t_duty/);
+  await until('kim on duty', () => kim.data.job.name === 'mechanic' && kim.data.job.onDuty);
+  same(labels(await menu(kim, 'Mechanic')), ['Wave', 'Wave to all'], 'a mechanic\'s one menu');
+  await kim.shut();
+  const def = await menu(lea, 'Actions');
+  same(labels(def), ['Wave to all'], 'without a job');
+  await lea.choose('Wave to all');
+  await old.line(/t_all: Lea Dale/);
+  const errors = old.errors();
+  if (errors.length) throw new Error(errors.join('\n      '));
+});
+await old.remove();
 finish();

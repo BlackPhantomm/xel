@@ -1,11 +1,12 @@
 # Job menu
 
-One key, **F5** unless the server changes it, opens a menu with what the player's job can do: handcuff, search, fine,
-treat, put someone into a vehicle, give a bill. No command to type, no player number to look up.
+One key, **F6** unless the server changes it, opens a menu with what the player's job can do: handcuff, search, fine,
+treat, put someone into a vehicle, give a bill. No command to type, no player number to look up. What anyone can do,
+whatever their job, is in the [actions menu](#the-actions-menu) on **F5**.
 
-It is the menus front end of the [actions of jobs](interaction.md). Where FasterMP has the game's own targeting and
+They are the menus front end of the [actions of jobs](interaction.md). Where FasterMP has the game's own targeting and
 [`interaction`](configuration/main.md#interaction) is `"native"`, the same actions are also on it, done to the one the
-player looks at; the job menu stays as a shortcut. With `interaction = "menus"`, the job menu is the only way.
+player looks at; the menus stay as a shortcut. With `interaction = "menus"`, the menus are the only way.
 
 - It opens for someone whose job has at least one line, and who is on duty. A job with
   [`duty = false`](configuration/jobs.md#settings) is always on duty. Off duty, the player is told to go on duty
@@ -18,17 +19,37 @@ player looks at; the job menu stays as a shortcut. With `interaction = "menus"`,
 - After the choice, the resource that gave the line checks everything again, as its command does: job, grade, duty,
   items, distance, what state both people are in. The menu is a shortcut, never a permission.
 
-## The key
+## The actions menu
 
-`keys.jobmenu` in [`config/config.luau`](configuration/main.md#keys), `"f5"` by default. `""` turns the key off. On a
-controller there is none unless you give one in `pad.jobmenu`, such as `"lb+left"`.
+**F5** opens the actions menu: the lines of actions registered with [`everyone = true`](interaction.md#registeraction),
+which every character has, whatever their job, grade or duty. Its title is **Actions**, not a job's name. The lines of
+XEL's resources:
+
+| Line | From |
+|---|---|
+| Take the bag (from the nearest one in reach who can't stop it) | [`xel_bag`](../addons/xel_bag.md) |
+| The plant or station here | [`xel_grow`](../addons/xel_grow.md) |
+
+With no line to show (no such resource, or a zone line away from its zone), the key does nothing. Everything else works
+as in the job menu: the nearest player, zones, and the resource checks everything again.
+
+## The keys
+
+`keys.actions` and `keys.jobmenu` in [`config/config.luau`](configuration/main.md#keys), `"f5"` and `"f6"` by default.
+`""` turns a key off. On a controller there is none unless you give one in `pad.actions` or `pad.jobmenu`, such as
+`"lb+left"`.
 
 ```lua
+Config.keys.actions = "f5"
 Config.keys.jobmenu = "f6"
 Config.pad.jobmenu = "lb+left"
 ```
 
-The player's game only says that the key went down. Which lines there are, and who an action is done to, the server
+Both on the same key (an older `config.luau` that still says `jobmenu = "f5"`): that key opens one menu with both, the
+job's lines and everyone's, as before. It bears the job's name when a line of the job is in it, else **Actions**. Set
+`jobmenu = "f6"` to split them.
+
+The player's game only says that a key went down. Which lines there are, and who an action is done to, the server
 decides.
 
 ## The lines of XEL's resources

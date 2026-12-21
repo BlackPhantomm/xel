@@ -10,6 +10,18 @@ Takes somebody's [bag](../xel_core/inventory.md#bags) off them, with everything 
 
 Who already carries a bag can't take another. The server works out who stands where and who looks at whom.
 
+## Where it is offered
+
+The same action, **Take the bag**, is on the [interaction layer](../xel_core/interaction.md) of `xel_core`, for every character
+(`everyone = true`), whatever their job:
+
+| `Config.interaction` of `xel_core` | What players get |
+|---|---|
+| `"native"` (default) | The prompt when they look at someone they can take from (the key of places), the game's own targeting on whoever they look at, where FasterMP has it, and the line in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) |
+| `"menus"` | The line in the actions menu (F5) only, and no prompt. It takes from the nearest one in reach it can take from, with the same rules |
+
+The game's targeting has not been tried in the game yet.
+
 ## Configuration
 
 `resources/xel_bag/config.luau`. After a change: `restart xel_bag`.

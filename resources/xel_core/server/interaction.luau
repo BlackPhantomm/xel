@@ -28,6 +28,7 @@ local function for_clients()
 				kind = a.kind,
 				jobs = a.jobs,
 				types = a.types,
+				everyone = a.everyone,
 				grade = a.grade,
 				reach = math.clamp(a.reach, 0.5, 10), -- the platform's own bounds
 				model = a.model,
@@ -172,7 +173,7 @@ local function pick(source: number, id: any, what: any)
 	if not mine or not Core.jobmenu.able(c) then
 		return
 	end
-	if not c.job.onDuty then
+	if not Core.jobmenu.ready(c, a) then
 		return Core.tell(source, "jobmenu.off_duty", nil, "error")
 	end
 	local target, why = check(source, a, what)

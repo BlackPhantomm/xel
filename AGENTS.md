@@ -174,12 +174,14 @@ Body
 Registering
   XEL.registerItem(name, {label, weight, description?, stack?})      XEL.registerUsableItem(name, fn(player, item))
   XEL.registerPlaceType(type, {label, prompt, radius?, icon?, blip?, hidden?, mapOnly?, fields?}, fn(player, place))
+  XEL.placePose(id, act?)   -- the person of a place: "hands_up", "cower", "stand"
   XEL.registerCommand(name, {help, permission?, group?, playersOnly?, args?}, fn(ctx, args))
       args: {name, type, optional?, min?, max?}   type: player, int, number, string, text
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
   XEL.registerCallback(name, fn(player, ...))  -- answers XEL.callback of the client half
   XEL.registerAction(name, {label, jobs?, types?, grade?, target?, reach?, icon?, order?, zone?, model?, npc?, car?}, fn(player, target?))
-      an action of a job, on the game's targeting and in the job menu (F5). target: "player" (the one looked at, or
+      an action of a job, on the game's targeting and in the job menu (F6); everyone = true: anyone's, in the actions
+      menu (F5). target: "player" (the one looked at, or
       the nearest within reach), "self", "zone", "car", "npc", "model". Check everything again in fn
   XEL.removeAction(name)   XEL.registerJobAction(name, def, fn)   -- the older form: target = true for "player"
 Tools
@@ -189,7 +191,7 @@ Tools
 
 Events, all with `XEL.on(name, fn)`: `ready`, `playerLoaded(player)`, `playerUnloaded(player, reason)`,
 `playerUpdated(player, key, value)`, `moneyChanged`, `jobChanged(player, new, old)`, `gangChanged`, `itemUsed`,
-`placeUsed(player, place)`, `playerDown(player, death)`, `playerRevived(player)`,
+`placeUsed(player, place)`, `placeAimed(player, place)`, `playerDown(player, death)`, `playerRevived(player)`,
 `vehicleEntered(player, vehicle, isDriver)`, `vehicleLeft`, `vehicleStored`, `weaponBlocked`.
 [What each one gives](docs/xel_core/server/events.md). [Every reason](docs/xel_core/reasons.md).
 

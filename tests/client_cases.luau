@@ -421,6 +421,43 @@ case("the world: someone may stand beside the point, and the point keeps its mar
 	HOST.wait(3)
 end)
 
+case("the world: the person of a place raises their hands as asked, and the server hears who is aimed at", function()
+	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local function list(pose)
+		return {
+			{ id = 11, type = "shop", label = "Shop", prompt = "x", x = 104, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40" },
+			{ id = 12, type = "robbery", label = "Jeweller", prompt = false, x = 108, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40", pose = pose, marker = false },
+		}
+	end
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(3)
+	eq(#HOST.people, 2)
+	eq(HOST.acts[1], nil, "nobody asked") eq(HOST.acts[2], nil, "nobody asked")
+	HOST.server("xel:client:places", list("hands_up"))
+	HOST.wait(2)
+	eq(HOST.acts[2], "hands_up") eq(HOST.acts[1], nil, "the other one")
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(2)
+	eq(HOST.acts[2], "stand", "standing again")
+	-- Aiming at the second: the server is told its place, once, and again after a while.
+	local sent = HOST.count("xel:place:aimed")
+	HOST.aimed = 2
+	HOST.wait(1)
+	eq(HOST.count("xel:place:aimed"), sent + 1) eq(HOST.last("xel:place:aimed")[1], 12)
+	HOST.wait(3.5)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told again")
+	HOST.aimed = nil
+	HOST.wait(4)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told without an aim")
+	-- No key at a quiet place, however near.
+	HOST.pos = { x = 108.5, y = 51, z = 10 }
+	HOST.wait(1)
+	assert(not HOST.marker.place12, "a mark at a quiet place")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
+end)
+
 case("weapons that left the pockets are taken back, once out of the car", function()
 	HOST.in_car = true
 	HOST.server("xel:body:disarm", { "13a8dc79" })
@@ -519,6 +556,20 @@ case("menus: one at a time, the newest wins, no blink between two", function()
 	HOST.server("xel:ui:menu", "d", { title = "Late", hold = true, items = { { label = "x" } } })
 	HOST.server("xel:ui:close", "d")
 	eq(HOST.focus, false, "closed by the server")
+end)
+
+case("other resources can ask whether a menu or a page of XEL is on the screen (menuOpen)", function()
+	local open = HOST.provided.menuOpen
+	eq(open(), false, "nothing open")
+	HOST.server("xel:ui:menu", "m1", { title = "Free", items = { { label = "x" } } })
+	eq(open(), true, "a menu that leaves the player free")
+	HOST.route("menuClose", { id = "m1" })
+	HOST.wait(0.5)
+	eq(open(), false, "closed")
+	HOST.server("xel:ui:dialog", "m2", { title = "Amount", fields = { { name = "n", type = "number" } } })
+	eq(open(), true, "a form")
+	HOST.server("xel:ui:close", "m2")
+	eq(open(), false, "closed by the server")
 end)
 
 local FREE = { title = "Standing", back = true, items = { { label = "One" }, { label = "Two" } } }
@@ -1137,6 +1188,35 @@ case("the job menu's key: only the press is sent, and not over a menu, the map, 
 	HOST.server("xel:client:init", INIT) HOST.wait(0.1)
 	HOST.press("f5")
 	eq(HOST.count("xel:jobmenu"), n + 3, "no key set")
+end)
+
+case("the actions menu's key: its own press, and one press for both on the same key", function()
+	local init = table.clone(INIT)
+	init.keys = table.clone(INIT.keys) init.keys.actions = "f5" init.keys.jobmenu = "f6"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	local a, j = HOST.count("xel:actions"), HOST.count("xel:jobmenu")
+	HOST.press("f5")
+	eq(HOST.count("xel:actions"), a + 1, "F5")
+	eq(#HOST.last("xel:actions"), 0, "nothing but the press")
+	eq(HOST.count("xel:jobmenu"), j, "no job menu from F5")
+	HOST.press("f6")
+	eq(HOST.count("xel:jobmenu"), j + 1, "F6")
+	eq(HOST.count("xel:actions"), a + 1, "no actions menu from F6")
+	HOST.server("xel:ui:menu", "am", { title = "Actions", items = { { label = "Take the bag" } } }) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:actions"), a + 1, "over a menu")
+	HOST.server("xel:ui:close", "am") HOST.wait(0.5)
+	-- An older config: both on F5. One press, the job menu's, which then has both.
+	init.keys.jobmenu = "f5"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), j + 2, "one key: the job menu's press")
+	eq(HOST.count("xel:actions"), a + 1, "one key: not two menus")
+	init.keys.actions = "" init.keys.jobmenu = ""
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	HOST.press("f5") HOST.press("f6")
+	eq(HOST.count("xel:actions") + HOST.count("xel:jobmenu"), a + j + 3, "both off")
+	HOST.server("xel:client:init", INIT) HOST.wait(0.1)
 end)
 
 case("the view stays still while the inventory is open", function()

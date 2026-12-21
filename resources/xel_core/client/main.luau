@@ -8,7 +8,9 @@ local function hello()
 		return
 	end
 	local session = type(roster_session) == "function" and roster_session() or {}
-	net.emit("xel:hello:player", session.mode == "story")
+	-- Whether this game gives a weapon without putting it in the hand, and empties a hand (FasterMP after p11.201).
+	local ways = type(weapon_ways) == "table" and table.find(weapon_ways, "give") ~= nil and table.find(weapon_ways, "select") ~= nil
+	net.emit("xel:hello:player", session.mode == "story", ways)
 end
 
 on("resource_started", hello)
@@ -95,12 +97,15 @@ net.on("xel:client:run", function(name)
 	end
 end)
 
--- The job menu. Only that the key went down is sent: the server knows the job and whether it has anything to show.
+-- The job menu and the actions menu. Only that a key went down is sent: the server knows the job and whether there is
+-- anything to show. One key for both (an older config): only the job menu's press, which then has both.
 on("tick", function()
-	if XEL.player and Page.settings and not Body.down and Page.pressed("jobmenu") and not Page.isOpen() and not Page.clear()
-		and not overlay()
-	then
-		net.emit("xel:jobmenu")
+	if not (XEL.player and Page.settings and not Body.down) then
+		return
+	end
+	local job, actions = Page.pressed("jobmenu"), Page.pressed("actions")
+	if (job or actions) and not Page.isOpen() and not Page.clear() and not overlay() then
+		net.emit(if job then "xel:jobmenu" else "xel:actions")
 	end
 end)
 

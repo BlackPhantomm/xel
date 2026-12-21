@@ -1,8 +1,10 @@
 -- Actions of jobs, declared once (XEL.registerAction, or XEL.registerJobAction as before) and shown by two front
--- ends: the job menu here (one key, Config.keys.jobmenu), and the game's own targeting (server/interaction.luau)
+-- ends: the menus here, and the game's own targeting (server/interaction.luau)
 -- where the platform has it and Config.interaction is "native". Either way the chosen action is handed back to its
 -- resource with what it is done to, as the server sees it. That resource then checks everything again, as its command
 -- does: a front end is a way in, never a permission.
+-- Two menus: the job menu (Config.keys.jobmenu) has the lines of one's job, the actions menu (Config.keys.actions)
+-- those of everyone (everyone = true). An older config with both on the same key gets one menu with both.
 
 local Jobmenu = { actions = {} }
 Core.jobmenu = Jobmenu
@@ -82,8 +84,9 @@ function Jobmenu.register(resource: string, name: any, def: any)
 	end
 	local jobs, types = names(def.jobs), names(def.types)
 	local label = text(def.label, 60)
-	if not label or not (jobs or types) then
-		return nil, "a job action needs a label, and jobs or types"
+	local everyone = def.everyone == true
+	if not label or not (jobs or types or everyone) then
+		return nil, "a job action needs a label, and jobs, types or everyone"
 	end
 	local on, why = aim(def)
 	if not on then
@@ -97,6 +100,7 @@ function Jobmenu.register(resource: string, name: any, def: any)
 		icon = text(def.icon, 30),
 		jobs = jobs or {},
 		types = types or {},
+		everyone = everyone, -- any character, whatever the job, its grade or its duty
 		grade = XEL.int(def.grade, 0) or 0,
 		kind = on.kind,
 		target = on.kind == "player", -- what older code of the core read
@@ -137,16 +141,22 @@ local function sorted(list)
 	return list
 end
 
--- Every action this character's job may do, whatever it is done to.
+-- Every action this character may do, whatever it is done to: those of everyone, and those of their job from its grade.
+-- (Whether they are on duty is Jobmenu.ready's: a job's lines stay until it says so.)
 function Jobmenu.allowed(c)
 	local list = {}
 	for id, a in Jobmenu.actions do
-		local mine = table.find(a.jobs, c.job.name) or (c.job.type and table.find(a.types, c.job.type))
-		if mine and c.job.grade.level >= a.grade then
+		local mine = a.everyone or table.find(a.jobs, c.job.name) or (c.job.type and table.find(a.types, c.job.type))
+		if mine and (a.everyone or c.job.grade.level >= a.grade) then
 			table.insert(list, { id = id, action = a })
 		end
 	end
 	return sorted(list)
+end
+
+-- Whether the action can be done now: an action of a job only on duty, one of everyone always.
+function Jobmenu.ready(c, a): boolean
+	return a.everyone or c.job.onDuty
 end
 
 -- Whether someone stands in an action's zone, with its reach around it.
@@ -190,20 +200,55 @@ function Jobmenu.able(c): boolean
 end
 local able = Jobmenu.able
 
--- Their game said the key was pressed. Nothing else comes from it: which line, and who, are the server's.
-local function open(source: number)
+-- Both keys the same (an older config.luau that names jobmenu = "f5" gets actions = "f5" from the defaults): the job
+-- menu then has everyone's lines too, as before the actions menu, and the client sends only its press.
+local function one_key(): boolean
+	local keys = Config.keys or {}
+	return type(keys.actions) == "string" and keys.actions ~= "" and keys.actions == keys.jobmenu
+end
+
+-- Which menu a line goes to: "actions" (everyone's) or "jobmenu" (a job's).
+local function belongs(a, menu: string): boolean
+	if menu == "actions" then
+		return a.everyone
+	end
+	return not a.everyone or one_key()
+end
+
+-- The lines of one of the two menus.
+function Jobmenu.menuLines(c, source: number?, menu: string)
+	local list = {}
+	for _, line in Jobmenu.lines(c, source) do
+		if belongs(line.action, menu) then
+			table.insert(list, line)
+		end
+	end
+	return list
+end
+
+-- Their game said a key was pressed. Nothing else comes from it: which line, and who, are the server's.
+local function open(source: number, menu: string)
 	local s = Core.sessions[source]
 	local c = s and s.character
-	if not c or not XEL.cooldown(source, "jobmenu", 0.5) then
+	if not c or not XEL.cooldown(source, menu, 0.5) then
 		return
 	end
-	local lines = Jobmenu.lines(c, source)
+	local lines = Jobmenu.menuLines(c, source, menu)
 	if #lines == 0 or not able(c) then
-		return -- a job without actions: the key is someone else's to use
+		return -- nothing to show: the key is someone else's to use
 	end
-	if not c.job.onDuty then
+	local ready = {}
+	local job = false -- a line of their job among them: the menu bears the job's name
+	for _, line in lines do
+		if Jobmenu.ready(c, line.action) then
+			table.insert(ready, line)
+			job = job or not line.action.everyone
+		end
+	end
+	if #ready == 0 then
 		return Core.tell(source, "jobmenu.off_duty", nil, "error")
 	end
+	lines = ready
 	local p = XEL.getPlayer(source)
 	if not p then
 		return
@@ -213,16 +258,20 @@ local function open(source: number)
 		local a = line.action
 		items[i] = { label = a.label, description = a.description, icon = a.icon, value = line.id }
 	end
-	local id = p:menu({ title = c.job.label, subtitle = c.job.grade.label, items = items, back = false })
+	local title, subtitle = L("actions.title"), nil
+	if job then
+		title, subtitle = c.job.label, c.job.grade.label
+	end
+	local id = p:menu({ title = title, subtitle = subtitle, items = items, back = false })
 	-- The menu may have stayed open a while: same character, same job, on duty, and the line still theirs.
 	local now_c = s.character
-	if not id or Core.sessions[source] ~= s or now_c ~= c or not now_c.job.onDuty or not able(now_c) then
+	if not id or Core.sessions[source] ~= s or now_c ~= c or not able(now_c) then
 		return
 	end
 	local a = Jobmenu.actions[id]
 	local still = false
-	for _, line in Jobmenu.lines(now_c, source) do
-		still = still or line.id == id
+	for _, line in Jobmenu.menuLines(now_c, source, menu) do
+		still = still or (line.id == id and Jobmenu.ready(now_c, line.action))
 	end
 	if not a or not still then
 		return
@@ -241,5 +290,9 @@ local function open(source: number)
 end
 
 net.on("xel:jobmenu", function(source)
-	XEL.thread(open, source)
+	XEL.thread(open, source, "jobmenu")
+end)
+
+net.on("xel:actions", function(source)
+	XEL.thread(open, source, "actions")
 end)
