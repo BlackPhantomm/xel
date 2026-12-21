@@ -338,8 +338,8 @@ local function pick_up(source: number, c, pile)
 	table.insert(into, c.inventory)
 	local ok, put = Core.inventory.collect(pile.inv, into)
 	if ok then
+		-- No gesture: the game's clips for a bag reach down to the ground, as if picking it up again.
 		if #into > 1 and put[into[1]] then
-			Core.anims.play(source, "bag_in")
 			Core.tell(source, "drop.in_bag", nil, "success")
 		end
 		return
