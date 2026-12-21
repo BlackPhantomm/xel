@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- xel_jobs in the game of someone in handcuffs: what is kept from the game, and the poses.
 local passed, failed = 0, 0
 local function case(name, fn)

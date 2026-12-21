@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_casino. `restart xel_casino` after a change: bets on the tables are given back.
 -- Game money only. Nothing here may ever be tied to real money.
 

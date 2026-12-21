@@ -1,18 +1,19 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Made by tools/files.mjs from resource.toml: run it after a change to a file of ui/.
 -- The files of the page and their sizes in this version of XEL, in bytes. The page measures
 -- what reached a player's game against them (client/page.luau): one that came short, such
 -- as one a hosting panel cut at 1 MB, is named in the server's console.
 UiFiles = {
-	["ui/index.html"] = 1781,
-	["ui/main.css"] = 78660,
-	["ui/icons.js"] = 28070,
-	["ui/main.js"] = 55996,
-	["ui/drive.js"] = 8999,
-	["ui/characters.js"] = 25183,
-	["ui/inventory.js"] = 33268,
-	["ui/menus.js"] = 13575,
-	["ui/edit.js"] = 28392,
-	["ui/blips.js"] = 25987,
+	["ui/index.html"] = 1907,
+	["ui/main.css"] = 78783,
+	["ui/icons.js"] = 28193,
+	["ui/main.js"] = 56119,
+	["ui/drive.js"] = 9122,
+	["ui/characters.js"] = 25306,
+	["ui/inventory.js"] = 33391,
+	["ui/menus.js"] = 13698,
+	["ui/edit.js"] = 28515,
+	["ui/blips.js"] = 26110,
 	["ui/blips.webp"] = 982148,
 	["ui/fonts/bungee.woff2"] = 14344,
 	["ui/fonts/bungee-ext.woff2"] = 10712,

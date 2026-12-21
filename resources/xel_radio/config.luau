@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_radio. `restart xel_radio` after a change: every radio is off then.
 
 Config = {

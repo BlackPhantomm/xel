@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The server draws and says so. The line has a mark in front that /me can't write: that is
 -- how people know that nobody made the number up.
 

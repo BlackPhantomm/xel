@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Garages and the impound. A dealership delivers what it sold into a garage.
 -- The core keeps the papers of every vehicle and makes the cars; this decides who
 -- may ask for which one, and where.

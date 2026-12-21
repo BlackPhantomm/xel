@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The screen of the casino. It shows what the server says and sends back what was pressed: nothing is
 -- decided here, and what is drawn is known here when the table shows it.
 

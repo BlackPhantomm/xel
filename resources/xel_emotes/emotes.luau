@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The gestures of the menu: {name, "group/part", place in the game's library, words, sex?, seconds?}.
 --
 -- name: what one types (/e dance_rock_high).

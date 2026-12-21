@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Places: points on the map where a player can press a key. Admins put them down
 -- in game (/place add), so nobody needs to know a coordinate. What happens there
 -- belongs to whichever resource registered the type.

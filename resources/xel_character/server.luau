@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who looks like what. The look is kept with the character, as hashes of this server's own list:
 -- what a player's game sends is read through Pieces.checked and never worn as it came.
 

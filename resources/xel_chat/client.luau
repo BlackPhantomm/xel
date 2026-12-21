@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The chat in the game. This side reads the keyboard itself and tells the page what to
 -- draw: no text field in the browser, so nothing to click before typing.
 

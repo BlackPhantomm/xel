@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The ID card: what it says, who can be shown it, and what stops it. `node tests/id.test.mjs [part of a name]`
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep, root } from './harness.mjs';

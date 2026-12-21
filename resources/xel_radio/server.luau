@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who is on which frequency, and who hears a line. Only in memory: a radio is off when
 -- its owner comes back.
 -- A frequency is kept in tenths, 985 for 98.5: whole numbers are equal or they aren't.

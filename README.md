@@ -1,5 +1,7 @@
 <div align="center">
 
+XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/xel-dark.svg">
   <img src="docs/images/xel-light.svg" alt="XEL" width="320">
@@ -177,6 +179,10 @@ Known limits:
 ## Licence and credits
 
 XEL is under the [LGPL-3.0-or-later](LICENSE). Scripts built on it may have any licence.
+
+Every source file carries a header with this licence. If you share or sell XEL, or a version of it that you changed, keep
+the notices and the licence, give the source of XEL with your changes, and say what you changed. You may not present it
+as your own work. What that means in plain words is in [NOTICE](NOTICE).
 
 - Built for [FasterMP](https://github.com/traidy2222/FasterMP) by traidy2222 and contributors (GPL-3.0-or-later). XEL contains
   none of its code. Only the test player in `tests/client` links its network library, and is GPL-3.0-or-later for that

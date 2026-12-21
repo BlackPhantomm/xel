@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Ambulance work: getting people back on their feet, and treating wounds.
 -- The command is /rescue because /revive is the staff's, in the core.
 

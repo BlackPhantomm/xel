@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The dev menu: who may open it, tests that scripts offer, errors, scripts turned from in the game, and a character put back
 // exactly as it was. `node tests/dev.test.mjs [part of a name]`
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';

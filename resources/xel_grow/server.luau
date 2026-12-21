@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Plants that grow on the server's clock, and stations that turn what they give into something to sell. Each one is a
 -- real object in the world (the platform's prop.place), saved in this resource's own database, and decided here: a
 -- player's game only says that a key was pressed near one.

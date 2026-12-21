@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- XEL's prompt near a plant or a station, when the object has no prompt of the game's own; and the gesture while
 -- someone works. The server decides what is near and what the key does.
 

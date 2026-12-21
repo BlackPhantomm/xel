@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Every way in that was once found open, kept shut. `node tests/attacks.test.mjs [part of a name]`
 // Each of these worked against an earlier version.
 import { mkdirSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';

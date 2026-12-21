@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- xel_farm in the game: the marks on the ground at the points of a round, one a point.
 local passed, failed = 0, 0
 local function case(name, fn)

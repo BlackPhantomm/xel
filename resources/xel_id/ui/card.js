@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // What the server says is on the papers, drawn. {card: {photo, name, fields, papers, ...}, mine} shows them, {card: null} takes them away.
 'use strict';
 (() => {

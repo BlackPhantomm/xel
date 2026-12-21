@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The game's own cash machines (Config.gameAtms): XEL's prompt at the one the player stands at, and the key asks the
 -- server for the cash machine menu. The server checks where they stand. Games without `atm.near` do nothing here.
 

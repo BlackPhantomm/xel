@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_robbery: a clerk held up, registers, cases, a vault, the police told, cooldowns through restarts, a fence; and
 // the ways round them. `node tests/robbery.test.mjs [part of a name]`. The test player says what it holds ({do: 'hold'}).
 import { mkdirSync, writeFileSync } from 'node:fs';

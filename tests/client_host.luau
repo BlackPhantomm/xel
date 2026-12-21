@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- A stand-in for what the platform gives a client resource: only what the core
 -- uses, with the same shapes (sixm build 192), a clock we turn by hand, and a
 -- record of everything asked of it.

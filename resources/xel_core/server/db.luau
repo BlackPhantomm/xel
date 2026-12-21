@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Saving and loading. The platform gives each resource one SQLite file, or a schema on
 -- the owner's PostgreSQL server ([database] url in server.toml), a queue of 64 jobs and
 -- transactions of 64 statements. A busy server makes more changes than that, so changes

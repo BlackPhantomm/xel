@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 local PINNED = "pink" -- the one colour of pin the game keeps at the edge of the small map (seen on build 196)
 local CLOSER = 50 -- metres another place must be nearer by to take over, so that two don't swap back and forth
 local SURE = 100 -- marks FasterMP takes from one resource, unless server.toml says more

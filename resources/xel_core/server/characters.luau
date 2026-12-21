@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Characters. One object per character while it is in use, whether its player is
 -- connected or a script is paying someone who is away: there is never a second
 -- copy to save over the first.

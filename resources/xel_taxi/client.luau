@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shows the driver where to go, on the map and on the ground. Nothing is decided here: the
 -- server looks where they are.
 
