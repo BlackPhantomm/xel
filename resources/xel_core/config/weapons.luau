@@ -4,7 +4,8 @@
 -- Config.weapons.enforce watches. `small` ones are carried out of sight: FasterMP can take one out of the hand, but not
 -- out of the weapon wheel. Once a later FasterMP can, take the word away here. `melee` ones are held in the hands,
 -- such as a bat: in this game one falls to the ground when another weapon comes to the hand, so with
--- `weapons.wheel` it is put in the hand only when it is used, and nothing else is given while it is held.
+-- `weapons.wheel` it is put in the hand only when it is used, and nothing else is given while it is held. The fishing
+-- rod is one too: held in both hands, it fell the same way when a player joined (build 196).
 
 Config.weaponHashes = {
 	rifle = { hash = "13a8dc79", lethal = true },
@@ -21,5 +22,5 @@ Config.weaponHashes = {
 	["flash-grenade"] = { hash = "82ace2d4", thrown = true },
 	flashlight = { hash = "eba4bbde", small = true },
 	binoculars = { hash = "9b1c613c", small = true },
-	["fishing-rod"] = { hash = "ccca787d" },
+	["fishing-rod"] = { hash = "ccca787d", melee = true },
 }

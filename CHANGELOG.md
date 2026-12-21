@@ -5,6 +5,14 @@
 - Garages open at once. The list of a person's vehicles is read from the database once, then kept in memory and changed with
   each vehicle: a read waits for every save asked before it, so on a busy server, or one far from its database, each
   menu of `xel_garage` (and anything that asks `player:getVehicles`) used to wait for all of them.
+- Fixed: with `weapons.wheel`, a bat (or another `melee` weapon) in the hand could still fall to the ground when another weapon
+  came, such as one given with `giveitem`, and using it again then gave a second one while the first lay there. XEL now goes by
+  its own mark, not only by what the player's game says is in the hand: a melee weapon it gave is put back in the pockets
+  before anything else comes, comes back after only to bare hands, and used again while marked as out it is put away, never
+  given twice. The fishing rod is `melee` too: it fell at the player's feet when they joined, as the wheel was filled.
+- `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
+  branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
+  it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
 - New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
   holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
   a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot
@@ -29,7 +37,7 @@
   prompt is on each object where FasterMP has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
   has **The plant or station here** for everyone. Each harvest or
   batch is marked before items move, with a receipt in the same step: a server killed in between neither gives twice nor
-  loses. The models of the stages have not been seen in the game yet: they are in the config.
+  loses. The models of the stages are in the config.
 - `call("xel_core", "interaction")` says `"native"` or `"menus"`, for a resource that puts the game's own prompt on its
   objects. Items with a `purity` show it in the inventory.
 - Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
