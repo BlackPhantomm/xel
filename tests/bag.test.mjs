@@ -402,7 +402,7 @@ await test('weapons.worldPickup: "xel" takes a bat of the world off; "melee" mak
   await p.leave();
   // "melee": a bat picked up is an item with a serial, out and in the hand, and in the staff log. A pistol is not.
   await setting('Config.weapons.worldPickup = "melee"\nConfig.weapons.worldPickupMax = 2');
-  p = await arrive('kim', 'Kim', [700, 0, 10]); await sleep(1500);
+  p = await arrive('kim', 'Kim', [700, 0, 10]); await sleep(16000); // after the sweeps of a new character, which take what isn't in the pockets
   const at = s.lines.length; from = p.events.length; pick(p, BAT);
   await p.told(/Picked up/, from); await s.line(/\[staff\] world: .*picked up a bat in the world/, 5000, at);
   let bats = await mine(p, 'bat'); if (bats.length !== 1 || !bats[0].drawn || !bats[0].metadata?.serial) throw new Error('not one bat, out, with a serial: ' + JSON.stringify(bats));
@@ -419,7 +419,7 @@ await test('weapons.worldPickup: "xel" takes a bat of the world off; "melee" mak
   await p.leave();
   // "all": a pistol too. A throwable never.
   await setting('Config.weapons.worldPickup = "all"');
-  p = await arrive('lou', 'Lou', [700, 0, 10]); await sleep(1500);
+  p = await arrive('lou', 'Lou', [700, 0, 10]); await sleep(16000); // after the sweeps of a new character, which take what isn't in the pockets
   from = p.events.length; pick(p, PISTOL);
   await p.told(/Picked up/, from); await sleep(1700);
   if ((await mine(p, 'pistol')).length !== 1 || p.holds !== PISTOL) throw new Error('not the pistol as an item, in the hand');
