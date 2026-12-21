@@ -42,7 +42,9 @@ on and come off at once (`cuffs.ms = 0`; more shows a bar). The core then holds 
 (no walking, running, jumping, getting into a vehicle or fighting; they can look around), keeps them out of
 their pockets (no using, giving or moving items), out of every place (banks, shops, garages) and from handing
 over cash; here they can't use the police and ambulance commands. `/putin` and `/takeout` still move them.
-Someone handcuffed at the wheel can still drive. Other scripts can read it and act on it:
+With `cuffs.freeze`, more of the game's controls are kept from them (its punches, grabbing, its actions on people and
+things, the weapon wheel), their hits hurt nobody and their hand is emptied; with `cuffs.anims` they take a pose and the
+officer a gesture (`Config.gestures`, not seen in the game yet). Someone handcuffed at the wheel can still drive. Other scripts can read it and act on it:
 
 ```lua
 if player:getMeta("cuffed") then return player:notify("Your hands are tied.", "error") end

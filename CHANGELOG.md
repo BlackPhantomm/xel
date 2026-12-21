@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Handcuffs hold fully, and have gestures. In the game a cuffed player could still punch and grab. Now `xel_jobs` keeps
+  more of the game's controls from them: its light and heavy punches and block, its actions on the person they look at,
+  picking up, the use button, the next weapon, cover and sprint, under 16 blocks on build 196. After p11.201 it also
+  switches off the game's own interactions (`interaction.block`): restrain, lift, rob, loot and others. The server stops
+  relying on their game: the core cancels every hit by someone with the `cuffed` mark (handcuffs or a rope), except a
+  car's, and empties their hand when the mark comes. With `cuffs.anims`, a cuffed player on foot takes a pose. It stays
+  while they are led, and stops in a car, on the ground and when freed. The officer plays a short gesture to cuff,
+  uncuff, put in or take out. The clips are in the new `Config.gestures`. They come from the public list of the game's
+  clips and have not been seen with handcuffs in the game: the default pose is hands up, as no hands-behind-the-back pose
+  is known. New settings `cuffs.freeze` and `cuffs.anims` (both `true`). Not tried in the game yet.
 - `/noclip` for staff (admin) is back: fly through everything, again to stop. Turned off in the air, they fall (a long
   fall kills; `/revive` yourself). Its speeds are a setting (`noclip`). If the game stops moving them while it is on
   (Space or Ctrl held 6 s for nothing), it goes off by itself, tells them and writes a line in the staff log, instead of
