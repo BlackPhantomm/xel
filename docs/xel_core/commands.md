@@ -586,6 +586,9 @@ form, and the list of those that exist, the nearest first, to go there, change, 
 
 **Example:** `/place add bank central Central bank`
 
+A `vehiclespawn` keeps the way you face. `/place add vehiclespawn dealer` makes it a spot of the nearest dealership
+within 100 metres, which can have two: bought vehicles appear on the first free one.
+
 ### /coords
 
 ```text
