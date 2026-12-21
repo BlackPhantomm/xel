@@ -127,6 +127,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     text: 'More',
     items: [
       { text: 'Coming from ESX or QBCore', link: '/from-fivem' },
+      { text: 'Port a FiveM script with exports', link: '/port-fivem' },
       { text: 'Platform limits', link: '/limits' },
       { text: 'Roadmap', link: '/roadmap' },
     ],
