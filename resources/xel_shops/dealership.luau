@@ -375,7 +375,7 @@ XEL.registerPlaceType("dealership", {
 	},
 }, open)
 
--- In the job menu (F5) of the car dealer: the catalogue of the dealership they stand at.
+-- In the job menu (F6) of the car dealer: the catalogue of the dealership they stand at.
 XEL.registerAction("sell", {
 	label = function() return say("sell") end,
 	description = function() return say("sellHelp") end,

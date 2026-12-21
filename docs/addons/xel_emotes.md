@@ -64,7 +64,7 @@ Plays one by its name, which the menu shows under each label and the [list](xel_
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
-| `menuKey` | string | `""` | A key that opens the menu, such as `"f5"`. Empty: only the command |
+| `menuKey` | string | `""` | A key that opens the menu, such as `"f7"` (F5 and F6 are the core's [menus](../xel_core/jobmenu.md)). Empty: only the command |
 | `stopKey` | string | `"x"` | Ends the gesture |
 | `recent` | number | `6` | How many of their last ones are at the top of the menu. `0`: none |
 | `hidden` | list | `{}` | Groups, parts or names left out, such as `{ "hurt", "smoke/smoke", "lie_passedout" }` |

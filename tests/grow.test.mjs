@@ -318,8 +318,8 @@ await test('Config.interaction = "menus": no prompt of the game on the objects, 
     dan.ui = {}; dan.emit('xel_grow:use');
     await until('the menu', () => dan.ui.kind === 'menu' && dan.ui.def.title === 'Cannabis plant');
     await dan.shut();
-    // The job menu too, for everyone: the same menu of the object.
-    dan.ui = {}; dan.emit('xel:jobmenu');
+    // The actions menu too, for everyone: the same menu of the object.
+    dan.ui = {}; dan.emit('xel:actions');
     await dan.choose('The plant or station here');
     await until('the menu from F5', () => dan.ui.kind === 'menu' && dan.ui.def.title === 'Cannabis plant');
   } finally { await m.remove(); }

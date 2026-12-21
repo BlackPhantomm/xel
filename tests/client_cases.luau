@@ -1190,6 +1190,35 @@ case("the job menu's key: only the press is sent, and not over a menu, the map, 
 	eq(HOST.count("xel:jobmenu"), n + 3, "no key set")
 end)
 
+case("the actions menu's key: its own press, and one press for both on the same key", function()
+	local init = table.clone(INIT)
+	init.keys = table.clone(INIT.keys) init.keys.actions = "f5" init.keys.jobmenu = "f6"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	local a, j = HOST.count("xel:actions"), HOST.count("xel:jobmenu")
+	HOST.press("f5")
+	eq(HOST.count("xel:actions"), a + 1, "F5")
+	eq(#HOST.last("xel:actions"), 0, "nothing but the press")
+	eq(HOST.count("xel:jobmenu"), j, "no job menu from F5")
+	HOST.press("f6")
+	eq(HOST.count("xel:jobmenu"), j + 1, "F6")
+	eq(HOST.count("xel:actions"), a + 1, "no actions menu from F6")
+	HOST.server("xel:ui:menu", "am", { title = "Actions", items = { { label = "Take the bag" } } }) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:actions"), a + 1, "over a menu")
+	HOST.server("xel:ui:close", "am") HOST.wait(0.5)
+	-- An older config: both on F5. One press, the job menu's, which then has both.
+	init.keys.jobmenu = "f5"
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	HOST.press("f5")
+	eq(HOST.count("xel:jobmenu"), j + 2, "one key: the job menu's press")
+	eq(HOST.count("xel:actions"), a + 1, "one key: not two menus")
+	init.keys.actions = "" init.keys.jobmenu = ""
+	HOST.server("xel:client:init", init) HOST.wait(0.1)
+	HOST.press("f5") HOST.press("f6")
+	eq(HOST.count("xel:actions") + HOST.count("xel:jobmenu"), a + j + 3, "both off")
+	HOST.server("xel:client:init", INIT) HOST.wait(0.1)
+end)
+
 case("the view stays still while the inventory is open", function()
 	local cam = { sets = 0, clears = 0, held = false }
 	camera = {

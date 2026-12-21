@@ -424,6 +424,7 @@ Locales.fr = {
 	["error.cuffed"] = "Pas avec les menottes.",
 	["jobmenu.off_duty"] = "Prenez d'abord votre service.",
 	["jobmenu.nobody"] = "Personne n'est assez près.",
+	["actions.title"] = "Actions",
 	["interaction.far"] = "Trop loin.",
 	["error.occupied"] = "Il y a quelqu'un dedans.",
 	["error.no_car"] = "Pas de voiture ici.",
