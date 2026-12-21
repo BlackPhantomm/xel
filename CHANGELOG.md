@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Hunger and thirst can kill by default: `needs.least` is now `0` (it was 30), so at zero they lose health until they go
+  down, like any other death. Set `least = 30` to keep the old limit. A config that already has `least` keeps its value.
+- The duffel bag holds more than the pockets: 40 slots and 50 kg (it was 20 and 25 kg, less than the pockets' 30 and
+  30 kg). A bag already holding things keeps them; the new room shows once it is opened. A server that set its own `holds`
+  on the item keeps its own numbers.
 - The SDK asks the core straight through FasterMP's calls between resources (`provide`/`call`, build 196 and later)
   instead of an event and a reply event. A call the core can answer at once (most of them, for a connected player)
   returns on the same line, without sleeping; one that waits for the database or a player's game answers by event as

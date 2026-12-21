@@ -69,7 +69,7 @@ local Defaults = {
 		thirstMinutes = 70,
 		deadly = true,
 		hurt = 5,
-		least = 30,
+		least = 0,
 		remind = 10,
 	},
 	death = {

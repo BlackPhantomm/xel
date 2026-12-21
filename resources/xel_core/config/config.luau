@@ -115,7 +115,7 @@ Config = {
 		-- below it. least = 0: until they collapse. deadly = false: it only warns them.
 		deadly = true,
 		hurt = 5,
-		least = 30,
+		least = 0,
 		remind = 10, -- minutes between two reminders at zero. 0: they are told once
 	},
 
