@@ -495,7 +495,7 @@ if has_page then
 	end)
 	route("characterSelect", function(d)
 		Body.leaving()
-		net.emit("xel:char:select", d.citizenid)
+		net.emit("xel:char:select", d.citizenid, d.look == true or nil)
 	end)
 	route("characterCreate", function(d)
 		Body.leaving()
@@ -732,6 +732,20 @@ net.on("xel:client:characters", function(message)
 					end
 				end
 				message.models[sex] = left
+			end
+			message.canLook = nil
+		elseif message.onlyMade then
+			-- Every new character makes their own face: the other looks aren't offered.
+			for sex, list in message.models do
+				local made = {}
+				for _, m in list do
+					if m.made then
+						table.insert(made, m)
+					end
+				end
+				if #made > 0 then
+					message.models[sex] = made
+				end
 			end
 		end
 		Page.hud({ visible = false })

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Characters: **Change look** in the list of characters (or Space) plays one and opens `xel_character`'s screen once
+  they stand in the city, one time: a face of their own changed, or made in place of a ready-made look. A new character
+  chooses **Make my own** or **Ready-made**. `xel_character`'s `everyone = true` has every new character make their own
+  face, and sends those with a ready-made look to the screen once.
 - CI: a pull request runs only the server suites of the resources it touches (`tools/ci-suites.mjs`, tested by
   `tests/ci-suites.test.mjs`), none for documentation or pictures alone, everything when the core, the SDK, the test
   player or the workflow change. Every suite runs on `main`, on tags and releases, and by hand (*Run workflow*).
