@@ -24,7 +24,7 @@ local function minutes(n) for _ = 1, n do Core.life.minute() end end
 case("told once on the way down, once at zero, then every ten minutes", function()
 	minutes(5) eq(table.concat(told, " "), "need.hunger") eq(#hurt, 0, "hurt before zero")
 	s.character.metadata.hunger = 0 told = {}
-	minutes(31) eq(table.concat(told, " "), "need.empty need.empty need.empty need.empty") eq(#hurt, 31) eq(hurt[1][1], 5) eq(hurt[1][2], 30)
+	minutes(31) eq(table.concat(told, " "), "need.empty need.empty need.empty need.empty") eq(#hurt, 31) eq(hurt[1][1], 5) eq(hurt[1][2], 0, "by default hunger can kill")
 	s.character.metadata.hunger = 50 told, hurt = {}, {} minutes(3) eq(#told + #hurt, 0, "after eating")
 end)
 case("the owner's numbers: told once, not hurt, or until they collapse", function()
