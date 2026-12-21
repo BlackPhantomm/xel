@@ -125,7 +125,7 @@ Config.text = {
 		helpEscort = "Lead someone in handcuffs at your side; alone, let go",
 		helpCall = "Call the police and the ambulance",
 
-		-- The job menu (F5 unless xel_core's Config.keys.jobmenu says otherwise)
+		-- The job menu (F6 unless xel_core's Config.keys.jobmenu says otherwise)
 		menuCuff = "Handcuff",
 		menuUncuff = "Remove handcuffs",
 		menuSearch = "Search",

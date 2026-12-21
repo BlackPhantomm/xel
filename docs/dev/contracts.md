@@ -4,7 +4,9 @@ How the pieces of XEL talk to each other. Script authors don't need this page: t
 [SDK](../xel_core/server/functions.md). It is for people changing the core, the page or the SDK itself.
 
 Platform: [FasterMP](https://github.com/traidy2222/FasterMP) build 192 or later. A resource is one sandboxed
-Luau VM per side. There are no exports between resources, so everything below is events.
+Luau VM per side. Most of what is below is events. On build 196 and later, resources of one side can also call
+functions another provides (`provide` and `call`): synchronous, JSON copies, no waiting inside, at most 8 calls
+inside each other. The SDK uses them for its calls to the core (section 1).
 
 - Server `emit(name, ...)` reaches every server resource, in order, after the running handler. Players can't send these.
 - Server `net.emit(id, name, ...)` reaches every client resource of that player.
@@ -18,6 +20,16 @@ Luau VM per side. There are no exports between resources, so everything below is
 | `xel:rpc` | `resource, id, method, ...` | Call a core method. |
 | `xel:rpc:<resource>` | `id, ok, ...` | The answer. `ok` false: the next value is the reason (a short code). |
 | `xel:hello` | `resource` | A resource started and wants the current state. |
+
+With FasterMP's calls between resources, the SDK asks first `call("xel_core", "rpc", resource, id, method, ...)`:
+
+| Answer | Meaning |
+|---|---|
+| `"done", changes, ok, ...` | The method ended without waiting. `ok, ...` is what `xel:rpc:<resource>` would carry. `changes` is the list `{source, key, value, number}` of what it changed in the players' mirrors; the same changes still come as `xel:playerUpdated`. |
+| `"later"` | The method waits (the database, a player's game). The answer comes as `xel:rpc:<resource>`. |
+| `nil, why` | The call didn't go through: no such name (an older core), the core isn't running, 8 calls inside each other, a value that can't be passed, or an answer too big to come back. The SDK then calls `call("xel_core", "rpc.resend", resource, id)`: `true` when the core had answered that id and sends the answer again as `xel:rpc:<resource>`; else it sends `xel:rpc`. A method never runs twice. |
+
+The core itself keeps to the events for its own copy of the SDK.
 | `xel:sync:<resource>` | `version, players, shared` | The answer: every loaded player, and the shared data. |
 | `xel:ready` | `version` | The core (re)started. Resources send `xel:hello` and their registrations again. |
 
@@ -29,7 +41,7 @@ Luau VM per side. There are no exports between resources, so everything below is
 |---|---|
 | `xel:playerLoaded` | `src, data` |
 | `xel:playerUnloaded` | `src, data, reason` (`left`, `logout`) |
-| `xel:playerUpdated` | `src, key, value` (one key of the mirror, whole value) |
+| `xel:playerUpdated` | `src, key, value, number` (one key of the mirror, whole value; `number` grows with each change, so that a mirror that has a newer value from a direct call keeps it) |
 | `xel:sharedUpdated` | `key, value` |
 | `xel:moneyChanged` | `src, account, balance, delta, reason` |
 | `xel:jobChanged` / `xel:gangChanged` | `src, new, old` |

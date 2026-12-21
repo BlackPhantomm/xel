@@ -180,7 +180,8 @@ Registering
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
   XEL.registerCallback(name, fn(player, ...))  -- answers XEL.callback of the client half
   XEL.registerAction(name, {label, jobs?, types?, grade?, target?, reach?, icon?, order?, zone?, model?, npc?, car?}, fn(player, target?))
-      an action of a job, on the game's targeting and in the job menu (F5). target: "player" (the one looked at, or
+      an action of a job, on the game's targeting and in the job menu (F6); everyone = true: anyone's, in the actions
+      menu (F5). target: "player" (the one looked at, or
       the nearest within reach), "self", "zone", "car", "npc", "model". Check everything again in fn
   XEL.removeAction(name)   XEL.registerJobAction(name, def, fn)   -- the older form: target = true for "player"
 Tools
@@ -202,7 +203,7 @@ Small on purpose: `XEL.player` (the same fields, read only), `XEL.callback(name,
 
 ### What can't be done yet
 
-Read [limits](docs/limits.md) before you promise something. The usual ones: no exports between resources, no choice of icon
+Read [limits](docs/limits.md) before you promise something. The usual ones: exports between resources answer at once and can't wait, no choice of icon
 on the map (give `icon` anyway: it shows once FasterMP allows it), no clothes by script, no plate text on cars, no locked doors, no ammunition, no people or objects made to
 appear, weapons can't be taken out of a hand.
 

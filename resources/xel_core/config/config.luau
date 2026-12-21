@@ -115,7 +115,7 @@ Config = {
 		-- below it. least = 0: until they collapse. deadly = false: it only warns them.
 		deadly = true,
 		hurt = 5,
-		least = 30,
+		least = 0,
 		remind = 10, -- minutes between two reminders at zero. 0: they are told once
 	},
 
@@ -147,14 +147,15 @@ Config = {
 
 	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
 	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of FasterMP that have it,
-	-- and the job menu below as well; elsewhere the job menu alone. "menus": the job menu, places and commands only.
+	-- and the menus below as well; elsewhere the menus alone. "menus": the menus, places and commands only.
 	interaction = "native",
 
-	-- jobmenu: the actions of one's job (cuff, treat, bill...), for those whose job has some. "" for none.
-	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
+	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
+	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
 	-- The same on a controller, or "" for none: a, b, x, y, up, down, left, right, lb, rb,
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
-	-- The job menu has none unless given one, such as jobmenu = "lb+left".
+	-- The two menus have none unless given one, such as actions = "lb+right", jobmenu = "lb+left".
 	pad = { inventory = "rb+down", interact = "right" },
 
 	-- Places marked on the map, the nearest first: `max` of them. FasterMP takes 100 marks from each resource

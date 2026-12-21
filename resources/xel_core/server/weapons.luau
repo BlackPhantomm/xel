@@ -534,8 +534,44 @@ function Weapons.emptyHand(source: number)
 end
 
 -- Their body was made again: whatever the wheel held is gone with the old one.
+-- The game keeps its weapons with the player, not with the body: a new body, and another character, get what the one before
+-- carried, a moment after it is made (seen on build 196). So whatever this character doesn't have in its pockets is taken off,
+-- a few times while that can still happen. A small one the platform can't take stays in the wheel, and leaves the hand at
+-- once when it is picked (`strays`).
+local SWEEPS = { 2000, 4000, 9000 } -- milliseconds between
+local function sweep(source: number, c)
+	local s = Core.sessions[source]
+	if not s or s.character ~= c then
+		return
+	end
+	s.left = s.left or {}
+	local others = {}
+	for weapon, w in Config.weaponHashes do
+		if not w.thrown and not owns(c, weapon) then
+			others[weapon] = true
+			s.left[weapon] = s.left[weapon] or 0
+		end
+	end
+	take_back(source, others)
+end
+local function sweeps(source: number, c)
+	XEL.thread(function()
+		for _, ms in SWEEPS do
+			XEL.wait(ms)
+			local s = Core.sessions[source]
+			if not s or s.character ~= c then
+				return
+			end
+			sweep(source, c)
+		end
+	end)
+end
+
 function Weapons.again(source: number)
 	local s = Core.sessions[source]
+	if s and s.character then
+		sweeps(source, s.character)
+	end
 	if wheel() and s and s.character then
 		Core.characters.setMeta(s.character, "weapons", {})
 		Weapons.fill(source)
@@ -577,6 +613,9 @@ function Weapons.restore(_source: number, s)
 		end
 		Core.characters.setMeta(c, "weapons", {})
 		Core.inventory.refresh(c.inventory)
+	end
+	if c then
+		sweeps(_source, c)
 	end
 	if wheel() then
 		Weapons.fill(_source)
