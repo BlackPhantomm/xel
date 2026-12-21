@@ -300,6 +300,12 @@
 - Fix: the dispatch's question (*Alarm: ... Respond? [Y] yes / [N] no*) no longer stays on screen for its 20 s once the
   officer answers, it is taken back, it times out or they go off duty. New for any resource: a notice sent with a `tag`
   can be closed early, `call("xel_core", "closeNotice", tag)` on the player's own game.
+- Fix: a bat (or another melee weapon) thrown with the game's own throw could be had twice: the thrown one lay on the
+  ground while its item still said **Out**; put away and used again, a second one came. With `weapons.wheel`, a melee
+  weapon that leaves the hand without XEL (thrown, or dropped by the game) now leaves the pockets: its item goes to the
+  ground at the player's feet, to be picked up the XEL way, and the game's own one, picked up without it, leaves the hand.
+  New `weapons.throwMelee` (`false`): aiming is kept from the game while a lethal melee weapon is in the hand, which is how
+  it is thrown.
 
 ## 1.0.1 - 2026-12-20
 

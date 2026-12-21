@@ -93,6 +93,7 @@ local Defaults = {
 		strip = true,
 		keep = {},
 		gameActions = { "pickup", "hand_over_weapon" },
+		throwMelee = false,
 	},
 	interaction = "native",
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },

@@ -391,6 +391,8 @@ Locales.en = {
 	["weapon.gone"] = "That isn't in your pockets any more.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 	["weapon.foreign"] = "Only weapons in your pockets can be used here: that one is gone.",
+	["weapon.dropped"] = "That weapon left your hands: it is on the ground at your feet.",
+	["weapon.lost"] = "That weapon left your hands: it isn't in your pockets any more.",
 
 	["char.not_now"] = "You can't change character now. Use /logout first.",
 	["logout.progress"] = "Logging out. Do not move.",
