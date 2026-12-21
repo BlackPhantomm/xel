@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The job sheet as the server tells it. Nothing is worked out here: what is pressed goes to the server, what it answers is drawn.
 //
 // To the page:    {sheet, state} opens it, {state} changes it, {pad: "a"} a button of the controller, {close: true}

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shows the places of the round, on the map and on the ground, to this player only.
 -- Nothing is decided here: the server looks where they stand.
 

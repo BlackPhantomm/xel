@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- A whole script in one page: an item, a place on the map, a command, and a question
 -- the player's game can ask. `XEL` comes from xel.luau, `Config` from config.luau.
 

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The keys of the game and those of our menus.
 
 -- The game gets no keys while anything here wants them all: a form, a menu that holds

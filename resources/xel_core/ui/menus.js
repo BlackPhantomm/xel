@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The list menu and the dialog form.
 // After an answer the screen stays until the Luau side closes it or sends the next one: scripts often
 // ask again at once, and the screen shouldn't blink in between.

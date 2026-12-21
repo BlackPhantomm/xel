@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- People and animals of the game by the name of their model, for /ped. Not all of them can be
 -- worn: the game refuses some.
 --

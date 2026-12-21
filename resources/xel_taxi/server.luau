@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Taxis. A call goes from "waiting" to "coming" (a driver has it), "riding" (both in the same
 -- vehicle, the meter runs) and "due" (over, not paid yet). Who sits where and how far they
 -- went is what the server sees. All of it is in memory: a restart ends every ride for free.

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The screen, the camera before it, and the person it shows. A look is only whole when a person is made
 -- with it: someone stands in for the player while they choose, made again at each choice, and the player
 -- is made once, at the end.

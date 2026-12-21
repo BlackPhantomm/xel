@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The page itself, in a browser without a window, on the made-up data of index.html?demo: keys and the mouse as a
 // player uses them. `CHROME=path/to/chrome node tests/page.test.mjs` (Chrome or Edge).
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';

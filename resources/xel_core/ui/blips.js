@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Made by tools/blips.mjs from docs/.vitepress/theme/blips.json: change that, then run it.
 // The names of the game's map icons, in the order of their pictures in blips.webp.
 'use strict';

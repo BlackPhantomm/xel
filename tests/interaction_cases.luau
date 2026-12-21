@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The native front end of job actions (client/interaction.luau), with a stand-in for the platform's `target` (the
 -- build after 196). Run three times by client.test.mjs: TARGET with Config.interaction = "native", TARGET with
 -- MENUS ("menus"), and neither: build 196, which has no `target` at all.

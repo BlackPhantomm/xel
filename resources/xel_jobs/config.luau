@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_jobs. `restart xel_jobs` after a change.
 -- The commands go by the job's `type` in xel_core/config/jobs.luau, not its name:
 -- "law" for the police, "medical" for the ambulance. A second police force with

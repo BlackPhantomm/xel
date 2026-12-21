@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Three things. At the wheel: only the game of whoever drives a car can read and change its parts, so the server asks it, and it
 -- says what is really on the car afterwards. In the mechanic's hands: the job sheet, which shows what the server says and sends
 -- back what was pressed. And the camera around the vehicle while the sheet is open. Nothing is decided here.

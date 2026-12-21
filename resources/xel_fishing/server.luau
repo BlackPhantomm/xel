@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- A rod, a spot, a wait, a catch; and a market that buys it. Everything is decided
 -- here: a player's game only says that the key was pressed, and when its bar is full.
 

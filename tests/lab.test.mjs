@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_grow's chemistry and mixing: a batch cooked in steps, signs read right or wrong or let go, a mixer that adds and
 // turns effects, identical products that stack, the buyer's price, and the ways round it. `node tests/lab.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';

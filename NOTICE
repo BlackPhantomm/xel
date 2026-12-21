@@ -1,0 +1,32 @@
+XEL framework
+https://github.com/xel-framework/xel
+
+XEL is a roleplay framework for servers of FasterMP: jobs, money, inventory, vehicles, a character creator and the
+other parts of a server, written in Luau.
+
+Copyright (c) the XEL authors. The authors are the people who wrote XEL and its contributors; the git history of the
+repository names them.
+
+Licence
+-------
+XEL is free software under the GNU Lesser General Public License, version 3 or (at your option) any later version
+(LGPL-3.0-or-later). The text is in LICENSE, which adds to the GNU General Public License in LICENSE.GPL. The test
+player in tests/client is under GPL-3.0-or-later. Third-party material and its licences are listed in the
+"Licence and credits" section of README.md.
+
+Every source file of the project carries a one-line header that says where it comes from and under what licence.
+
+What the licence asks of you, in plain words (the licence text is what counts)
+-------------------------------------------------------------------------------
+You may use XEL, change it, share it and sell it, on a server or as a product. If you hand XEL, or a version of it that
+you changed, to someone else, whether for free or for money, you must:
+
+  - keep the copyright notices and the licence headers in the files, and not claim XEL as your own work;
+  - give them a copy of the licence (LICENSE and LICENSE.GPL) and tell them it applies;
+  - give them the source code of XEL, with your changes, or an offer of it, under the same licence (selling the
+    files does not stop the buyer from having the source and passing it on);
+  - say what you changed, with the dates, so that nobody takes your version for the original.
+
+Scripts that only use XEL's API (the global XEL given by xel.luau, its events and its callbacks) are not a version of XEL
+and may have any licence, including a closed one, and may be sold. The copy of xel.luau they carry stays under the LGPL
+with its header.

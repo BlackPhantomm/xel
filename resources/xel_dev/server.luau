@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What the dev menu knows: who has what switched on, the errors since it started, which scripts run, and the tests they
 -- offer. The menu itself is in menu.luau, the tryouts in tryouts.luau.
 

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What goes on by itself while people play: hunger and thirst, salaries, going
 -- down and getting up, and saving where everyone is.
 

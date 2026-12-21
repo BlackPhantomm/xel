@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The player's own screen: where each piece of the inventory and of the HUD stands, how large it is, and how it
 // looks, and which blips are on their map. `UI.custom` puts their choices on the page; the edit mode (/ui, /blips, or
 // the gear of the pockets) changes them.

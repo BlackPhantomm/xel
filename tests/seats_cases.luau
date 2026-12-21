@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- xel_jobs in the game: which seat /putin asks for, in vehicles of every size.
 local passed, failed = 0, 0
 local function case(name, fn)

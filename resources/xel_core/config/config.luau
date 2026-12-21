@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of your server. Restart xel_core (`restart xel_core`) after a change.
 -- Everything here stays on the server; players only receive what they need.
 

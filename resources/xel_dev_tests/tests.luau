@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Temporary tests. Each one is a button in the dev menu (/dev, Tests). Write one, save the file, and press "Load the tests
 -- again" there: no restart of the server. With a mistake in this file the old buttons stay, and the menu says so.
 --

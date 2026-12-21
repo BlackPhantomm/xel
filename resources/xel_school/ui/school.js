@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The test as the server runs it: one question at a time, then how it went. What is right is only said after the answer.
 // {question: {...}}, {verdict: {right, chosen}}, {result: {...}}, {close: true}. Every word comes with them.
 'use strict';

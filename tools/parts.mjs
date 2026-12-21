@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Writes resources/xel_mechanic/parts.luau from a list of the game's names, one to a line:
 //   node tools/parts.mjs names.txt
 // A part's number is the game's own for its name (joaat): vehiclemod_comet7_bonnet_01 is the part comet7_bonnet_01. The kit of a
@@ -77,7 +78,8 @@ const lines = (all, indent) => Object.entries(all).map(([line, l]) => {
 const words = all => Object.entries(all).map(([k, l]) => `\t${k} = "${l.join(' ')}",\n`).join('');
 let count = 0;
 for (const m of Object.values(byModel)) for (const l of Object.values(m)) for (const g of Object.values(l)) count += g.length;
-const out = `-- The parts of the game, by model and by line of the job sheet: a style, then the number of each part.
+const out = `-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- The parts of the game, by model and by line of the job sheet: a style, then the number of each part.
 -- Written by tools/parts.mjs: change that, not this. The names behind the numbers come from the community hash database of NotHGM
 -- (MIT licence). ${Object.keys(byModel).length} models, ${count} parts of their own.
 

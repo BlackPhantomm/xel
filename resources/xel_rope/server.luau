@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Someone tied up has the mark of handcuffs, `cuffed`, with "rope" in it instead of true.
 -- So every script that keeps people in handcuffs from something does it for them too, and
 -- one value says which it is: nothing here ever touches a `true`.

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What lies on the ground next to the player: the prompt of places. The object itself is the business of xel_ground. The
 -- server says what is there; it looks again at who takes what.
 

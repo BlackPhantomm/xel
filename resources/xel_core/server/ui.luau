@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- How each player has arranged their own screen, with /ui or the gear of their pockets. The page does the work
 -- (ui/edit.js); here it is kept for the player, whichever character they play, and given back when they join. It is
 -- for nobody else's eyes and decides nothing, so what it has to be is small and plain: only what is known is kept.
