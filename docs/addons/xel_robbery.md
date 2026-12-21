@@ -13,8 +13,9 @@ here", and neither is believed as it is.
 
 1. **Hold the place up.** With a gun of theirs in hand (`weapons`), they aim at the person who stands there. On FasterMP
    builds that can't tell who a player aims at (build 196 and older), when the owner chose
-   [menus](../xel_core/interaction.md#the-two-modes), or at a place without anyone standing there, XEL's prompt **Hold
-   up** shows near the counter while a gun is in hand.
+   [menus](../xel_core/interaction.md#the-two-modes), or at a place without anyone standing there, aiming does nothing:
+   XEL's prompt **Hold up** shows instead, within `start` metres of the counter or the clerk, while a weapon is in hand.
+   Any weapon: if it can't do it, pressing the key says why. While it shows, it takes the place of a shop's own prompt.
 2. **Work the spots.** XEL's prompt shows at each register, case, safe or vault that can be worked now, with a red mark on
    the ground. On FasterMP builds with the game's targeting (after build 196), the same spots are on it too, unless the
    owner chose menus. The HUD says how many are left.
@@ -59,6 +60,34 @@ The same in the menu: `/place`, then **Robbery**. Put each spot where the player
   `alertSeconds`. Those who come on duty later get the mark within 15 seconds.
 - A robbery ends when nobody of the crew is left in the zone, or after `limit` seconds. The clerk stands again.
 
+## Why nothing happens
+
+Every refusal is said to the player who tried. If nothing at all is said, go down this list.
+
+1. **Is there anything to hold up?** `/place list` must show `shop` places whose `stock` is `general` (or none set), or
+   `robbery` places. Shops of other stocks (`guns`, `hardware`) are not robbed unless `shops` says so.
+2. **Does the prompt show?** On build 196 and older, aiming at the clerk does nothing by itself: walk up to within
+   `start` metres (8) of the counter or the clerk with a weapon in hand, and look for **Hold up**, then press the key.
+   No prompt with a weapon in hand: `restart xel_robbery` in the server's window, and look at its errors there.
+3. **What the player is told, and what to do:**
+
+| Told | Why | What to do |
+|---|---|---|
+| You need a gun in your hand | Nothing in hand | Take out a pistol or a rifle |
+| That won't scare anyone | A knife, a bat, a torch: not one of `weapons` | Hold a pistol or a rifle |
+| That gun isn't yours | That gun is in hand but its item isn't in the pockets: one picked up, or given by the platform's own weapons menu | Buy or get the item (`pistol`, `rifle`), then use it from the inventory |
+| Not while on duty | Police on duty can't rob (`lawCanRob`) | Go off duty |
+| Too quiet: not enough police on duty (0 of 1) | The kind needs `police` officers on duty; a store needs 1 | Someone of a `law` job goes on duty, or set `police = 0` for the kind to try alone |
+| You need 2 people | The kind needs `crew` players in the zone | Bring someone |
+| Nothing to take here yet. Come back in N min | The place's cooldown, kept through restarts | Wait, or try another place |
+| Too far away | Farther than `start` metres from the clerk and the point | Walk closer |
+| Nothing to hold up here | The place was taken away or changed meanwhile | Check `/place list` |
+| Not now: on foot, free to move | In a car, cuffed, down, or in another world | Get out, get free |
+| Hold-ups aren't ready yet | The database of `xel_robbery` couldn't be read or written | Look at the server's window: it says why |
+
+4. **The alarm and the map mark** come only once a robbery has begun, `alarm` seconds after it (20 for a store), and
+   only to police on duty.
+
 ## Configuration
 
 `resources/xel_robbery/config.luau`. After a change: `restart xel_robbery`.
@@ -74,7 +103,7 @@ The same in the menu: `/place`, then **Robbery**. Put each spot where the player
 | `weapons.rifle` | string | `"13a8dc79"` | The rifle |
 | `shops` | table | | Shops of `xel_shops` robbed as a kind, by their `stock`. `{}`: none |
 | `shops.general` | string | `"store"` | Shops that sell `general` are held up as stores |
-| `start` | number | `8` | Metres from the clerk or the point to hold it up |
+| `start` | number | `8` | Metres from the clerk or the point to hold it up. XEL's prompt **Hold up** shows that far too |
 | `reach` | number | `2` | Metres from a spot to work it |
 | `pause` | number | `1` | Seconds between two things one player does |
 | `native.reach` | number | `15` | For the [hook](#for-scripts-the-games-own-robberies): metres from a place a site may be |
