@@ -11,10 +11,10 @@ police stations, barbers, tattoo shops and pawn shops wait in the menu.
 | In the menu | What a player sees |
 |---|---|
 | Off | Nothing of that kind |
-| On | One shows when they come close, and the nearest stays at the edge of the small map |
-| Always | All of them stay at the edge of the small map, however far away |
+| On | They show when they come close. Nothing stays at the edge of the small map (the default) |
+| Always | All of them stay at the edge of the small map, however far away: the player's own choice |
 
-What stays at the edge is pink, because the game keeps no other colour there.
+What stays at the edge is pink, because the game keeps no other colour there. By default nothing is: no kind is pinned, so no pink icon sits at the edge of the small map, and the big map shows them as before.
 
 ## Hide the game's own icons first
 
@@ -44,7 +44,7 @@ lists every part, and what else comes with an empty world. XEL's [ready-to-play 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
-| `always` | number or `"all"` | `1` | How many of a kind stay at the edge of the small map: the nearest ones. A kind may have an `always` of its own |
+| `always` | number or `"all"` | `0` | How many of a kind stay at the edge of the small map: the nearest ones. `0`: none, icons show only when close. A kind may have an `always` of its own (none does by default) |
 | `kinds` | table | 12 kinds | Each has `on` (whether it shows until a player chooses), `icon` ([all of them](../xel_core/blips.md)), `colour` and `at`, where they are |
 
 ## How many at once

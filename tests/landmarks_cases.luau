@@ -58,7 +58,7 @@ case("every kind is offered to the menu, in the server's language", function()
 	eq(#offered.list, kinds) eq(offered.title, Config.text.en.title)
 	local by = {}
 	for _, k in offered.list do by[k.id] = k end
-	eq(by.fuel.now, "always") eq(by.stores.now, "on") eq(by.banks.now, "off") eq(by.stores.count, #Config.kinds.stores.at) eq(by.stores.label, "Stores")
+	eq(by.fuel.now, PINNED and "always" or "on") eq(by.stores.now, "on") eq(by.banks.now, "off") eq(by.stores.count, #Config.kinds.stores.at) eq(by.stores.label, "Stores")
 	join("fr")
 	eq(offered.title, Config.text.fr.title) eq(count(nil, nil), on)
 	local names = {}
@@ -70,7 +70,17 @@ case("every kind is offered to the menu, in the server's language", function()
 	join("en")
 end)
 
-case("at the edge of the small map: all of some, the nearest of others, as they change on the way", function()
+case("by default nothing stays at the edge of the small map, however far away", function()
+	if PINNED then return end
+	HOST.pos = { x = Config.kinds.guns.at[1][1] + 5, y = Config.kinds.guns.at[1][2], z = 5 }
+	HOST.wait(2.5)
+	eq(count(nil, "pink"), 0, "pink at the edge") eq(Config.always, 0)
+	for id, kind in Config.kinds do eq(kind.always, nil, id) end
+	eq(count(FUEL, Config.kinds.fuel.colour), #Config.kinds.fuel.at, "petrol stations in their own colour")
+end)
+
+case("a server that wants them there: all of some, the nearest of others, as they change on the way", function()
+	if not PINNED then return end
 	local near = Config.kinds.guns.at
 	HOST.pos = { x = near[1][1] + 5, y = near[1][2], z = 5 }
 	HOST.wait(2.5)
@@ -94,7 +104,7 @@ end)
 case("what a player chooses shows at once, and is asked for again after a restart", function()
 	choose({ kinds = { stores = "off" }, nearest = true }) eq(count(STORE), 0)
 	choose({ kinds = { stores = "always" }, nearest = true }) eq(count(STORE, "pink"), #Config.kinds.stores.at)
-	choose({ kinds = { banks = "on" }, nearest = false }) eq(count(BANK), #Config.kinds.banks.at) eq(count(BANK, "pink"), 0, "no nearest") eq(count(FUEL, "pink"), #Config.kinds.fuel.at)
+	choose({ kinds = { banks = "on" }, nearest = false }) eq(count(BANK), #Config.kinds.banks.at) eq(count(BANK, "pink"), 0, "no nearest") eq(count(FUEL, "pink"), PINNED and #Config.kinds.fuel.at or 0)
 	answer = { kinds = { guns = "off" }, nearest = true }
 	HOST.wait(2.5)
 	eq(count(GUN), 0, "what the core kept") eq(count(BANK), 0)
@@ -125,12 +135,14 @@ case("more than the server allows: the nearest ones, without asking again and ag
 end)
 
 case(if NEWER then "the big map is open: each kind in its own colour" else "an older FasterMP: pink also on the big map, where the others are squares", function()
+	if not PINNED then choose({ kinds = { fuel = "always" }, nearest = true }) end
 	local pink = count(nil, "pink")
 	assert(pink > 0)
 	HOST.map_open = true HOST.wait(2.5)
 	eq(count(nil, "pink"), NEWER and 0 or pink) if NEWER then eq(count(FUEL, Config.kinds.fuel.colour), #Config.kinds.fuel.at) end
 	HOST.map_open = false HOST.wait(0.5)
 	eq(count(nil, "pink"), pink)
+	choose({})
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)
