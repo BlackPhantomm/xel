@@ -68,7 +68,7 @@ await test('pressed: all of it goes into the bag they carry, and the object goes
   const inv = await open(ann, 'Duffel bag');
   const bag = items(inv.other), pockets = items(inv.player);
   if (bag.weed !== 3 || bag.water !== 1 || pockets.weed) throw new Error(JSON.stringify({ bag, pockets }));
-  await until('nothing lies there', async () => (await props()).length === 0 && piles(ann).length === 0);
+  await until('nothing lies there', async () => (await props()).length === 0 && Object.keys(piles(ann)).length === 0); // an empty list comes as {}
 });
 
 await test('without a bag, into the pockets', async () => {
