@@ -140,7 +140,7 @@ server suite is in it.
 
 **Everything** (`core`, `attacks`, `evening`, then each small resource, the list `FULL`) runs on a push to `main`, on a
 tag `v*`, on a published release, and by hand: Actions, *test*, *Run workflow*, on any branch, for instance on
-`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 45 minutes).
+`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 90 minutes).
 
 ## Writing one
 

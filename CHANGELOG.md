@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- CI: the Windows `server` job may run 90 minutes (it was 45): the full list grew by about 18 minutes (`farm` alone about 9).
+
 
 - `xel_robbery`: robberies are the game's own. A robbery in one of the game's shops is one of XEL's, at the nearest
   place or, with none near (`native.anywhere`), at that shop as a `store`: the police on duty get the alarm and a mark,
