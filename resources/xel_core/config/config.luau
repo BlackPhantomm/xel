@@ -155,6 +155,8 @@ Config = {
 		-- false: while a bat, a club or another melee weapon is in the hand, the game's aim is kept from it, which is how
 		-- the game throws one. A melee weapon that leaves the hand anyway (thrown, dropped) is gone from the pockets.
 		throwMelee = false,
+		-- Minutes a thrown melee weapon's item waits for whoever picks the game's one up, then lies there as an XEL pile.
+		thrownMinutes = 10,
 	},
 
 	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting

@@ -306,10 +306,11 @@
   can be closed early, `call("xel_core", "closeNotice", tag)` on the player's own game.
 - Fix: a bat (or another melee weapon) thrown with the game's own throw could be had twice: the thrown one lay on the
   ground while its item still said **Out**; put away and used again, a second one came. With `weapons.wheel`, a melee
-  weapon that leaves the hand without XEL (thrown, or dropped by the game) now leaves the pockets: its item goes to the
-  ground at the player's feet, to be picked up the XEL way, and the game's own one, picked up without it, leaves the hand.
-  New `weapons.throwMelee` (`false`): aiming is kept from the game while a lethal melee weapon is in the hand, which is how
-  it is thrown.
+  weapon that leaves the hand without XEL (thrown, or dropped by the game) now leaves the pockets, and its item waits where
+  it went: whoever picks the game's one up within 15 m gets the item back with it, marked as in the hand (the thrower, or
+  another player: the item moves). Nobody within `weapons.thrownMinutes` (10): it lies there as an XEL pile. New
+  `weapons.throwMelee` (`false`): aiming is kept from the game while a lethal melee weapon is in the hand (on p11.202 this
+  does not stop the throw).
 
 ## 1.0.1 - 2026-12-20
 
