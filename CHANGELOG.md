@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Fixed, updating with `tools/install.mjs`: a server set up by hand or from the ready-to-play pack kept its old files, all of
+  them taken for the owner's ("63 files added, 0 updated"), and ended with two versions mixed. The installer now knows
+  what each file was in every release (`tools/releases.json`), so only what you really changed stays yours. **If you updated
+  to 1.1.0 that way, run the installer of this version: it puts everything right.** It also warns when code, not settings,
+  differs, and lists `.new` files again until they are dealt with.
+- The ready-to-play pack: unzipped over a server that has XEL already, it no longer replaces the database (the packs up to
+  1.1.0 did, with an empty one: don't unzip those over a server) nor `server.toml`; `preparer.cmd` puts the city in
+  place on a new server only, and there is a `preparer.sh` for Linux. The game's shops are open in it (`block_shops =
+  false`), without which no robbery could happen.
+- Docs: how to make a release; limits, installation and roadmap brought up to date with build 197.
+
 ## 1.1.0 - 2026-12-21
 - Fixed: a vehicle bought at a dealership without a `vehiclespawn` place was made in front of the buyer, often indoors,
   where it could land on its roof. It now waits in the garage. Put a `vehiclespawn` place with the dealership's name

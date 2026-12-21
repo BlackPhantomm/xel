@@ -51,7 +51,8 @@ test('the core, the SDK, the test player, the harness, the workflow and the tool
 test('unknown files and resources run core and attacks', () => {
   assert.deepEqual(plan(['something/new.luau'], { exists: all }).suites, SAFE);
   assert.deepEqual(plan(['resources/xel_brand_new/server.luau'], { exists: all }).suites, SAFE);
-  assert.deepEqual(plan(['tools/install.mjs'], { exists: all }).suites, SAFE);
+  assert.deepEqual(plan(['tools/unheard-of.mjs'], { exists: all }).suites, SAFE);
+  assert.deepEqual(plan(['tools/install.mjs', 'tools/releases.json'], { exists: all }).suites, []); // tests/install.test.mjs, in the scripts job
 });
 
 test('a changed suite runs itself; scripts-job suites and client cases run nothing on the server', () => {

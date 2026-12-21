@@ -78,7 +78,7 @@ export const TEST_FILES = {
 };
 
 // Suites under tests/ that the server job doesn't run: the `scripts` job runs them, or they need a browser.
-export const NOT_SERVER = ['client', 'emotes', 'page', 'ci-suites'];
+export const NOT_SERVER = ['client', 'emotes', 'page', 'ci-suites', 'install'];
 
 // What everything depends on: a change here runs everything.
 const EVERYTHING = [
@@ -96,6 +96,7 @@ const NOTHING = [
   /^(LICENSE|NOTICE|\.gitignore|\.gitattributes|\.editorconfig)$/,
   /^package(-lock)?\.json$/, // the documentation site
   /^tools\/(check-docs|emotes-pick|loading-clip|bugs)\.mjs$/,
+  /^tools\/(install|releases|fingerprint)\.mjs$/, /^tools\/releases\.json$/, // tests/install.test.mjs, in the scripts job
   /^tests\/[a-z_]+_cases\.luau$/, // tests/client.test.mjs, in the scripts job
 ];
 
