@@ -1,0 +1,141 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
+// Which server suites the CI runs. On a pull request, only those of what it touches; everything on main, on a release
+// and by hand. The table below says it; `tests/ci-suites.test.mjs` tests it.
+//   node tools/ci-suites.mjs --full                 every suite, as for a release
+//   node tools/ci-suites.mjs --base origin/dev-server  the suites of what changed since that branch
+//   node tools/ci-suites.mjs <file> <file>...       the suites of those files
+// It prints the suites and why. In GitHub Actions it also writes `suites=<names>` to $GITHUB_OUTPUT: empty when the
+// pull request changes nothing a server suite covers (documentation, pictures), and the server job is then skipped.
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// The shared base: the core, the known attacks, every resource together.
+export const BASE = ['core', 'attacks', 'evening'];
+// The full run, in this order: the base, then each small resource.
+export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
+  'jail', 'taxi', 'rope', 'garage', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter', 'robbery'];
+// What is safe when nothing says better.
+export const SAFE = ['core', 'attacks'];
+
+// Each resource and the server suites that start it. A resource missing here counts as unknown (core and attacks).
+// Suites that aren't in FULL (farm, grow, lab, casino...) run only when what they test changes.
+export const RESOURCES = {
+  xel_ads: ['ads'],
+  xel_bag: ['bag', 'bag_layer', 'dev'],
+  xel_banking: ['core'],
+  xel_bills: ['bills', 'jobmenu'],
+  xel_bug: ['bug'],
+  xel_casino: ['casino'],
+  xel_character: ['evening'],
+  xel_chat: ['core', 'ads', 'bug', 'dice', 'radio', 'report', 'jobcenter'],
+  xel_clothing: ['evening'],
+  xel_delivery: ['delivery'],
+  xel_dev: ['dev'],
+  xel_dev_list: ['dev'],
+  xel_dev_tests: ['dev'],
+  xel_dice: ['dice', 'bug'],
+  xel_emotes: ['bag', 'bag_layer', 'dev'],
+  xel_farm: ['farm'],
+  xel_fishing: ['fishing', 'jobcenter'],
+  xel_fuel: ['fuel', 'bug'],
+  xel_garage: ['garage', 'core', 'dealer', 'fleet'],
+  xel_ground: ['core'],
+  xel_grow: ['grow', 'lab', 'grow_use'],
+  xel_id: ['id'],
+  xel_jail: ['jail'],
+  xel_jobcenter: ['jobcenter'],
+  // Jobs, handcuffs, /putin, the job menu: every suite of a job's actions.
+  xel_jobs: ['core', 'attacks', 'seats', 'rope', 'jail', 'jobmenu', 'taxi', 'radio', 'robbery', 'fleet', 'jobcenter'],
+  xel_keys: ['keys', 'fuel', 'fleet'],
+  xel_landmarks: ['core'],
+  xel_loading: ['core'],
+  xel_mechanic: ['mechanic'],
+  xel_radio: ['radio'],
+  xel_repair: ['repair', 'mechanic'],
+  xel_report: ['report'],
+  xel_robbery: ['robbery'],
+  xel_rope: ['rope'],
+  xel_school: ['school'],
+  xel_shops: ['core', 'dealer', 'robbery'],
+  xel_society: ['core', 'farm'],
+  xel_taxi: ['taxi', 'jobmenu'],
+  xel_template: ['core'],
+  xel_vitals: ['core'],
+};
+
+// Files under tests/ that aren't suites, and the suites that use them.
+export const TEST_FILES = {
+  'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'fuel', 'garage', 'grow', 'jobmenu', 'keys', 'lab',
+    'mechanic', 'repair', 'rope', 'school', 'taxi'],
+  'tests/casino_odds.luau': ['casino'],
+};
+
+// Suites under tests/ that the server job doesn't run: the `scripts` job runs them, or they need a browser.
+export const NOT_SERVER = ['client', 'emotes', 'page', 'ci-suites'];
+
+// What everything depends on: a change here runs everything.
+const EVERYTHING = [
+  /^resources\/xel_core\//,
+  /^tests\/client\//, // the test player
+  /^tests\/harness\.mjs$/,
+  /^tests\/lib\//,
+  /^\.github\//,
+  /^tools\/(ci-suites|sdk|files|defaults|names|blips|emotes|parts|clothes)\.mjs$/, // this file, and those that write files the resources load
+];
+// What no server suite looks at.
+const NOTHING = [
+  /\.(md|png|jpe?g|webp|gif|svg|ico|txt)$/i,
+  /^docs\//,
+  /^(LICENSE|NOTICE|\.gitignore|\.gitattributes|\.editorconfig)$/,
+  /^package(-lock)?\.json$/, // the documentation site
+  /^tools\/(check-docs|emotes-pick|loading-clip|bugs)\.mjs$/,
+  /^tests\/[a-z_]+_cases\.luau$/, // tests/client.test.mjs, in the scripts job
+];
+
+// The plan for a list of changed files: { full, suites, why } where `why` holds one line per file.
+export function plan(files, { exists = name => existsSync(join(root, 'tests', `${name}.test.mjs`)) } = {}) {
+  const wanted = new Set(), why = [];
+  let full = false;
+  const add = (file, list, reason) => { for (const s of list) wanted.add(s); why.push(`${file}: ${reason}${list.length ? ` (${list.join(', ')})` : ''}`); };
+  for (const raw of files) {
+    const file = raw.replaceAll('\\', '/').trim();
+    if (!file) continue;
+    let m;
+    if (NOTHING.some(r => r.test(file))) why.push(`${file}: no server suite looks at it`);
+    else if (EVERYTHING.some(r => r.test(file))) { full = true; why.push(`${file}: shared by every resource, everything runs`); }
+    else if ((m = file.match(/^resources\/(xel_[a-z0-9_]+)\//))) {
+      const list = RESOURCES[m[1]];
+      if (list) add(file, list, `its resource ${m[1]}`);
+      else add(file, SAFE, `${m[1]} has no suites in tools/ci-suites.mjs, so the safe ones`);
+    }
+    else if ((m = file.match(/^tests\/([a-z0-9_-]+)\.test\.mjs$/))) {
+      if (NOT_SERVER.includes(m[1])) why.push(`${file}: not a server suite`);
+      else add(file, [m[1]], 'a suite');
+    }
+    else if (TEST_FILES[file]) add(file, TEST_FILES[file], 'used by suites');
+    else add(file, SAFE, 'unknown, so the safe ones');
+  }
+  if (full) return { full: true, suites: [...FULL], why };
+  // The base first and in its order, then the others in the order of the full run, then the rest by name.
+  const order = name => { const i = FULL.indexOf(name); return i < 0 ? FULL.length : i; };
+  const suites = [...wanted].filter(s => exists(s)).sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+  for (const s of wanted) if (!exists(s)) why.push(`tests/${s}.test.mjs doesn't exist (yet): left out`);
+  return { full: false, suites, why };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2);
+  let result;
+  if (args[0] === '--full') result = { full: true, suites: [...FULL], why: ['a full run: main, a release, or by hand'] };
+  else if (args[0] === '--base') {
+    const out = execFileSync('git', ['diff', '--name-only', `${args[1]}...HEAD`], { cwd: root, encoding: 'utf8' });
+    result = plan(out.split('\n'));
+  } else result = plan(args);
+  console.log(result.why.join('\n'));
+  console.log(result.suites.length ? `\nSuites to run${result.full ? ' (all of them)' : ''}: ${result.suites.join(' ')}` : '\nNo server suite to run.');
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `suites=${result.suites.join(' ')}\n`);
+}

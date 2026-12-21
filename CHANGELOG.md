@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- CI: a pull request runs only the server suites of the resources it touches (`tools/ci-suites.mjs`, tested by
+  `tests/ci-suites.test.mjs`), none for documentation or pictures alone, everything when the core, the SDK, the test
+  player or the workflow change. Every suite runs on `main`, on tags and releases, and by hand (*Run workflow*).
+  [What runs when](docs/dev/testing.md#what-runs-when).
 - Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
   fought went into the weapon wheel, not the pockets, and fired. XEL took off only weapons it had given, and only those of
   its own list. Now any weapon in the hand that no item in the pockets backs is taken off at once, out of the wheel too
