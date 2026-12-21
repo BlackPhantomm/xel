@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
+  branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
+  it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
 - New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
   holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
   a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot
@@ -26,7 +29,7 @@
   prompt is on each object where FasterMP has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
   has **The plant or station here** for everyone. Each harvest or
   batch is marked before items move, with a receipt in the same step: a server killed in between neither gives twice nor
-  loses. The models of the stages have not been seen in the game yet: they are in the config.
+  loses. The models of the stages are in the config.
 - `call("xel_core", "interaction")` says `"native"` or `"menus"`, for a resource that puts the game's own prompt on its
   objects. Items with a `purity` show it in the inventory.
 - Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
