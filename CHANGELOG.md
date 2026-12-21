@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `xel_robbery`: robberies are the game's own. A robbery in one of the game's shops is one of XEL's, at the nearest
+  place or, with none near (`native.anywhere`), at that shop as a `store`: the police on duty get the alarm and a mark,
+  the shop a cooldown kept through restarts. The cash the game gives the robber there is paid in **marked bills**, a new
+  item (`markedbills`, one for each dollar, bought by a fence for dirty money), checked on the server (a robbery under
+  way there with them in it, near, up to `native.max`, at most `native.reports` claims in 10 s), and the game's own cash
+  is taken back. The money needs FasterMP after p11.202 (`money_changed`, `wallet.add`); on p11.202 the police are told
+  and nothing is paid. `nativeRobbery`'s `"loot"` pays marked bills too (`native.pay = "dirty"` for dirty money).
+  XEL's own scripted hold-ups (the prompt, aiming at XEL's clerk, spots) are off by default: `holdups = true` brings
+  them back. A robbery of the game's that XEL refuses (too few police, the cooldown, a gun not theirs...) goes on in the
+  game: the robber is told once why, and that nothing taken there will be worth anything; it stays refused while it
+  lasts, the police aren't told, and its cash is never paid and is taken back. Server needs `ambient = true` and
+  `block_shops = false`. English and French. With thanks to
+  GuttaPaidInFull, whose #45 showed the way. Not tried in the game yet.
+
 - CI: a pull request runs only the fast `scripts` job and the `plan`, which lists the server suites of what it touches
   (`tools/ci-suites.mjs`, tested by `tests/ci-suites.test.mjs`); the author runs them locally before merging with
   `node tools/ci-suites.mjs --run --base origin/dev-server` (`--run --full` for all). The Windows `server` job runs every
