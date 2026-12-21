@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `/noclip` for staff (admin) is back: fly through everything, again to stop. Turned off in the air, they fall (a long
+  fall kills; `/revive` yourself). Its speeds are a setting (`noclip`). If the game stops moving them while it is on
+  (Space or Ctrl held 6 s for nothing), it goes off by itself, tells them and writes a line in the staff log, instead of
+  leaving them held in the air. Each on and off is in the staff log. English and French. FasterMP's noclip reads the
+  letters W A S D, so on an AZERTY keyboard forward is the key marked W (in the limits).
 - `xel_robbery`: every hold-up that doesn't begin says why. A knife or a bat ("That won't scare anyone"), a gun whose
   item isn't in the pockets ("That gun isn't yours"), a place that can't be held up, a player in a car or cuffed, the
   database not ready, someone from afar joining a robbery under way: before, all of these said nothing, or only "You
