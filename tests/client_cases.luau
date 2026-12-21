@@ -469,6 +469,35 @@ case("weapons that left the pockets are taken back, once out of the car", functi
 	HOST.server("xel:body:disarm", "nonsense")
 end)
 
+case("the game's own pickup and hand-over are switched off where FasterMP can, and given back when the server says so", function()
+	local held, calls = {}, 0
+	interaction = { block = function(name, on, opts)
+		calls += 1
+		assert(opts and opts.claim == "xel", "no claim of its own")
+		if name == "nonsense" then error("unknown interaction") end
+		held[name] = on or nil
+		return true
+	end }
+	local settings = table.clone(INIT)
+	settings.gameActions = { "pickup", "hand_over_weapon", "nonsense" }
+	HOST.server("xel:client:init", settings)
+	eq(held.pickup, true, "pickup") eq(held.hand_over_weapon, true, "hand over")
+	local before = calls
+	HOST.server("xel:client:init", settings)
+	eq(calls, before + 1, "asked again for what it already holds") -- only the one refused is tried again
+	settings.gameActions = { "pickup" }
+	HOST.server("xel:client:init", settings)
+	eq(held.hand_over_weapon, nil, "given back") eq(held.pickup, true, "pickup kept")
+	settings.gameActions = {}
+	HOST.server("xel:client:init", settings)
+	eq(next(held), nil, "everything given back")
+	-- Build 196: no `interaction` at all, and nothing breaks.
+	interaction = nil
+	settings.gameActions = { "pickup" }
+	HOST.server("xel:client:init", settings)
+	HOST.server("xel:client:init", INIT)
+end)
+
 case("/dv with a radius: the game's own cars go too, and the server hears how many", function()
 	HOST.server("xel:body:clearStreet", { x = 1, y = 2, z = 3 }, 300, "q1")
 	HOST.wait(1.5)

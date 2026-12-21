@@ -143,6 +143,14 @@ Config = {
 		-- there, and can't be held: see config/weapons.luau). FasterMP can add one only by putting it in the hand for a moment:
 		-- players see each one as they join. false: a weapon enters the wheel when it is first used.
 		wheel = false,
+		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
+		-- player fought, handed by the game or by FasterMP's /weapon) is taken off at once, out of the wheel too where the
+		-- game lets it. keep: hashes (as `player(id).weapon` says them) of things the game holds like a weapon, never taken off.
+		strip = true,
+		keep = {},
+		-- The game's own interactions switched off in each player's game, on a FasterMP that can (`interaction.block`,
+		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
+		gameActions = { "pickup", "hand_over_weapon" },
 	},
 
 	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting

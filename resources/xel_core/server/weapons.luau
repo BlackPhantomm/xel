@@ -485,16 +485,69 @@ function Weapons.fill(source: number)
 	end)
 end
 
+-- Whether a weapon in the hand is to be taken off though no item backs it. `weapons.strip` (on unless false) is about
+-- weapons that never were XEL's; `enforce`, about those that left the pockets.
+local function strips(): boolean
+	return Config.weapons.strip ~= false
+end
+
+local kept_hashes, kept_from = {}, nil -- `weapons.keep`, as numbers
+local function kept(held: number): boolean
+	local list = Config.weapons.keep
+	if list ~= kept_from then
+		kept_from, kept_hashes = list, {}
+		for _, hash in (type(list) == "table" and list or {}) do
+			local n = type(hash) == "string" and tonumber(hash, 16)
+			if n then
+				kept_hashes[n] = true
+			end
+		end
+	end
+	return kept_hashes[held] == true
+end
+
+-- A weapon in the hand that XEL has no item for at all (a police officer's gun taken in a fight, one off the ground):
+-- taken off, out of the wheel too where the game lets it, again each time it is picked.
+local function foreign(source: number, s, held: number)
+	s.foreign = s.foreign or {}
+	local last = s.foreign[held]
+	if last and now() - last < 1.5 then
+		return -- still on its way out
+	end
+	s.foreign[held] = now()
+	net.emit(source, "xel:body:disarm", { string.format("%08x", held) })
+	if not s.leftTold or now() - s.leftTold > 5 then
+		s.leftTold = now()
+		Core.tell(source, "weapon.foreign", nil, "warning")
+	end
+end
+
 -- A weapon that left their pockets may still be in their wheel (a small one always is). Picked there, it is out of the hand
--- again at once.
+-- again at once. So is one that was never in their pockets: picked up in the world, handed by the game.
 local function strays()
-	if not Config.weapons.enforce then
+	if not Config.weapons.enforce and not strips() then
 		return
 	end
 	for source, s in Core.sessions do
-		local c, left = s.character, s.left
-		local held = c and left and not filling[source] and able(source, c) and in_hand(source)
+		local c = s.character
+		local held = c and not filling[source] and able(source, c) and in_hand(source)
 		local name = held and by_number[held]
+		if held and held ~= BARE and held ~= 0 and strips() and not kept(held) then
+			if not name then
+				foreign(source, s, held)
+				continue
+			elseif not owns(c, name) and not (s.thrown and s.thrown[name] and now() < s.thrown[name]) then
+				-- Known, and never given by XEL to this character: as if it had left at once (see `weapon.foreign` below).
+				s.left = s.left or {}
+				if s.left[name] == nil then
+					s.left[name] = 0
+				end
+			end
+		end
+		local left = s.left
+		if not left then
+			continue
+		end
 		local since = name and left[name]
 		-- A spare XEL gave to empty the hand is no stray: put away again if still there, without a word. Once their game
 		-- says the hand holds something else, it is forgotten.
@@ -509,10 +562,13 @@ local function strays()
 		-- One just taken is still on its way out of the hand.
 		if since and now() - since > 1.5 and not owns(c, name) then
 			left[name] = now()
-			net.emit(source, "xel:body:putaway", Config.weaponHashes[name].hash)
+			-- Never given to this character (a sweep marks those 0): out of the wheel too, and told it isn't theirs.
+			local never = since == 0
+			net.emit(source, never and "xel:body:disarm" or "xel:body:putaway",
+				never and { Config.weaponHashes[name].hash } or Config.weaponHashes[name].hash)
 			if not spare and (not s.leftTold or now() - s.leftTold > 5) then
 				s.leftTold = now()
-				Core.tell(source, "weapon.gone", nil, "warning")
+				Core.tell(source, never and "weapon.foreign" or "weapon.gone", nil, "warning")
 			end
 		end
 	end

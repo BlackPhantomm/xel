@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
+  fought went into the weapon wheel, not the pockets, and fired. XEL took off only weapons it had given, and only those of
+  its own list. Now any weapon in the hand that no item in the pockets backs is taken off at once, out of the wheel too
+  where the game lets it, again each time it is picked, and the player reads "Only weapons in your pockets can be used
+  here" (English and French). With the wheel on or off. XEL's own stay: what is in the pockets, a thrown one, the spare it
+  hands over to empty a hand. New settings: `weapons.strip` (on), `weapons.keep` for something of the game's that should
+  stay, and `weapons.gameActions`, the game's own pickup and hand-over switched off at the source on a FasterMP after
+  build 196 (`interaction.block`). [The docs](docs/xel_core/interaction.md#the-games-and-fastermps-own-interactions-with-players)
+  say which prompts on other players are FasterMP's or the game's, and what turns them off.
+
 - The SDK asks the core straight through FasterMP's calls between resources (`provide`/`call`, build 196 and later)
   instead of an event and a reply event. A call the core can answer at once (most of them, for a connected player)
   returns on the same line, without sleeping; one that waits for the database or a player's game answers by event as

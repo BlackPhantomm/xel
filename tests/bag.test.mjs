@@ -319,6 +319,24 @@ await test('another character: the weapons of the one before are taken off, also
   if (cat.given.slice(-3).includes(RIFLE)) throw new Error('handed out to the new character');
 });
 
+await test("with the wheel, a weapon picked up in the world leaves the hand and the wheel; the pockets' own stay", async () => {
+  const p = await arrive('gus', 'Gus', [400, 0, 10]); await sleep(1500);
+  await s.run(`giveitem ${p.id} pistol 1`, /./); await until('the pistol in the wheel', () => p.wheel.has(PISTOL), 15000); await sleep(1500);
+  // A police officer's gun, taken in a fight: in the wheel and in the hand, and no item of this server is that weapon.
+  const GUN = '1b06d571'; let from = p.events.length;
+  p.wheel.add(GUN); p.holds = GUN; p.order({ do: 'hold', weapon: GUN });
+  await until('the gun gone', () => !p.wheel.has(GUN) && p.holds === BARE);
+  await p.told(/Only weapons in your pockets/, from);
+  // A rifle off the ground: an item exists, but not in his pockets.
+  from = p.events.length; p.wheel.add(RIFLE); p.holds = RIFLE; p.order({ do: 'hold', weapon: RIFLE });
+  await until('the rifle gone', () => !p.wheel.has(RIFLE) && p.holds === BARE);
+  // His own pistol stays, in the hand and in the wheel.
+  from = p.events.length; p.holds = PISTOL; p.order({ do: 'hold', weapon: PISTOL }); await sleep(1500);
+  if (p.holds !== PISTOL || !p.wheel.has(PISTOL)) throw new Error('his own pistol was taken: ' + p.given);
+  if (p.events.slice(from).some(e => /pockets/.test(JSON.stringify(e.args)))) throw new Error('told about his own pistol');
+  await p.leave();
+});
+
 await test('no script error in all of this', async () => {
   const bad = s.lines.filter(l => /error:|stack|attempt to/i.test(l)); if (bad.length) throw new Error(bad.slice(0, 5).join('\n'));
 });

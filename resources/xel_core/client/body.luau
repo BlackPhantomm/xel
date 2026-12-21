@@ -801,6 +801,39 @@ net.on("xel:body:disarm", function(hashes)
 	end)
 end)
 
+-- The game's own interactions the server wants off (`weapons.gameActions`): picking a weapon up in the world, one handed
+-- over. Only a FasterMP after build 196 has `interaction.block`; elsewhere the server takes such a weapon off once it is in
+-- the hand. A name this FasterMP doesn't know raises: it is left out, said once in the F9 console.
+local game_blocked = {}
+net.on("xel:client:init", function(message)
+	local list = type(message) == "table" and message.gameActions
+	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(list) ~= "table" then
+		return
+	end
+	local want = {}
+	for _, name in list do
+		if type(name) == "string" then
+			want[name] = true
+		end
+	end
+	for name in table.clone(game_blocked) do
+		if not want[name] then
+			pcall(interaction.block, name, false, { claim = "xel" })
+			game_blocked[name] = nil
+		end
+	end
+	for name in want do
+		if not game_blocked[name] then
+			local ok, why = pcall(interaction.block, name, true, { claim = "xel" })
+			if ok then
+				game_blocked[name] = true
+			else
+				print(`XEL: the game's own "{name}" can't be switched off here: {why}`)
+			end
+		end
+	end
+end)
+
 -- Out of the hand, if it is the one in it.
 net.on("xel:body:putaway", function(hash)
 	if type(weapon) == "table" and type(weapon.remove) == "function" and type(weapon.current) == "function" and type(hash) == "string" then

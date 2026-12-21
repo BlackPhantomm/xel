@@ -233,6 +233,30 @@ await test('weapons: given by item, and worthless without it', async () => {
   if (bob.events.slice(before).some(x => x.event === 'impact')) throw new Error('the rifle hit anyway');
 });
 
+await test('a weapon picked up in the world is taken off: one XEL has no item for, one it has; the own one stays', async () => {
+  const taken = (from, hash) => ann.events.slice(from).some(e => (e.name === 'xel:body:disarm' && Array.isArray(e.args[0]) && e.args[0].includes(hash))
+    || (e.name === 'xel:body:putaway' && e.args[0] === hash));
+  // A police officer's gun, taken in a fight: no item of this server is that weapon.
+  let from = ann.events.length;
+  ann.order({ do: 'hold', weapon: '1b06d571' });
+  await until('the gun taken off', () => taken(from, '1b06d571'));
+  await ann.told(/Only weapons in your pockets/, from);
+  // Picked again in the wheel: taken off again, and only once in a while.
+  await sleep(2000);
+  const again = ann.events.slice(from).filter(e => e.name === 'xel:body:disarm').length;
+  if (again < 2 || again > 3) throw new Error(`taken off ${again} times in 2 s`);
+  // A rifle off the ground: XEL has an item for it, but she has none.
+  from = ann.events.length;
+  ann.order({ do: 'hold', weapon: '13a8dc79' });
+  await until('the rifle taken off', () => taken(from, '13a8dc79'));
+  // Her own pistol, in the pockets, stays in her hand.
+  from = ann.events.length;
+  ann.order({ do: 'hold', weapon: '362c337e' });
+  await sleep(1500);
+  if (taken(from, '362c337e')) throw new Error('her own pistol was taken off');
+  ann.order({ do: 'hold', weapon: '5595784f' });
+});
+
 await test('going down, waiting, the hospital bill', async () => {
   const bank = bob.data.money.bank;
   bob.order({ do: 'died', killer: ann.id, weapon: '362c337e' });

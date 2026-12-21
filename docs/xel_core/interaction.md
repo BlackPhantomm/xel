@@ -141,3 +141,16 @@ games are told within a moment.
   function refuses it on the server.
 - A resource's actions stay until it starts again, or until it calls `XEL.removeAction`; picking one of a stopped
   resource does nothing.
+
+## The game's and FasterMP's own interactions with players
+
+Besides XEL's actions, two prompts of others can show on another player. Neither is XEL's, and on build 196 XEL can't
+take either away:
+
+- **FasterMP's "Interact"** (kiss, hold hands), on a player faced up close on level ground. It is FasterMP's own,
+  in every free roam server, and nothing turns it off for a whole server, on build 196 or on FasterMP's main branch:
+  `interaction.block` leaves FasterMP's own interaction on people alone by design. Each player can stop others asking
+  them (FasterMP's **Settings > General > Let players ask me for gestures**), and that's all.
+- **The game's lock-on interactions** with people (talk, greet, threaten, rob). FasterMP after build 196 switches their
+  controls off on an empty world with the part `block_lockon`, on unless `[empty_world_parts]` says `block_lockon = false`.
+  Keep it on. Build 196 doesn't have it.
