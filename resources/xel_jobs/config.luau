@@ -106,6 +106,21 @@ Config = {
 		pause = 20, -- seconds between two calls by the same player
 		length = 150, -- characters
 		ms = 12000, -- how long the notice stays; the line in the chat stays longer
+		-- Alerts other resources raise (a robbery's alarm): a zone on the map of those on duty that flashes, and a
+		-- question each one answers with a key. Yes sets their GPS route there and tells the others who goes.
+		alerts = {
+			ask = 20, -- seconds to answer; then the next alert waiting for them. 0: no question, only the map
+			queue = 5, -- alerts waiting for an answer, each officer; one more pushes out the oldest
+			keys = { yes = "y", no = "n" }, -- keyboard keys, as FasterMP names them
+			others = true, -- the others told who goes
+			radius = 60, -- metres of the zone drawn around the place, unless the alert says; 0: only the place
+			ring = 8, -- points that draw the zone's edge on the map (FasterMP has no filled circle yet)
+			flash = 60, -- seconds the alert flashes on the map, from when it is raised; 0: never
+			blink = 0.5, -- seconds on, then as long off, while it flashes
+			-- true on a FasterMP build whose map.marks take `flash` (FasterMP PR 1416): the game blinks the marks itself, and no list is
+			-- sent twice a second. Builds without it ignore `flash`: leave false there, or nothing would blink.
+			buildFlash = false,
+		},
 	},
 }
 
@@ -303,6 +318,13 @@ Config.text = {
 		directions = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" },
 		callSent = "Your call went out.",
 		callNobody = "Nobody is on duty to take your call.",
+		alertTitle = "Dispatch",
+		alertAsk = "{text} Respond? [{yes}] yes / [{no}] no",
+		alertGo = "You respond: GPS set to {place}.",
+		alertNoRoute = "No GPS route on this build: follow the flashing zone on the map.",
+		alertNo = "Declined.",
+		alertGone = "That alert is over.",
+		alertOther = "{name} responds to {place}.",
 
 		-- Why the core said no
 		reasons = {
@@ -483,6 +505,13 @@ Config.text = {
 		directions = { "nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest" },
 		callSent = "Votre appel est parti.",
 		callNobody = "Personne n'est en service pour répondre.",
+		alertTitle = "Central",
+		alertAsk = "{text} Intervenir ? [{yes}] oui / [{no}] non",
+		alertGo = "Vous intervenez : GPS réglé sur {place}.",
+		alertNoRoute = "Pas d'itinéraire GPS sur cette version : suivez la zone qui clignote sur la carte.",
+		alertNo = "Refusé.",
+		alertGone = "Cette alerte est terminée.",
+		alertOther = "{name} intervient : {place}.",
 
 		reasons = {
 			not_enough_money = "Cette personne n'a pas de quoi payer.",

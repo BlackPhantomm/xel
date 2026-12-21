@@ -12,6 +12,7 @@ server_scripts = [
     "seats.luau",
     "escort.luau",
     "dispatch.luau",
+    "alerts.luau",
     "jobmenu.luau",
 ]
-client_scripts = ["xel.luau", "client.luau"]
+client_scripts = ["xel.luau", "client.luau", "client_alerts.luau"]

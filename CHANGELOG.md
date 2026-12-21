@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Police alerts like a dispatch. `xel_jobs` raises alerts for the jobs on duty, for any resource
+  (`call("xel_jobs", "alert", {...})`), and the robberies' alarm now goes through it. Each officer on duty sees a zone on
+  the map and the minimap, its icon and a ring of points around it, that flashes for the first minute, and is asked
+  *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no* (English and French). Y sets their GPS route there
+  (`map.waypoint`) and tells the others on duty who responds; N or no answer in 20 s puts it away. One question at a
+  time each, the others wait their turn; the keys do nothing while typing or in a menu. All of it works on FasterMP
+  p11.202: the flashing is XEL's own (marks put on and off). FasterMP draws no filled circle yet, so the ring stands in;
+  `dispatch.alerts.buildFlash` is for a FasterMP whose map marks blink by themselves. Without `xel_jobs`, or with
+  `dispatch = false` in `xel_robbery`, the robbery's mark as before. Not tried in the game yet.
+
 - Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
   game can say whom a player aims at (`peds.aimed`), so `xel_robbery` hid its own prompt near any place with a person and
   left it to aiming; but the clerk behind a shop's counter is often the game's own, not the one XEL put there, and

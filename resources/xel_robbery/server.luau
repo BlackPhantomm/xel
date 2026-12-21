@@ -330,20 +330,42 @@ local function send_alerts(only: number?)
 	end
 end
 
+-- The alarm through xel_jobs' dispatch: a flashing zone on the police's map, and a question each officer answers with
+-- a key (yes: their GPS route there). False where it isn't running, or `dispatch` is off: then our own mark, as before.
+local function dispatched(r, text: string): boolean
+	if not Config.dispatch then
+		return false
+	end
+	local ok, id = pcall(call, "xel_jobs", "alert", {
+		x = r.place.x, y = r.place.y, z = r.place.z,
+		place = r.place.label,
+		text = text,
+		label = say("alarmMap"),
+		icon = "blip_cash_robbery",
+		colour = "red",
+		jobs = Config.police,
+		seconds = Config.alertSeconds,
+		radius = Config.alertRadius,
+	})
+	return ok and type(id) == "number"
+end
+
 local function alarm(r)
 	if r.over or r.alarmed then
 		return
 	end
 	r.alarmed = true
-	table.insert(alerts, { id = r.id, x = r.place.x, y = r.place.y, z = r.place.z, label = say("alarmMap"), till = now() + Config.alertSeconds })
 	local text = say("alarm", { place = r.place.label })
-	for _, p in XEL.getPlayers() do
-		if is_police(p) then
-			p:notify(text, "warning", 12000)
-			net.emit(p.source, "chat:add", { kind = "system", text = text })
+	if not dispatched(r, text) then
+		table.insert(alerts, { id = r.id, x = r.place.x, y = r.place.y, z = r.place.z, label = say("alarmMap"), till = now() + Config.alertSeconds })
+		for _, p in XEL.getPlayers() do
+			if is_police(p) then
+				p:notify(text, "warning", 12000)
+				net.emit(p.source, "chat:add", { kind = "system", text = text })
+			end
 		end
+		send_alerts()
 	end
-	send_alerts()
 	for source in r.crew do
 		local p = XEL.getPlayer(source)
 		if p then

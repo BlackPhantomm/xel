@@ -2,7 +2,8 @@
 
 Hold-ups: stores, pawn shops, jewellers and banks. A player points a gun at the clerk, who raises their hands. Then
 the crew empties the registers, smashes the cases, cracks the safe or drills the vault, one at a time, with a bar
-that fills. The police on duty get the alarm, with a mark on their map. The loot is dirty money and things a fence buys.
+that fills. The police on duty get the alarm through [the dispatch of `xel_jobs`](xel_jobs.md#alerts-the-dispatch): a
+zone that flashes on their map, and a question answered with a key that sets their GPS route there. The loot is dirty money and things a fence buys.
 Whoever walks out of the place is out of the robbery, and with nobody left inside it ends.
 
 Everything is decided on the server: where each player stands, what they hold, how many police are on duty, the
@@ -59,7 +60,9 @@ The same in the menu: `/place`, then **Robbery**. Put each spot where the player
 - Each spot is worked once, by one player at a time. The bar stops if they move more than `reach` metres away. A spot with
   `after` waits until every spot of that kind is done, and their `opens` seconds have passed (the vault's door).
 - `alarm` seconds after the start, the police on duty are told, in a message, in the chat and on their map, for
-  `alertSeconds`. Those who come on duty later get the mark within 15 seconds.
+  `alertSeconds`: through [the dispatch](xel_jobs.md#alerts-the-dispatch) (a zone that flashes, *Respond? [Y] yes /
+  [N] no*, Y sets their GPS route there and tells the others who goes). With `dispatch = false`, or without `xel_jobs`
+  running, a mark on their map only, as before. Those who come on duty later get the mark within 15 seconds.
 - A robbery ends when nobody of the crew is left in the zone, or after `limit` seconds. The clerk stands again.
 
 ## Why nothing happens
@@ -100,6 +103,8 @@ Every refusal is said to the player who tried. If nothing at all is said, go dow
 | `police` | list | `{ "law" }` | Job types that are told, and count as police |
 | `lawCanRob` | boolean | `false` | `true`: police on duty may rob too |
 | `alertSeconds` | number | `300` | How long the robbery stays on the police's map |
+| `dispatch` | boolean | `true` | The alarm through [`xel_jobs`' dispatch](xel_jobs.md#alerts-the-dispatch). `false`: a mark on the map only |
+| `alertRadius` | number | `nil` | Metres of the flashing zone. `nil`: `xel_jobs`' `dispatch.alerts.radius` (60) |
 | `weapons` | table | | Item name and the weapon in hand that goes with it, in hex as in `xel_core`'s `config/weapons.luau` |
 | `weapons.pistol` | string | `"362c337e"` | The pistol |
 | `weapons.rifle` | string | `"13a8dc79"` | The rifle |

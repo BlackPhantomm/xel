@@ -198,6 +198,32 @@ down too.
 
 **Example:** `/call911 Car crash, two people hurt`
 
+## Alerts: the dispatch
+
+Other resources raise alerts for the jobs on duty, as a police dispatch does: the alarm of a robbery
+([`xel_robbery`](xel_robbery.md)) is one. Each officer on duty in those jobs:
+
+- sees it on the map and the minimap: its icon, and a ring of points around it for the zone (`alerts.radius` metres,
+  `alerts.ring` points), which **flashes** for the first `alerts.flash` seconds;
+- reads it in a notice and in the chat: *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no*;
+- answers with a key, within `alerts.ask` seconds. **Y**: their GPS route goes there, and the others on duty read
+  *Ann Dale responds to Grove St. shop.* **N**: put away. No answer: put away too.
+
+One question at a time for each officer: an alert raised while they are asked waits its turn (up to `alerts.queue`).
+The keys do nothing while the chat, the console or one of XEL's menus is open. Someone who comes on duty while an alert
+lasts sees it on the map within 15 seconds, without the question.
+
+What needs which FasterMP:
+
+| Part | FasterMP |
+|---|---|
+| The icon, the ring, the flashing, the notice, the keys | p11.202 and later. The flashing is XEL's: its marks are put on and off the map twice a second |
+| The GPS route | `map.waypoint` (p11.202). On a build without it, FiveM's `SetNewWaypoint` where it is; otherwise they are told to follow the zone |
+| A filled circle for the zone | None yet: FasterMP's `AddBlipForRadius` draws nothing, and the game's call for it isn't known. The ring of points stands in for it |
+| The game blinking the marks itself | A FasterMP whose `map.marks` take `flash` ([FasterMP #1416](https://github.com/traidy2222/FasterMP/pull/1416), not merged yet). Set `alerts.buildFlash = true` there |
+
+On a build before map icons (195), a plain mark at the place, without the ring.
+
 ## Places
 
 | Type | What players do there |
@@ -262,6 +288,15 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `dispatch.pause` | number | `20` | Seconds between two calls by one player |
 | `dispatch.length` | number | `150` | Characters in a call |
 | `dispatch.ms` | number | `12000` | How long the notice stays. It is in the chat too |
+| `dispatch.alerts.ask` | number | `20` | Seconds to answer an [alert](#alerts-the-dispatch). `0`: no question, only the notice and the map |
+| `dispatch.alerts.queue` | number | `5` | Alerts waiting for one officer's answer. One more pushes out the oldest |
+| `dispatch.alerts.keys.yes`, `dispatch.alerts.keys.no` | string | `"y"`, `"n"` | The keyboard keys, as FasterMP names them |
+| `dispatch.alerts.others` | boolean | `true` | The others on duty told who responds |
+| `dispatch.alerts.radius` | number | `60` | Metres of the zone drawn around the place, unless the alert says. `0`: only the place |
+| `dispatch.alerts.ring` | number | `8` | Points that draw the zone's edge (at most 16) |
+| `dispatch.alerts.flash` | number | `60` | Seconds an alert flashes from when it is raised. `0`: never |
+| `dispatch.alerts.blink` | number | `0.5` | Seconds on, then as long off, while it flashes |
+| `dispatch.alerts.buildFlash` | boolean | `false` | `true` on a FasterMP whose `map.marks` take `flash`: the game blinks the marks. Elsewhere leave it `false`, or nothing blinks |
 | `Config.text` | table | | Every text players read, by language |
 
 ### armouries
@@ -396,8 +431,27 @@ end)
 | `cuffed` | `true` in handcuffs, `"rope"` when tied up with a rope. Ask `if player.metadata.cuffed`, not `== true` |
 | `licences` | `{weapon = true, driver = true}` |
 
-When someone goes down, the ambulance on duty is told by itself. To call for help from a script, tell the
-people on duty yourself:
+When someone goes down, the ambulance on duty is told by itself. To raise an [alert](#alerts-the-dispatch), with
+its flashing zone and the question, from a server script:
+
+```lua
+local id, told = call("xel_jobs", "alert", {
+	x = 25.7, y = -1347.3, z = 29.5, -- where
+	place = "Grove St. pharmacy", -- what the answers name
+	text = "Alarm at Grove St. pharmacy.", -- the notice and the chat line; the question is added to it
+	label = "Alarm", -- on the map, up to 32 characters
+	icon = "blip_cash_robbery", colour = "red", -- as FasterMP's map.marks take them; leave out for a plain mark
+	jobs = { "law" }, -- job types, on duty. Default { "law" }
+	seconds = 300, -- how long it lasts. Default 300
+	radius = 40, -- metres of the zone. Default dispatch.alerts.radius
+	key = "pharmacy", -- optional: the same key while it lasts moves it and makes it longer, never asks again
+})
+-- id: its number, or nil and why. told: how many were asked.
+call("xel_jobs", "alertEnd", id) -- or the key: off the maps at once
+```
+
+`call` gives `nil` and why when `xel_jobs` isn't running: keep a way of your own then, as `xel_robbery` does. Or tell
+the people on duty yourself:
 
 ```lua
 for _, medic in XEL.getPlayersByJob("ambulance", true) do
