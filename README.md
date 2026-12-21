@@ -157,8 +157,8 @@ Version 1.1.0, for **build 197** of FasterMP (release p11.202) or newer. Older b
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
-[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). Illegal
-activities (drugs, robberies, gangs) are the next big part.
+[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). What comes
+next is on the [roadmap](docs/roadmap.md).
 
 - Tested on the official FasterMP release p11.202, on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it

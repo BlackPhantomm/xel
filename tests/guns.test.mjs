@@ -1,16 +1,17 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// The guns and their rounds: what FasterMP p11.201 can hold, what its next version can, and the rounds from the pockets to the gun
-// and back after leaving. `node tests/guns.test.mjs [part of a name]`
+// The guns and their rounds: what FasterMP holds since build 197, what an older one can (its functions hidden from the core),
+// and the rounds from the pockets to the gun and back after leaving, on both. `node tests/guns.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const BARE = '5595784f', ES9 = '362c337e', LAIRD = '13a8dc79', K17 = '5875b5dc';
+// `newer`: the server as it is, with `set_ammo` and `select_weapon`: every gun, and a wheel filled by giving only. Else both
+// are hidden from the core, as on p11.201 (build 196).
 const start = async (newer) => { const s = await new Server({
   ours: ['xel_core', 'xel_shops'], config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.start.money = { cash = 500000, bank = 0, dirty = 0 }',
-  // Stands for the FasterMP after p11.201, which has both `set_ammo` and `select_weapon`: its wheel is filled by giving only.
-  files: newer ? {
-    'xel_core/server/util.luau': t => { const n = t.replace('type(set_ammo) == "function"', 'true'); if (n === t) throw new Error('moreGuns'); return n; },
-    'xel_core/server/weapons.luau': t => { const n = t.replace('type(select_weapon) == "function"', 'true'); if (n === t) throw new Error('ways'); return n; },
-  } : {},
+  files: newer ? {} : {
+    'xel_core/server/util.luau': t => { const n = t.replace('type(set_ammo) == "function"', 'false'); if (n === t) throw new Error('moreGuns'); return n; },
+    'xel_core/server/weapons.luau': t => { const n = t.replace('type(select_weapon) == "function"', 'false'); if (n === t) throw new Error('ways'); return n; },
+  },
 }).start(); await s.line(/XEL .* ready/); return s; };
 // A player whose game does as it is told. A new body's gun has 30 rounds in it, and takes 100. `exact`: the count can go down.
 const wire = (p, newer) => {
@@ -50,7 +51,29 @@ const arms = async (s, p) => {
   return until('the shop', () => p.ui.kind === 'menu' && p.ui);
 };
 
-let s = await start(false), ann;
+let s, ann;
+// What is put in a gun and what is left in it, for `ann`, who has an ES9 pistol: on an older server and on this one.
+const loading = async (newer, on = '') => {
+  await test(on + 'rounds go into the gun in the hand, as many as it takes, and only into the right one', async () => {
+    await s.run(`giveitem ${ann.id} ammo_pistol 90`, /./); await s.run(`giveitem ${ann.id} ammo_sniper 20`, /./); await until('empty hands', () => ann.holds === BARE);
+    await told(ann, /Take the gun they are for/, () => use(ann, 'ammo_pistol'));
+    await use(ann, 'pistol'); await until('in the hand', () => ann.holds === ES9); await until('counted', () => left(ann).pistol === 30); await told(ann, /Take the gun they are for/, () => use(ann, 'ammo_sniper'));
+    await told(ann, /70 rounds loaded/, () => use(ann, 'ammo_pistol')); await until('full', () => ann.rounds() === 100);
+    const box = await open(ann); if (count(box, 'ammo_pistol') !== 20 || count(box, 'ammo_sniper') !== 20) throw new Error(JSON.stringify(list(box)));
+    await told(ann, /takes no more/, () => use(ann, 'ammo_pistol')); if (count(await open(ann), 'ammo_pistol') !== 20) throw new Error('paid for nothing');
+  });
+  await test(on + 'what is shot is counted, and a game that says it has more changes nothing', async () => {
+    ann.shoot(15); await until('85 left', () => left(ann).pistol === 85); await sleep(600); ann.emit('xel:rounds:left', ES9, 9000); await sleep(600);
+    for (const a of [[ES9, -5], [ES9, 1.5], [ES9, 'x'], [null, 3], ['zz', 3], [LAIRD, 3], []]) { ann.emit('xel:rounds:left', ...a); await sleep(550); }
+    if (left(ann).pistol !== 85 || left(ann).sniper != null) throw new Error(JSON.stringify(left(ann)));
+  });
+  await test(on + 'after leaving, the gun has what it had: filled up from what the game gives', async () => {
+    await ann.leave(); ann = await join(s, ann.name, newer); if (!ann.data) await ann.select(0); await until('empty hands again', () => ann.given.includes(ES9) && ann.holds === BARE);
+    await use(ann, 'pistol'); await until('85 again', () => ann.holds === ES9 && ann.rounds() === 85);
+  });
+};
+
+s = await start(false);
 await test('every gun and all rounds are items, with a name, a number of their own and nothing twice', async () => {
   ann = await join(s, 'ann', false); await ann.create('Ann', 'Moss');
   const items = ann.shared.items, guns = Object.values(items).filter(i => i.weapon), rounds = Object.values(items).filter(i => i.name.startsWith('ammo_'));
@@ -63,23 +86,7 @@ await test('p11.201: a gun it cannot hold is carried, refused in the hand, and l
   await until('the one that works', () => ann.given.includes(ES9)); await told(ann, /can't put that gun in a hand yet/, () => use(ann, 'pistol_k17'));
   if (ann.given.includes(K17)) throw new Error('it was handed out'); if (!slot(await open(ann), 'pistol_k17')) throw new Error('it is gone');
 });
-await test('rounds go into the gun in the hand, as many as it takes, and only into the right one', async () => {
-  await s.run(`giveitem ${ann.id} ammo_pistol 90`, /./); await s.run(`giveitem ${ann.id} ammo_sniper 20`, /./); await until('empty hands', () => ann.holds === BARE);
-  await told(ann, /Take the gun they are for/, () => use(ann, 'ammo_pistol'));
-  await use(ann, 'pistol'); await until('in the hand', () => ann.holds === ES9); await until('counted', () => left(ann).pistol === 30); await told(ann, /Take the gun they are for/, () => use(ann, 'ammo_sniper'));
-  await told(ann, /70 rounds loaded/, () => use(ann, 'ammo_pistol')); await until('full', () => ann.rounds() === 100);
-  const box = await open(ann); if (count(box, 'ammo_pistol') !== 20 || count(box, 'ammo_sniper') !== 20) throw new Error(JSON.stringify(list(box)));
-  await told(ann, /takes no more/, () => use(ann, 'ammo_pistol')); if (count(await open(ann), 'ammo_pistol') !== 20) throw new Error('paid for nothing');
-});
-await test('what is shot is counted, and a game that says it has more changes nothing', async () => {
-  ann.shoot(15); await until('85 left', () => left(ann).pistol === 85); await sleep(600); ann.emit('xel:rounds:left', ES9, 9000); await sleep(600);
-  for (const a of [[ES9, -5], [ES9, 1.5], [ES9, 'x'], [null, 3], ['zz', 3], [LAIRD, 3], []]) { ann.emit('xel:rounds:left', ...a); await sleep(550); }
-  if (left(ann).pistol !== 85 || left(ann).sniper != null) throw new Error(JSON.stringify(left(ann)));
-});
-await test('after leaving, the gun has what it had: filled up from what the game gives', async () => {
-  await ann.leave(); ann = await join(s, 'ann', false); if (!ann.data) await ann.select(0); await until('empty hands again', () => ann.given.includes(ES9) && ann.holds === BARE);
-  await use(ann, 'pistol'); await until('85 again', () => ann.holds === ES9 && ann.rounds() === 85);
-});
+await loading(false, 'p11.201: ');
 await test('the gun shop sells what can be held, and rounds by the number', async () => {
   const ui = await arms(s, ann); const seen = JSON.stringify(ui.def.items.map(i => i.label));
   if (/K17|Heathen/.test(seen)) throw new Error('one nobody could hold: ' + seen); if (!/Rounds|rounds/.test(seen)) throw new Error(seen); await ann.shut();
@@ -95,7 +102,7 @@ await test('no script error', async () => { const bad = s.errors(); if (bad.leng
 await s.remove();
 
 s = await start(true);
-await test('the next FasterMP: every gun goes to the wheel, with the list its game asks for, and the count is exact', async () => {
+await test('build 197: every gun goes to the wheel, with the list its game asks for, and the count is exact', async () => {
   ann = await join(s, 'ann', true); await ann.create('Ann', 'Moss'); if (Object.values(ann.shared.items).some(i => i.soon)) throw new Error('some still wait');
   await s.run(`giveitem ${ann.id} pistol_k17 1`, /./); await until('in the wheel, and the hand empty', () => ann.given.includes(K17) && ann.holds === BARE);
   const extra = ann.lists[ann.given.indexOf(K17)]; if (!Array.isArray(extra) || extra.length !== 53 || !extra.includes(K17) || extra.includes(ES9) || new Set(extra).size !== 53 || !extra.every(h => /^[0-9a-f]{8}$/.test(h))) throw new Error(JSON.stringify(extra));
@@ -119,6 +126,11 @@ await test('throwables: one item is one throw, as many in the hand as in the poc
   ann.emit('xel:rounds:left', FRAG, 9000); await sleep(700);
   if (count(await open(ann), 'grenade') !== 1) throw new Error('a game that says it has more changed something');
 });
+// The same rounds here, by someone whose only gun is the pistol.
+const first = ann;
+ann = await join(s, 'zoe', true); await ann.create('Zoe', 'Moss'); await s.run(`giveitem ${ann.id} pistol 1`, /./); await until('in the wheel', () => ann.given.includes(ES9));
+await loading(true);
+ann = first;
 await test('the shop asks for the sort first, and one step back leads to it again', async () => {
   let ui = await arms(s, ann); if (ui.def.items.length !== 12) throw new Error(ui.def.items.map(i => i.label + ' ' + i.right).join(', '));
   await ann.choose('^Revolvers$'); ui = await until('them', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Revolvers' && ann.ui); if (ui.def.items.length !== 5 || !ui.def.items.some(i => i.label === 'Mustang .357 revolver')) throw new Error(JSON.stringify(ui.def.items)); await ann.shut();

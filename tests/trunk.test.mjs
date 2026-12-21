@@ -5,19 +5,20 @@ import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, own, out, sit, getOut } from './cars.mjs';
 
 const TULIP = '3d45e1e69ec09232', BURRITO = '6d2e53bdc0867be1', BMX = '70d54e4d43616bcb';
-// FasterMP after p11.201 says which way a car faces and who sits in which seat (`heading` and `occupants` in object()
-// and objects()); the test server, p11.201, doesn't. The test says it for it, as the players' games would.
+// FasterMP since build 197 says which way a car faces and who sits in which seat (`heading` and `occupants` in object()
+// and objects()). For a server that doesn't, the test says it, as the players' games would; `t_seats <car> hide` keeps from
+// xel_trunk who sits where, as such a server would.
 const HEADINGS = `local real_object, real_objects = object, objects
 local headings, seats = {}, {}
 register_command("t_heading", function(_, w) headings[tonumber(w[1])] = tonumber(w[2]) print("t_heading: ok") end)
 register_command("t_seats", function(_, w)
 	local list = nil
-	for i = 2, #w do
+	for i = 2, w[2] == "hide" and 0 or #w do
 		local who, seat = w[i]:match("^(%d+):(-?%d+)$")
 		list = list or {}
 		table.insert(list, { player = tonumber(who), seat = tonumber(seat) })
 	end
-	seats[tonumber(w[1])] = list
+	seats[tonumber(w[1])] = if w[2] == "hide" then false else list
 	print("t_seats: ok")
 end)
 -- car_lock and car_locked came after p11.201 too.
@@ -31,7 +32,7 @@ end)
 local function turn(o)
 	if type(o) == "table" then
 		if o.heading == nil then o.heading = headings[o.id] end
-		if o.occupants == nil then o.occupants = seats[o.id] end
+		if seats[o.id] == false then o.occupants = nil elseif o.occupants == nil then o.occupants = seats[o.id] end
 	end
 	return o
 end
@@ -191,7 +192,7 @@ await test('the glovebox: from the front seats only, small', async () => {
     await s.run(`t_seats ${car.object} ${bob.id}:-1 ${ann.id}:0`, /t_seats: ok/); await sleep(700);
     await refused(ann, '/glovebox', /locked/);
     // A FasterMP that doesn't say who sits where: the driver alone.
-    await s.run(`t_seats ${car.object}`, /t_seats: ok/);
+    await s.run(`t_seats ${car.object} hide`, /t_seats: ok/);
     await refused(ann, '/glovebox', /Only from the front seats/);
   } finally {
     getOut(ann); getOut(bob); await sleep(700);
