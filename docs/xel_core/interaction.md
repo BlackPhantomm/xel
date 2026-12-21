@@ -33,7 +33,8 @@ Whether a player's game has targeting is found out in their game, when it starts
 | `"npc"` | On that person of the server | Not shown |
 | `"model"` | On every object of that model, such as cash machines | Not shown |
 
-In both modes an action shows only to those of its jobs, on duty, from its grade, and only to those who are not down
+In both modes an action shows only to those of its jobs, on duty, from its grade (an action with `everyone = true`: to every
+character, whatever their job or duty), and only to those who are not down
 or in handcuffs.
 
 ## What the server checks
@@ -41,7 +42,8 @@ or in handcuffs.
 The player's game only says which action was picked, and on what. Nothing of it is believed. Before the action's
 function runs, the server checks again:
 
-- the character, its job, its grade and that they are on duty, as the job menu does;
+- the character, its job, its grade and that they are on duty, as the job menu does (an action of `everyone`: only that
+  there is a character);
 - that they are not down or in handcuffs;
 - that what was picked is of the action's kind, and:
   - **player**: another player, in the same zone, within `reach` (plus 1 m: positions come a moment late) of where
@@ -79,7 +81,8 @@ Declares an action of a job, shown by both front ends.
 |---|---|---|
 | `label` | string | The line. Needed. Up to 60 letters |
 | `jobs` | table | Job names that have it |
-| `types` | table | Job types that have it, as `{"law"}`. `jobs` or `types` is needed |
+| `types` | table | Job types that have it, as `{"law"}`. `jobs`, `types` or `everyone` is needed |
+| `everyone` | boolean | `true`: every character has it, whatever the job, grade or duty, such as taking a bag from someone. The job menu then opens for all, with the lines they have |
 | `grade` | number | The lowest grade that sees it. 0 unless given |
 | `target` | string | `"player"`, `"npc"`, `"car"`, `"model"`, `"zone"` or `"self"`. `"self"` unless given |
 | `reach` | number | Metres, 1 to 15. 3 unless given. The game's targeting goes to 10 at most |

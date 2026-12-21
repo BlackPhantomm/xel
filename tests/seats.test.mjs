@@ -94,6 +94,8 @@ await test('in, and out again', async () => {
   await refused(cop, `/putin ${bob.id}`, /in a vehicle already/);
   const mark = cop.events.length;
   await act(cop, `/takeout ${bob.id}`, /Bob Dale is out of the vehicle/);
+  // Their game is told who took them out, to stand a step from them.
+  if (bob.asked.findLast(e => e.name === 'xel_jobs:takeOut')?.args[2] !== cop.id) throw new Error('not told the officer: ' + JSON.stringify(bob.asked.at(-1)?.args));
   await sleep(1300);
   if (cop.notices(mark).some(t => /got out/.test(t))) throw new Error('taken for an escape');
 });
@@ -255,7 +257,8 @@ if (process.env.LUAU) await test('the game\'s half: a free seat, an old version,
 local clock, inside, sent, calls, handlers, listeners = 0, false, {}, {}, {}, {}
 local free, works = { [2] = true, [0] = true }, true
 function now() return clock end
-net = { on = function(n, f) handlers[n] = f end, emit = function(_, ...) table.insert(sent, { ... }) end }
+local seated = {} -- where it says it sat, for the server's console
+net = { on = function(n, f) handlers[n] = f end, emit = function(n, ...) table.insert(n == "xel_jobs:seated" and seated or sent, { ... }) end }
 XEL = { on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
 car = { health = function() return inside and {} or nil end }
 input = { block = function(n, on) table.insert(calls, n .. tostring(on)) end }
@@ -273,7 +276,7 @@ end
 local function is(wanted) local got = table.concat(calls, " ") assert(got == wanted, got) calls = {} end
 load_it()
 handlers["xel_jobs:putIn"](1, 12, 7, { 1, 2, 3, 0 })
-is("put72 putnilnil") assert(inside and #sent == 0)
+is("put72 putnilnil") assert(inside and #sent == 0 and #seated == 1 and seated[1][1] == 1)
 works = false
 handlers["xel_jobs:takeOut"](2, 12)
 is("putnilnil leave leave") assert(not inside and #sent == 0)
@@ -316,6 +319,17 @@ spots[9] = { x = 9, y = 0, z = 10 }
 XEL.player = { metadata = {} } listeners.playerUpdated() tick() assert(#moves == 2, "uncuffed")
 XEL.player = { metadata = { cuffed = true } }
 handlers["xel_jobs:escort"](11, 9) handlers["xel_jobs:escort"](0, nil) tick() assert(#moves == 2, "let go")
+-- Taken out by the officer (9), standing 5 m off on the far side of the car: set down a step from him, facing him.
+handlers["xel_jobs:escort"](0, nil)
+moves, faced, inside, works = {}, nil, true, true
+seat = { put = function() return true end, leave = function() inside = false return true end }
+spots[3], spots[9] = { x = 0, y = 5, z = 10 }, { x = 0, y = 0, z = 10 }
+handlers["xel_jobs:takeOut"](13, 12, 9)
+assert(#moves == 1 and moves[1][1] == 0 and moves[1][2] == 1 and moves[1][4] == true, "beside the officer: " .. #moves)
+assert(faced == 180, "facing him: " .. tostring(faced))
+-- Already within a step: left where they are. No officer said (an older server): nowhere.
+inside = true spots[3] = { x = 0, y = 1, z = 10 } handlers["xel_jobs:takeOut"](14, 12, 9) assert(#moves == 1, "moved, though close")
+inside = true spots[3] = { x = 0, y = 5, z = 10 } handlers["xel_jobs:takeOut"](15, 12) assert(#moves == 1, "moved, with no officer")
 skin = nil
 load_it()
 handlers["xel_jobs:escort"](12, 9) assert(sent[#sent][1] == 12 and sent[#sent][2] == "missing", "old game")

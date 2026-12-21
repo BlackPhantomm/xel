@@ -11,10 +11,69 @@
   `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
   the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
   resources to take it.
+- Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
+  fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
+  away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,
+  then the bat comes back.
+- Fixed: with `weapons.wheel`, a bat in the hand didn't come back after a pistol was given (`giveitem`), and the player was
+  told "That isn't in your pockets any more." The spare weapon XEL hands over for a moment to empty the hand was still in it,
+  as their game is slow to take it away: XEL now waits for bare hands before the bat comes back (still never over another
+  weapon), and a spare it gave itself is no stray weapon, so it is put away again without that warning.
+- `xel_grow`: the camping stove, seen in the game. Its prompt said "Use the bench": it says "Use the stove" now (each lab
+  station has its own `prompt` text). The game's prompt on its small model showed only with the camera close, and its key
+  did nothing: the stove has XEL's prompt and key instead (`gamePrompt = false`, for any station). English and French.
+- Fixed: with `weapons.wheel`, a bat (or another `melee` weapon) in the hand could still fall to the ground when another weapon
+  came, such as one given with `giveitem`, and using it again then gave a second one while the first lay there. XEL now goes by
+  its own mark, not only by what the player's game says is in the hand: a melee weapon it gave is put back in the pockets
+  before anything else comes, comes back after only to bare hands, and used again while marked as out it is put away, never
+  given twice. The fishing rod is `melee` too: it fell at the player's feet when they joined, as the wheel was filled.
+- `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
+  branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
+  it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
+- New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
+  holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
+  a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot
+  is dirty money and things a fence buys. Police on duty needed, a crew for banks, a cooldown per place kept through
+  restarts; leaving the zone ends it. The `general` shops of `xel_shops` can be held up as they are. A hook,
+  `nativeRobbery`, for a resource that passes on the game's own robberies. English and French.
+- Places: `XEL.placePose` has the person of a place raise their hands, cower or stand again, and the `placeAimed` event
+  says that a player points a gun at them (both need a FasterMP after build 196: `peds.act`, `peds.aimed`). A place type
+  can be `quiet`: someone stands there, without a key.
+- `xel_grow` makes coke, meth and pills. A chemistry bench or a camping stove cooks a recipe out of what a chemist
+  (`lab_supplier`) sells, in steps that come due on the server's clock: the batch shows a sign, and the right line keeps it
+  pure; a wrong one or a step let go costs purity. A mixer stirs an additive into any product (weed too): each additive
+  turns some effects into others, then adds its own. Effects and purity are kept with the item (`mix`, `effects`,
+  `purity`): identical products stack, and the buyer pays for both. Recipes, effects, additives and prices are all in the
+  config. The inventory shows a product's effects.
+- New resource `xel_grow`: cannabis grown as real objects in the world. A seed and a pot from the pockets put a plant in
+  front of the player; it needs water and feed, grows on the server's clock (also with nobody near, and through restarts),
+  shows its stage with another model of the game, and is harvested ripe for buds with a purity. A drying table, put down the
+  same way, turns buds into weed of that purity; a buyer (`grow_buyer`) pays by purity, a supplier (`grow_supplier`) sells
+  what it takes. Others may harvest a ripe plant (`steal`); the police seize plants and tables from their job menu or the
+  object's own menu, and keep what was ripe as evidence. Limits per player, per area and for the server. The game's own
+  prompt is on each object where FasterMP has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
+  has **The plant or station here** for everyone. Each harvest or
+  batch is marked before items move, with a receipt in the same step: a server killed in between neither gives twice nor
+  loses. The models of the stages are in the config.
+- `call("xel_core", "interaction")` says `"native"` or `"menus"`, for a resource that puts the game's own prompt on its
+  objects. Items with a `purity` show it in the inventory.
+- Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
+  targeting, and as a line of the job menu (F5), which takes from the nearest one in reach who has a bag and can't stop it
+  (hands up, tied, cuffed, down, or looking away). With `Config.interaction = "menus"` in `xel_core` the prompt of `xel_bag` is
+  gone and the job menu is the way. For that, `XEL.registerAction` takes `everyone = true`: the action is every character's,
+  whatever their job, grade or duty (the job menu opens for everyone while one exists), and `XEL.shared.config.interaction`
+  says whether the owner chose `"native"` or `"menus"`.
 - `xel_emotes` no longer raises an error twice a second on a FasterMP without `anim.playing`: it checks the function is there, as it
   does for `anim.play`. There the end of a gesture can't be seen, so it is told over at once, and the stop key still stops.
+- Fixed: after `/takeout` (or the job menu's "Take out of the vehicle"), the person could stand more than 3 m from the
+  officer, on the far side of the vehicle, so "Remove handcuffs" said "Nobody is close enough." and they stayed cuffed.
+  Their game now sets them down a step from the officer, facing them, once they are out.
 - The `search` icon, a magnifier, exists: the line "Open it" of a bag on the ground and "Look into" of `xel_dev` named it and had
   none. `node tools/check-docs.mjs` now fails when an `icon = "..."` in a script names a picture that doesn't exist.
+- Fixed: `/putin` (and the job menu's line) could put someone on the roof of a two-seat car. It tried a back seat first,
+  as `Config.seatOrder` says, and their game seated them in one the car has no room for. Only seats the vehicle has are
+  tried now, and in one of fewer than three passenger seats the seat next to the driver comes first. The server's
+  console says which seat was used, of how many.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
@@ -32,12 +91,23 @@
 - No file of XEL is above 1,000,000 bytes any more, for hosting panels that refuse a bigger upload, some without a word:
   the map icons' picture (`blips.webp`, was 1,166,504 bytes) and the rims of `xel_mechanic` (1,003,402) are re-encoded at
   the same size in pixels. `node tools/check-docs.mjs` fails on a file above it.
+- `xel_dev`'s live panel hides while a menu, a form or a page of XEL is open, and is back when it closes: both were drawn
+  on the left of the screen and neither could be read. For it, a client script can now ask `call("xel_core", "menuOpen")`
+  whether one is open.
 - A dev mode, `/dev` or in `/admin`, for who makes the server (the permission `dev`: the owner): tests that scripts offer
   (`XEL.registerTest`), errors the moment they happen, scripts restarted from the game, gestures and clips by name, a live panel, and a
   character remembered before a test and put back after. With the new resources `xel_dev`, `xel_dev_list` and `xel_dev_tests`.
 - Bags: an item with `holds`, such as the new `duffelbag`, has room of its own beside the pockets. It can be set down, looked into and
   taken, with everything in it, and still lies there after a restart. With the new resource `xel_bag` players take one from somebody with
   their hands up, tied up, cuffed or down, or pull it off from behind. It isn't seen on the back yet: FasterMP p11.201 can't hang it there.
+- Fixed: with `weapons.wheel`, a baseball bat given to a player fell to the ground, where anyone could take it, instead of
+  going into the weapon wheel, and the player read "That isn't in your pockets any more." about a weapon they never had.
+  In this game a weapon held in the hands (`melee` in `config/weapons.luau`: bat, golf club, sledgehammer, machete,
+  crowbar) falls as soon as another comes to the hand, and XEL emptied the hand by handing over a spare one. Now a melee
+  weapon isn't put in the wheel: it comes to the hand when its item is used, and back to the pockets when used again or
+  before another weapon comes, and the hand is never emptied with a spare one over it. With a FasterMP after p11.201
+  (`select_weapon`, and a player's game whose `weapon_ways` has `give` and `select`), weapons go into the wheel without
+  coming to the hand, and the hand is emptied by choosing bare hands.
 - `weapons.wheel` (off by default): what is in the pockets is in the game's weapon wheel, also after joining, and nothing else is.
 - A weapon that was dropped, stolen or put away somewhere, and that FasterMP couldn't take out of the weapon wheel, such as a knife, leaves
   the hand as soon as it is picked there. Before, it could be held, though a hit with it did nothing.

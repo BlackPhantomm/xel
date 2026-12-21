@@ -9,7 +9,8 @@ player looks at; the job menu stays as a shortcut. With `interaction = "menus"`,
 
 - It opens for someone whose job has at least one line, and who is on duty. A job with
   [`duty = false`](configuration/jobs.md#settings) is always on duty. Off duty, the player is told to go on duty
-  first. With a job that has no lines, the key does nothing.
+  first. With a job that has no lines, the key does nothing. Lines of actions with [`everyone`](interaction.md#registeraction)
+  are every character's, on duty or not.
 - Each line shows from the grade it needs.
 - An action done to someone is done to **the nearest player** within its distance, as the server sees where everyone
   stands. There is no list to choose from. With nobody close enough, the player is told so and nothing happens.
