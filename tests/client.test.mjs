@@ -35,7 +35,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['PINNED = true NEWER = true', 'landmarks_cases.luau', 'xel_landmarks', undefined, 'Config.always, Config.kinds.fuel.always, Config.kinds.customs.always = 1, "all", "all"'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],
-  ['', 'robbery_cases.luau', 'xel_robbery'], ['MENUS = true', 'robbery_cases.luau', 'xel_robbery'],
+  ['', 'robbery_cases.luau', 'xel_robbery'], ['MENUS = true', 'robbery_cases.luau', 'xel_robbery'], ['ACTS = true', 'robbery_cases.luau', 'xel_robbery'],
   ['', 'emotes_cases.luau', 'xel_emotes'], ['OLD = true', 'emotes_cases.luau', 'xel_emotes'],
   ['', 'seats_cases.luau', 'xel_jobs'],
   ['', 'cuffs_cases.luau', 'xel_jobs'], ['OLD = true', 'cuffs_cases.luau', 'xel_jobs'],
