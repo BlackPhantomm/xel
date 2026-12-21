@@ -65,7 +65,7 @@ detail, Docker included.
 4. Open `server.toml` in a text editor and give your server its name: `name = "..."` under `[list]`. The pack's file
    replaced the one FasterMP wrote (kept as `server.toml.before`), so the answers of the first start are gone: `who` is
    `friends` again.
-5. Start the server with `start.bat`. The console says `XEL 1.1.0 ready: 89 places`.
+5. Start the server with `start.bat`. The console says `XEL 1.1.1 ready: 89 places`.
 
 On Linux, step 3 is `sh preparer.sh`. On a hosting panel where neither runs, and only on a new server: put the files of
 `city/data` in `data`, and `city/server.toml` in the place of `server.toml`.
