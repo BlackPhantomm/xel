@@ -62,6 +62,10 @@
   `block_shops = false`. English and French. With thanks to
   GuttaPaidInFull, whose #45 showed the way. Not tried in the game yet.
 
+- Characters: **Change look** in the list of characters (or Space) plays one and opens `xel_character`'s screen once
+  they stand in the city, one time: a face of their own changed, or made in place of a ready-made look. A new character
+  chooses **Make my own** or **Ready-made**. `xel_character`'s `everyone = true` has every new character make their own
+  face, and sends those with a ready-made look to the screen once.
 - CI: a pull request runs only the fast `scripts` job and the `plan`, which lists the server suites of what it touches
   (`tools/ci-suites.mjs`, tested by `tests/ci-suites.test.mjs`); the author runs them locally before merging with
   `node tools/ci-suites.mjs --run --base origin/dev-server` (`--run --full` for all). The Windows `server` job runs every

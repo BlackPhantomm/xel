@@ -198,6 +198,8 @@ local function show_characters(source: number, s)
 		canDelete = Config.characters.canDelete,
 		list = list,
 		models = models,
+		onlyMade = call("xel_character", "everyone") == true or nil, -- everyone makes their own face
+		canLook = call("xel_character", "everyone") ~= nil or nil, -- xel_character runs: a look can be changed from the list
 		minAge = Config.characters.minAge,
 		maxAge = Config.characters.maxAge,
 	})
@@ -421,7 +423,8 @@ local function mine(s, citizenid: any): boolean
 	return false
 end
 
-local function choose(source: number, citizenid: any)
+-- `look`: and a new look for them. xel_character opens its screen once they stand in the city (`lookAgain`).
+local function choose(source: number, citizenid: any, look: any)
 	local s = Core.sessions[source]
 	if not s or s.stage ~= "choosing" or not mine(s, citizenid) then
 		return
@@ -429,7 +432,14 @@ local function choose(source: number, citizenid: any)
 	if wait_left(s) > 0 then
 		return refuse(source, "error.switch_wait", { seconds = wait_left(s) })
 	end
-	XEL.thread(play, source, s, citizenid)
+	local again = look == true and call("xel_character", "everyone") ~= nil
+	XEL.thread(function()
+		play(source, s, citizenid)
+		local c = s.character
+		if again and Core.sessions[source] == s and c and c.citizenid == citizenid then
+			Core.characters.setMeta(c, "lookAgain", true)
+		end
+	end)
 end
 
 -- "1994-02-30" is no date.
