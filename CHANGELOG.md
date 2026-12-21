@@ -11,6 +11,7 @@
   `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
   the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
   resources to take it.
+- Docs: a [roadmap](docs/roadmap.md): 1.1 soon, then 2.0 with exports and no SDK copy in each resource.
 - **F5 opens the actions menu, F6 the job menu.** The actions menu, titled "Actions", has what anyone can do whatever their
   job (`XEL.registerAction` with `everyone = true`: take the bag of `xel_bag`, the plant or station here of `xel_grow`);
   the job menu has only the lines of one's job, on duty, as before. Nobody gets a job menu titled "Unemployed" any more.
