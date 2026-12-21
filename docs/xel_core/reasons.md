@@ -103,6 +103,7 @@ end)
 | `invalid_place` | A place without type, name or valid `x`, `y`, `z`. Also a wrong position for `teleport` and `revive` |
 | `name_taken` | That type already has a place of that name |
 | `in_config` | That place comes from `config/places.luau`: change it there |
+| `unknown_pose` | [`XEL.placePose`](places.md#placepose) takes `"hands_up"`, `"cower"`, `"stand"` or nil |
 
 ## Weapons
 
