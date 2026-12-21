@@ -63,6 +63,9 @@ and from anywhere, also in the server's log: for someone stuck in them.
 
 Opens the pockets of someone next to you. What you take is gone from them.
 
+Someone in handcuffs, tied up or on the ground has no say in it. Anyone else is asked first, and may refuse
+(`search.consent`).
+
 **Who may:** `law`, from grade `search.grade`
 
 ### /fine
@@ -230,7 +233,7 @@ On a build before map icons (195), a plain mark at the place, without the ring.
 | Type | What players do there |
 |---|---|
 | `duty` | Go on or off duty |
-| `armoury` | Take equipment for their job, free, up to what one person may carry |
+| `armoury` | Take equipment for their job, free, up to what one person may carry and [what one gets in some hours](#armouries) |
 | `fleet` | Take a [service vehicle](#service-vehicles) of their job, or put theirs back |
 
 | Setting | For | What it does |
@@ -266,6 +269,8 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `cuffs.anims` | boolean | `true` | The gestures of `Config.gestures`: a pose while in handcuffs, the officer's gesture. `false`: none |
 | `Config.gestures` | table | see below | `cuffed`: the pose, looped while in handcuffs on foot. `cuff`, `uncuff`, `seat`: the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. Each `{ dict, clip, ms? }`, the game's own names (`{sex}` becomes `male` or `female`), or `false` for none |
 | `search.grade`, `search.ms` | number | `0`, `4000` | Who may search, how long |
+| `search.consent` | boolean | `true` | Someone neither in handcuffs, tied up nor on the ground is asked first, and may refuse. `false`: searched without being asked |
+| `search.pause` | number | `10` | Seconds between two such questions by one officer |
 | `fine.grade` | number | `0` | Who may fine |
 | `fine.max` | number | `10000` | The largest fine |
 | `fine.accounts` | list | `{ "bank", "cash" }` | Where it is taken, tried in this order |
@@ -307,6 +312,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 ```lua
 Config.armouries.sheriff = {
 	job = "sheriff",
+	limit = { hours = 12, times = 3 },
 	items = {
 		{ name = "handcuffs", grade = 0, max = 2 },
 		{ name = "bandage", grade = 0, max = 10, count = 5 },
@@ -318,7 +324,11 @@ Config.armouries.sheriff = {
 | In a list | What it does |
 |---|---|
 | `job` | Who it is for |
-| `items` | Each with a `name`, a `grade`, a `max` (how many one person may carry) and a `count` (how many come at a time, 1 if you leave it out) |
+| `items` | Each with a `name`, a `grade`, a `max` (how many one person may carry) and a `count` (how many come at a time, 1 if you leave it out). A `limit` of its own is how many one character gets in those `hours`, instead of `times` × `max` |
+| `limit` | `hours` and `times`: in that many hours, one character gets at most `times` times the `max` of each thing. The hours start with the first one taken. `false`: no limit. Left out: `12` and `3` for a job of type `law`, no limit for the others |
+
+What one was handed is kept through a restart, a reconnection and a change of job. The menu says when there is more.
+The ambulance has no limit in the default settings: give it one the same way.
 
 Everything handed out is a line in the console.
 

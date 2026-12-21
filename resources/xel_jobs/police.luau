@@ -143,13 +143,46 @@ XEL.registerCommand("uncuff", {
 end)
 
 ---------------------------------------------------------------------------
--- Searching
+-- Searching: someone in handcuffs, tied up or on the ground has no say in it. Anyone else is asked first.
 ---------------------------------------------------------------------------
+
+local function has_a_say(target): boolean
+	return Config.search.consent ~= false and not target.metadata.cuffed and not target.metadata.isDead
+end
+
+-- Asks `target`; true for yes.
+local function agrees(officer, target): boolean
+	local name = target.fullname
+	if not XEL.cooldown(officer.source, "search", Config.search.pause or 10) then
+		officer:notify(say("slowDown"), "warning")
+		return false
+	end
+	local yes = false
+	local alone = Jobs.once("search:" .. target.citizenid, function()
+		officer:notify(say("searchAsked", { name = name }), "info")
+		yes = target:confirm(say("searchTitle"), say("searchText", { name = officer.fullname }))
+		-- Put in handcuffs instead of answering: the officer is past asking.
+		if not yes and has_a_say(target) then
+			officer:notify(say("searchRefused", { name = name }), "warning")
+		end
+	end)
+	if not alone then
+		officer:notify(say("somebodyElse"), "warning")
+	end
+	return yes
+end
 
 function Jobs.search(officer, target)
 	local rule = Config.search
 	if not can(officer, rule, target) then
 		return
+	end
+	local agreed = false
+	if has_a_say(target) then
+		agreed = agrees(officer, target)
+		if not agreed or not can(officer, rule, target) then
+			return
+		end
 	end
 	target:notify(say("youSearched", { name = officer.fullname }), "warning")
 	if not officer:progress({ label = say("searching", { name = target.fullname }), ms = rule.ms }) then
@@ -157,6 +190,9 @@ function Jobs.search(officer, target)
 	end
 	if not can(officer, rule, target) then
 		return
+	end
+	if not agreed and has_a_say(target) then -- out of the handcuffs, or up again, during the bar
+		return officer:notify(say("stopped"), "warning")
 	end
 	-- Their real pockets: what the officer takes is gone from them. The core refuses
 	-- moves once the two have walked apart.

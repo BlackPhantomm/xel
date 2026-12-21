@@ -100,7 +100,9 @@ jobs:
           get() { node -p "require('./tests/server.json').$1"; }
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/server.zip" "$(get url)"
           echo "$(get sha256) *$RUNNER_TEMP/server.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/server.zip" -d "$RUNNER_TEMP/server"
+          # Windows' own tar reads a zip; the shell of the Windows runner has no unzip.
+          mkdir -p "$RUNNER_TEMP/server"
+          /c/Windows/System32/tar.exe -xf "$(cygpath -w "$RUNNER_TEMP/server.zip")" -C "$(cygpath -w "$RUNNER_TEMP/server")"
           at="$(cygpath -m "$RUNNER_TEMP/server/$(get folder)")"
           test -f "$at/sixm-server.exe" && test -d "$at/resources"
           echo "SIXM_SERVER=$at/sixm-server.exe" >> "$GITHUB_ENV"
