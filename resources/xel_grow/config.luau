@@ -75,7 +75,10 @@ Config.care = {
 --        what comes out is that of what went in.
 --   "lab": cooks one of its `recipes` (Config.recipes), in steps.
 --   "mix": stirs an additive into a product (Config.additives), up to `most` at once, in `minutes`.
--- `label`: its name, a key of Config.text. `model`: as above (all four seen in the game).
+-- `label`: its name, a key of Config.text. `model`: as above (all four seen in the game). A "lab" station's `prompt`:
+-- the key of Config.text its prompt says while nothing cooks (default "promptLab"). `gamePrompt = false`: XEL's
+-- prompt and key near it instead of the game's own on the object, for a model too small for the game's (the stove:
+-- seen in the game, its prompt showed only with the camera close and its key did nothing).
 Config.stations = {
 	rack = {
 		item = "grow_rack",
@@ -90,6 +93,7 @@ Config.stations = {
 		kind = "lab",
 		item = "lab_bench",
 		label = "bench",
+		prompt = "promptLab",
 		recipes = { "coke", "ecstasy" },
 		model = "40764742e8a06839", -- prop_am_workbench_metal_01a
 	},
@@ -97,6 +101,8 @@ Config.stations = {
 		kind = "lab",
 		item = "lab_stove",
 		label = "stove",
+		prompt = "promptStove",
+		gamePrompt = false,
 		recipes = { "meth" },
 		model = "96fa964e5eb477be", -- prop_am_camping_stove_01a
 	},
@@ -376,6 +382,7 @@ Config.text = {
 		mixer = "Mixer",
 		chemist = "Chemist",
 		promptLab = "Use the bench",
+		promptStove = "Use the stove",
 		promptCooking = "Look at the batch",
 		promptTend = "Tend the batch",
 		promptBatch = "Take the batch",
@@ -544,6 +551,7 @@ Config.text = {
 		mixer = "Mélangeur",
 		chemist = "Chimiste",
 		promptLab = "Utiliser la paillasse",
+		promptStove = "Utiliser le réchaud",
 		promptCooking = "Regarder la préparation",
 		promptTend = "S'occuper de la préparation",
 		promptBatch = "Prendre la préparation",
