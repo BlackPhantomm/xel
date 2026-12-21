@@ -134,6 +134,7 @@ coming from FiveM get wrong.
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_catch`](docs/addons/xel_fishing.md) | What players fish in the game itself, for `xel_fishing` |
 | [`xel_grow`](docs/addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](docs/addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |

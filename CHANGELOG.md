@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `xel_fishing`: the game's own fishing counts. Cast the rod anywhere there is water: the fish you hold up goes in your
+  pockets as what it is, and a fish market buys it. 43 more kinds, each with its price. New resource `xel_catch`: **copy it
+  too**. `game = nil` in the configuration turns it off.
 - Fixed: on a server whose disk is slow for a moment, the platform gives up a read that waited 5 seconds, and the core took
   that for an answer: someone coming in just then stayed at the door. The read is asked again, three times.
 
