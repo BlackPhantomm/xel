@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 1.1.0 - 2026-12-21
 - Fixed: a vehicle bought at a dealership without a `vehiclespawn` place was made in front of the buyer, often indoors,
   where it could land on its roof. It now waits in the garage. Put a `vehiclespawn` place with the dealership's name
   down to keep the hand-over.
