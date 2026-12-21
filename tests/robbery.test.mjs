@@ -149,7 +149,7 @@ await test('no police on duty: too quiet, with how many are needed', async () =>
   await rob.told(/not enough police on duty \(0 of 1 needed\)/, from);
 });
 
-await test('a shop held up: the crew is told, the clerk raises their hands, the police get the alarm and a mark', async () => {
+await test('a shop held up: the crew is told, the clerk raises their hands, the police get the dispatch\'s alarm, zone and question', async () => {
   await s.run(`setjob ${cop.id} police 0`, /police/i);
   cop.say('/duty');
   await until('on duty', () => cop.data.job.onDuty);
@@ -159,8 +159,15 @@ await test('a shop held up: the crew is told, the clerk raises their hands, the 
   const st = await rob.next('xel_robbery:state', a => a[0] && a[0].id === shop, 3000, from);
   same(st.args[0].spots.length, 1, 'spots');
   same(st.args[0].spots[0].id, shop, 'the counter is the register');
-  await cop.told(/Alarm: hold-up/, copFrom);
-  await cop.next('xel_robbery:alerts', a => a[0].length === 1, 3000, copFrom);
+  await cop.told(/Alarm: hold-up at Shop\. Respond\? \[Y\] yes \/ \[N\] no/, copFrom);
+  const zone = await cop.next('xel_jobs:alerts', a => Object.values(a[0] ?? {}).length === 1, 3000, copFrom);
+  const a = Object.values(zone.args[0])[0];
+  same(`${a.x},${a.y} ${a.icon} ${a.colour} ${a.radius}`, `${SHOP[0]},${SHOP[1]} blip_cash_robbery red 60`, 'the zone');
+  const offer = await cop.next('xel_jobs:offer', x => x[0] && x[0].id === a.id, 3000, copFrom);
+  cop.emit('xel_jobs:answer', offer.args[0].id, true);
+  const route = await cop.next('xel_jobs:route', () => true, 3000, copFrom);
+  same(route.args[0].x, SHOP[0], 'the GPS route');
+  if (cop.events.slice(copFrom).some(e => e.name === 'xel_robbery:alerts' && Object.values(e.args[0] ?? {}).length)) throw new Error('our own mark too');
   await until('the clerk\'s hands up in the games', () => rob.places?.find(x => x.id === shop)?.pose === 'hands_up');
 });
 
@@ -466,6 +473,30 @@ await test('the game\'s own robbery far from any place of ours: a store there, a
   rob.emit('xel_robbery:site', ...NEXT);
   await rob.told(/nothing to take here yet/, from);
   await go(rob, AWAY);
+});
+
+await test('without xel_jobs running: the alarm and our own mark on the police\'s map, as before', async () => {
+  const SHOP7 = [0, 2100, 10];
+  await go(ann, SHOP7);
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner7 Back shop');
+  const id = Number((await ann.told(/^place \d+:/, mark)).match(/^place (\d+):/)[1]);
+  await go(ann, [0, -900, 10]);
+  await s.run('stop xel_jobs', /xel_jobs/);
+  await sleep(500);
+  try {
+    await go(rob, SHOP7);
+    await hold(rob, PISTOL);
+    const from = rob.events.length, copFrom = cop.events.length;
+    await start(rob, id);
+    await rob.told(/Hold-up: Back shop/, from);
+    await cop.told(/^Alarm: hold-up at Back shop\.$/, copFrom);
+    await cop.next('xel_robbery:alerts', a => Object.values(a[0] ?? {}).some(x => x.label === 'Hold-up'), 3000, copFrom);
+    await go(rob, AWAY);
+    await rob.told(/over for you/, from, 4000);
+  } finally {
+    await s.run('start xel_jobs', /xel_jobs/);
+  }
 });
 
 await test('a fence buys the jewels and the marked bills for dirty money', async () => {

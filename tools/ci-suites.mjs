@@ -20,7 +20,7 @@ export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
-  'robbery', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet'];
+  'robbery', 'dispatch', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -51,7 +51,7 @@ export const RESOURCES = {
   xel_jail: ['jail'],
   xel_jobcenter: ['jobcenter'],
   // Jobs, handcuffs, /putin, the job menu: every suite of a job's actions.
-  xel_jobs: ['core', 'attacks', 'seats', 'rope', 'jail', 'jobmenu', 'taxi', 'radio', 'robbery', 'fleet', 'jobcenter'],
+  xel_jobs: ['core', 'attacks', 'seats', 'rope', 'jail', 'jobmenu', 'taxi', 'radio', 'robbery', 'fleet', 'jobcenter', 'dispatch'],
   xel_keys: ['keys', 'fuel', 'fleet'],
   xel_landmarks: ['core'],
   xel_loading: ['core'],

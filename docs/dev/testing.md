@@ -24,7 +24,8 @@ players join it over the network and send what their games would.
 | `tests/grow.test.mjs` | `xel_grow`: planting, care, stages, harvest, drying, the buyer, thieves, the police, limits, a crash in the middle of a harvest, and `interaction = "menus"`. With a FasterMP that has server props (and a test player built for it), the objects and the game's own prompt on them too | A server and the test player |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
 | `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
-| `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, and the ways round them | A server and the test player |
+| `tests/dispatch.test.mjs` | `xel_jobs`' alerts: who is asked, yes and its GPS route, no, one question at a time, too late, off duty while asked, the same alert again, and lies from a game | A server and the test player |
+| `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, the alarm through the dispatch and without it, and the ways round them | A server and the test player |
 | `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
 | `tests/dealer.test.mjs` | `xel_shops`: a car dealer sells to himself and, by a bill, to the nearest person; who gets what, refusals, and prices from a lying game | A server and the test player |
 | `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |
@@ -41,7 +42,7 @@ players join it over the network and send what their games would.
 | `tests/jobmenu.test.mjs` | The job menu: who gets it, which lines, the nearest person, the lines of `xel_jobs`, `xel_bills` and `xel_taxi` and of another resource, and lies from a game. Picks of the game's targeting: too far, wrong job, false numbers, zones, objects, an action removed. Handcuffs at once, beside `/freeze` and across a rejoin | A server and the test player |
 | `tests/seats.test.mjs` | `/putin`, `/takeout` and `/escort` of `xel_jobs`: who may, from where, games that don't do as asked, and a platform that attaches players | The same; `LUAU` for its last test |
 | `tests/sdk.test.mjs` | The SDK's way to the core, by FasterMP's direct calls and by events: the same answers, refusals and errors, the mirror already changed when a call returns, a method that waits, an answer too big for a call, calls inside each other past the limit of 8, an older core, a core started late and restarted. It also times a burst of calls each way (`XEL_BURST`, 1000 unless given) | A server and the test player |
-| `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
+| `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game; among others the dispatch's alerts in an officer's game (`alerts_cases.luau`: the flashing zone, the Y and N keys, the GPS route, older builds) | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
 | `tests/ci-suites.test.mjs` | Which server suites a pull request runs: the table of `tools/ci-suites.mjs` | Nothing |
@@ -141,7 +142,7 @@ server suite is in it.
 
 **Everything** (`core`, `attacks`, `evening`, then each small resource, the list `FULL`) runs on a push to `main`, on a
 tag `v*`, on a published release, and by hand: Actions, *test*, *Run workflow*, on any branch, for instance on
-`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 45 minutes).
+`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 90 minutes).
 
 ## Writing one
 

@@ -25,6 +25,10 @@ start of a name.
 When someone goes down, the ambulance on duty is told by itself. Using a defibrillator from the
 inventory does the same as `/rescue`.
 
+Alerts from other resources (a robbery's alarm, `call("xel_jobs", "alert", ...)`): a zone that flashes on the map of
+those on duty, and *Respond? [Y] yes / [N] no*. Y sets the GPS route there and tells the others who goes. See
+`docs/addons/xel_jobs.md`, "Alerts: the dispatch".
+
 ## Places
 
 Stand there and type `/place add armoury police`, or list them in `xel_core/config/places.luau`.

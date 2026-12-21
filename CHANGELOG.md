@@ -1,6 +1,32 @@
 # Changelog
 
 ## Unreleased
+- CI: the Windows `server` job may run 90 minutes (it was 45): the full list grew by about 18 minutes (`farm` alone about 9).
+
+
+- Police alerts like a dispatch. `xel_jobs` raises alerts for the jobs on duty, for any resource
+  (`call("xel_jobs", "alert", {...})`), and the robberies' alarm now goes through it. Each officer on duty sees a zone on
+  the map and the minimap, its icon and a ring of points around it, that flashes for the first minute, and is asked
+  *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no* (English and French). Y sets their GPS route there
+  (`map.waypoint`) and tells the others on duty who responds; N or no answer in 20 s puts it away. One question at a
+  time each, the others wait their turn; the keys do nothing while typing or in a menu. All of it works on FasterMP
+  p11.202: the flashing is XEL's own (marks put on and off). FasterMP draws no filled circle yet, so the ring stands in;
+  `dispatch.alerts.buildFlash` is for a FasterMP whose map marks blink by themselves. Without `xel_jobs`, or with
+  `dispatch = false` in `xel_robbery`, the robbery's mark as before. Not tried in the game yet.
+
+- Fixed: on the list of characters, the game's own camera could stay behind the player's default character, waiting
+  out of the picture, instead of showing the character pointed at; seen on FasterMP builds 201 and 202 when the scene was
+  far from where the player joined. The move there was refused at first (right after joining the game takes none),
+  and XEL took a move that ended high above the place as there; and the still camera XEL set could be taken back by
+  the game as the move ended, while FasterMP still said it was held. Now a move counts only once they stand at the
+  place (not above it), refused moves are asked again less and less often, the scene's camera is checked where the
+  player sees through it and set again when it is elsewhere (another resource's camera, the creator's, is left
+  alone), and the server's log says "scene ready ... the camera on them" only once it is. The player's own character
+  is also hidden on their own screen while the characters are shown as people, where FasterMP has `ped.hide`, and
+  seen again as they press Play. After Play they go where the character was saved, as before: what looked like
+  landing "beside" was the move from where they waited, a few metres away. The lines the game sends to the server's
+  log at the same moment go as one line, so none is dropped. The test in `tests/client_cases.luau` covers a refused
+  move, one given up in the sky and a camera taken back. Not tried in the game yet.
 
 - Guns: the game's 55, by their maker's name, are items (`config/guns.luau`), in the gun shop by sort and in the police armoury. FasterMP p11.201 can put
   two of them in a hand; the others wait for its next version and show by themselves then.

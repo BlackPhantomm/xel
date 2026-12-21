@@ -1,9 +1,11 @@
 # xel_robbery
 
 Robberies are **the game's own**, in its shops: a player threatens the clerk with a gun, empties the register, takes the
-bundles of notes, as the game lets them. XEL adds two things. The police on duty get the alarm, with a mark on their
-map. And the cash the game gives the robber there becomes **marked bills**, an item in their pockets that a fence buys
-for dirty money. The game's own cash is taken back, so that it is never money twice.
+bundles of notes, as the game lets them. XEL adds two things. The police on duty get the alarm through
+[the dispatch of `xel_jobs`](xel_jobs.md#alerts-the-dispatch): a zone that flashes on their map, and a question answered
+with a key that sets their GPS route there (a robbery XEL refuses raises none). And the cash the game gives the robber
+there becomes **marked bills**, an item in their pockets that a fence buys for dirty money. The game's own cash is taken
+back, so that it is never money twice.
 
 XEL's own scripted hold-ups (a Hold up prompt, registers, cases, safes and vaults as points of XEL's, banks with a crew)
 are still here, off by default: [`holdups = true`](#scripted-hold-ups) brings them back.
@@ -45,7 +47,9 @@ cash stays the game's, hidden.
    on duty (`police` of the kind), the crew, the cooldown. See [a refused robbery](#a-refused-robbery) for what happens
    when one fails.
 2. **The police are told**, `alarm` seconds after it began (the kind's), in a message, in the chat and on their map, for
-   `alertSeconds`. Those who come on duty later get the mark within 15 seconds. The robbers read that the alarm went off.
+   `alertSeconds`, through [the dispatch](xel_jobs.md#alerts-the-dispatch): a flashing zone and *Respond? [Y] yes /
+   [N] no*. With `dispatch = false`, or without `xel_jobs`, a mark on the map as before; those who come on duty later
+   get it within 15 seconds. The robbers read that the alarm went off.
 3. **The money.** Each time the game gives the robber cash there (`money_changed`), their game tells the server how
    much. The server pays it in marked bills, one `markedbills` for each dollar, if all of this holds: a robbery of XEL's
    is under way there (or ended less than `native.grace` seconds ago), they are or were in its crew, they are near the
@@ -131,7 +135,9 @@ The same in the menu: `/place`, then **Robbery**. Put each spot where the player
 - Each spot is worked once, by one player at a time. The bar stops if they move more than `reach` metres away. A spot with
   `after` waits until every spot of that kind is done, and their `opens` seconds have passed (the vault's door).
 - `alarm` seconds after the start, the police on duty are told, in a message, in the chat and on their map, for
-  `alertSeconds`. Those who come on duty later get the mark within 15 seconds.
+  `alertSeconds`: through [the dispatch](xel_jobs.md#alerts-the-dispatch) (a zone that flashes, *Respond? [Y] yes /
+  [N] no*, Y sets their GPS route there and tells the others who goes). With `dispatch = false`, or without `xel_jobs`
+  running, a mark on their map only, as before. Those who come on duty later get the mark within 15 seconds.
 - A robbery ends when nobody of the crew is left in the zone, or after `limit` seconds. The clerk stands again.
 
 ## Why nothing happens
@@ -178,6 +184,8 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `police` | list | `{ "law" }` | Job types that are told, and count as police |
 | `lawCanRob` | boolean | `false` | `true`: police on duty may rob too |
 | `alertSeconds` | number | `300` | How long the robbery stays on the police's map |
+| `dispatch` | boolean | `true` | The alarm through [`xel_jobs`' dispatch](xel_jobs.md#alerts-the-dispatch). `false`: a mark on the map only |
+| `alertRadius` | number | `nil` | Metres of the flashing zone. `nil`: `xel_jobs`' `dispatch.alerts.radius` (60) |
 | `weapons` | table | | Item name and the weapon in hand that goes with it, in hex as in `xel_core`'s `config/weapons.luau` |
 | `weapons.pistol` | string | `"362c337e"` | The pistol |
 | `weapons.rifle` | string | `"13a8dc79"` | The rifle |
