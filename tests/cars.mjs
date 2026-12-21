@@ -20,9 +20,10 @@ go("t_duty", function(w) return XEL.getPlayer(tonumber(w[1])):setDuty(true) end)
 go("t_money", function(w) return XEL.society.balance(w[1]) end)
 `;
 
-// `settings`: {'xel_keys': text => text}, changes to the config of a resource.
-export async function boot({ ours, settings = {}, config = '', probe = '' }) {
-  const files = Object.fromEntries(Object.entries(settings).map(([name, change]) => [`${name}/config.luau`, change]));
+// `settings`: {'xel_keys': text => text}, changes to the config of a resource. `files`: the same for any file,
+// by its path under resources: {'xel_core/server/db.luau': text => text}.
+export async function boot({ ours, settings = {}, config = '', probe = '', files: more = {} }) {
+  const files = { ...Object.fromEntries(Object.entries(settings).map(([name, change]) => [`${name}/config.luau`, change])), ...more };
   const s = new Server({ ours, files, config: 'Config.debug = true\nConfig.start.money = { cash = 1000, bank = 5000, dirty = 0 }\n' + config });
   const d = s.dir + '/resources/zz_probe';
   mkdirSync(d);
