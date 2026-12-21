@@ -86,6 +86,7 @@ export const NOT_SERVER = ['client', 'emotes', 'page', 'ci-suites'];
 const EVERYTHING = [
   /^resources\/xel_core\//,
   /^tests\/client\//, // the test player
+  /^tests\/server\.json$/, // the server they all run on
   /^tests\/harness\.mjs$/,
   /^tests\/lib\//,
   /^\.github\//,
@@ -162,6 +163,7 @@ function runSuites(names) {
   for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name} ${r.seconds}s`);
   const failed = results.filter(r => !r.ok);
   console.log(failed.length ? `\n${failed.length} failed: ${failed.map(r => r.name).join(' ')}` : `\nall ${results.length} passed`);
+  if (failed.length && process.env.GITHUB_ACTIONS) console.log(`::error::${failed.length} suites failed: ${failed.map(r => r.name).join(' ')}`);
   return results;
 }
 
