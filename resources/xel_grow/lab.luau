@@ -239,13 +239,13 @@ Grow.kinds.lab = {
 	tick = function(t, _, now)
 		return t.batch ~= nil and overdue(t, now)
 	end,
-	words = function(t)
+	words = function(t, def)
 		if cooked(t) then
 			return say("promptBatch")
 		elseif step_now(t) then
 			return say("promptTend")
 		end
-		return say(t.batch and "promptCooking" or "promptLab")
+		return say(t.batch and "promptCooking" or def.prompt or "promptLab")
 	end,
 	status = function(t, def)
 		overdue(t, os.time())

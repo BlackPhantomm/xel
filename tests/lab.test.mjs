@@ -112,6 +112,18 @@ await test('a batch cooked right: every sign read, 100 % purity', async () => {
   same(await items(ann, 'coke'), '10@100@sharp@Sharp', 'coke');
 });
 
+await test('the stove: its own words, and XEL\'s prompt and key instead of the game\'s on its small model', async () => {
+  const stove = await station(ann, 'lab_stove', [10, 0, 10]);
+  same(stove.words, 'Use the stove', 'the words');
+  same(stove.prompt, false, 'the game\'s prompt on it');
+  await until('ann to be offered the stove', () => ann.events.filter(e => e.name === 'xel_grow:offer').at(-1)?.args[0] === 'Use the stove');
+  const ui = await press(ann, await fresh(stove));
+  same(ui.def.title, 'Camping stove', 'the menu');
+  if (!ui.def.items.some(i => i.label === 'Start a batch')) throw new Error('lines: ' + ui.def.items.map(i => i.label).join(' / '));
+  await ann.shut();
+  ann.move([0, 0, 10]); await sleep(300);
+});
+
 await test('a wrong line costs 20, a step let go 25', async () => {
   await cook(ann, bench, ['Let it cool', null, 'Filter it']);
   same((await items(ann, 'coke')).split('|').sort(), ['10@100@sharp@Sharp', '10@55@sharp@Sharp'], 'coke');

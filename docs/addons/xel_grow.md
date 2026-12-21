@@ -88,6 +88,10 @@ objects (after build 196), the game's own prompt is on the plant: "Water the pla
 job menu (F5) has **The plant or station here** for everyone, too. Each way opens the same menu, and the server decides
 everything again.
 
+The camping stove always has XEL's prompt ("Use the stove"), not the game's. Seen in the game: its model is so small
+that the game's prompt showed only with the camera close, and its key did nothing. A station with `gamePrompt = false`
+gets the same.
+
 ## The police
 
 Jobs of the types in `police.types` (the police), on duty, seize a plant or a table:
@@ -192,12 +196,13 @@ the new numbers from then on.
 ### A station
 
 Each of `Config.stations` has its `item` (what one puts down), its `model`, its name in `Config.text` (`label`), and a
-`kind`:
+`kind`. `gamePrompt = false` gives it XEL's prompt instead of the game's, for a model too small for the game's (the
+stove has it).
 
 | `kind` | What it does | Its settings |
 |---|---|---|
 | `"dry"` (the rack) | One `takes` gives `per` of `gives`, at the same purity | `takes`, `gives`, `per`, `most` at once, `minutes` |
-| `"lab"` (the bench, the stove) | Cooks one of its `recipes` | `recipes`: names of `Config.recipes` |
+| `"lab"` (the bench, the stove) | Cooks one of its `recipes` | `recipes`: names of `Config.recipes`; `prompt`: the key of `Config.text` for its prompt while nothing cooks (`"promptLab"`, `"promptStove"`) |
 | `"mix"` (the mixer) | Stirs an additive into a product | `most` at once, `minutes` |
 
 ### A recipe
