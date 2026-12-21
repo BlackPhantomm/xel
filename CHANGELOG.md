@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: on a server whose disk is slow for a moment, the platform gives up a read that waited 5 seconds, and the core took
+  that for an answer: someone coming in just then stayed at the door. The read is asked again, three times.
+
 ## 1.1.1 - 2026-12-21
 
 - `xel_jobs`, `/search`: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may refuse. Before,
