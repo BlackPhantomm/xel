@@ -6,16 +6,18 @@ that fills. The police on duty get the alarm, with a mark on their map. The loot
 Whoever walks out of the place is out of the robbery, and with nobody left inside it ends.
 
 Everything is decided on the server: where each player stands, what they hold, how many police are on duty, the
-order of the steps, the cooldown of each place. A player's game only says "I aim at this clerk" or "I pressed the key
-here", and neither is believed as it is.
+order of the steps, the cooldown of each place. A player's game only says "I aim at this clerk", "I threatened the
+clerk here" or "I pressed the key here", and none of it is believed as it is.
 
 ## How players do it
 
-1. **Hold the place up.** With a gun of theirs in hand (`weapons`), they aim at the person who stands there. On FasterMP
-   builds that can't tell who a player aims at (build 196 and older), when the owner chose
-   [menus](../xel_core/interaction.md#the-two-modes), or at a place without anyone standing there, aiming does nothing:
-   XEL's prompt **Hold up** shows instead, within `start` metres of the counter or the clerk, while a weapon is in hand.
-   Any weapon: if it can't do it, pressing the key says why. While it shows, it takes the place of a shop's own prompt.
+1. **Hold the place up.** With a gun of theirs in hand (`weapons`), they walk up to the counter: XEL's prompt **Hold up**
+   shows within `start` metres of the counter or the clerk while a weapon is in hand, on every FasterMP build and in both
+   [modes](../xel_core/interaction.md#the-two-modes). Any weapon: if it can't do it, pressing the key says why. While it
+   shows, it takes the place of a shop's own prompt. Two more ways start it on FasterMP after build 196, without the key:
+   aiming at the person XEL put at the place, and threatening the game's own clerk in one of the game's shops (FasterMP
+   shares those robberies and tells the robber's game, `sixm:robbery`; the nearest place within `native.reach` metres is
+   held up, with every check below). Neither has been tried in the game yet: the prompt is there in case they don't work.
 2. **Work the spots.** XEL's prompt shows at each register, case, safe or vault that can be worked now, with a red mark on
    the ground. On FasterMP builds with the game's targeting (after build 196), the same spots are on it too, unless the
    owner chose menus. The HUD says how many are left.
@@ -66,9 +68,9 @@ Every refusal is said to the player who tried. If nothing at all is said, go dow
 
 1. **Is there anything to hold up?** `/place list` must show `shop` places whose `stock` is `general` (or none set), or
    `robbery` places. Shops of other stocks (`guns`, `hardware`) are not robbed unless `shops` says so.
-2. **Does the prompt show?** On build 196 and older, aiming at the clerk does nothing by itself: walk up to within
-   `start` metres (8) of the counter or the clerk with a weapon in hand, and look for **Hold up**, then press the key.
-   No prompt with a weapon in hand: `restart xel_robbery` in the server's window, and look at its errors there.
+2. **Does the prompt show?** Walk up to within `start` metres (8) of the counter or the clerk with a weapon in hand, and
+   look for **Hold up**, then press the key. A place just put down with `/place add` reaches players' games within 5
+   seconds. No prompt with a weapon in hand: `restart xel_robbery` in the server's window, and look at its errors there.
 3. **What the player is told, and what to do:**
 
 | Told | Why | What to do |
@@ -160,14 +162,19 @@ call("xel_robbery", "nativeRobbery", source, "start", x, y, z)        -- they th
 call("xel_robbery", "nativeRobbery", source, "loot", x, y, z, amount) -- they took this much money there
 ```
 
+`xel_robbery` already does the `"start"` by itself: its client hears `sixm:robbery` in the robber's game and tells the
+server where, which takes it as this hook's `"start"` (never any loot). The hook is for the loot, and for a resource that
+learns of a robbery another way.
+
 `true` when it was taken in, `false` for wrong values. Then, in its own time: `"start"` holds up the nearest `robbery`
 place or shop within `native.reach` metres of the site, as aiming at its clerk does. `"loot"` pays `amount` in dirty money
 to someone in the crew of a robbery under way there, up to `native.max` for one robbery; anything else is ignored.
 
 ## Limits
 
-- Aiming at the clerk, their raised hands and the game's targeting need a FasterMP after build 196. None of it has been
-  tried in the game yet.
+- Aiming at the clerk, the game's own shop robberies, the clerk's raised hands and the game's targeting need a FasterMP
+  after build 196. None of it has been tried in the game yet. The clerk players see behind a shop's counter may be the
+  game's own and not XEL's: aiming at that one does nothing by itself, threatening them as the game lets does.
 - The game's own registers, cases and safes don't open or break: their models aren't known to scripts yet. The spots are
   points where XEL's prompt shows.
 - There is no sound of an alarm: the police are told, the robbers read that it went off.
