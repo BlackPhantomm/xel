@@ -560,15 +560,17 @@ local function strays()
 			end
 		end
 		-- One just taken is still on its way out of the hand.
-		if since and now() - since > 1.5 and not owns(c, name) then
+		if since == 0 and not spare and held and not owns(c, name) then
+			-- Never given to this character (a sweep marks those 0): out of the wheel too, and told it isn't theirs. The
+			-- mark stays 0, so picked again it is the same; `foreign` waits for it to be on its way out.
+			foreign(source, s, held)
+		elseif since and (since ~= 0 or spare) and now() - since > 1.5 and not owns(c, name) then
+			-- One that left their pockets (thrown, dropped, given, taken): put away, it may stay in the wheel.
 			left[name] = now()
-			-- Never given to this character (a sweep marks those 0): out of the wheel too, and told it isn't theirs.
-			local never = since == 0
-			net.emit(source, never and "xel:body:disarm" or "xel:body:putaway",
-				never and { Config.weaponHashes[name].hash } or Config.weaponHashes[name].hash)
+			net.emit(source, "xel:body:putaway", Config.weaponHashes[name].hash)
 			if not spare and (not s.leftTold or now() - s.leftTold > 5) then
 				s.leftTold = now()
-				Core.tell(source, never and "weapon.foreign" or "weapon.gone", nil, "warning")
+				Core.tell(source, "weapon.gone", nil, "warning")
 			end
 		end
 	end
@@ -601,14 +603,19 @@ local function sweep(source: number, c)
 		return
 	end
 	s.left = s.left or {}
-	local others = {}
+	local others, marks = {}, {}
 	for weapon, w in Config.weaponHashes do
 		if not w.thrown and not owns(c, weapon) then
 			others[weapon] = true
-			s.left[weapon] = s.left[weapon] or 0
+			marks[weapon] = s.left[weapon] or 0
 		end
 	end
 	take_back(source, others)
+	-- `take_back` marks each one as just taken: kept as it was instead. One XEL never gave stays "never given" (0), so
+	-- picked up in the world it leaves the wheel too, with `weapon.foreign`; one that just left the pockets keeps its time.
+	for weapon, mark in marks do
+		s.left[weapon] = mark
+	end
 end
 local function sweeps(source: number, c)
 	XEL.thread(function()

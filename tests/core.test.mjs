@@ -245,10 +245,16 @@ await test('a weapon picked up in the world is taken off: one XEL has no item fo
   await sleep(2000);
   const again = ann.events.slice(from).filter(e => e.name === 'xel:body:disarm').length;
   if (again < 2 || again > 3) throw new Error(`taken off ${again} times in 2 s`);
-  // A rifle off the ground: XEL has an item for it, but she has none.
+  // A rifle off the ground: XEL has an item for it, but she has none, and never had. The sweeps after she came in
+  // (2, 4, 9 s) are long done: they marked it as never given, and that mark has to hold. Out of the hand and the wheel,
+  // with the same word as the gun, never the one about pockets it left.
+  await sleep(4000); // past the 5 s between two words
   from = ann.events.length;
   ann.order({ do: 'hold', weapon: '13a8dc79' });
   await until('the rifle taken off', () => taken(from, '13a8dc79'));
+  await ann.told(/Only weapons in your pockets/, from);
+  if (ann.events.slice(from).some(e => e.name === 'xel:body:putaway')) throw new Error('only put away: it stays in the wheel');
+  if (ann.events.slice(from).some(e => /isn't in your pockets any more/.test(JSON.stringify(e.args)))) throw new Error('told it left her pockets');
   // Her own pistol, in the pockets, stays in her hand.
   from = ann.events.length;
   ann.order({ do: 'hold', weapon: '362c337e' });
