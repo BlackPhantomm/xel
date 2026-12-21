@@ -10,7 +10,7 @@ const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
   settings: {
     // Handcuffs keep their default, 0: at once, without a bar.
-    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\n',
+    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
     xel_bills: t => t + '\nConfig.pause = 0\n',
   },
   // A line of a resource of someone else's, through the SDK as anyone would.
@@ -134,6 +134,7 @@ await test('two near: the nearest is the one, whichever it is', async () => {
   ann.move([0.5, 0, 10]); bob.move([2, 0, 10]); await sleep(200);
   const hers = ann.events.length;
   from = await pick(cop, 'Police', 'Search');
+  await ann.fill({}); // free: asked first
   await ann.told(/Cop Dale is searching you/, hers);
   await bar(cop, from, false);
   await cop.told(/Stopped/, from);

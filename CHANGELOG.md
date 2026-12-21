@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `xel_jobs`, `/search`: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may refuse. Before,
+  the police emptied anyone's pockets without a word. `search.consent = false` brings that back.
+- `xel_jobs`: the police armoury hands each character at most three times what one may carry of each thing in 12 hours
+  (`limit` in a list of `armouries`). It was free and endless: take, put away, take again. The ambulance has no limit
+  unless you give it one.
 - Fixed: someone in handcuffs (or tied up) could leave with `/logout`, or vanish by having their game say it was in story
   mode; the same in a fight or on the ground for story mode. Both now wait until it is over.
 - Nobody stays in handcuffs for ever any more: with no police on duty within 60 m for 10 minutes they come off

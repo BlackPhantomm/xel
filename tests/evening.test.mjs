@@ -732,7 +732,9 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await until('the fine paid', () => ann.data.money.bank === bank - 250);
   // Too early to be true.
   cop.inventory = null;
+  ann.ui = {};
   cop.say(`/search ${ann.id}`);
+  await ann.fill({}); // free: asked first
   await sleep(200);
   await progress(cop, 100);
   await sleep(400);
