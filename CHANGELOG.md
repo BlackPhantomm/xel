@@ -83,6 +83,8 @@
   as `Config.seatOrder` says, and their game seated them in one the car has no room for. Only seats the vehicle has are
   tried now, and in one of fewer than three passenger seats the seat next to the driver comes first. The server's
   console says which seat was used, of how many.
+- Fixed: the weapons of one character were still on the next one after a switch, a rejoin or a new look. The game hands a new body
+  what the one before carried, a moment after it is made: what the character coming in doesn't have is now taken off as it comes in.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
