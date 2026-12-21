@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Equipment for people on duty. It is free, so what one may carry is limited, and
 -- everything handed out is a line in the console.
 

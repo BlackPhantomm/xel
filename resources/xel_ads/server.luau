@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Ads, in everyone's chat and in a list kept in memory. An ad always starts with the word
 -- "Ad" and who it is from, both written here: that is what tells it from the staff.
 

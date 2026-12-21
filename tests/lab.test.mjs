@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_grow's chemistry and mixing: a batch cooked in steps, signs read right or wrong or let go, a mixer that adds and
 // turns effects, identical products that stack, the buyer's price, and the ways round it. `node tests/lab.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';
@@ -110,6 +111,18 @@ await test('a batch cooked right: every sign read, 100 % purity', async () => {
   same(bench.words, 'Use the bench', 'the words');
   await cook(ann, bench, ['Stir it', 'Turn the heat up', 'Filter it']);
   same(await items(ann, 'coke'), '10@100@sharp@Sharp', 'coke');
+});
+
+await test('the stove: its own words, and XEL\'s prompt and key instead of the game\'s on its small model', async () => {
+  const stove = await station(ann, 'lab_stove', [10, 0, 10]);
+  same(stove.words, 'Use the stove', 'the words');
+  same(stove.prompt, false, 'the game\'s prompt on it');
+  await until('ann to be offered the stove', () => ann.events.filter(e => e.name === 'xel_grow:offer').at(-1)?.args[0] === 'Use the stove');
+  const ui = await press(ann, await fresh(stove));
+  same(ui.def.title, 'Camping stove', 'the menu');
+  if (!ui.def.items.some(i => i.label === 'Start a batch')) throw new Error('lines: ' + ui.def.items.map(i => i.label).join(' / '));
+  await ann.shut();
+  ann.move([0, 0, 10]); await sleep(300);
 });
 
 await test('a wrong line costs 20, a step let go 25', async () => {

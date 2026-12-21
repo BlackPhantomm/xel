@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Plants that grow on the server's clock, and stations that turn what they give into something to sell. Each one is a
 -- real object in the world (the platform's prop.place), saved in this resource's own database, and decided here: a
 -- player's game only says that a key was pressed near one.
@@ -215,6 +216,12 @@ local function native(): boolean
 	return prompts and not menus
 end
 
+-- Whether this one carries the game's prompt: not a station set to XEL's (`gamePrompt = false`, a model too small).
+local function native_on(t): boolean
+	local def = station_def(t)
+	return native() and not (def and def.gamePrompt == false)
+end
+
 local function hide(t)
 	if t.prop then
 		by_prop[t.prop] = nil
@@ -229,7 +236,7 @@ local function show(t)
 		return
 	end
 	local model = model_of(t)
-	local words = native() and words_of(t) or false
+	local words = native_on(t) and words_of(t) or false
 	if t.prop and t.model == model then
 		if t.words ~= words then
 			local ok = pcall(prop.set, t.prop, { interact = words })
@@ -1037,7 +1044,7 @@ on("prop_interact", function(source, id, data)
 	end)
 end)
 
--- The same through the job menu, for everyone: with interaction = "menus", or a game without prompts on objects.
+-- The same through the actions menu (F5), for everyone: with interaction = "menus", or a game without prompts on objects.
 XEL.registerAction("use", {
 	label = function() return say("useAction") end,
 	everyone = true,
@@ -1074,7 +1081,7 @@ set_interval(400, function()
 		local source = p.source
 		local t = source and nearest(source, Config.reach)
 		-- With the game's own prompt on it, XEL's would be a second one.
-		local words = t and not (native() and t.words) and words_of(t) or false
+		local words = t and not (native_on(t) and t.words) and words_of(t) or false
 		if (offered[source] or false) ~= words then
 			offered[source] = words or nil
 			net.emit(source, "xel_grow:offer", words)

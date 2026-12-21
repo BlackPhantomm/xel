@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The game's guns, by what they are, each by its model. Every one is an item, and so are the rounds. Take a
 -- line away and that gun is gone from this server, from the shops and armouries too.
 --

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The school. The theory test is a list of menus. The driving test is a way along check points that the
 -- staff put down, in a vehicle that belongs to nobody and goes when it is over. Speed, the way and who
 -- sits where are what the server sees; only a knock is told by the driver's game, which can just say less.

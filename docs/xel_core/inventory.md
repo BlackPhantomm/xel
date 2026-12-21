@@ -46,7 +46,7 @@ in the `resources` folder, which the installer makes; its README says how to mak
 
 ## Bags
 
-An item with [`holds`](configuration/items.md) is a bag: `duffelbag` is one. It has room of its own, and opens beside the pockets
+An item with [`holds`](configuration/items.md) is a bag: `duffelbag` is one. It has room of its own (the duffel bag: 40 slots and 50 kg, more than the pockets' 30 and 30 kg), and opens beside the pockets
 of who carries it.
 
 - What is in it goes where the bag goes: onto the ground, into a trunk, to somebody else.

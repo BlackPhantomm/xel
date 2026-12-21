@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shops. A player's game only ever says "this line, that many": the item, its price
 -- and whether they may have it are looked up here, and the core takes the money and
 -- gives the items in one step.

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The boss's menu. A menu can stay open for minutes: whoever opened it may have been
 -- dismissed or have walked off since, and so may the person they are acting on. So
 -- everything is asked again right before anything changes.

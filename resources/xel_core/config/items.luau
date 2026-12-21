@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Items. weight in grams. stack = false: one per slot (for things with their own
 -- history). use: what the core does when a player uses it:
 --   hunger / thirst: added to the need      health = true: full health
@@ -22,12 +23,19 @@ Config.items = {
 
 	-- Everyday
 	phone = { label = "Phone", weight = 190, description = "Cracked in one corner.", stack = false },
+	-- Phones that look different in the hand: a phone resource can make the one carried the one
+	-- that comes out (FasterMP's phone.model). Each works as a phone like the plain one.
+	phone_pro = { label = "Pro Phone", weight = 200, description = "Black and silver.", stack = false },
+	phone_classic = { label = "Classic Phone", weight = 180, description = "Black, with a home button.", stack = false },
+	phone_edge = { label = "Edge Phone", weight = 190, description = "All screen, a camera hole in the glass.", stack = false },
+	phone_slim = { label = "Slim Phone", weight = 170, description = "Long and thin.", stack = false },
+	phone_blue = { label = "Blue Phone", weight = 190, description = "Blue-grey.", stack = false },
 	idcard = { label = "ID card", weight = 10, description = "State identification.", stack = false },
 	lighter = { label = "Lighter", weight = 20 },
 	radio = { label = "Radio", weight = 400, description = "Short range.", stack = false },
 	lockpick = { label = "Lockpick", weight = 60 },
 	rope = { label = "Rope", weight = 900 },
-	duffelbag = { label = "Duffel bag", weight = 900, description = "Room for a lot more. Others can take it.", holds = { slots = 20, maxWeight = 25000 } },
+	duffelbag = { label = "Duffel bag", weight = 900, description = "Room for a lot more. Others can take it.", holds = { slots = 40, maxWeight = 50000 } },
 
 	-- Care
 	bandage = { label = "Bandage", weight = 80, description = "For someone trained to use it." },

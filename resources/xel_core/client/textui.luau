@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The same menus and forms without the browser page: drawn by the platform's own
 -- text panel, worked with the keys. For games where the page can't open (no
 -- WebView2, some Linux setups), so nobody is locked out of a server.

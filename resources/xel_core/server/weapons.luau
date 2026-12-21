@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Weapons are items. Using one puts it in the player's hand through the platform's
 -- own `weapons` resource (the only one players' games take a weapon from). One that
 -- leaves their pockets is taken back, where the platform can (after build 192). The
@@ -110,7 +111,11 @@ function Weapons.equip(source: number, weapon: string)
 		end
 	end
 	local queue = Weapons.filling(source)
-	if queue then
+	local s0 = Core.sessions[source]
+	if wheel() and w.melee and s0 and s0.character and Weapons.drawn(s0.character, weapon) then
+		-- Already out, as XEL knows it: never a second one, even if the first fell to the ground.
+		return true
+	elseif queue then
 		queue.last = weapon -- their wheel is being filled, one weapon after the other: this one stays in the hand
 	elseif wheel() and Weapons.letGoMelee(source, weapon) then
 		-- A bat in the hand would fall to the ground as this one comes: it goes back to the pockets first.
@@ -143,7 +148,13 @@ function Weapons.drawn(c, weapon: any): boolean
 end
 
 -- Whether it is in their hand now, as their game says: used again, it is put away.
+-- With the wheel, a melee one is never in the wheel: given, it is in the hand until XEL takes it back. So XEL's own mark
+-- says it, not their game: a second use always puts it away, and never hands out another one (if the first fell to the
+-- ground, or their game is slow to say what the hand holds).
 function Weapons.held(c, weapon: any): boolean
+	if wheel() and is_melee(weapon) then
+		return Weapons.drawn(c, weapon)
+	end
 	local w = Config.weaponHashes[weapon]
 	local p = c and c.source and player(c.source)
 	return w ~= nil and Weapons.drawn(c, weapon) and p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(w.hash, 16)
@@ -157,7 +168,9 @@ function Weapons.out(c, weapon: any): boolean
 	return Weapons.drawn(c, weapon)
 end
 
-local function take_back(source: number, list)
+-- `spare`: XEL gave it itself, only to empty the hand (see `empty_hand`). It is no stray: if their game is slow to take
+-- it away, `strays` puts it away again without a word.
+local function take_back(source: number, list, spare: boolean?)
 	local hashes = {}
 	local s = Core.sessions[source]
 	for weapon in list do
@@ -167,6 +180,10 @@ local function take_back(source: number, list)
 			if s and not w.thrown then
 				s.left = s.left or {}
 				s.left[weapon] = now() -- it may still be in the wheel: see `strays`
+			end
+			if s and spare then
+				s.spare = s.spare or {}
+				s.spare[weapon] = true
 			end
 		end
 	end
@@ -283,11 +300,25 @@ local function is_small(weapon: any): boolean
 	return w ~= nil and w.small == true
 end
 
--- The melee weapon in their hand, if one is.
+-- The melee weapon in their hand, if one is: the one their game says, or else the one XEL gave and hasn't taken back
+-- (with the wheel one is never anywhere else). Their game's word may come late, or never: XEL's own mark is enough to
+-- take it back before anything else comes to the hand.
 local function melee_held(source: number): string?
 	local held = in_hand(source)
 	local name = held and by_number[held]
-	return is_melee(name) and name or nil
+	if is_melee(name) then
+		return name
+	end
+	local s = Core.sessions[source]
+	local drawn = s and s.character and s.character.metadata.weapons
+	if wheel() and type(drawn) == "table" then
+		for weapon, on in drawn do
+			if on == true and is_melee(weapon) then
+				return weapon
+			end
+		end
+	end
+	return nil
 end
 
 -- A melee weapon in the hand goes back to the pockets, the way it goes without the wheel: out of the hand, and not
@@ -356,7 +387,19 @@ local function empty_hand(source: number, c)
 	for _, weapon in SPARE do
 		if not owns(c, weapon) and not is_melee(weapon) then
 			hand_over(source, c, weapon)
-			take_back(source, { [weapon] = true })
+			take_back(source, { [weapon] = true }, true)
+			-- Taken back, the spare left the wheel but stayed in the hand until `strays` put it away (build 196, run H: 5 s).
+			-- So it is put away here too, at once and again each second, until their game says the hand holds it no more.
+			local n = number_of(weapon)
+			for i = 1, 40 do
+				if in_hand(source) ~= n or not able(source, c) then
+					break
+				end
+				if i % 10 == 1 then
+					net.emit(source, "xel:body:putaway", Config.weaponHashes[weapon].hash)
+				end
+				XEL.wait(100)
+			end
 			return
 		end
 	end
@@ -392,7 +435,7 @@ function Weapons.fill(source: number)
 	local queue = {}
 	filling[source] = queue
 	XEL.thread(function()
-		local refused, before, gave, melee = {}, nil, false, nil
+		local refused, before, gave, melee, tries = {}, nil, false, nil, 0
 		local function still(): boolean
 			local now_ = Core.sessions[source]
 			return now_ ~= nil and now_.character == c
@@ -405,16 +448,21 @@ function Weapons.fill(source: number)
 			elseif not able(source, c) then
 				XEL.wait(2000) -- in a car, down or cuffed: later
 			elseif melee_held(source) then
-				-- A bat in the hand would fall to the ground as the next one comes: back to the pockets, and in the
-				-- hand again at the end.
+				-- A bat in the hand would fall to the ground as the next one comes: back to the pockets (where it vanishes
+				-- from the game, measured on build 196), and in the hand again at the end.
+				tries += 1
+				if tries > 3 then
+					break -- their game keeps saying it is in the hand: nothing goes over it
+				end
 				local m = melee_held(source)
 				melee = melee or m
 				Weapons.letGoMelee(source)
+				XEL.wait(800) -- the same wait as `equip`: their game takes it away before the next one comes
 				for _ = 1, 20 do
-					XEL.wait(100)
 					if melee_held(source) ~= m then
 						break
 					end
+					XEL.wait(100)
 				end
 				if melee_held(source) == m then
 					XEL.wait(2000)
@@ -437,15 +485,47 @@ function Weapons.fill(source: number)
 				end
 			end
 		end
-		if still() and able(source, c) then
-			local last = queue.last or melee or (gave and before and by_number[before]) or nil
-			if last and owns(c, last) and (Weapons.drawn(c, last) or is_melee(last)) then
-				if is_melee(last) then
-					mark(c, last, true)
+		local last = queue.last or melee or (gave and before and by_number[before]) or nil
+		local empty = gave
+		-- What they used while this went on comes last; it may itself come while a melee one is handed back.
+		for _ = 1, 3 do
+			if not still() or not able(source, c) then
+				break
+			end
+			queue.last = nil
+			if last and is_melee(last) then
+				-- Back in the hand, but never over another weapon: that one would fall. The hand is emptied first, and
+				-- the melee one comes only to hands that their game says are bare. Else it stays in the pockets.
+				mark(c, last, false)
+				local held = in_hand(source)
+				if held ~= nil and held ~= BARE then
+					empty_hand(source, c)
+					-- Their game takes a while to empty the hand, the spare most of all (a second on build 196): wait
+					-- for bare hands, so that the melee one does come back.
+					for _ = 1, 40 do
+						if in_hand(source) == BARE or not still() or not able(source, c) then
+							break
+						end
+						XEL.wait(100)
+					end
+				end
+				local back = owns(c, last) and still() and able(source, c) and in_hand(source) == BARE
+					and melee_held(source) == nil
+				mark(c, last, back)
+				if back then
+					hand_over(source, c, last)
+				end
+			elseif last and owns(c, last) and Weapons.drawn(c, last) then
+				if Weapons.letGoMelee(source) then
+					XEL.wait(800) -- a melee one in the hand goes to the pockets first, as in `equip`
 				end
 				hand_over(source, c, last)
-			elseif gave then
+			elseif empty then
 				empty_hand(source, c)
+			end
+			empty, last = false, queue.last
+			if not last then
+				break
 			end
 		end
 		filling[source] = nil
@@ -455,8 +535,45 @@ function Weapons.fill(source: number)
 	end)
 end
 
+-- Whether a weapon in the hand is to be taken off though no item backs it. `weapons.strip` (on unless false) is about
+-- weapons that never were XEL's; `enforce`, about those that left the pockets.
+local function strips(): boolean
+	return Config.weapons.strip ~= false
+end
+
+local kept_hashes, kept_from = {}, nil -- `weapons.keep`, as numbers
+local function kept(held: number): boolean
+	local list = Config.weapons.keep
+	if list ~= kept_from then
+		kept_from, kept_hashes = list, {}
+		for _, hash in (type(list) == "table" and list or {}) do
+			local n = type(hash) == "string" and tonumber(hash, 16)
+			if n then
+				kept_hashes[n] = true
+			end
+		end
+	end
+	return kept_hashes[held] == true
+end
+
+-- A weapon in the hand that XEL has no item for at all (a police officer's gun taken in a fight, one off the ground):
+-- taken off, out of the wheel too where the game lets it, again each time it is picked.
+local function foreign(source: number, s, held: number)
+	s.foreign = s.foreign or {}
+	local last = s.foreign[held]
+	if last and now() - last < 1.5 then
+		return -- still on its way out
+	end
+	s.foreign[held] = now()
+	net.emit(source, "xel:body:disarm", { string.format("%08x", held) })
+	if not s.leftTold or now() - s.leftTold > 5 then
+		s.leftTold = now()
+		Core.tell(source, "weapon.foreign", nil, "warning")
+	end
+end
+
 -- A weapon that left their pockets may still be in their wheel (a small one always is). Picked there, it is out of the hand
--- again at once.
+-- again at once. So is one that was never in their pockets: picked up in the world, handed by the game.
 local function strays()
 	for source, s in Core.sessions do
 		local c = s.character
@@ -465,19 +582,50 @@ local function strays()
 			Core.rounds.inHand(source, s, name)
 		end
 	end
-	if not Config.weapons.enforce then
+	if not Config.weapons.enforce and not strips() then
 		return
 	end
 	for source, s in Core.sessions do
-		local c, left = s.character, s.left
-		local held = c and left and not filling[source] and able(source, c) and in_hand(source)
+		local c = s.character
+		local held = c and not filling[source] and able(source, c) and in_hand(source)
 		local name = held and by_number[held]
+		if held and held ~= BARE and held ~= 0 and strips() and not kept(held) then
+			if not name then
+				foreign(source, s, held)
+				continue
+			elseif not owns(c, name) and not (s.thrown and s.thrown[name] and now() < s.thrown[name]) then
+				-- Known, and never given by XEL to this character: as if it had left at once (see `weapon.foreign` below).
+				s.left = s.left or {}
+				if s.left[name] == nil then
+					s.left[name] = 0
+				end
+			end
+		end
+		local left = s.left
+		if not left then
+			continue
+		end
 		local since = name and left[name]
+		-- A spare XEL gave to empty the hand is no stray: put away again if still there, without a word. Once their game
+		-- says the hand holds something else, it is forgotten.
+		local spare = s.spare and name and s.spare[name] == true
+		if s.spare and held then
+			for weapon in s.spare do
+				if weapon ~= name then
+					s.spare[weapon] = nil
+				end
+			end
+		end
 		-- One just taken is still on its way out of the hand.
-		if since and now() - since > 1.5 and not owns(c, name) then
+		if since == 0 and not spare and held and not owns(c, name) then
+			-- Never given to this character (a sweep marks those 0): out of the wheel too, and told it isn't theirs. The
+			-- mark stays 0, so picked again it is the same; `foreign` waits for it to be on its way out.
+			foreign(source, s, held)
+		elseif since and (since ~= 0 or spare) and now() - since > 1.5 and not owns(c, name) then
+			-- One that left their pockets (thrown, dropped, given, taken): put away, it may stay in the wheel.
 			left[name] = now()
 			net.emit(source, "xel:body:putaway", Config.weaponHashes[name].hash)
-			if not s.leftTold or now() - s.leftTold > 5 then
+			if not spare and (not s.leftTold or now() - s.leftTold > 5) then
 				s.leftTold = now()
 				Core.tell(source, "weapon.gone", nil, "warning")
 			end
@@ -500,10 +648,76 @@ function Weapons.emptyHand(source: number)
 	end
 end
 
+-- Handcuffs went on: what is in the hand goes, the ways that hand nothing else over meanwhile (no spare, unlike
+-- `empty_hand`: their game would get a rifle). Bare hands where FasterMP can (after p11.201), else a melee or a small
+-- one back to the pockets, else, without the wheel, the drawn one put away. With the wheel on an older build a gun
+-- stays in the hand; its hits don't count (`impact`), and attacking and aiming are kept from their game.
+function Weapons.cuffed(source: number)
+	XEL.thread(function()
+		local s = Core.sessions[source]
+		local c = s and s.character
+		local held = in_hand(source)
+		if not c or held == nil or held == BARE then
+			return
+		end
+		local name = by_number[held]
+		if melee_held(source) then
+			Weapons.letGoMelee(source)
+		elseif Weapons.ways(source) then
+			select_bare(source)
+		elseif name and is_small(name) then
+			put_down(source, name)
+		elseif name and not wheel() then
+			Weapons.putAway(source, name)
+		end
+	end)
+end
+
 -- Their body was made again: whatever the wheel held is gone with the old one.
+-- The game keeps its weapons with the player, not with the body: a new body, and another character, get what the one before
+-- carried, a moment after it is made (seen on build 196). So whatever this character doesn't have in its pockets is taken off,
+-- a few times while that can still happen. A small one the platform can't take stays in the wheel, and leaves the hand at
+-- once when it is picked (`strays`).
+local SWEEPS = { 2000, 4000, 9000 } -- milliseconds between
+local function sweep(source: number, c)
+	local s = Core.sessions[source]
+	if not s or s.character ~= c then
+		return
+	end
+	s.left = s.left or {}
+	local others, marks = {}, {}
+	for weapon, w in Config.weaponHashes do
+		if not w.thrown and not owns(c, weapon) then
+			others[weapon] = true
+			marks[weapon] = s.left[weapon] or 0
+		end
+	end
+	take_back(source, others)
+	-- `take_back` marks each one as just taken: kept as it was instead. One XEL never gave stays "never given" (0), so
+	-- picked up in the world it leaves the wheel too, with `weapon.foreign`; one that just left the pockets keeps its time.
+	for weapon, mark in marks do
+		s.left[weapon] = mark
+	end
+end
+local function sweeps(source: number, c)
+	XEL.thread(function()
+		for _, ms in SWEEPS do
+			XEL.wait(ms)
+			local s = Core.sessions[source]
+			if not s or s.character ~= c then
+				return
+			end
+			sweep(source, c)
+		end
+	end)
+end
+
 function Weapons.again(source: number)
 	local s = Core.sessions[source]
 	Core.rounds.again(source)
+	if s and s.character then
+		sweeps(source, s.character)
+	end
 	if wheel() and s and s.character then
 		Core.characters.setMeta(s.character, "weapons", {})
 		Weapons.fill(source)
@@ -547,6 +761,9 @@ function Weapons.restore(_source: number, s)
 		Core.characters.setMeta(c, "weapons", {})
 		Core.inventory.refresh(c.inventory)
 	end
+	if c then
+		sweeps(_source, c)
+	end
 	if wheel() then
 		Weapons.fill(_source)
 	end
@@ -556,13 +773,18 @@ local told = {} -- attacker -> when they were last told
 
 -- Called by the server for every hit on someone else. Keep it quick.
 on("impact", function(from, hit)
+	local s = Core.sessions[from]
+	-- In handcuffs or tied up, nobody is hurt by their hands, a weapon or a shove, whatever their game let through
+	-- (a punch and a grab were seen on build 196). Someone cuffed at the wheel still drives: a car's hit stays.
+	if s and s.character and s.character.metadata.cuffed and type(hit) == "table" and hit.kind ~= "vehicle" then
+		return false
+	end
 	if not Config.weapons.enforce or type(hit.weapon) ~= "number" or hit.weapon == 0 then
 		return
 	end
 	if hit.kind == "vehicle" or hit.kind == "push" then
 		return
 	end
-	local s = Core.sessions[from]
 	local name = by_number[hit.weapon]
 	if not name then
 		if Config.weapons.blockUnknown and hit.kind == "bullet" then

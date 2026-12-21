@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What the other files of this resource share, in one table.
 
 Jobs = {}
@@ -126,4 +127,22 @@ function Jobs.where(from, to): string
 		distance = meters < 100 and math.floor(meters) or math.floor(meters / 10) * 10,
 		direction = Jobs.name("directions", eighth),
 	})
+end
+
+-- A gesture of Config.gestures on `player`'s own body, played by their game. Nothing with `cuffs.anims` false.
+function Jobs.gesture(player, kind: string)
+	local g = Config.cuffs.anims ~= false and Config.gestures and Config.gestures[kind]
+	if type(g) == "table" and player.source then
+		net.emit(player.source, "xel_jobs:gesture", { dict = g.dict, clip = g.clip, ms = g.ms })
+	end
+end
+
+-- What a player's game needs for handcuffs, which it can't read from this config: whether the hold is full, and the
+-- pose while in them (false for none).
+function Jobs.cuffSettings()
+	local pose = Config.cuffs.anims ~= false and Config.gestures and Config.gestures.cuffed
+	return {
+		freeze = Config.cuffs.freeze ~= false,
+		pose = type(pose) == "table" and { dict = pose.dict, clip = pose.clip } or false,
+	}
 end

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- For resources that don't carry the SDK: what the core knows, answered at once through
 -- the platform's own calls between resources (FasterMP after build 192).
 --

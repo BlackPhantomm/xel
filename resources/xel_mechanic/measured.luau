@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Colours read in the game: they take the place of the ones in colours.luau. Written by the bench, from pictures of each paint on
 -- a vehicle in daylight: what the one who picks it will see, not the values the game keeps.
 

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The rounds of the gun in the hand: put in as the server says, and counted for it as they go.
 
 local can = type(ammo) == "table" and type(ammo.count) == "function" and type(ammo.fill) == "function"

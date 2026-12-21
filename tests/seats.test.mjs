@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // /putin and /takeout of xel_jobs: who may, where from, and games that don't do as asked.
 // `node tests/seats.test.mjs [part of a name]`
 import { execFileSync } from 'node:child_process';
@@ -258,7 +259,9 @@ local clock, inside, sent, calls, handlers, listeners = 0, false, {}, {}, {}, {}
 local free, works = { [2] = true, [0] = true }, true
 function now() return clock end
 local seated = {} -- where it says it sat, for the server's console
-net = { on = function(n, f) handlers[n] = f end, emit = function(n, ...) table.insert(n == "xel_jobs:seated" and seated or sent, { ... }) end }
+local asked = 0 -- the handcuff settings, asked of the server at each start
+net = { on = function(n, f) handlers[n] = f end, emit = function(n, ...) if n == "xel_jobs:cuffsAsk" then asked += 1 return end table.insert(n == "xel_jobs:seated" and seated or sent, { ... }) end }
+function set_interval() end
 XEL = { on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
 car = { health = function() return inside and {} or nil end }
 input = { block = function(n, on) table.insert(calls, n .. tostring(on)) end }
@@ -289,7 +292,16 @@ XEL.player = { metadata = { cuffed = true } }
 listeners.playerUpdated() listeners.playerUpdated()
 XEL.player = nil
 listeners.playerUnloaded()
-is("INPUT_VEH_EXITtrue INPUT_VEH_EXITfalse")
+-- Until the server says otherwise, the full hold: the way out first, then the game's fists, its actions on people...
+local held, freed = {}, {}
+for _, n in { "INPUT_VEH_EXIT", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", "INPUT_INTERACT_LOCKON",
+	"INPUT_INTERACT_LOCKON_NEG", "INPUT_INTERACT_LOCKON_NEG_ALTERNATE", "INPUT_INTERACT_LOCKON_Y", "INPUT_INTERACT_LOCKON_A",
+	"INPUT_INTERACT_LOCKON_POS", "INPUT_PICKUP", "INPUT_CONTEXT_A", "INPUT_SELECT_NEXT_WHEEL", "INPUT_COVER", "INPUT_SPRINT",
+	"INPUT_INTERACT_LOCKON_VEH" } do
+	table.insert(held, n .. "true") table.insert(freed, n .. "false")
+end
+is(table.concat(held, " ") .. " " .. table.concat(freed, " "))
+assert(asked == 1, "settings asked " .. asked)
 seat = nil
 load_it()
 handlers["xel_jobs:putIn"](5, 12, 7, { 1 }) assert(sent[3][2] == "missing")

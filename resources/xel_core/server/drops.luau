@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What lies on the ground: things somebody has dropped, for whoever comes by. A pile is an inventory like a stash, with
 -- a spot instead of a name, so what goes in and out of it follows the same rules. It is kept in memory only: after a
 -- while, or a restart, it is gone.

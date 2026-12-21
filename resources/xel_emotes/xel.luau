@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- XEL SDK. Copy this file into your resource as `xel.luau` and list it FIRST in
 -- `server_scripts` and in `client_scripts`. It gives you one global: `XEL`.
 -- Don't edit it: `node tools/sdk.mjs` brings every copy up to date.
@@ -346,10 +347,62 @@ end
 ---------------------------------------------------------------------------
 
 local pending = {}
+local online = {} -- player number -> Player
+local call_resource = call -- the platform's own, which asks another resource and doesn't wait
+
+-- The number of the last change the core made to each part of a player we keep: a change that comes by event after
+-- a newer one came with a direct call's answer doesn't take its place.
+local stamps = {} -- player number -> key -> number
+
+-- What a direct call changed, so that what a script reads after its call is up to date, as with the event.
+local function absorb(changes)
+	if type(changes) ~= "table" then
+		return
+	end
+	for _, c in changes do
+		local source, key, number = c[1], c[2], c[4]
+		local p = online[source]
+		if p and type(key) == "string" and type(number) == "number" then
+			local mine = stamps[source]
+			if not mine then
+				mine = {}
+				stamps[source] = mine
+			end
+			if not mine[key] or number > mine[key] then
+				mine[key] = number
+				p[key] = c[3]
+			end
+		end
+	end
+end
+
+-- Straight to the core with FasterMP's calls between resources where they exist (build 196 and later), else
+-- by event. The core itself keeps to its events.
+local direct = type(call_resource) == "function" and resource ~= CORE
 
 local function send(method: string, resolve, seconds: number?, args)
 	local id = next_id()
-	pending[id] = { resolve = resolve, till = now() + (seconds or 10) }
+	if direct then
+		local r = table.pack(pcall(call_resource, CORE, "rpc", resource, id, method, table.unpack(args, 1, args.n)))
+		local how = r[1] and r[2]
+		if how == "done" then
+			absorb(r[3])
+			if r[4] then
+				resolve(table.unpack(r, 5, r.n))
+			else
+				resolve(nil, table.unpack(r, 5, r.n))
+			end
+			return
+		end
+		pending[id] = { resolve = resolve, till = now() + (seconds or 10) }
+		-- "later": the answer comes by event. Nothing: the core didn't take the call (an older core, not running, too
+		-- many calls inside each other), or its answer couldn't come back this way, in which case it sends it again.
+		if how == "later" or select(2, pcall(call_resource, CORE, "rpc.resend", resource, id)) == true then
+			return
+		end
+	else
+		pending[id] = { resolve = resolve, till = now() + (seconds or 10) }
+	end
 	emit("xel:rpc", resource, id, method, table.unpack(args, 1, args.n))
 end
 
@@ -380,14 +433,11 @@ function XEL.call(method: string, ...)
 		send(method, resolve, nil, args)
 	end)
 end
-local call_resource = call -- the platform's own, which asks another resource and doesn't wait
 local call = XEL.call
 
 ---------------------------------------------------------------------------
 -- Server: players
 ---------------------------------------------------------------------------
-
-local online = {} -- player number -> Player
 
 local Player = {}
 Player.__index = Player
@@ -1073,7 +1123,8 @@ end
 -- when a player presses the key there.
 -- XEL.registerPlaceType("bank", {label="Bank", prompt="Open the bank", radius=2}, function(player, place) ... end)
 -- Also: blip=false keeps it off the map; hidden=true makes it a point scripts look up
--- (no prompt); fields={stock="which catalogue"} tells admins what /place set can change.
+-- (no prompt); quiet=true: someone may stand there, but no key (your own client offers one);
+-- fields={stock="which catalogue"} tells admins what /place set can change.
 local places = {}
 function XEL.registerPlaceType(type_: string, def, fn)
 	places[type_] = fn
@@ -1089,10 +1140,16 @@ end
 function XEL.getPlaces(type_: string?, cb)
 	return call("place.list", type_, cb)
 end
+-- The person standing at a place raises their hands ("hands_up"), cowers ("cower") or stands again ("stand" or nil),
+-- in every player's game that can (FasterMP after build 196). The `placeAimed` event says someone points a gun at them.
+function XEL.placePose(id: number, act: string?, cb)
+	return call("place.pose", id, act, cb)
+end
 
 -- An action of a job, declared once and shown by both front ends (Config.interaction): the game's own targeting
--- where FasterMP has it, and the job menu (Config.keys.jobmenu, F5 unless changed). For the jobs it names or the
--- job types, on duty, from `grade` (or everyone = true: every character, whatever the job, grade or duty):
+-- where FasterMP has it, and the job menu (Config.keys.jobmenu, F6 unless changed). For the jobs it names or the
+-- job types, on duty, from `grade` (or everyone = true: every character, whatever the job, grade or duty, and the
+-- line is in the actions menu, Config.keys.actions, F5, instead of the job menu):
 -- XEL.registerAction("cuff", {label="Handcuff", types={"law"}, target="player", reach=3}, function(player, target) ... end)
 -- target: "player" (`target` is that player: the one looked at, or in the job menu the nearest within `reach`),
 -- "self" (nothing, the default; job menu only), "zone" (zone={x, y, z, radius}), "car" (car=id, or every car),
@@ -1441,6 +1498,7 @@ local function apply(source: number, data)
 	end
 	live = wrap(data)
 	online[source] = live
+	stamps[source] = nil
 	return live, true
 end
 
@@ -1466,6 +1524,7 @@ end)
 on("xel:ready", function()
 	XEL.isReady = false
 	table.clear(online)
+	table.clear(stamps)
 	emit("xel:hello", resource)
 end)
 
@@ -1480,10 +1539,17 @@ on("xel:playerLoaded", function(source, data)
 	end
 end)
 
-on("xel:playerUpdated", function(source, key, value)
+on("xel:playerUpdated", function(source, key, value, number)
 	local p = online[source]
 	if p then
-		p[key] = value
+		local mine = stamps[source]
+		local newer = mine and mine[key]
+		if not newer or type(number) ~= "number" or number >= newer then
+			p[key] = value
+			if newer then
+				mine[key] = nil
+			end
+		end
 		fire("playerUpdated", p, key, value)
 	end
 end)
@@ -1491,6 +1557,7 @@ end)
 on("xel:playerUnloaded", function(source, _, reason)
 	local p = online[source]
 	online[source] = nil
+	stamps[source] = nil
 	drop_questions(source)
 	if p then
 		p.source = nil
@@ -1537,6 +1604,14 @@ on("xel:placeUsed", function(source, place)
 			follow({ source = source, menus = {}, left = 0, at = 0, place = place }, places[place.type], p, place)
 		end
 		fire("placeUsed", p, place)
+	end
+end)
+
+-- Their game says they point something at the person of a place: a hint, checked for distance and an armed hand only.
+on("xel:placeAimed", function(source, place)
+	local p = online[source]
+	if p then
+		fire("placeAimed", p, place)
 	end
 end)
 

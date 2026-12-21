@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The questions of the theory test: what is asked, the right answer first, then the wrong ones. They are shown in
 -- another order each time. Add your own, two to four answers each. picture: one of ui/pictures.js, or leave it out.
 

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Runs a real sixm server with the framework on it, and players who join it over
 // the network. Nothing is faked but the game itself: the tests play its part.
 import { spawn, execFileSync } from 'node:child_process';

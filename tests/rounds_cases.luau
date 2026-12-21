@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The rounds in the game (client/rounds.luau): filled up by FasterMP p11.201, set exactly by the version after it.
 local passed, failed = 0, 0
 local function case(name, fn)

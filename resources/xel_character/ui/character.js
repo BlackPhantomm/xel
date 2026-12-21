@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The screen where a character gets a face. It knows nothing of the game: the Luau side says what there is
 // to choose, and hears what was chosen.
 //

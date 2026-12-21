@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- While the inventory is open the mouse belongs to it, and must not turn the view as well. How the mouse reaches the
 -- camera is up to the program that runs the game, so nothing is asked of that: the view is a camera of ours meanwhile.
 -- It is where theirs was and looks the same way. Who walks with the inventory open has it come along.

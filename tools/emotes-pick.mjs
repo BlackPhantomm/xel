@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Adds gestures to resources/xel_emotes/emotes.luau from OnlyMoisties' public list of the game's clips.
 // `node tools/emotes-pick.mjs path/to/anims.tsv` (columns: dict, hash, clip, hash). The list isn't in this repository.
 //

@@ -1,4 +1,5 @@
-// Taking a bag on the interaction layer (XEL.registerAction, everyone = true): the game's targeting, and the job menu where
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
+// Taking a bag on the interaction layer (XEL.registerAction, everyone = true): the game's targeting, and the actions menu where
 // Config.interaction = "menus" leaves no prompt of its own. The prompt itself is in bag.test.mjs.
 // `node tests/bag_layer.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
@@ -22,12 +23,12 @@ const has = async (p) => {
 };
 const stand = (p, x, y, heading) => { p.move([x, y, 10]); p.order({ do: 'face', heading }); };
 const offered = p => p.events.findLast(e => e.name === 'xel_bag:offer')?.args[0] || null;
-// The key of the job menu, pressed until the menu is there (the server takes one press in half a second).
+// The key of the actions menu (F5), pressed until the menu is there (the server takes one press in half a second).
 const menu = async (p) => {
   let at = 0;
   return (await until(`${p.name}'s menu`, () => {
     if (p.ui.kind === 'menu') return p.ui;
-    if (!p.ui.kind && Date.now() - at > 700) { at = Date.now(); p.emit('xel:jobmenu'); }
+    if (!p.ui.kind && Date.now() - at > 700) { at = Date.now(); p.emit('xel:actions'); }
   })).def;
 };
 
@@ -104,11 +105,15 @@ await scenario('menus', async (s, ann, bob) => {
     if (!(await has(ann))) throw new Error('taken though no one picked it');
   });
 
-  await test('menus: the game gets no targeting list, and the menu has the line for someone without a job', async () => {
+  await test('menus: the game gets no targeting list, and the actions menu has the line for someone without a job', async () => {
     if (bob.events.some(e => e.name === 'xel:client:actions')) throw new Error('a list of actions sent');
     const def = await menu(bob);
-    same([def.title, def.items.map(i => i.label)], ['Unemployed', ['Take the bag']], 'the menu');
+    same([def.title, def.items.map(i => i.label)], ['Actions', ['Take the bag']], 'the menu');
     await bob.shut();
+    // Not in the job menu: someone without a job has none.
+    bob.ui = {}; bob.emit('xel:jobmenu');
+    await sleep(800);
+    if (bob.ui.kind) throw new Error('a job menu all the same: ' + bob.ui.def?.title);
   });
 
   await test('menus: from someone with their hands up, chosen from the menu', async () => {

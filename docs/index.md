@@ -4,6 +4,8 @@ XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2
 scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
 object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 
+XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
+
 ![An inventory, with a stash beside it](images/inventory.jpg)
 
 ## Where to start
@@ -17,6 +19,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | Write a script | [Writing a script](getting-started/scripting.md) |
 | Look up a function | [Server functions](xel_core/server/functions.md), [Player object](xel_core/server/player.md) |
 | Bring something over from FiveM | [Coming from ESX or QBCore](from-fivem.md) |
+| See what comes next | [Roadmap](roadmap.md) |
 
 ## What is in it
 
@@ -41,6 +44,7 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_robbery`](addons/xel_robbery.md) | Hold-ups of stores, pawn shops, jewellers and banks: the clerk at gunpoint, the police told, dirty money |
 | [`xel_grow`](addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |

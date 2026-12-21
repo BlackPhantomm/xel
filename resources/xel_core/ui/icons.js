@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Pictures for items and menu rows: flat stamps on a 24 x 24 grid, one path each (even-odd fill).
 // A menu item's `icon` is one of these names, or one of the drawings' below.
 'use strict';

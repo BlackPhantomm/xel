@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Gestures for work, by a short name: {dictionary, clip, words}. {sex} becomes male or female. A step may also name one of
 -- xel_core's (config/anims.luau), or any clip of the game as "dictionary:clip". /emotes shows many: their names for the
 -- game are in xel_emotes/emotes.luau.

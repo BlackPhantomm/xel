@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The guns and their rounds: what FasterMP p11.201 can hold, what its next version can, and the rounds from the pockets to the gun
 // and back after leaving. `node tests/guns.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';

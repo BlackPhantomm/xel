@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What exists on this server: staff groups, jobs, gangs, items. Read from
 -- config/ and added to by other resources while the server runs.
 

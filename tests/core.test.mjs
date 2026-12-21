@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The core, on a real server with real connections. `node tests/core.test.mjs [part of a name]`
 import { readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -100,6 +101,50 @@ await test('staff groups: permissions, and nobody above their own', async () => 
   from = ann.events.length;
   ann.say(`/setjob ${bob.id} police 99`);
   await ann.told(/grade doesn't exist/, from);
+  await s.run(`setgroup ${ann.id} user`, /now in the group user/);
+});
+
+await test('/noclip: staff only, on and off in turn, in the staff log; a stop by itself is logged once', async () => {
+  const sent = from => ann.events.slice(from).filter(e => e.name === 'xel:body:noclip').map(e => e.args[0]);
+  let from = ann.events.length, line = s.lines.length;
+  ann.say('/noclip');
+  await ann.told(/not allowed/i, from);
+  // A game can't write in the staff log by saying noclip stopped.
+  ann.emit('xel:body:noclipStopped', 'stuck');
+  await sleep(300);
+  if (sent(from).length || s.lines.slice(line).some(l => /noclip/.test(l))) throw new Error('a player reached noclip');
+  await s.run('noclip', /Only in the game/);
+  await s.run(`setgroup ${ann.id} admin`, /now in the group admin/);
+  await until('ann is admin', () => ann.data.group === 'admin');
+  from = ann.events.length; line = s.lines.length;
+  ann.say('/noclip');
+  const on = (await ann.next('xel:body:noclip', () => true, 8000, from)).args;
+  if (on[0] !== true || on[1].speeds.normal !== 12 || on[1].speeds.fast !== 36 || !/W A S D/.test(on[1].words.on) || !on[1].words.stuck) throw new Error(JSON.stringify(on));
+  await s.line(/\[staff\] #\d+ .+: noclip on$/, 8000, line);
+  // Their game stopped it by itself: one line, whatever it sends after, and the next /noclip turns it on again.
+  line = s.lines.length;
+  ann.emit('xel:body:noclipStopped', 'stuck');
+  await s.line(/\[staff\] #\d+ .+: noclip off by itself \(stuck\)/, 8000, line);
+  ann.emit('xel:body:noclipStopped', 'stuck');
+  ann.emit('xel:body:noclipStopped', 'lost');
+  await sleep(300);
+  if (s.lines.slice(line).filter(l => /noclip off by itself/.test(l)).length !== 1) throw new Error('logged again');
+  from = ann.events.length;
+  ann.say('/noclip');
+  await until('on again', () => sent(from).length === 1);
+  ann.say('/noclip');
+  await until('off', () => sent(from).length === 2);
+  if (JSON.stringify(sent(from)) !== '[true,false]') throw new Error(JSON.stringify(sent(from)));
+  await s.line(/: noclip off$/, 8000, line);
+  // Something it doesn't know, while on: nothing.
+  ann.say('/noclip');
+  await until('on', () => sent(from).length === 3);
+  line = s.lines.length;
+  ann.emit('xel:body:noclipStopped', 'whatever');
+  await sleep(300);
+  if (s.lines.slice(line).some(l => /noclip/.test(l))) throw new Error('rubbish logged');
+  ann.say('/noclip');
+  await until('off', () => sent(from).length === 4);
   await s.run(`setgroup ${ann.id} user`, /now in the group user/);
 });
 
@@ -231,6 +276,36 @@ await test('weapons: given by item, and worthless without it', async () => {
   await ann.told(/isn't in your pockets/);
   await sleep(300);
   if (bob.events.slice(before).some(x => x.event === 'impact')) throw new Error('the rifle hit anyway');
+});
+
+await test('a weapon picked up in the world is taken off: one XEL has no item for, one it has; the own one stays', async () => {
+  const taken = (from, hash) => ann.events.slice(from).some(e => (e.name === 'xel:body:disarm' && Array.isArray(e.args[0]) && e.args[0].includes(hash))
+    || (e.name === 'xel:body:putaway' && e.args[0] === hash));
+  // A police officer's gun, taken in a fight: no item of this server is that weapon.
+  let from = ann.events.length;
+  ann.order({ do: 'hold', weapon: '1b06d571' });
+  await until('the gun taken off', () => taken(from, '1b06d571'));
+  await ann.told(/Only weapons in your pockets/, from);
+  // Picked again in the wheel: taken off again, and only once in a while.
+  await sleep(2000);
+  const again = ann.events.slice(from).filter(e => e.name === 'xel:body:disarm').length;
+  if (again < 2 || again > 3) throw new Error(`taken off ${again} times in 2 s`);
+  // A rifle off the ground: XEL has an item for it, but she has none, and never had. The sweeps after she came in
+  // (2, 4, 9 s) are long done: they marked it as never given, and that mark has to hold. Out of the hand and the wheel,
+  // with the same word as the gun, never the one about pockets it left.
+  await sleep(4000); // past the 5 s between two words
+  from = ann.events.length;
+  ann.order({ do: 'hold', weapon: '13a8dc79' });
+  await until('the rifle taken off', () => taken(from, '13a8dc79'));
+  await ann.told(/Only weapons in your pockets/, from);
+  if (ann.events.slice(from).some(e => e.name === 'xel:body:putaway')) throw new Error('only put away: it stays in the wheel');
+  if (ann.events.slice(from).some(e => /isn't in your pockets any more/.test(JSON.stringify(e.args)))) throw new Error('told it left her pockets');
+  // Her own pistol, in the pockets, stays in her hand.
+  from = ann.events.length;
+  ann.order({ do: 'hold', weapon: '362c337e' });
+  await sleep(1500);
+  if (taken(from, '362c337e')) throw new Error('her own pistol was taken off');
+  ann.order({ do: 'hold', weapon: '5595784f' });
 });
 
 await test('going down, waiting, the hospital bill', async () => {
@@ -581,6 +656,24 @@ await test('a place\'s radius has to make sense', async () => {
     const from = a.events.length;
     a.say(`/place set ${a.places[0].id} radius big`);
     await a.told(/radius isn't valid/, from);
+  } finally { await t.remove(); }
+});
+
+await test('the game\'s own cash machines: the menu opens only near where the player stands', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_banking'], files: { 'xel_banking/config.luau': c => c.replace('gameAtms = false', 'gameAtms = true') } }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a', [0, 0, 10]);
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    a.emit('xel_banking:atm', 400, 400, 10); // a machine far from them: nothing
+    a.emit('xel_banking:atm', 'x', 0, 10); // not a place: nothing
+    await sleep(1000);
+    if (a.ui?.kind === 'menu') throw new Error('opened from afar: ' + JSON.stringify(a.ui.def));
+    a.emit('xel_banking:atm', 1, 0, 10);
+    const ui = await until('the cash machine', () => a.ui?.kind === 'menu' && a.ui);
+    const labels = ui.def.items.map(i => i.label);
+    if (labels.join() !== 'Deposit,Withdraw') throw new Error(labels.join());
   } finally { await t.remove(); }
 });
 

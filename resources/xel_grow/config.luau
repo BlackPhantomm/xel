@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_grow. `restart xel_grow` after a change. Plants and stations already in the world stay, and follow
 -- the new numbers from then on.
 
@@ -53,14 +54,14 @@ Config.plants = {
 		ripeHours = 24,
 		yield = { 4, 10 },
 		purity = { 30, 95 },
-		-- PLACEHOLDERS: names from the game's files, hashed; none seen in the game yet. Check each with the bench.
+		-- Names from the game's files, hashed; each one seen in the game.
 		stages = {
-			{ at = 0, model = "31a71162394a25e5" }, -- prop_am_pot_01a: a pot of earth
-			{ at = 0.2, model = "290fe13d5d3a90a4" }, -- veg_pot_cannabis_sml_01
-			{ at = 0.55, model = "48e87822aba27a82" }, -- veg_pot_cannabis_int_01
-			{ at = 1, model = "8d447cdc266049c5" }, -- veg_pot_cannabis_int_02: ripe
+			{ at = 0, model = "78dfdc93e45edef1" }, -- prop_am_pot_roman_02a: an empty terracotta pot
+			{ at = 0.2, model = "8d447cdc266049c5" }, -- veg_pot_cannabis_int_02: a small plant in a pot
+			{ at = 0.55, model = "48e87822aba27a82" }, -- veg_pot_cannabis_int_01: a tall green plant
+			{ at = 1, model = "290fe13d5d3a90a4" }, -- veg_pot_cannabis_sml_01: in flower, with buds: ripe
 		},
-		dead = "af1a209360ae2bce", -- veg_debris_cannabis_01
+		dead = "038649e16d674e41", -- prop_am_weed_branch_01a: a cut branch on the ground
 	},
 }
 
@@ -75,7 +76,10 @@ Config.care = {
 --        what comes out is that of what went in.
 --   "lab": cooks one of its `recipes` (Config.recipes), in steps.
 --   "mix": stirs an additive into a product (Config.additives), up to `most` at once, in `minutes`.
--- `label`: its name, a key of Config.text. `model`: a PLACEHOLDER as above.
+-- `label`: its name, a key of Config.text. `model`: as above (all four seen in the game). A "lab" station's `prompt`:
+-- the key of Config.text its prompt says while nothing cooks (default "promptLab"). `gamePrompt = false`: XEL's
+-- prompt and key near it instead of the game's own on the object, for a model too small for the game's (the stove:
+-- seen in the game, its prompt showed only with the camera close and its key did nothing).
 Config.stations = {
 	rack = {
 		item = "grow_rack",
@@ -90,6 +94,7 @@ Config.stations = {
 		kind = "lab",
 		item = "lab_bench",
 		label = "bench",
+		prompt = "promptLab",
 		recipes = { "coke", "ecstasy" },
 		model = "40764742e8a06839", -- prop_am_workbench_metal_01a
 	},
@@ -97,6 +102,8 @@ Config.stations = {
 		kind = "lab",
 		item = "lab_stove",
 		label = "stove",
+		prompt = "promptStove",
+		gamePrompt = false,
 		recipes = { "meth" },
 		model = "96fa964e5eb477be", -- prop_am_camping_stove_01a
 	},
@@ -376,6 +383,7 @@ Config.text = {
 		mixer = "Mixer",
 		chemist = "Chemist",
 		promptLab = "Use the bench",
+		promptStove = "Use the stove",
 		promptCooking = "Look at the batch",
 		promptTend = "Tend the batch",
 		promptBatch = "Take the batch",
@@ -544,6 +552,7 @@ Config.text = {
 		mixer = "Mélangeur",
 		chemist = "Chimiste",
 		promptLab = "Utiliser la paillasse",
+		promptStove = "Utiliser le réchaud",
 		promptCooking = "Regarder la préparation",
 		promptTend = "S'occuper de la préparation",
 		promptBatch = "Prendre la préparation",

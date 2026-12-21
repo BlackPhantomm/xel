@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Places near the player: the prompt, the key, and the marks on the map.
 
 Places = {}
@@ -102,7 +103,7 @@ set_interval(200, function()
 	end
 	local best, least = nil, math.huge
 	for _, place in all do
-		local d = not place.mapOnly and XEL.distance(place, at)
+		local d = not place.mapOnly and place.prompt ~= false and XEL.distance(place, at)
 		if d and d <= place.radius and d < least and mine(place) then
 			best, least = place, d
 		end

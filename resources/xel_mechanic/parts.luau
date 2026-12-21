@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The parts of the game, by model and by line of the job sheet: a style, then the number of each part.
 -- Written by tools/parts.mjs: change that, not this. The names behind the numbers come from the community hash database of NotHGM
 -- (MIT licence). 173 models, 7107 parts of their own.

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_bills. `restart xel_bills` after a change.
 
 Config = {
@@ -18,7 +19,7 @@ Config = {
 -- Who writes bills: jobs of xel_core/config/jobs.luau with `society = true`.
 -- max: the largest bill. grade: the lowest grade that may, 0 unless given. share: percent of
 -- it for who wrote it, 0 unless given. refuse = false: nobody can say no to it.
--- menu = false: no "Give a bill" in that job's F5 menu; /bill still works. The police have
+-- menu = false: no "Give a bill" in that job's F6 menu; /bill still works. The police have
 -- "Fine" of xel_jobs there instead.
 -- A fine that is paid on the spot is /fine of xel_jobs. A bill by the police is for someone
 -- who has to pay, and can't or won't do it now.

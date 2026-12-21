@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Rounds. One item is one round: used, they go from the pockets into the gun in the hand. The game counts them on the body by
 -- kind, and a new body starts with what the game gives it: so what is left is written down with the character
 -- (`metadata.rounds`, by kind), and put back. FasterMP p11.201 can only fill up; the one after it sets the count exactly.

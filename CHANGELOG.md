@@ -6,6 +6,107 @@
   two of them in a hand; the others wait for its next version and show by themselves then.
   There, every way a gun is handed over, the wheel too, sends the list of those guns that its game asks for.
 - Rounds are items, twelve kinds. Used, they go into the gun in the hand. What is left in it is kept with the character.
+- Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
+  fought went into the weapon wheel, not the pockets, and fired. XEL took off only weapons it had given, and only those of
+  its own list. Now any weapon in the hand that no item in the pockets backs is taken off at once, out of the wheel too
+  where the game lets it, again each time it is picked, and the player reads "Only weapons in your pockets can be used
+  here" (English and French). With the wheel on or off. XEL's own stay: what is in the pockets, a thrown one, the spare it
+  hands over to empty a hand. New settings: `weapons.strip` (on), `weapons.keep` for something of the game's that should
+  stay, and `weapons.gameActions`, the game's own pickup and hand-over switched off at the source on a FasterMP after
+  build 196 (`interaction.block`). [The docs](docs/xel_core/interaction.md#the-games-and-fastermps-own-interactions-with-players)
+  say which prompts on other players are FasterMP's or the game's, and what turns them off.
+
+- Handcuffs hold fully, and have gestures. In the game a cuffed player could still punch and grab. Now `xel_jobs` keeps
+  more of the game's controls from them: its light and heavy punches and block, its actions on the person they look at,
+  picking up, the use button, the next weapon, cover and sprint, under 16 blocks on build 196. After p11.201 it also
+  switches off the game's own interactions (`interaction.block`): restrain, lift, rob, loot and others. The server stops
+  relying on their game: the core cancels every hit by someone with the `cuffed` mark (handcuffs or a rope), except a
+  car's, and empties their hand when the mark comes. With `cuffs.anims`, a cuffed player on foot takes a pose. It stays
+  while they are led, and stops in a car, on the ground and when freed. The officer plays a short gesture to cuff,
+  uncuff, put in or take out. The clips are in the new `Config.gestures`. They come from the public list of the game's
+  clips and have not been seen with handcuffs in the game: the default pose is hands up, as no hands-behind-the-back pose
+  is known. New settings `cuffs.freeze` and `cuffs.anims` (both `true`). Not tried in the game yet.
+- `/noclip` for staff (admin) is back: fly through everything, again to stop. Turned off in the air, they fall (a long
+  fall kills; `/revive` yourself). Its speeds are a setting (`noclip`). If the game stops moving them while it is on
+  (Space or Ctrl held 6 s for nothing), it goes off by itself, tells them and writes a line in the staff log, instead of
+  leaving them held in the air. Each on and off is in the staff log. English and French. FasterMP's noclip reads the
+  letters W A S D, so on an AZERTY keyboard forward is the key marked W (in the limits).
+- `xel_robbery`: every hold-up that doesn't begin says why. A knife or a bat ("That won't scare anyone"), a gun whose
+  item isn't in the pockets ("That gun isn't yours"), a place that can't be held up, a player in a car or cuffed, the
+  database not ready, someone from afar joining a robbery under way: before, all of these said nothing, or only "You
+  need a gun in your hand". The police refusal says how many are on duty and needed, the cooldown how many minutes are
+  left, the gun refusals which guns do it. On build 196 and older, where aiming at the clerk can't be heard, the
+  prompt **Hold up** shows for any weapon in hand and within `start` metres (8), not only for a pistol or rifle at 3
+  metres. A player's game that missed the settings (the resource restarted while they played) asks for them again, so
+  the prompt no longer stays away until they reconnect. A "Why nothing happens" list in the
+  [documentation](docs/addons/xel_robbery.md#why-nothing-happens). English and French.
+- Every source file under `resources/`, `tools/` and `tests/` now carries a one-line header with XEL's origin and licence
+  (LGPL-3.0-or-later), the generators write it into the files they make, and a new `NOTICE` explains in plain words what
+  the licence asks when XEL is shared or sold. `node tools/check-docs.mjs` fails on a source file without the header. The README and the docs home page say that XEL is free and where to
+  get it.
+- Hunger and thirst can kill by default: `needs.least` is now `0` (it was 30), so at zero they lose health until they go
+  down, like any other death. Set `least = 30` to keep the old limit. A config that already has `least` keeps its value.
+- The duffel bag holds more than the pockets: 40 slots and 50 kg (it was 20 and 25 kg, less than the pockets' 30 and
+  30 kg). A bag already holding things keeps them; the new room shows once it is opened. A server that set its own `holds`
+  on the item keeps its own numbers.
+- The SDK asks the core straight through FasterMP's calls between resources (`provide`/`call`, build 196 and later)
+  instead of an event and a reply event. A call the core can answer at once (most of them, for a connected player)
+  returns on the same line, without sleeping; one that waits for the database or a player's game answers by event as
+  before. `XEL.*` is unchanged for scripts: same answers, same reasons, same errors. The events stay for an older
+  FasterMP or core, for more than 8 calls inside each other, and for an answer too big for a call, which the core sends
+  again by event rather than run the method twice. The player object already has the new values when a call returns, and
+  `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
+  the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
+  resources to take it.
+- `xel_banking`: `gameAtms` (off by default) opens the cash machine menu at the game's own cash machines, with no place
+  to put down. The player's game finds the one they stand at (FasterMP's `atm.near`, build 197 and later) and the
+  server checks they stand near it; it still only moves their own money, up to `atmLimit`. Switch the game's own
+  machines off with `block_atms`. Part 5 of the [native bridge](docs/dev/native-bridge.md).
+- `xel_loading`: with no clip and no song, the screen goes by itself once the game is ready, so it no longer shows
+  "Ready" and "Enter" for that moment. With a clip or a song they stay, as Enter is how the player goes in.
+- Docs: a [roadmap](docs/roadmap.md): 1.1 soon, then 2.0 with exports and no SDK copy in each resource.
+- **F5 opens the actions menu, F6 the job menu.** The actions menu, titled "Actions", has what anyone can do whatever their
+  job (`XEL.registerAction` with `everyone = true`: take the bag of `xel_bag`, the plant or station here of `xel_grow`);
+  the job menu has only the lines of one's job, on duty, as before. Nobody gets a job menu titled "Unemployed" any more.
+  New setting `keys.actions` (`"f5"`), and `keys.jobmenu` is `"f6"`; `""` turns either off, `pad.actions` is there for a
+  controller. An older `config.luau` that still says `jobmenu = "f5"` gets one menu with both on F5, as before: set
+  `jobmenu = "f6"` to split them. With `Config.interaction = "menus"` each line goes to its menu the same way. English and
+  French.
+- Five phone items besides `phone`: `phone_pro`, `phone_classic`, `phone_edge`, `phone_slim` and `phone_blue`, in English
+  and French, for sale next to the phone and shown on the ground as their own model. They are phones like the plain one;
+  a phone resource can make the one carried the phone that comes out of the pocket, and the one others see in the hand,
+  on a FasterMP with `phone.model`.
+- Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
+  fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
+  away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,
+  then the bat comes back.
+- Fixed: with `weapons.wheel`, a bat in the hand didn't come back after a pistol was given (`giveitem`), and the player was
+  told "That isn't in your pockets any more." The spare weapon XEL hands over for a moment to empty the hand was still in it,
+  as their game is slow to take it away: XEL now waits for bare hands before the bat comes back (still never over another
+  weapon), and a spare it gave itself is no stray weapon, so it is put away again without that warning.
+- `xel_grow`: the camping stove, seen in the game. Its prompt said "Use the bench": it says "Use the stove" now (each lab
+  station has its own `prompt` text). The game's prompt on its small model showed only with the camera close, and its key
+  did nothing: the stove has XEL's prompt and key instead (`gamePrompt = false`, for any station). English and French.
+- Garages open at once. The list of a person's vehicles is read from the database once, then kept in memory and changed with
+  each vehicle: a read waits for every save asked before it, so on a busy server, or one far from its database, each
+  menu of `xel_garage` (and anything that asks `player:getVehicles`) used to wait for all of them.
+- Fixed: with `weapons.wheel`, a bat (or another `melee` weapon) in the hand could still fall to the ground when another weapon
+  came, such as one given with `giveitem`, and using it again then gave a second one while the first lay there. XEL now goes by
+  its own mark, not only by what the player's game says is in the hand: a melee weapon it gave is put back in the pockets
+  before anything else comes, comes back after only to bare hands, and used again while marked as out it is put away, never
+  given twice. The fishing rod is `melee` too: it fell at the player's feet when they joined, as the wheel was filled.
+- `xel_grow`: the models of a plant, seen in the game. The dead plant (`veg_debris_cannabis_01`) showed nothing: a cut
+  branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
+  it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
+- New resource `xel_robbery`: hold-ups of stores, pawn shops, jewellers and banks. A gun of one's own pointed at the clerk
+  holds the place up (XEL's prompt where the game can't say it, or with `interaction = "menus"`); registers, cases, safes and
+  a vault with a door timer are worked one at a time; the police on duty get the alarm and a mark on their map; the loot
+  is dirty money and things a fence buys. Police on duty needed, a crew for banks, a cooldown per place kept through
+  restarts; leaving the zone ends it. The `general` shops of `xel_shops` can be held up as they are. A hook,
+  `nativeRobbery`, for a resource that passes on the game's own robberies. English and French.
+- Places: `XEL.placePose` has the person of a place raise their hands, cower or stand again, and the `placeAimed` event
+  says that a player points a gun at them (both need a FasterMP after build 196: `peds.act`, `peds.aimed`). A place type
+  can be `quiet`: someone stands there, without a key.
 - `xel_grow` makes coke, meth and pills. A chemistry bench or a camping stove cooks a recipe out of what a chemist
   (`lab_supplier`) sells, in steps that come due on the server's clock: the batch shows a sign, and the right line keeps it
   pure; a wrong one or a step let go costs purity. A mixer stirs an additive into any product (weed too): each additive
@@ -21,7 +122,7 @@
   prompt is on each object where FasterMP has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
   has **The plant or station here** for everyone. Each harvest or
   batch is marked before items move, with a receipt in the same step: a server killed in between neither gives twice nor
-  loses. The models of the stages have not been seen in the game yet: they are in the config.
+  loses. The models of the stages are in the config.
 - `call("xel_core", "interaction")` says `"native"` or `"menus"`, for a resource that puts the game's own prompt on its
   objects. Items with a `purity` show it in the inventory.
 - Taking a bag (`xel_bag`) is an action on the interaction layer too, **Take the bag**, for every character: on the game's own
@@ -41,6 +142,8 @@
   as `Config.seatOrder` says, and their game seated them in one the car has no room for. Only seats the vehicle has are
   tried now, and in one of fewer than three passenger seats the seat next to the driver comes first. The server's
   console says which seat was used, of how many.
+- Fixed: the weapons of one character were still on the next one after a switch, a rejoin or a new look. The game hands a new body
+  what the one before carried, a moment after it is made: what the character coming in doesn't have is now taken off as it comes in.
 - `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at

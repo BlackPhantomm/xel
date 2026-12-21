@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The duffel bag: its own room, on the ground, taken from others; and the weapon wheel that follows the pockets.
 // `node tests/bag.test.mjs [part of a name]`. The test player says which way it looks and what it holds
 // ({do: 'face'}, {do: 'hold'}).
@@ -16,19 +17,22 @@ const BARE = '5595784f';
 const SMALL = ['362c337e', '6b992eee', 'eba4bbde', '9b1c613c'];
 // A player whose game does as it is told: a weapon it is given is in the hand, one taken away leaves it empty.
 const wire = (p) => {
-  p.holds = BARE; p.given = []; p.wheel = new Set(); p.order({ do: 'hold', weapon: BARE });
+  p.holds = BARE; p.given = []; p.over = []; p.wheel = new Set(); p.order({ do: 'hold', weapon: BARE });
   const take = p.take.bind(p);
   p.take = e => {
     take(e);
-    const hold = w => { p.holds = w; p.order({ do: 'hold', weapon: w }); };
+    // `p.mute`: weapons whose coming to the hand their game doesn't tell the server (slow, or never), as may happen.
+    const hold = w => { p.holds = w; if (!p.mute?.has(w)) p.order({ do: 'hold', weapon: w }); };
     // FasterMP after p11.201: "give" only fills the wheel, "select" only puts one in the hand (or bare hands).
     if (e.name === 'weapons:apply' && e.args[2] === 'give') { p.given.push('g' + e.args[0]); p.wheel.add(e.args[0]); }
     else if (e.name === 'weapons:apply' && e.args[2] === 'select') { p.given.push('s' + e.args[0]); setTimeout(() => hold(e.args[0]), 60); }
-    else if (e.name === 'weapons:apply') { p.given.push(e.args[0]); p.wheel.add(e.args[0]); setTimeout(() => hold(e.args[0]), 60); }
-    // As the platform does: a long one goes, a small one only leaves the hand.
+    else if (e.name === 'weapons:apply') { if (e.args[0] === '29e48687' && p.holds !== BARE) p.over.push(p.holds); p.given.push(e.args[0]); p.wheel.add(e.args[0]); setTimeout(() => hold(e.args[0]), 60); }
+    // As the platform does: a long one goes, a small one only leaves the hand. `p.lag`: ms their game takes to say a
+    // weapon taken away left the hand. `p.deaf`: weapons their game doesn't put away when asked. `p.sticky`: weapons that
+    // taking away (`disarm`) takes out of the wheel but not out of the hand: only a put-away does (the spare, build 196).
     const away = w => { if (!SMALL.includes(w)) p.wheel.delete(w); if (p.holds === w) hold(BARE); };
-    if (e.name === 'xel:body:disarm') { p.given.push('-' + e.args[0].join('-')); e.args[0].forEach(away); }
-    if (e.name === 'xel:body:putaway' && p.holds === e.args[0]) { p.given.push('v' + e.args[0]); away(e.args[0]); }
+    if (e.name === 'xel:body:disarm') { p.given.push('-' + e.args[0].join('-')); const ws = e.args[0].filter(w => !p.sticky?.has(w) || (p.wheel.delete(w), false)); if (p.lag) setTimeout(() => ws.forEach(away), p.lag); else ws.forEach(away); }
+    if (e.name === 'xel:body:putaway' && p.holds === e.args[0] && !p.deaf?.has(e.args[0])) { p.given.push('v' + e.args[0]); away(e.args[0]); }
     if (e.name === 'xel:ui:progress') setTimeout(() => p.emit('xel:ui:result', e.args[0], true), e.args[1].ms + 20);
   };
   return p;
@@ -56,7 +60,7 @@ await test('two players; a bag opens beside the pockets, with room of its own', 
   await s.run(`giveitem ${ann.id} duffelbag 1`, /duffelbag|Duffel/i);
   await s.run(`giveitem ${ann.id} orange 6`, /orange/i);
   const inv = await open(ann, 'Duffel bag');
-  if (inv.other.slots !== 20 || inv.other.maxWeight !== 25000) throw new Error(JSON.stringify(inv.other));
+  if (inv.other.slots !== 40 || inv.other.maxWeight !== 50000) throw new Error(JSON.stringify(inv.other));
   ann.emit('xel:inv:move', 'player', slot(inv.player, 'orange'), 'other', 0, 4);
   await until('four in the bag', () => items(ann.inventory.other).orange === 4 && items(ann.inventory.player).orange === 2);
   await until('the hand going in', () => ann.events.some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_in'));
@@ -165,6 +169,7 @@ await test('the weapon wheel: what is in the pockets is in it, what is in the ba
   await s.run(`giveitem ${p.id} rifle 1`, /./); await until('the pistol again', () => p.given.includes('13a8dc79') && p.given.at(-1) === '362c337e' && p.holds === '362c337e');
 });
 
+let rodder;
 await test('a small weapon that left the pockets is of no use in the wheel, and nothing else stays in it', async () => {
   const p = [ann, bob].find(p => p.wheel.has('13a8dc79')), KNIFE = '6b992eee', PISTOL = '362c337e';
   await sleep(1200); let inv = await open(p); p.emit('xel:inv:drop', slot(inv.player, 'knife'), 1); await until('taken back', () => p.given.includes('-' + KNIFE));
@@ -172,12 +177,15 @@ await test('a small weapon that left the pockets is of no use in the wheel, and 
   // Picked in the wheel, twice; and what is in the pockets stays in the hand.
   for (let i = 0; i < 2; i++) { const from = p.events.length; p.holds = KNIFE; p.order({ do: 'hold', weapon: KNIFE }); await until('out of the hand', () => p.holds === BARE); if (i === 0) await p.told(/isn't in your pockets any more/, from); await sleep(1700); }
   p.holds = PISTOL; p.order({ do: 'hold', weapon: PISTOL }); await sleep(1200); if (p.holds !== PISTOL) throw new Error('the pistol is theirs');
-  // Only long ones, and the hand empty after: a spare comes and goes for good.
+  // No long one left. A fishing rod is held in both hands like a bat (melee): it isn't put in the wheel, so no spare comes
+  // over it either. On build 196 it fell at the player's feet that way as they joined, with "That isn't in your pockets".
   for (const name of ['pistol', 'rifle']) { inv = await open(p); const at = slot(inv.player, name); if (at) { p.emit('xel:inv:drop', at, 1); await sleep(700); } }
-  await until('the rifle gone', () => !p.wheel.has('13a8dc79')); p.given.length = 0;
-  await s.run(`giveitem ${p.id} fishingrod 1`, /./); await until('the rod, and an empty hand', () => p.given.includes('ccca787d') && p.given.at(-1)?.startsWith('-') && p.holds === BARE);
-  const left = [...p.wheel].filter(w => !SMALL.includes(w)); if (left.join() !== 'ccca787d') throw new Error('in the wheel: ' + left);
-  if (p.given.some(w => ['eba4bbde', '9b1c613c'].includes(w))) throw new Error('a flashlight came: ' + p.given);
+  await until('the rifle gone', () => !p.wheel.has('13a8dc79')); p.given.length = 0; let from = p.events.length;
+  await s.run(`giveitem ${p.id} fishingrod 1`, /./); await sleep(2500);
+  if (p.given.length) throw new Error('given for a fishing rod: ' + p.given);
+  if (p.events.slice(from).some(e => /isn't in your pockets/.test(JSON.stringify(e.args)))) throw new Error('told a weapon left them');
+  const left = [...p.wheel].filter(w => !SMALL.includes(w)); if (left.length) throw new Error('in the wheel: ' + left);
+  rodder = p;
   // Picked up again it is theirs again.
   await s.run(`giveitem ${p.id} knife 1`, /./); await until('empty', () => p.given.includes(KNIFE) && p.holds === BARE); await sleep(1700);
   p.holds = KNIFE; p.order({ do: 'hold', weapon: KNIFE }); await sleep(1200); if (p.holds !== KNIFE) throw new Error('it was taken though it is in the pockets');
@@ -185,7 +193,7 @@ await test('a small weapon that left the pockets is of no use in the wheel, and 
 
 const BAT = '29e48687', RIFLE = '13a8dc79', PISTOL = '362c337e';
 await test('a bat never goes over or under another weapon: it would fall to the ground (build 196)', async () => {
-  const p = [ann, bob].find(p => p.wheel.has('ccca787d')); await sleep(1700); p.given.length = 0; let from = p.events.length;
+  const p = rodder; await sleep(1700); p.given.length = 0; let from = p.events.length;
   // Into the pockets: not into the wheel, and no spare comes for it.
   await s.run(`giveitem ${p.id} bat 1`, /./); await sleep(2500);
   if (p.given.length) throw new Error('given for a bat: ' + p.given);
@@ -209,6 +217,74 @@ await test('a bat never goes over or under another weapon: it would fall to the 
   if (p.given.join() !== `-${BAT},${PISTOL}`) throw new Error('not the bat away first: ' + p.given);
 });
 
+await test("a bat their game doesn't say is in the hand: put away before a pistol comes, and never given twice", async () => {
+  const p = rodder; const drawn = (inv, name) => list(inv.player).find(i => i.name === name)?.drawn === true;
+  // The pistol from the test before goes away first; the bat comes, but their game doesn't tell the server.
+  let inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'pistol')); await until('bare hands', () => p.holds === BARE); await sleep(1700);
+  p.mute = new Set([BAT]); p.given.length = 0;
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT);
+  await sleep(600); inv = await open(p); if (!drawn(inv, 'bat')) throw new Error('the bat is not marked as out');
+  // A pistol given: the bat goes back to the pockets first, as XEL knows it is out.
+  p.given.length = 0; await s.run(`removeitem ${p.id} pistol 1`, /./); await sleep(1500); p.given.length = 0;
+  await s.run(`giveitem ${p.id} pistol 1`, /./);
+  await until('the pistol', () => p.given.includes(PISTOL), 15000); await sleep(3000);
+  const away = p.given.indexOf('-' + BAT); if (away < 0 || away > p.given.indexOf(PISTOL)) throw new Error('the bat was in the hand as the pistol came: ' + p.given);
+  if (p.given.includes(RIFLE)) throw new Error('a spare came: ' + p.given);
+  const back = p.given.lastIndexOf(BAT); if (back >= 0 && p.given.slice(0, back).lastIndexOf(PISTOL) > p.given.slice(0, back).lastIndexOf('v' + PISTOL)) throw new Error('the bat came over the pistol: ' + p.given);
+  // Another weapon used while the bat is out: the bat away first.
+  if (!p.given.includes(BAT)) { inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat again', () => p.holds === BAT); }
+  await sleep(1700); p.given.length = 0;
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'pistol')); await until('the pistol', () => p.holds === PISTOL);
+  if (p.given.join() !== `-${BAT},${PISTOL}`) throw new Error('not the bat away first: ' + p.given);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'pistol')); await until('bare hands', () => p.holds === BARE); await sleep(1700);
+  // The bat falls out of the hand in their game (a pickup took its place, say): XEL still has it out. Used: it is put away,
+  // and no second bat is given. Used once more: one bat comes.
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(1700);
+  p.holds = BARE; p.given.length = 0;
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.given.includes('-' + BAT));
+  await sleep(1700); if (p.given.includes(BAT)) throw new Error('a second bat was given: ' + p.given);
+  inv = await open(p); if (drawn(inv, 'bat')) throw new Error('still marked as out');
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('one bat', () => p.given.filter(w => w === BAT).length === 1 && p.holds === BAT);
+  await sleep(600); inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away again', () => p.holds === BARE);
+  p.mute = null;
+});
+
+await test("a pistol given over a bat, as in the game: no warning for the spare, and the bat comes back to bare hands (build 196)", async () => {
+  // Only a bat and a pistol, as in the game. The pistol doesn't leave the hand when asked, so the spare comes to empty it;
+  // taken back, the spare stays in the hand until it is put away (run H: 5 s, until `strays` did it), and their game takes
+  // 2 s to say a weapon taken away is gone.
+  const p = await arrive('eve', 'Eve', [300, 0, 10]); await sleep(1500);
+  await s.run(`giveitem ${p.id} bat 1`, /./); await sleep(1500);
+  let inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(600);
+  p.deaf = new Set([PISTOL]); p.sticky = new Set([RIFLE]); p.lag = 2000; p.given.length = 0; p.over.length = 0; const from = p.events.length;
+  try {
+    await s.run(`giveitem ${p.id} pistol 1`, /./);
+    await until('the pistol', () => p.given.includes(PISTOL), 15000);
+    await until('the bat back in the hand', () => p.given.lastIndexOf(BAT) > p.given.indexOf(PISTOL) && p.holds === BAT, 15000);
+    await sleep(2500);
+  } finally { p.deaf = null; p.sticky = null; p.lag = 0; }
+  if (!p.given.includes('v' + RIFLE)) throw new Error('the spare was not put away: ' + p.given);
+  if (p.given.indexOf('-' + BAT) < 0 || p.given.indexOf('-' + BAT) > p.given.indexOf(PISTOL)) throw new Error('the bat was in the hand as the pistol came: ' + p.given);
+  if (p.over.length) throw new Error('the bat came over ' + p.over + ': ' + p.given);
+  if (p.events.slice(from).some(e => /isn't in your pockets/.test(JSON.stringify(e.args)))) throw new Error('told a weapon left them: ' + p.given);
+  if (p.given.filter(w => w === BAT).length !== 1 || p.holds !== BAT) throw new Error('not one bat in the hand: ' + p.given);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE);
+  // A spare their game doesn't put away either: the bat can't come back over it and stays in the pockets, and the spare,
+  // put away again and again, is still no stray.
+  await sleep(1700); inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat again', () => p.holds === BAT); await sleep(600);
+  await s.run(`removeitem ${p.id} pistol 1`, /./); await sleep(1500);
+  p.deaf = new Set([PISTOL, RIFLE]); p.sticky = new Set([RIFLE]); p.given.length = 0; p.over.length = 0; const again = p.events.length;
+  try {
+    await s.run(`giveitem ${p.id} pistol 1`, /./);
+    await until('the spare', () => p.given.includes(RIFLE), 15000); await sleep(8000);
+  } finally { p.deaf = null; p.sticky = null; }
+  await until('the spare put away at last', () => p.holds === BARE);
+  inv = await open(p); if (list(inv.player).find(i => i.name === 'bat')?.drawn) throw new Error('the bat is marked as out: ' + p.given);
+  if (p.over.length) throw new Error('the bat came over ' + p.over + ': ' + p.given);
+  if (p.events.slice(again).some(e => /isn't in your pockets/.test(JSON.stringify(e.args)))) throw new Error('told the spare left them: ' + p.given);
+  await p.leave();
+});
+
 await test('a FasterMP that gives without drawing: the wheel fills and the hand stays as it was', async () => {
   const cat = wire(await s.join('cat', [200, 0, 10])); cat.emit('xel:hello:player', false, true);
   await until("cat's characters", () => cat.characters || cat.data); await cat.create('Cat', 'Moss'); await sleep(1500); cat.given.length = 0;
@@ -220,13 +296,46 @@ await test('a FasterMP that gives without drawing: the wheel fills and the hand 
   } finally { clearInterval(watch); }
   if (hands.some(h => h !== BARE)) throw new Error('something came to the hand: ' + [...new Set(hands)]);
   if (cat.given.some(w => w.includes(BAT))) throw new Error('the bat was given: ' + cat.given);
-  if (cat.given.some(w => !w.startsWith('g'))) throw new Error('not the new way: ' + cat.given);
+  if (cat.given.some(w => !w.startsWith('g') && !w.startsWith('-'))) throw new Error('not the new way: ' + cat.given);
   // Used, then put away: bare hands by "select", and it stays in the wheel.
   let inv = await open(cat); cat.emit('xel:inv:use', slot(inv.player, 'rifle')); await until('the rifle', () => cat.holds === RIFLE);
   await sleep(600); cat.given.length = 0; inv = await open(cat); cat.emit('xel:inv:use', slot(inv.player, 'rifle'));
   await until('bare hands, the new way', () => cat.holds === BARE && cat.given.includes('s' + BARE));
   if (cat.given.some(w => w.startsWith('-')) || !cat.wheel.has(RIFLE)) throw new Error('it left the wheel: ' + cat.given);
   await cat.leave();
+});
+
+await test('another character: the weapons of the one before are taken off, also when the game hands them to the new body', async () => {
+  const RIFLE = '13a8dc79', PISTOL = '362c337e';
+  const cat = await arrive('kit', 'Kit', [9, 0, 10]); await s.run(`giveitem ${cat.id} rifle 1`, /./); await s.run(`giveitem ${cat.id} pistol 1`, /./);
+  await until('both in the wheel', () => cat.wheel.has(RIFLE) && cat.wheel.has(PISTOL) && cat.holds === BARE);
+  cat.say('/logout'); await until('the list', () => cat.characters && !cat.data); await sleep(1100);
+  await cat.create('Two', 'Moss');
+  // The game gives the new body what the old one carried, a moment after it is made.
+  await sleep(400); cat.wheel.add(RIFLE); cat.wheel.add(PISTOL);
+  await until('the rifle taken off the new character', () => !cat.wheel.has(RIFLE), 8000);
+  // The pistol can't be taken out of the wheel by the platform: picked there, it leaves the hand.
+  await sleep(1700); const from = cat.events.length; cat.holds = PISTOL; cat.order({ do: 'hold', weapon: PISTOL });
+  await until('out of the hand', () => cat.holds === BARE); await cat.told(/isn't in your pockets/, from);
+  if (cat.given.slice(-3).includes(RIFLE)) throw new Error('handed out to the new character');
+});
+
+await test("with the wheel, a weapon picked up in the world leaves the hand and the wheel; the pockets' own stay", async () => {
+  const p = await arrive('gus', 'Gus', [400, 0, 10]); await sleep(1500);
+  await s.run(`giveitem ${p.id} pistol 1`, /./); await until('the pistol in the wheel', () => p.wheel.has(PISTOL), 15000); await sleep(1500);
+  // A police officer's gun, taken in a fight: in the wheel and in the hand, and no item of this server is that weapon.
+  const GUN = '1b06d571'; let from = p.events.length;
+  p.wheel.add(GUN); p.holds = GUN; p.order({ do: 'hold', weapon: GUN });
+  await until('the gun gone', () => !p.wheel.has(GUN) && p.holds === BARE);
+  await p.told(/Only weapons in your pockets/, from);
+  // A rifle off the ground: an item exists, but not in his pockets.
+  from = p.events.length; p.wheel.add(RIFLE); p.holds = RIFLE; p.order({ do: 'hold', weapon: RIFLE });
+  await until('the rifle gone', () => !p.wheel.has(RIFLE) && p.holds === BARE);
+  // His own pistol stays, in the hand and in the wheel.
+  from = p.events.length; p.holds = PISTOL; p.order({ do: 'hold', weapon: PISTOL }); await sleep(1500);
+  if (p.holds !== PISTOL || !p.wheel.has(PISTOL)) throw new Error('his own pistol was taken: ' + p.given);
+  if (p.events.slice(from).some(e => /pockets/.test(JSON.stringify(e.args)))) throw new Error('told about his own pistol');
+  await p.leave();
 });
 
 await test('no script error in all of this', async () => {

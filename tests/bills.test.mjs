@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_bills: written, paid now or later, refused, cancelled, and a server killed in the middle.
 // `node tests/bills.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';

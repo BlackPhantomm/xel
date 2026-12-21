@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_jobs. `restart xel_jobs` after a change.
 -- The commands go by the job's `type` in xel_core/config/jobs.luau, not its name:
 -- "law" for the police, "medical" for the ambulance. A second police force with
@@ -13,7 +14,11 @@ Config = {
 		pause = 10, -- seconds between two changes
 	},
 
-	cuffs = { grade = 0, item = "handcuffs", ms = 0 }, -- the item isn't used up; ms 0: at once, no bar
+	-- The item isn't used up; ms 0: at once, no bar. freeze: besides walking, attacks, grabbing,
+	-- the game's own actions on people and things, the weapon wheel and climbing into a car are
+	-- kept from someone in handcuffs (false: only what the core holds, as before). anims: the
+	-- gestures of Config.gestures below (false: none).
+	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true },
 	search = { grade = 0, ms = 4000 },
 	fine = {
 		grade = 0,
@@ -111,6 +116,20 @@ Config = {
 	},
 }
 
+-- What the bodies do, with `cuffs.anims`: dict and clip are the game's own names ({sex} becomes male or female), ms
+-- how long a gesture lasts. `cuffed` loops on whoever is in handcuffs, on foot (they are still led by /escort, the pose
+-- held). The others are the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. false
+-- for none. These names come from the public list of the game's clips XEL's gestures come from, not yet seen with
+-- handcuffs in the game: the game's own hands-behind-the-back pose isn't known. Other poses of that list:
+-- "gameplay@interaction_ped@surrender@idle" "idle" (hands up, the default), "ambient@scenarios@stand@police@guard@{sex}_a@average@base"
+-- "base", "ambient@scenarios@stand@wait@{sex}_a@average@base" "base".
+Config.gestures = {
+	cuffed = { dict = "gameplay@interaction_ped@surrender@idle", clip = "idle" },
+	cuff = { dict = "ambient@scenarios@stand@inspect@{sex}_a@average@base", clip = "base", ms = 2500 },
+	uncuff = { dict = "ambient@scenarios@stand@inspect@{sex}_a@average@base", clip = "base", ms = 2000 },
+	seat = { dict = "ambient@scenarios@stand@inspect@{sex}_a@average@base", clip = "base", ms = 2000 },
+}
+
 -- Where /putin puts someone: the first free one of these. 0 is next to the driver, 1 and 2
 -- are in the back.
 Config.seatOrder = { 1, 2, 3, 0 }
@@ -132,7 +151,7 @@ Config.text = {
 		helpEscort = "Lead someone in handcuffs at your side; alone, let go",
 		helpCall = "Call the police and the ambulance",
 
-		-- The job menu (F5 unless xel_core's Config.keys.jobmenu says otherwise)
+		-- The job menu (F6 unless xel_core's Config.keys.jobmenu says otherwise)
 		menuCuff = "Handcuff",
 		menuUncuff = "Remove handcuffs",
 		menuSearch = "Search",

@@ -12,7 +12,7 @@ It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
   waves of the song around it, and moves to the bass; they rest while the song is paused or muted. Alone, without a clip or a song, it goes by itself a moment after
   the game is ready: there is nothing to stay for.
 - The clip, without its own sound, in a loop, and the song, in a loop.
-- Bottom left: **Ready** and **Enter →**, once the game is ready: the character list in its scene, or the character
+- Bottom left, with a clip or a song: **Ready** and **Enter →**, once the game is ready: the character list in its scene, or the character
   where they play. With `loadingLine = true`, a small **Loading** stands there until then.
 - Bottom right: pause and play (the clip and the song), mute, and the song's volume.
 - With a clip or a song, the screen stays until they press **Enter →**, so anyone can watch the whole clip.

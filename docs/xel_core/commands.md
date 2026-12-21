@@ -16,7 +16,7 @@ everything.
 | | |
 |---|---|
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/ui`](#ui), [`/blips`](#blips), [`/hudzone`](#hudzone), [`/char`](#char) |
-| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tpcoords`](#tpcoords), [`/tphere`](#tphere), [`/noclip`](#noclip), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
@@ -254,6 +254,28 @@ Brings them to you.
 **Who may:** mod
 
 **Example:** `/tphere 12`
+
+### /noclip
+
+```text
+/noclip
+```
+
+Flies you, or the vehicle you drive, where the camera looks, through everything: the letters W, A, S and D, Space up,
+Ctrl down, Shift faster, Alt slower. Again to stop. How fast: [`noclip`](configuration/main.md#noclip).
+
+- Off in the air, you fall, and a long fall kills: nothing puts you on the ground. Fly down first, or
+  [`/revive`](#revive) yourself.
+- FasterMP reads the letters, not their places: on a French (AZERTY) keyboard forward is the key marked W, not Z
+  (see [limits](../limits.md)).
+- If the game stops moving you while noclip is on (Space or Ctrl held for 6 seconds and you don't move), it goes off by
+  itself and says so. The staff log has a line for it. Only Space and Ctrl count, being the same on every keyboard: a
+  letter held while nothing moves may just be the wrong letter. When that stop comes from a fault FasterMP caught, the
+  game refuses every move by script until it is restarted, teleports too: restart the game if you are stuck.
+- It goes off when you go back to the characters, leave the server or `xel_core` stops.
+- Needs a FasterMP with noclip; otherwise it says so.
+
+**Who may:** admin
 
 ### /freeze
 
