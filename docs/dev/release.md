@@ -2,7 +2,7 @@
 
 For those who publish XEL.
 
-1. On `dev-server`, write the version in `CHANGELOG.md` and in each `resource.toml`.
+1. On `dev-server`, write the version in `CHANGELOG.md`, in each `resource.toml` and `fxmanifest.lua`, and in the SDK.
 2. `node tools/releases.mjs`, with every tag fetched (`git fetch --tags`), and commit `tools/releases.json`. It holds
    short fingerprints of what each file was in the releases so far. The installer compares with them: a file that is what
    some release had there was never changed by the owner, and can be replaced. Without the last release in it, a server
