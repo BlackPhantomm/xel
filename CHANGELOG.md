@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed, `xel_robbery`: a changed game could be paid up to $2,000 in marked bills, again and again, for robberies of shops
+  that don't exist. Paying the cash of the game's own robberies (`native.money`) is now **off by default**: on FasterMP
+  p11.202 it paid honest players nothing yet anyway. When it is on, `native.perHour` (4,000) bounds what one character is
+  paid in an hour, kept through restarts. The police are still told of the game's robberies as before. **If you changed
+  `xel_robbery/config.luau`, set `native.money = false` in your copy.**
 - Fixed, updating with `tools/install.mjs`: a server set up by hand or from the ready-to-play pack kept its old files, all of
   them taken for the owner's ("63 files added, 0 updated"), and ended with two versions mixed. The installer now knows
   what each file was in every release (`tools/releases.json`), so only what you really changed stays yours. **If you updated
