@@ -62,7 +62,8 @@ test('a changed suite runs itself; scripts-job suites and client cases run nothi
 
 test('the base keeps its order, then the full run\'s, then the rest by name; Windows paths too', () => {
   const r = plan(['resources\\xel_chat\\server.luau', 'resources/xel_farm/a.luau', 'resources/xel_ads/a.luau'], { exists: all });
-  assert.deepEqual(r.suites, ['core', 'radio', 'report', 'ads', 'dice', 'bug', 'jobcenter', 'farm']);
+  assert.deepEqual(r.suites, ['core', 'radio', 'report', 'ads', 'dice', 'bug', 'jobcenter', 'farm', 'farm_templates', 'farm_templates_more']);
+  assert.deepEqual(plan(['tests/farm.mjs'], { exists: all }).suites, ['farm', 'farm_templates', 'farm_templates_more'], 'what they share');
 });
 
 test('the table names only suites that exist and leaves out the scripts job\'s', () => {

@@ -20,7 +20,8 @@ export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
-  'robbery', 'dispatch', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet', 'trunk'];
+  'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
+  'school', 'dealer', 'fleet', 'trunk'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -41,7 +42,7 @@ export const RESOURCES = {
   xel_dev_tests: ['dev'],
   xel_dice: ['dice', 'bug'],
   xel_emotes: ['bag', 'bag_layer', 'dev'],
-  xel_farm: ['farm'],
+  xel_farm: ['farm', 'farm_templates', 'farm_templates_more'],
   xel_fishing: ['fishing', 'jobcenter'],
   xel_fuel: ['fuel', 'bug'],
   xel_garage: ['garage', 'core', 'dealer', 'fleet'],
@@ -75,6 +76,7 @@ export const TEST_FILES = {
   'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'fuel', 'garage', 'grow', 'jobmenu', 'keys', 'lab',
     'mechanic', 'repair', 'rope', 'school', 'taxi', 'trunk'],
   'tests/casino_odds.luau': ['casino'],
+  'tests/farm.mjs': ['farm', 'farm_templates', 'farm_templates_more'],
 };
 
 // Suites under tests/ that the server job doesn't run: the `scripts` job runs them, or they need a browser.
