@@ -5,7 +5,8 @@ it, and both hand the choice back to the same function on the server:
 
 - **Native**: the game's own targeting. The player holds the target key (Left Alt; LB + Y on a controller), looks at
   someone or something, and picks the action in the game's own short list.
-- **Menus**: the [job menu](jobmenu.md) on F5, done to the nearest player.
+- **Menus**: the [job menu](jobmenu.md) on F6, and the [actions menu](jobmenu.md#the-actions-menu) on F5 for the
+  actions of everyone, done to the nearest player.
 
 Which one players get is `interaction` in [`config/config.luau`](configuration/main.md#interaction).
 
@@ -13,10 +14,11 @@ Which one players get is `interaction` in [`config/config.luau`](configuration/m
 
 | `Config.interaction` | What players get |
 |---|---|
-| `"native"` (default) | The game's targeting, on builds of FasterMP that have it, **and** the job menu as a shortcut. On a build without targeting (build 196 and older), the job menu alone, as before: nothing to change |
-| `"menus"` | The job menu, places and commands. Nothing is put on the game's targeting |
+| `"native"` (default) | The game's targeting, on builds of FasterMP that have it, **and** the job and actions menus as a shortcut. On a build without targeting (build 196 and older), the menus alone, as before: nothing to change |
+| `"menus"` | The job and actions menus, places and commands. Nothing is put on the game's targeting |
 
-To have the game's targeting alone, turn the job menu's key off: `Config.keys.jobmenu = ""`. Actions with
+To have the game's targeting alone, turn the menus' keys off: `Config.keys.jobmenu = ""` and
+`Config.keys.actions = ""`. Actions with
 `target = "self"` (taxi calls, a dealer's sale, a revive of the nearest one down) have nothing to look at, so then
 they are reached by their commands only.
 
@@ -24,7 +26,7 @@ Whether a player's game has targeting is found out in their game, when it starts
 
 ### What each mode shows
 
-| Target | Native (game's targeting) | Job menu |
+| Target | Native (game's targeting) | Job and actions menus |
 |---|---|---|
 | `"player"` | On every other player: done to the one looked at | Done to the nearest player within `reach`, or with `nearest = false` to whomever `fn` picks |
 | `"self"` | Not shown: nothing to look at | A line, done to nobody |
@@ -82,7 +84,7 @@ Declares an action of a job, shown by both front ends.
 | `label` | string | The line. Needed. Up to 60 letters |
 | `jobs` | table | Job names that have it |
 | `types` | table | Job types that have it, as `{"law"}`. `jobs`, `types` or `everyone` is needed |
-| `everyone` | boolean | `true`: every character has it, whatever the job, grade or duty, such as taking a bag from someone. The job menu then opens for all, with the lines they have |
+| `everyone` | boolean | `true`: every character has it, whatever the job, grade or duty, such as taking a bag from someone. Its line is in the [actions menu](jobmenu.md#the-actions-menu) (F5), not the job menu |
 | `grade` | number | The lowest grade that sees it. 0 unless given |
 | `target` | string | `"player"`, `"npc"`, `"car"`, `"model"`, `"zone"` or `"self"`. `"self"` unless given |
 | `reach` | number | Metres, 1 to 15. 3 unless given. The game's targeting goes to 10 at most |

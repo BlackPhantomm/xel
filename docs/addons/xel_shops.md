@@ -29,7 +29,7 @@ More on putting places down: [Places](../xel_core/places.md).
 ## Sales by a car dealer
 
 Someone of the company of `dealership.society` (`cardealer`), on duty and from `dealership.sale.grade`, sells the vehicles
-of the dealership he stands at: through the place, or **Sell a vehicle** in his [job menu](../xel_core/jobmenu.md) (F5).
+of the dealership he stands at: through the place, or **Sell a vehicle** in his [job menu](../xel_core/jobmenu.md) (F6).
 After the vehicle, he chooses who it is for:
 
 - **For me**: he buys it himself at the list price of `vehicles.luau`, as any customer does at the counter.

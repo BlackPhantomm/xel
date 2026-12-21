@@ -91,7 +91,7 @@ local Defaults = {
 		wheel = false,
 	},
 	interaction = "native",
-	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
 	pad = { inventory = "rb+down", interact = "right" },
 	blips = { enabled = true, max = 70, style = "icon", listed = true },
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },

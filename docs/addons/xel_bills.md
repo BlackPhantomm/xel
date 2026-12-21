@@ -10,7 +10,7 @@ A car dealer selling a vehicle uses the dealership's own bill instead: see
 2. The customer sees it at once and pays, keeps it for later, or refuses. No answer within a minute is a no.
 3. A bill kept for later stays in `/bills` until it is paid or cancelled, also through restarts.
 
-In the [job menu](../xel_core/jobmenu.md) (F5), every job of `Config.jobs` has **Give a bill**: the same form, for the
+In the [job menu](../xel_core/jobmenu.md) (F6), every job of `Config.jobs` has **Give a bill**: the same form, for the
 nearest person, without the "who". Not the police by default (`menu = false`): they have **Fine** there, and `/bill` still
 works for them.
 
