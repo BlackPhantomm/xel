@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Writes server/defaults.luau from config/config.luau, so that an owner's older config
 // is filled in with what came since.   --check: only says whether it is up to date.
 import { readFileSync, writeFileSync } from 'node:fs';

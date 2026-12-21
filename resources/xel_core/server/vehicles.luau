@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Vehicles people own. The platform knows shared cars by a number that lasts as
 -- long as the car does; this keeps the papers: who owns it, its plate, where it is.
 -- The game shows no plate text of ours, so plates live in menus and scripts.

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_farm. `restart xel_farm` after a change. The jobs themselves are made in the game, with /farm.
 
 Config = {

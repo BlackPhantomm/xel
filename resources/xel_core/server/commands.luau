@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The core's own commands. Staff ones need the permission "command.<name>".
 
 local PLAYER = { name = "player", type = "player" }

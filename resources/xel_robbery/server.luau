@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Hold-ups: a clerk held at gunpoint, then registers, cases, safes and vaults worked one by one, the police told,
 -- dirty money and things for it. Everything is decided here. A player's game only says that they aim at a clerk (the
 -- core checks where they stand and that their hand isn't empty), that they pressed the prompt, or picked an action:

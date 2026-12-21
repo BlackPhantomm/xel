@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The cage: chips for money and back, and what is kept for someone. Also where a casino without an
 -- owner is sold.
 

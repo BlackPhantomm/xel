@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Service vehicles: a job's own, taken at a "fleet" place by people on duty, and always brought back.
 -- Nobody owns them: the core never hears of them, so no garage, no sale, no insurance, no impound.
 -- This file keeps who has which, and since when; nothing a player's game says decides it.

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- FasterMP's own resources that fight with XEL. preparer.cmd and tools/install.mjs turn them off
 -- on disk, but a hosting panel runs neither: there they start with the server, and `save` puts a
 -- new player straight into the world, without making a character. With Config.stockOff, XEL stops

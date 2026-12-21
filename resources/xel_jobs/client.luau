@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The half of /putin and /takeout that only a player's own game can do: taking a seat and
 -- leaving it. The server asks, and looks for itself what came of it.
 

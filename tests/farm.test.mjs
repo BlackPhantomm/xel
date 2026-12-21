@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_farm: jobs made in the game, worked in the game, and the ways to be paid without the work.
 // `node tests/farm.test.mjs [part of a name]`
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';

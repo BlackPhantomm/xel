@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Draws the papers the server sends. Nothing on them comes from here.
 
 local can = type(SendNUIMessage) == "function" and type(SetNuiFocus) == "function"

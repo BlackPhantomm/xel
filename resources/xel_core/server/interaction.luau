@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The native front end of the actions of server/jobmenu.luau: the game's own targeting (hold the target key, look,
 -- pick in the game's list), where the platform has it and Config.interaction is "native". Their game adds the
 -- actions its job may use and says which one was picked on what; nothing of that is believed. Here the server asks

@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The job menu (Config.keys.jobmenu) and the actions menu (Config.keys.actions): who gets them, which lines, who an action
 // is done to, and the ways round it.
 // `node tests/jobmenu.test.mjs [part of a name]`

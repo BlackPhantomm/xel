@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What a look is, for both sides. A look is kept as {part = hash}: face is the head, the other parts
 -- are those of looks.luau. Nothing in it is trusted before Pieces.checked has read it.
 

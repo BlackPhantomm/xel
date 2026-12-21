@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Roulette. Bets are open until the count reaches zero, everyone who has bet is ready, or the croupier
 -- spins. The number is drawn after that, and paid into the book at once: what the wheel shows
 -- afterwards is already so.

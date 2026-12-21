@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The clothes shop: a place of type "clothing". What one tries on is worn at once and
 -- paid for at the end. The clothes are kept with the character, as hashes of this
 -- server's own list: nothing a player's game sends is ever worn or charged.

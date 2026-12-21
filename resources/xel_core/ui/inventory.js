@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The inventory: your slots on the left, the open container's on the right, and between them the
 // character, with a card at the bottom for the chosen item and what can be done with it.
 // The page never changes a slot by itself: it asks, and draws the `inventory` message that comes back.

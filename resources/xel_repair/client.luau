@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The only one who can repair a car is the game of its driver. The server asks, this does
 -- it and says how it went. The answer is a word the server knows.
 

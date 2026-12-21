@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Items. weight in grams. stack = false: one per slot (for things with their own
 -- history). use: what the core does when a player uses it:
 --   hunger / thirst: added to the need      health = true: full health
@@ -33,7 +34,7 @@ Config.items = {
 	radio = { label = "Radio", weight = 400, description = "Short range.", stack = false },
 	lockpick = { label = "Lockpick", weight = 60 },
 	rope = { label = "Rope", weight = 900 },
-	duffelbag = { label = "Duffel bag", weight = 900, description = "Room for a lot more. Others can take it.", holds = { slots = 20, maxWeight = 25000 } },
+	duffelbag = { label = "Duffel bag", weight = 900, description = "Room for a lot more. Others can take it.", holds = { slots = 40, maxWeight = 50000 } },
 
 	-- Care
 	bandage = { label = "Bandage", weight = 80, description = "For someone trained to use it." },

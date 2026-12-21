@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Shows what the server says: XEL's own prompt at a register or a case while a robbery lasts (and the game's targeting
 -- on it where FasterMP has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
 -- map. Holding a place up is aiming at its clerk (the core tells the server); where the game can't say that, or the

@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_landmarks. `restart xel_landmarks` after a change.
 --
 -- The game's own shops, petrol stations and the like as blips, for a server that hides the game's icons (server.toml:

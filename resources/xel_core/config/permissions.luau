@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Staff groups, lowest first. A group has the permissions of those below it.
 -- "command.*" matches every command of the core, "admin.*" the lines of /admin that have
 -- no command: admin.kick, admin.world (time, weather, traffic) and admin.log (what staff

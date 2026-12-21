@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // What the HUD shows at the wheel: speed, fuel, lights, and whatever else is known of the vehicle. It is part of
 // #hud, so it comes and goes with it. The places and the look are in main.css, under "the vehicle".
 // The contract is docs/dev/contracts.md, section 6.

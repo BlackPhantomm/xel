@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_robbery. `restart xel_robbery` after a change.
 -- Admins put down what can be robbed with /place: a "robbery" where the clerk stands, then "robbery_spot" points for its
 -- registers, cases, safes, vault and cash. Shops of xel_shops can be robbed too, without anything more (`shops`).

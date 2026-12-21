@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_casino: the odds against what is stated, chips that never appear or vanish, and the ways to cheat.
 // `node tests/casino.test.mjs [part of a name]`. The long count of the odds needs LUAU, the luau program.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';

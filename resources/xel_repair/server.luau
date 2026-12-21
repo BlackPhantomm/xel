@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Repairs: a kit for the road, and a workshop where mechanics earn their living.
 --
 -- The repair itself is done by the driver's game, which says how it went. Everything

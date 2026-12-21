@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The rope: who can be tied up, by whom they are freed, and what it never undoes.
 // `node tests/rope.test.mjs`
 import { test, finish, until, sleep } from './harness.mjs';

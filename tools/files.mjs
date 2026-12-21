@@ -1,3 +1,4 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Two checks on the files XEL is shipped as.
 //   - No file under resources/ is above 1,000,000 bytes. Some hosting panels refuse an upload above 1 MB, some of
 //     them without a word: the file ends up missing or cut short on the server, and players get a broken page.
@@ -32,7 +33,8 @@ const size = f => {
   const bytes = readFileSync(join(core, f));
   return TEXT.test(f) ? bytes.toString('latin1').replaceAll('\r\n', '\n').length : bytes.length;
 };
-const text = `-- Made by tools/files.mjs from resource.toml: run it after a change to a file of ui/.
+const text = `-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- Made by tools/files.mjs from resource.toml: run it after a change to a file of ui/.
 -- The files of the page and their sizes in this version of XEL, in bytes. The page measures
 -- what reached a player's game against them (client/page.luau): one that came short, such
 -- as one a hosting panel cut at 1 MB, is named in the server's console.

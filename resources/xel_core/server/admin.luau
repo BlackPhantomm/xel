@@ -1,3 +1,4 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The staff's menus: /admin, and /place with nothing after it. A line does what the
 -- command of its name does, and only those who may use that command see it.
 
