@@ -211,6 +211,7 @@ local function act(officer, target, texts, allowed, done)
 				return
 			end
 		end
+		Jobs.gesture(officer, "seat")
 		if not officer:progress({ label = say(texts.doing, { name = name }), ms = rule.ms }) then
 			return officer:notify(say("stopped"), "warning")
 		end

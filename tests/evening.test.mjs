@@ -677,10 +677,33 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   ann.move([350.5, 0, 10]); await sleep(200);
   const progress = async (p, ms) => { const e = await p.next('xel:ui:progress', () => true, 5000, 0); p.events = p.events.filter(x => x !== e); await sleep(ms); p.emit('xel:ui:result', e.args[0], true); };
   // Handcuffs at once, without a bar.
+  // A pistol of her own in her hand, which nothing takes away on its own.
+  await s.run(`giveitem ${ann.id} pistol 1`, /pistol/i);
+  ann.order({ do: 'hold', weapon: '362c337e' });
+  let hand = ann.events.length;
+  await sleep(600);
+  const emptied = e => (e.name === 'xel:body:putaway' && e.args[0] === '362c337e') || (e.name === 'weapons:apply' && e.args[0] === '5595784f');
+  if (ann.events.slice(hand).some(emptied)) throw new Error('the hand emptied before the handcuffs');
   let from = cop.events.length;
+  hand = ann.events.length;
   cop.say(`/cuff ${ann.id}`);
   await until('ann in handcuffs', () => ann.data.metadata.cuffed === true);
   if (cop.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar for handcuffs');
+  // The officer's gesture; her game's settings and her empty hand.
+  await cop.next('xel_jobs:gesture', a => a[0]?.clip === 'base' && a[0].ms === 2500, 4000, from);
+  await until('her hand emptied', () => ann.events.slice(hand).some(emptied), 4000);
+  ann.order({ do: 'hold', weapon: '5595784f' });
+  await s.run(`removeitem ${ann.id} pistol 1`, /pistol/i);
+  const asked = ann.events.length;
+  ann.emit('xel_jobs:cuffsAsk');
+  await ann.next('xel_jobs:cuffs', a => a[0]?.freeze === true && a[0].pose?.clip === 'idle', 4000, asked);
+  // Her fists and shoves hurt nobody, whatever her game lets through.
+  let hits = cop.events.length;
+  ann.order({ do: 'hit', target: cop.id, weapon: '5595784f', kind: 'melee' });
+  ann.order({ do: 'hit', target: cop.id, weapon: '5595784f', kind: 'push' });
+  ann.order({ do: 'hit', target: cop.id, weapon: '362c337e' });
+  await sleep(600);
+  if (cop.events.slice(hits).some(e => e.event === 'impact')) throw new Error('a hit from someone in handcuffs');
   ann.inventory = null; ann.emit('xel:inv:open'); await sleep(400);
   if (ann.inventory) throw new Error('reaches into her pockets in handcuffs');
   const tied = ann.events.length;
@@ -697,6 +720,9 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   cop.say(`/uncuff ${ann.id}`);
   await until('ann free', () => !ann.data.metadata.cuffed);
   if (cop.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('a bar for handcuffs');
+  hits = cop.events.length;
+  ann.order({ do: 'hit', target: cop.id, weapon: '5595784f', kind: 'melee' });
+  await until('a fist to land, once free', () => cop.events.slice(hits).some(e => e.event === 'impact'));
   const bank = ann.data.money.bank;
   ann.ui = {};
   cop.say(`/fine ${ann.id} 250 parked on the beach`);

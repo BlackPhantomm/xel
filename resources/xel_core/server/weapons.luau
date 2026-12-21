@@ -592,6 +592,31 @@ function Weapons.emptyHand(source: number)
 	end
 end
 
+-- Handcuffs went on: what is in the hand goes, the ways that hand nothing else over meanwhile (no spare, unlike
+-- `empty_hand`: their game would get a rifle). Bare hands where FasterMP can (after p11.201), else a melee or a small
+-- one back to the pockets, else, without the wheel, the drawn one put away. With the wheel on an older build a gun
+-- stays in the hand; its hits don't count (`impact`), and attacking and aiming are kept from their game.
+function Weapons.cuffed(source: number)
+	XEL.thread(function()
+		local s = Core.sessions[source]
+		local c = s and s.character
+		local held = in_hand(source)
+		if not c or held == nil or held == BARE then
+			return
+		end
+		local name = by_number[held]
+		if melee_held(source) then
+			Weapons.letGoMelee(source)
+		elseif Weapons.ways(source) then
+			select_bare(source)
+		elseif name and is_small(name) then
+			put_down(source, name)
+		elseif name and not wheel() then
+			Weapons.putAway(source, name)
+		end
+	end)
+end
+
 -- Their body was made again: whatever the wheel held is gone with the old one.
 -- The game keeps its weapons with the player, not with the body: a new body, and another character, get what the one before
 -- carried, a moment after it is made (seen on build 196). So whatever this character doesn't have in its pockets is taken off,
@@ -690,13 +715,18 @@ local told = {} -- attacker -> when they were last told
 
 -- Called by the server for every hit on someone else. Keep it quick.
 on("impact", function(from, hit)
+	local s = Core.sessions[from]
+	-- In handcuffs or tied up, nobody is hurt by their hands, a weapon or a shove, whatever their game let through
+	-- (a punch and a grab were seen on build 196). Someone cuffed at the wheel still drives: a car's hit stays.
+	if s and s.character and s.character.metadata.cuffed and type(hit) == "table" and hit.kind ~= "vehicle" then
+		return false
+	end
 	if not Config.weapons.enforce or type(hit.weapon) ~= "number" or hit.weapon == 0 then
 		return
 	end
 	if hit.kind == "vehicle" or hit.kind == "push" then
 		return
 	end
-	local s = Core.sessions[from]
 	local name = by_number[hit.weapon]
 	if not name then
 		if Config.weapons.blockUnknown and hit.kind == "bullet" then
