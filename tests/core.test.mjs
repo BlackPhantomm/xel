@@ -584,6 +584,24 @@ await test('a place\'s radius has to make sense', async () => {
   } finally { await t.remove(); }
 });
 
+await test('the game\'s own cash machines: the menu opens only near where the player stands', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_banking'], files: { 'xel_banking/config.luau': c => c.replace('gameAtms = false', 'gameAtms = true') } }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a', [0, 0, 10]);
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    a.emit('xel_banking:atm', 400, 400, 10); // a machine far from them: nothing
+    a.emit('xel_banking:atm', 'x', 0, 10); // not a place: nothing
+    await sleep(1000);
+    if (a.ui?.kind === 'menu') throw new Error('opened from afar: ' + JSON.stringify(a.ui.def));
+    a.emit('xel_banking:atm', 1, 0, 10);
+    const ui = await until('the cash machine', () => a.ui?.kind === 'menu' && a.ui);
+    const labels = ui.def.items.map(i => i.label);
+    if (labels.join() !== 'Deposit,Withdraw') throw new Error(labels.join());
+  } finally { await t.remove(); }
+});
+
 await test('/place alone: each job its checklist, what is missing everywhere, pairs, the icon and the marker', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_jobs', 'xel_garage', 'xel_society'] }).start();
   try {

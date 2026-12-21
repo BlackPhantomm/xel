@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `xel_banking`: `gameAtms` (off by default) opens the cash machine menu at the game's own cash machines, with no place
+  to put down. The player's game finds the one they stand at (FasterMP's `atm.near`, build 197 and later) and the
+  server checks they stand near it; it still only moves their own money, up to `atmLimit`. Switch the game's own
+  machines off with `block_atms`. Part 5 of the [native bridge](docs/dev/native-bridge.md).
 - `xel_loading`: with no clip and no song, the screen goes by itself once the game is ready, so it no longer shows
   "Ready" and "Enter" for that moment. With a clip or a song they stay, as Enter is how the player goes in.
 - Docs: a [roadmap](docs/roadmap.md): 1.1 soon, then 2.0 with exports and no SDK copy in each resource.
