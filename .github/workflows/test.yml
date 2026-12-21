@@ -55,6 +55,8 @@ jobs:
         run: node tests/client.test.mjs
       - name: Which server suites a pull request runs
         run: node tests/ci-suites.test.mjs
+      - name: Installing and updating
+        run: node tests/install.test.mjs
       - name: Documentation
         run: node tools/check-docs.mjs
       - name: Documentation site

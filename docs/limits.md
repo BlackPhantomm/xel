@@ -1,8 +1,7 @@
 # Platform limits
 
 What FasterMP doesn't let a script do today, and what XEL does about it. FasterMP moves fast, and several of these are
-being worked on there. This page is about build 193; on build 192,
-clothes, marks on the ground, people at places, icons on the map and taking weapons back are missing too.
+being worked on there. This page is about build 197 (release p11.202), the oldest XEL runs on.
 
 | What isn't possible | What XEL does |
 |---|---|
@@ -13,7 +12,6 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Hiding the game's mini-map** | A full screen can ask XEL's HUD to [go away](xel_core/client/functions.md#a-screen-of-your-own), not the game's |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
-| **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Locking a car** | Anyone can get in. With [`xel_keys`](addons/xel_keys.md), only those with a key can start it. `vehicleEntered` tells a script who got in |
 | **Two vehicles out for one person** | When a script gives a player another car, FasterMP takes the empty one before away. XEL sends it back to its garage |
 | **Reading a player's health on the server** | The server knows "down" and "not down", because the player's game says so. It can ask for full health, not read it |
@@ -41,7 +39,7 @@ They come from [FasterMP's reference](https://github.com/traidy2222/FasterMP/blo
 ## Limits of XEL itself, for now
 
 - Phones are items without a use. Scripts can give them one.
-- There is no housing, no phone, no crafting and no drug trade.
+- There is no housing and no phone.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
   move them itself. What their game lets through anyway hurts nobody: the core cancels every hit of someone with the
   `cuffed` mark but a car's, and empties their hand when the mark comes. There is no pose of hands behind the back yet:

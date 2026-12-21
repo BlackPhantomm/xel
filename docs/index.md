@@ -71,7 +71,7 @@ Version 1.1.0, for build 197 of FasterMP (release p11.202) or newer. It is teste
 scripted players, who join over the network, trade, work, get hurt and leave in the middle of it, and played in the game
 since 15 December 2026. It is new: the newest parts, such as gestures and getting up after a fall, may still need fixing,
 and controllers and servers with many real players are still to be tried. It is still experimental: tell us what to fix on
-[Discord](https://discord.gg/hDVnQeczrK). Illegal activities are the next big part.
+[Discord](https://discord.gg/hDVnQeczrK). What comes next is on the [roadmap](roadmap.md).
 
 What the platform itself can't do yet is in [Limits](limits.md).
 
