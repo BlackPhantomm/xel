@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Fixed, `xel_grow`: "Sell everything" priced each stack as if it were sold alone, so 60 buds in 20 stacks brought 39 % more
+  than in one. And another stack put in the slot while the bar ran, at a drying table or a mixer, gave its batch the purity
+  and the effects of the first. Things that couldn't be saved as they were put down no longer count against their owner,
+  and the last save before a stop holds more than 64 of them.
+- `player:exchange` takes `metadata` beside a `slot` in `take`: exactly that stack, or `not_enough_items`.
+
 ## 1.1.0 - 2026-12-21
 - Fixed: a vehicle bought at a dealership without a `vehiclespawn` place was made in front of the buyer, often indoors,
   where it could land on its roof. It now waits in the garage. Put a `vehiclespawn` place with the dealership's name
