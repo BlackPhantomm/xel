@@ -145,6 +145,7 @@ coming from FiveM get wrong.
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](docs/addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_trunk`](docs/addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
 | [`xel_dev`](docs/addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |

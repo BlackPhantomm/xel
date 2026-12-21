@@ -311,6 +311,15 @@
   New `weapons.throwMelee` (`false`): aiming is kept from the game while a lethal melee weapon is in the hand, which is how
   it is thrown.
 
+- New resource `xel_trunk`: the trunk and the glovebox of vehicles, as stashes of the core named after the plate
+  (`trunk:<plate>`, `glovebox:<plate>`), so what is inside goes with the vehicle through garages, the impound, sales and
+  restarts. The trunk from the back of the vehicle (**Open the trunk** on the game's targeting, **The trunk here** in the
+  actions menu, `/trunk`), the glovebox from the front seats (**The glovebox**, `/glovebox`). Sizes by kind of vehicle (car,
+  sports, SUV, van, bike, boat; none for bicycles and aircraft) and per model, in grams. Opened by the owner, who has a key
+  (`xel_keys`), the police on duty and staff; others read *It's locked, and you have no key.* Vehicles without papers get one
+  for as long as they exist, shut by the platform's lock. The boot opens in the game where FasterMP has `car.door`. English
+  and French. `xel_keys` provides `hasKey` for it. Not tried in the game yet.
+
 ## 1.0.1 - 2026-12-20
 
 - `xel_shops`: car dealers sell. A car dealer on duty, at the dealership or with **Sell a vehicle** in his job menu

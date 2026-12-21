@@ -109,6 +109,7 @@ end)
 - Made smaller, a stash keeps what was beyond its new size: those things can be taken out, and nothing put in their place.
 - Give ids a prefix of your own (`"evidence:"`), so that two scripts don't share one by accident.
 - The id `"player:<citizen id>"` is someone's pockets: that is how a search works.
+- [`xel_trunk`](../addons/xel_trunk.md) makes the trunks and gloveboxes of vehicles: `"trunk:<plate>"`, `"glovebox:<plate>"`.
 
 ### Stashes by script
 
