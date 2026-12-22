@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.2 - 2026-12-22
+
+Texts only: XEL works as in 1.1.1.
 
 - The documentation speaks of "the platform" for the multiplayer server XEL runs on, and no longer says where to get it: it is a separate
   project. Messages to players say "the multiplayer client". The names the platform itself gives to its events and page helpers stay.
