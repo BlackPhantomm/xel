@@ -6,7 +6,7 @@ Config = {
 	locale = "en", -- a file in locales/: "en", "fr"
 	currency = "$",
 	debug = false, -- true: more lines in the console
-	-- FasterMP's own save, car and peds fight with XEL (save puts a new player straight in the
+	-- The platform's own save, car and peds fight with XEL (save puts a new player straight in the
 	-- world, without making a character), and chat with xel_chat. true: XEL stops those that run,
 	-- at each start of the server (chat only when xel_chat runs). A panel that never ran
 	-- preparer.cmd needs it. false: they run, and the console says so at each start.
@@ -141,15 +141,15 @@ Config = {
 		enforce = true,
 		blockUnknown = false, -- also cancel weapons this server has no item for
 		-- true: every weapon in the pockets is in the game's weapon wheel, and none that isn't (a small one may still be seen
-		-- there, and can't be held: see config/weapons.luau). FasterMP can add one only by putting it in the hand for a moment:
+		-- there, and can't be held: see config/weapons.luau). The platform can add one only by putting it in the hand for a moment:
 		-- players see each one as they join. false: a weapon enters the wheel when it is first used.
 		wheel = false,
 		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
-		-- player fought, handed by the game or by FasterMP's /weapon) is taken off at once, out of the wheel too where the
+		-- player fought, handed by the game or by the platform's /weapon) is taken off at once, out of the wheel too where the
 		-- game lets it. keep: hashes (as `player(id).weapon` says them) of things the game holds like a weapon, never taken off.
 		strip = true,
 		keep = {},
-		-- The game's own interactions switched off in each player's game, on a FasterMP that can (`interaction.block`,
+		-- The game's own interactions switched off in each player's game, on a platform build that can (`interaction.block`,
 		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
 		gameActions = { "pickup", "hand_over_weapon" },
 		-- Minutes a thrown melee weapon's item waits for whoever picks the game's one up, then lies there as an XEL pile.
@@ -162,7 +162,7 @@ Config = {
 	},
 
 	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
-	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of FasterMP that have it,
+	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of the platform that have it,
 	-- and the menus below as well; elsewhere the menus alone. "menus": the menus, places and commands only.
 	interaction = "native",
 
@@ -174,15 +174,15 @@ Config = {
 	-- The two menus have none unless given one, such as actions = "lb+right", jobmenu = "lb+left".
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- Places marked on the map, the nearest first: `max` of them. FasterMP takes 100 marks from each resource
+	-- Places marked on the map, the nearest first: `max` of them. The platform takes 100 marks from each resource
 	-- (500 from all together; 20 on older builds). The blips staff make in /admin all go in first, then these:
 	-- 70 leaves 30 for staff blips before places are cut, and 100 is the most in any case. The 12 nearest also
 	-- have a row in the list beside the map (`listed`). style: "icon", the game's own icon for each kind of place
-	-- (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
+	-- (a plain point on platform build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
 	blips = { enabled = true, max = 70, style = "icon", listed = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
-	-- someone stands. After FasterMP build 192. kind: "cylinder", "chevron" or "pink_cylinder".
+	-- someone stands. After platform build 192. kind: "cylinder", "chevron" or "pink_cylinder".
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
 
 	-- Who stands at a place set in /place to "someone" without a model: one of these, by the place's number, so
@@ -194,7 +194,7 @@ Config = {
 		"a_m_x_kl_genshopkeeper_00", "a_f_x_kl_genshopkeeper_00",
 	},
 
-	-- How fast staff fly with /noclip, in metres a second: no key, Shift, Alt. Needs a FasterMP after build 197;
+	-- How fast staff fly with /noclip, in metres a second: no key, Shift, Alt. Needs a platform build after build 197;
 	-- before it, its own (12, 36, 3). Higher is not always faster: it moves at most 1 m a frame.
 	noclip = { normal = 12, fast = 36, slow = 3 },
 

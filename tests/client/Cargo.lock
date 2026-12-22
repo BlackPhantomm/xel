@@ -301,7 +301,6 @@ dependencies = [
 [[package]]
 name = "larp-net"
 version = "0.1.0"
-source = "git+https://github.com/traidy2222/FasterMP?rev=4ee1f3d56a5ce34ef375fa6ecb471bf61e58d460#4ee1f3d56a5ce34ef375fa6ecb471bf61e58d460"
 dependencies = [
  "base64 0.22.1",
  "bytes",

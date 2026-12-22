@@ -1,5 +1,5 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// Runs a real sixm server with the framework on it, and players who join it over
+// Runs a real server with the framework on it, and players who join it over
 // the network. Nothing is faked but the game itself: the tests play its part.
 import { spawn, execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, appendFileSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
@@ -10,11 +10,11 @@ import { createInterface } from 'node:readline';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const exe = process.platform === 'win32' ? '.exe' : '';
-const serverExe = process.env.SIXM_SERVER;
-const stock = process.env.SIXM_RESOURCES;
+const serverExe = process.env.SERVER_PROGRAM;
+const stock = process.env.SERVER_RESOURCES;
 const clientExe = process.env.TESTCLIENT || join(root, 'tests/client/target/release/testclient' + exe);
 if (!serverExe || !stock) {
-  console.error('Set SIXM_SERVER to a sixm-server program and SIXM_RESOURCES to its resources folder (see docs/dev/testing.md).');
+  console.error('Set SERVER_PROGRAM to the server's program and SERVER_RESOURCES to its resources folder (see docs/dev/testing.md).');
   process.exit(2);
 }
 if (!existsSync(clientExe)) {
