@@ -134,6 +134,7 @@ coming from FiveM get wrong.
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_catch`](docs/addons/xel_fishing.md) | What players fish in the game itself, for `xel_fishing` |
 | [`xel_grow`](docs/addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](docs/addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
@@ -153,12 +154,12 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 1.1.0, for **build 197** of FasterMP (release p11.202) or newer. Older builds lack what the character creator,
+Version 1.1.1, for **build 197** of FasterMP (release p11.202) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
-[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). Illegal
-activities (drugs, robberies, gangs) are the next big part.
+[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). What comes
+next is on the [roadmap](docs/roadmap.md).
 
 - Tested on the official FasterMP release p11.202, on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it

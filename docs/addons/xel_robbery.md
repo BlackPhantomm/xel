@@ -58,9 +58,13 @@ cash stays the game's, hidden.
 4. **Leaving the shop's zone** (`zone` of the kind) ends the robbery for them. With nobody left it ends; the cooldown
    goes on, through restarts.
 
-A player's game can lie about the cash. It still needs a robbery of XEL's under way, with them in it and near, and
-`native.max` bounds what one robbery pays: set it to what one shop should pay at most. At most `native.reports` claims
-in 10 seconds are heard from one player. (The same point was made by GuttaPaidInFull in
+**`native.money` is off by default, and step 3 does nothing until you turn it on.** A player's game can lie about the
+cash, and about the shop: the server knows where the player stands, not whether one of the game's shops is there. With
+`native.anywhere`, a changed game could be paid for robberies in an empty field, one every few steps. What holds it back
+when you turn `native.money` on: police on duty, a gun of theirs in hand, `native.max` for one robbery, and
+`native.perHour` for one character, kept through restarts. Set both to what you can live with. With `native.anywhere =
+false` it also takes a `robbery` place or a shop of `xel_shops` nearby, with its cooldown. At most `native.reports`
+claims in 10 seconds are heard from one player. (The same point was made by GuttaPaidInFull in
 [#45](https://github.com/xel-framework/xel/pull/45), whose server-side `shop_robbery` would make the start more robust
 once FasterMP has it.)
 
@@ -146,7 +150,7 @@ Every refusal is said to the player who tried. If nothing at all is said, go dow
 
 A robbery of the game's: no clerk or nothing told at all, look at `block_shops = false` and `ambient = true` in
 `server.toml` ([above](#what-the-server-needs)). The alarm but no bills: the server's FasterMP is p11.202 or older, or
-`native.money = false`. A refusal is in the table below. For XEL's own hold-ups:
+`native.money` is off, as it is by default. A refusal is in the table below. For XEL's own hold-ups:
 
 1. **Is `holdups = true`?** Then, **is there anything to hold up?** `/place list` must show `shop` places whose `stock`
    is `general` (or none set), or `robbery` places. Shops of other stocks (`guns`, `hardware`) are not robbed unless
@@ -197,11 +201,12 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.reach` | number | `15` | Metres from a `robbery` place or a shop within which a robbery of the game's is that place's |
 | `native.anywhere` | boolean | `true` | A robbery of the game's far from any place is one of XEL's at that shop, of `native.kind`. `false`: only at places |
 | `native.kind` | string | `"store"` | The kind of those: its police, alarm, cooldown, zone |
-| `native.money` | boolean | `true` | The cash the game gives in its robbery becomes marked bills (FasterMP after p11.202) |
+| `native.money` | boolean | `false` | The cash the game gives in its robbery becomes marked bills (FasterMP after p11.202). [What it trusts](#a-robbery-of-the-games-step-by-step) |
 | `native.pay` | string | `"item"` | `"item"`: `native.item`, one for each dollar. `"dirty"`: dirty money |
 | `native.item` | string | `"markedbills"` | The item of the marked bills |
 | `native.takeBack` | boolean | `true` | The robber's game takes the same cash back from the game's wallet (FasterMP after p11.202) |
 | `native.max` | number | `2000` | The most one robbery pays |
+| `native.perHour` | number | `4000` | The most one character is paid for the game's robberies in an hour, wherever they are. `0`: no limit |
 | `native.grace` | number | `20` | Seconds after a robbery ends that cash the game gives still counts |
 | `native.reports` | number | `10` | Claims of cash one player's game may make in 10 seconds |
 | `Config.kinds` | table | | The kinds of robbery (below) |
@@ -255,8 +260,9 @@ call("xel_robbery", "nativeRobbery", source, "loot", x, y, z, amount) -- they to
 ```
 
 `true` when it was taken in, `false` for wrong values. Then, in its own time: `"start"` is step 1 above, `"loot"` is step
-3 (marked bills, up to `native.max` for one robbery, the same count as the cash `xel_robbery` hears itself); anything
-else is ignored.
+3 (marked bills, up to `native.max` for one robbery and `native.perHour` for one character, the same counts as the cash
+`xel_robbery` hears itself). It is paid even with `native.money = false`, which is only about what players' games say:
+check the amount before you pass it on. Anything else is ignored.
 
 ## Limits
 

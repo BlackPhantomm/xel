@@ -1,6 +1,43 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2026-12-22
+
+- `xel_fishing`: the game's own fishing counts. Cast the rod anywhere there is water: the fish you hold up goes in your
+  pockets as what it is, and a fish market buys it. 43 more kinds, each with its price. New resource `xel_catch`: **copy it
+  too**. `game = nil` in the configuration turns it off.
+- Fixed: on a server whose disk is slow for a moment, the platform gives up a read that waited 5 seconds, and the core took
+  that for an answer: someone coming in just then stayed at the door. The read is asked again, three times.
+- `xel_jobs`, `/search`: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may refuse. Before,
+  the police emptied anyone's pockets without a word. `search.consent = false` brings that back.
+- `xel_jobs`: the police armoury hands each character at most three times what one may carry of each thing in 12 hours
+  (`limit` in a list of `armouries`). It was free and endless: take, put away, take again. The ambulance has no limit
+  unless you give it one.
+- Fixed: someone in handcuffs (or tied up) could leave with `/logout`, or vanish by having their game say it was in story
+  mode; the same in a fight or on the ground for story mode. Both now wait until it is over.
+- Nobody stays in handcuffs for ever any more: with no police on duty within 60 m for 10 minutes they come off
+  (`cuffs.alone` in `xel_jobs`), and `/uncuff` works for staff, from Moderator (`command.uncuff`), from anywhere.
+- Fixed: the menus of a garage and of service vehicles, opened before going down or into handcuffs, still brought a vehicle out.
+- For scripts: `call("xel_core", "held", source)` says why someone may not leave at will: `"down"`, `"cuffed"`, `"fight"` or nil.
+- Fixed, `xel_grow`: "Sell everything" priced each stack as if it were sold alone, so 60 buds in 20 stacks brought 39 % more
+  than in one. And another stack put in the slot while the bar ran, at a drying table or a mixer, gave its batch the purity
+  and the effects of the first. Things that couldn't be saved as they were put down no longer count against their owner,
+  and the last save before a stop holds more than 64 of them.
+- `player:exchange` takes `metadata` beside a `slot` in `take`: exactly that stack, or `not_enough_items`.
+- Fixed, `xel_robbery`: a changed game could be paid up to $2,000 in marked bills, again and again, for robberies of shops
+  that don't exist. Paying the cash of the game's own robberies (`native.money`) is now **off by default**: on FasterMP
+  p11.202 it paid honest players nothing yet anyway. When it is on, `native.perHour` (4,000) bounds what one character is
+  paid in an hour, kept through restarts. The police are still told of the game's robberies as before. **If you changed
+  `xel_robbery/config.luau`, set `native.money = false` in your copy.**
+- Fixed, updating with `tools/install.mjs`: a server set up by hand or from the ready-to-play pack kept its old files, all of
+  them taken for the owner's ("63 files added, 0 updated"), and ended with two versions mixed. The installer now knows
+  what each file was in every release (`tools/releases.json`), so only what you really changed stays yours. **If you updated
+  to 1.1.0 that way, run the installer of this version: it puts everything right.** It also warns when code, not settings,
+  differs, and lists `.new` files again until they are dealt with.
+- The ready-to-play pack: unzipped over a server that has XEL already, it no longer replaces the database (the packs up to
+  1.1.0 did, with an empty one: don't unzip those over a server) nor `server.toml`; `preparer.cmd` puts the city in
+  place on a new server only, and there is a `preparer.sh` for Linux. The game's shops are open in it (`block_shops =
+  false`), without which no robbery could happen.
+- Docs: how to make a release; limits, installation and roadmap brought up to date with build 197.
 
 ## 1.1.0 - 2026-12-21
 - Fixed: a vehicle bought at a dealership without a `vehiclespawn` place was made in front of the buyer, often indoors,

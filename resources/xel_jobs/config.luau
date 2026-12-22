@@ -18,8 +18,12 @@ Config = {
 	-- the game's own actions on people and things, the weapon wheel and climbing into a car are
 	-- kept from someone in handcuffs (false: only what the core holds, as before). anims: the
 	-- gestures of Config.gestures below (false: none).
-	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true },
-	search = { grade = 0, ms = 4000 },
+	-- alone: someone left in handcuffs with no police on duty within `metres` for `minutes` gets out of them, so that
+	-- nobody is stuck when an officer leaves the game. 0 minutes: never.
+	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, alone = { minutes = 10, metres = 60 } },
+	-- consent: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may say no (false:
+	-- searched without a word). pause: seconds between two such questions by one officer.
+	search = { grade = 0, ms = 4000, consent = true, pause = 10 },
 	fine = {
 		grade = 0,
 		max = 10000,
@@ -39,9 +43,13 @@ Config = {
 	-- What an "armoury" place hands out, for free, to people on duty. The place names
 	-- one in its data (stock = "police"); without that it is the one of the player's
 	-- job. max: how many one person may carry. count: how many come at a time.
+	-- limit: in `hours` hours, one character gets at most `times` times the `max` of each thing (a line's own `limit`: that
+	-- many instead). Without a limit, one could take, put away and take again for ever. limit = false: no limit. Left
+	-- out: 12 hours and 3 times for a job of type "law", no limit for the others.
 	armouries = {
 		police = {
 			job = "police",
+			limit = { hours = 12, times = 3 },
 			items = {
 				{ name = "handcuffs", grade = 0, max = 2 },
 				{ name = "radio", grade = 0, max = 1 },
@@ -211,11 +219,16 @@ Config.text = {
 		youCuffed = "{name} put you in handcuffs.",
 		uncuffed = "{name} is free.",
 		youUncuffed = "{name} took your handcuffs off.",
+		cuffsLoose = "Nobody is watching you any more: you work your hands out of the handcuffs.",
 		youUntied = "{name} untied you.",
 		alreadyCuffed = "{name} is already in handcuffs.",
 		notCuffed = "{name} isn't in handcuffs.",
 		searching = "Searching {name}",
 		youSearched = "{name} is searching you.",
+		searchTitle = "Search",
+		searchText = "{name} wants to search you, and may take what you carry. Do you agree?",
+		searchAsked = "{name} is asked to agree to a search.",
+		searchRefused = "{name} won't be searched. In handcuffs, there is no asking.",
 		fineTitle = "Fine: {amount}",
 		fineText = "{name} fines you {amount}. Do you pay?",
 		fineTextWhy = "{name} fines you {amount} for: {reason}. Do you pay?",
@@ -241,6 +254,7 @@ Config.text = {
 		armouryEmpty = "There is nothing here for you.",
 		fromGrade = "From grade: {grade}",
 		carryEnough = "You carry enough of those.",
+		armouryUsed = "You had your share of those. More in {hours} h {minutes} min.",
 		took = "You took: {count} x {item}",
 
 		-- Service vehicles
@@ -404,11 +418,16 @@ Config.text = {
 		youCuffed = "{name} vous a menotté.",
 		uncuffed = "{name} est libre.",
 		youUncuffed = "{name} vous a enlevé les menottes.",
+		cuffsLoose = "Plus personne ne vous surveille : vous sortez vos mains des menottes.",
 		youUntied = "{name} vous a détaché.",
 		alreadyCuffed = "{name} est déjà menotté.",
 		notCuffed = "{name} n'est pas menotté.",
 		searching = "Vous fouillez {name}",
 		youSearched = "{name} vous fouille.",
+		searchTitle = "Fouille",
+		searchText = "{name} veut vous fouiller, et pourra prendre ce que vous portez. Vous acceptez ?",
+		searchAsked = "On demande à {name} d'accepter une fouille.",
+		searchRefused = "{name} refuse la fouille. Avec des menottes, on ne demande plus.",
 		fineTitle = "Amende : {amount}",
 		fineText = "{name} vous met une amende de {amount}. Payer ?",
 		fineTextWhy = "{name} vous met une amende de {amount} pour : {reason}. Payer ?",
@@ -433,6 +452,7 @@ Config.text = {
 		armouryEmpty = "Il n'y a rien ici pour vous.",
 		fromGrade = "À partir du grade : {grade}",
 		carryEnough = "Vous en portez assez.",
+		armouryUsed = "Vous avez eu votre part. La suite dans {hours} h {minutes} min.",
 		took = "Vous avez pris : {count} x {item}",
 
 		fleet = "Véhicules de service",

@@ -22,7 +22,7 @@ set_car_looks = function(object, looks) paint[object] = looks print("LOOKS " .. 
   },
 }).start();
 let ann, bob, cop, doc;
-const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10], clothes: [450, 0, 10] };
+const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10], clothes: [450, 0, 10], spot: [212, 0, 10] };
 
 const go = async (p, where) => { p.move(at[where]); await sleep(150); };
 const use = async (p, type) => {
@@ -64,6 +64,8 @@ await test('the admin builds the map by walking it', async () => {
   for (const [where, line, settings] of [
     ['bank', 'bank central Central bank'], ['garage', 'garage central Central garage'], ['impound', 'impound city City impound'],
     ['shop', 'shop corner Corner shop', ['stock general']], ['dealer', 'dealership north North cars', ['garage central']],
+    // Where the dealership hands over what is bought: a car needs the room, so the admin doesn't end the walk on it.
+    ['spot', 'vehiclespawn north In front'],
     ['office', 'office police Police office', ['job police']], ['duty', 'duty station Front desk', ['job police']],
     ['armoury', 'armoury station Armoury', ['job police']], ['stand', 'flyerstand first Flyers'],
     ['clothes', 'clothing main Wardrobe'],
@@ -275,7 +277,9 @@ await test('/admin: a menu that does what the commands do, for those who may', a
   bob.say('/admin'); await bob.told(/not allowed/, mark);
   mark = ann.events.length;
   ann.say('/admin');
-  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Pockets'); await ann.choose('^Give an item'); await ann.choose('^Lockpick'); await ann.fill({ n: 2 });
+  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Pockets'); await ann.choose('^Give an item');
+  // More than 60 things: the rest is on the next page.
+  await ann.choose('^61-\\d+ / \\d+$'); await ann.choose('^Lockpick'); await ann.fill({ n: 2 });
   await until('two lockpicks', () => bob.data.items.lockpick === 2);
   const news = await bob.next('xel:client:items', l => l[0].some(i => i.name === 'lockpick' && i.by === 2 && i.label), 4000, 0);
   if (!news) throw new Error('not told');
@@ -730,7 +734,9 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await until('the fine paid', () => ann.data.money.bank === bank - 250);
   // Too early to be true.
   cop.inventory = null;
+  ann.ui = {};
   cop.say(`/search ${ann.id}`);
+  await ann.fill({}); // free: asked first
   await sleep(200);
   await progress(cop, 100);
   await sleep(400);
