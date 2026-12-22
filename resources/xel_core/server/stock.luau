@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- FasterMP's own resources that fight with XEL. preparer.cmd and tools/install.mjs turn them off
+-- The platform's own resources that fight with XEL. preparer.cmd and tools/install.mjs turn them off
 -- on disk, but a hosting panel runs neither: there they start with the server, and `save` puts a
 -- new player straight into the world, without making a character. With Config.stockOff, XEL stops
 -- those that run, at every start (their resource.toml still starts them); without, it says so.
@@ -41,13 +41,13 @@ local function check()
 			table.insert(names, s.name)
 			table.insert(whys, `{s.name}: {s.why}`)
 		end
-		print(`xel_core stopped FasterMP's {table.concat(names, ", ")} ({table.concat(whys, "; ")}). It does so at every start, as their resource.toml still starts them: add autostart = false to it, or turn them off in your panel's list of resources. To keep them running: Config.stockOff = false.`)
+		print(`xel_core stopped the platform's {table.concat(names, ", ")} ({table.concat(whys, "; ")}). It does so at every start, as their resource.toml still starts them: add autostart = false to it, or turn them off in your panel's list of resources. To keep them running: Config.stockOff = false.`)
 		return
 	end
 	for _, s in on do
 		if not said[s.name] then
 			said[s.name] = true
-			print(`xel_core: WARNING, FasterMP's {s.name} is running and fights with XEL: {s.why}. Turn it off: autostart = false in resources/{s.name}/resource.toml, or in your panel's list of resources. Or set Config.stockOff = true and XEL stops it at each start.`)
+			print(`xel_core: WARNING, the platform's {s.name} is running and fights with XEL: {s.why}. Turn it off: autostart = false in resources/{s.name}/resource.toml, or in your panel's list of resources. Or set Config.stockOff = true and XEL stops it at each start.`)
 		end
 	end
 end

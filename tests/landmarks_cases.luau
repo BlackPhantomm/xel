@@ -134,7 +134,7 @@ case("more than the server allows: the nearest ones, without asking again and ag
 	choose({})
 end)
 
-case(if NEWER then "the big map is open: each kind in its own colour" else "an older FasterMP: pink also on the big map, where the others are squares", function()
+case(if NEWER then "the big map is open: each kind in its own colour" else "an older platform build: pink also on the big map, where the others are squares", function()
 	if not PINNED then choose({ kinds = { fuel = "always" }, nearest = true }) end
 	local pink = count(nil, "pink")
 	assert(pink > 0)

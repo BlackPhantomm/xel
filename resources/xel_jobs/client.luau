@@ -140,7 +140,7 @@ local KEEP = {
 	"INPUT_PICKUP", "INPUT_CONTEXT_A", -- picking up, the use button of the game's prompts
 	"INPUT_SELECT_NEXT_WHEEL", "INPUT_COVER", "INPUT_SPRINT", "INPUT_INTERACT_LOCKON_VEH",
 }
--- The game's own interactions (FasterMP after p11.201, `interaction.block`): taken by preset, most needed first.
+-- The game's own interactions (the platform after p11.201, `interaction.block`): taken by preset, most needed first.
 local ACTIONS = { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "pickup", "loot", "pick_lock", "clone_key", "trunk", "vehicle_call" }
 local CLAIM = "cuffs"
 

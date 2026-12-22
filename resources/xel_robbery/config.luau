@@ -36,18 +36,18 @@ Config = {
 	pause = 1, -- seconds between two things one player does
 
 	-- The game's own robberies, in its shops (they need `block_shops = false` in server.toml). The robber's game says
-	-- where (FasterMP's `sixm:robbery`), and how much cash the game gave it there (`money_changed`, after p11.202).
+	-- where (the platform's robbery event), and how much cash the game gave it there (`money_changed`, after p11.202).
 	native = {
 		reach = 15, -- metres from a "robbery" place or a shop that a robbery of the game's is that one's
 		anywhere = true, -- one far from any of them is a robbery of `kind` at that shop: police, alarm, cooldown
 		kind = "store",
-		-- true: the cash the game gives there becomes marked bills (FasterMP after p11.202). Off: the amount, and that there
+		-- true: the cash the game gives there becomes marked bills (the platform after p11.202). Off: the amount, and that there
 		-- is a shop at all, are only what the player's own game says, and a changed game can say anything. `max` and
 		-- `perHour` are then all that holds it back.
 		money = false,
 		pay = "item", -- "item": the `item` below, one for each dollar. "dirty": dirty money
 		item = "markedbills",
-		takeBack = true, -- the game's own cash is taken back in the robber's game (FasterMP after p11.202)
+		takeBack = true, -- the game's own cash is taken back in the robber's game (the platform after p11.202)
 		max = 2000, -- the most one robbery pays
 		perHour = 4000, -- the most one character is paid for the game's robberies in an hour, wherever they are. 0: no limit
 		grace = 20, -- seconds after the robbery that money the game gives still counts

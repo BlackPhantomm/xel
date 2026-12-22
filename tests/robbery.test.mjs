@@ -367,7 +367,7 @@ await test('a robbery place put down while they play: their game has it within s
   await rob.told(/over for you/, from, 4000);
 });
 
-// What the game gives in its own robbery, as the robber's game says it (FasterMP's money_changed): only for one of the
+// What the game gives in its own robbery, as the robber's game says it (the platform's money_changed): only for one of the
 // crew, near the site, during the robbery, up to the most. Each claim below is one a changed game could make.
 await test('the cash the game gave in its own robbery: marked bills, only for the robber, near, up to the most', async () => {
   const SHOP5 = [0, 1200, 10];
